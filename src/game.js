@@ -22,7 +22,7 @@ export class Game {
   }
   start(o) {
     this.opt = o; for (const k of this.karts) { this.pic.scene.remove(k.g); this.pic.scene.remove(k.shadow); } this.things.clear(); this.race = new Race(this.course, o); const order = [o.driver || 0]; for (let i = 0; i < 8; i++) if (i !== order[0]) order.push(i); this.karts = this.race.karts.map((k, i) => { const m = makeKart(DRIVERS[order[i]]); k.name = DRIVERS[order[i]].name; k.def = order[i]; m.shadow = this.blob.clone(); m.shadow.visible = true; this.pic.scene.add(m.g, m.shadow); return m; });
-    if (o.month) { this.race.warp(this.T.sections[o.month].s0 + (o.at ?? 14)); this.race.state = 'race'; this.race.clock = 0; this.race.me.time = 0; } this.sec = -1; this.acc = 0; this.t = 0; this.card = -1; this.enter(this.T.sectionAt(this.race.me.s), true); this.cam.mode = 'chase'; this.camera(0, true); this.slow = 0; this.finished = 0;
+    if (o.month || o.at) { this.race.warp(this.T.sections[o.month || 0].s0 + (o.at ?? 14)); this.race.state = 'race'; this.race.clock = 0; this.race.me.time = 0; } this.sec = -1; this.acc = 0; this.t = 0; this.card = -1; this.enter(this.T.sectionAt(this.race.me.s), true); this.cam.mode = 'chase'; this.camera(0, true); this.slow = 0; this.finished = 0;
   }
   enter(i, cut) {
     if (i === this.sec) return; const first = this.sec < 0; this.sec = i; this.world.show(i); const id = MONTHS[i].id, s = this.T.sections[i].s0, t = this.T.t[s + 20]; this.heading = Math.atan2(t[0], t[2]); this.pic.setEnv(id, 1, this.heading); this.inWunder = false; if (!first) { this.pic.fx.white = 0.95; this.emit('door', { i }); } this.emit('month', { i }); this.card = -1;
@@ -56,7 +56,7 @@ export class Game {
     if (k.star > 0) { p.copy(m.g.position).add(V.set((Math.random() - 0.5) * 1.6, Math.random() * 1.5, (Math.random() - 0.5) * 1.6)); this.parts.add(p, V.set(back.x * v * 0.6, 1, back.z * v * 0.6), 0.6, [0xffe060, 0xff60a0, 0x60d0ff, 0x80ff80][(Math.random() * 4) | 0], 2, 0.24, 0.02, 0, 1); }
     if (k.santa > 0) { p.copy(m.g.position); this.parts.add(p, V.set(back.x * v * 0.7 + (Math.random() - 0.5) * 3, 1, back.z * v * 0.7 + (Math.random() - 0.5) * 3), 0.9, 0xffe0a0, 2, 0.2, 0.02, -2, 1); }
     if (k.big && k.air) { for (const s of [-1, 1]) { p.set(s * 0.85, 0.3, 0.8).applyMatrix4(m.body.matrixWorld); this.parts.add(p, V.set(0, 0, 0), 0.5, 0xbcd8ff, 2, 0.07, 0.01, 0, 0); } }
-    const al = k.air || (f.fl & (F.STICK | F.RAINBOW | F.FLOOD)) ? 0 : k.drift ? 0.5 : dry ? 0 : 0.3; for (const w of [2, 3]) { this.wheel(m, w, p); const a = p.clone(), y = k.y + 0.03; a.y = f.p[1] + f.r[1] * k.x + 0.035; const b = a.clone(); a.x -= f.r[0] * 0.13; a.z -= f.r[2] * 0.13; b.x += f.r[0] * 0.13; b.z += f.r[2] * 0.13; this.tracks.add(k.id * 2 + w, a, b, al, dry ? [0.02, 0.02, 0.02] : [0.035, 0.04, 0.055]); }
+    const al = k.air || (f.fl & (F.STICK | F.RAINBOW | F.FLOOD)) ? 0 : k.drift ? 0.5 : dry ? 0 : 0.3; for (const w of [2, 3]) { this.wheel(m, w, p); const a = p.clone(), y = k.y + 0.03; a.y = f.p[1] + f.r[1] * k.x + 0.035; const b = a.clone(); a.x -= f.r[0] * 0.13; a.z -= f.r[2] * 0.13; b.x += f.r[0] * 0.13; b.z += f.r[2] * 0.13; this.tracks.add(k.id * 2 + w, a, b, al, dry ? [0.02, 0.02, 0.02] : [0.012, 0.014, 0.02]); }
   }
   camera(dt, cut, real) {
     const R = this.race, k = R.me, m = this.karts[0], c = this.cam, T = this.T, cam = this.pic.cam, f = T.at(k.s, {}); if (cut) { poseKart(m, k, T, 0.016, this.t); }

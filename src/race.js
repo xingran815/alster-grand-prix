@@ -35,6 +35,7 @@ const VMAX = 36, BOOST_V = 51, G = 24, KART_W = 0.95;
 export const DRIFT_T = [0.75, 1.75, 3.1];
 const DRIFT_BOOST = [0, 0.75, 1.35, 2.2];
 
+const ATTACK = new Set(['snowball', 'fisch', 'gull', 'horn', 'ice']);
 export class Race {
   constructor(course, o = {}) {
     this.track = course.track; this.src = course.ents;
@@ -191,7 +192,9 @@ export class Race {
     else if (!k.drift && human && Math.abs(st) < 0.1) k.phi = damp(k.phi, 0, this.assist * 2.4, dt);
     k.phi = clamp(k.phi, -1.15, 1.15);
     k.slip = damp(k.slip, k.drift ? k.drift * (0.42 + 0.2 * k.steer * k.drift) : k.yawV * (slick ? 0.35 : 0.1), 9, dt);
+    k.calm = false;
     for (const z of this.zones) {
+      if (z.kind === 'demo' && k.s > z.s && k.s < z.s + z.l) k.calm = true; // nobody throws anything at the march
       if (z.kind === 'gust' && k.s > z.s && k.s < z.s + z.l && !stick && !gap) {
         const g = Math.sin(this.t * 0.9 + z.seed * 9); k.gust = g * Math.abs(g); k.x += k.gust * (k.air ? 2.6 : 1.5) * dt;
       }
@@ -209,7 +212,7 @@ export class Race {
     // --- items
     if (k.roll > 0) { k.roll -= dt; if (k.roll <= 0) { k.item = k.rollItem; k.uses = k.item === 'punsch' ? 3 : 1; this.emit('itemReady', k, { item: k.item }); } }
     const use = !!inp.item && !k.prevItem; k.prevItem = !!inp.item;
-    if (use && k.item && k.spin <= 0 && k.ice <= 0) this.useItem(k, !!inp.back);
+    if (use && k.item && !(k.calm && ATTACK.has(k.item)) && k.spin <= 0 && k.ice <= 0) this.useItem(k, !!inp.back);
 
     // --- lost or stuck: put the kart back on the road
     if (gas > 0.5 && Math.abs(k.v) < 2.5 && k.spin <= 0 && k.ice <= 0) k.stuck += dt; else k.stuck = 0;
@@ -326,7 +329,7 @@ export class Race {
   }
   // --- getting hit and hitting
   hit(k, why, by = -1) {
-    if (k.inv > 0 || k.star > 0 || k.santa > 0 || k.done) { this.emit('blocked', k); return false; }
+    if (k.inv > 0 || k.star > 0 || k.santa > 0 || k.done || k.calm) { this.emit('blocked', k); return false; }
     if (k.shield) { k.shield = false; k.inv = 0.8; this.emit('shieldPop', k); return false; }
     if (why === 'ice') { k.ice = clamp(1.1 + k.pos * -0.06 + 0.8, 1, 1.9); k.inv = k.ice + 1; this.emit('frozen', k); }
     else {
