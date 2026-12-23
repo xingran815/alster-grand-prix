@@ -36,6 +36,14 @@ export function initMaterials() {
   }, 'snow');
   M.sn = sn; M.dot = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); M.dot.needsUpdate = true;
   M.leaf = std({ map: TX.leaves(), alphaTest: 0.45, side: THREE.DoubleSide, vertexColors: true, roughness: 0.75 });
+  // Moss, soil and bare rock on steep faces, for a model landscape.
+  M.moss = patch(std({ color: 0xffffff, roughness: 0.95, vertexColors: true }), (s) => {
+    s.uniforms.uSn = { value: sn }; WPOS_V(s); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform sampler2D uSn,uNoise; uniform float uTime; float gR;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        { vec3 wn=inverseTransformDirection(normalize(vNormal),viewMatrix); vec4 a=texture2D(uNoise,vW.xz*.013), b=texture2D(uNoise,vW.xz*.11), c=texture2D(uNoise,vW.xz*.83); vec3 g=mix(vec3(.035,.075,.014),vec3(.13,.21,.035),smoothstep(.3,.72,b.r*.55+c.g*.45)); g=mix(g,vec3(.10,.062,.03),smoothstep(.52,.66,a.g*.55+b.b*.45)*.85); g=mix(g,vec3(.27,.30,.06),smoothstep(.58,.74,c.r)*.45);
+          vec2 q=vec2(vW.x+vW.z,vW.y); float st=texture2D(uNoise,q*vec2(.02,.11)).r*.6+texture2D(uNoise,q*vec2(.13,.4)).g*.4; vec3 k=mix(vec3(.075,.06,.05),vec3(.30,.25,.20),smoothstep(.25,.75,st)); gR=smoothstep(.80,.62,wn.y+(b.g-.5)*.35); diffuseColor.rgb*=mix(g,k,gR); }`)
+      .replace('#include <normal_fragment_maps>', '{ vec3 wn=inverseTransformDirection(normal,viewMatrix); vec2 e=texture2D(uSn,vW.xz*.45).xy+texture2D(uSn,vW.xz*1.7).xy-1., f=texture2D(uSn,vec2(vW.x+vW.z,vW.y)*.16).xy*2.-1.; normal=normalize((viewMatrix*vec4(normalize(wn+mix(vec3(e.x,0.,e.y)*.8,vec3(f.x,f.y,-f.x)*.9,gR)),0.)).xyz); }');
+  }, 'moss');
   // Pavement: stone slabs with trodden snow on them.
   M.walk = patch(std({ color: 0xffffff, roughness: 0.8, vertexColors: true }), (s) => {
     Object.assign(s.uniforms, GR, { uCov: U.cover, uNight: U.night }); WPOS_V(s);
@@ -119,18 +127,18 @@ export function roadMaterial(o) {
 
 // Lake ice, harbour water and wet squares. ice: 0 = open water, 1 = frozen.
 export function waterMaterial(o) {
-  const u = { uIce: { value: o.ice ?? 0 }, uCol: { value: new THREE.Color(o.color ?? 0x0a1a24) }, uDeep: { value: o.wave ?? 1 }, uR: { value: o.reflect ?? 1 } };
+  const u = { uIce: { value: o.ice ?? 0 }, uCol: { value: new THREE.Color(o.color ?? 0x0a1a24) }, uDeep: { value: o.wave ?? 1 }, uR: { value: o.reflect ?? 1 }, uMx: { value: o.max ?? 1e3 } };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.12, metalness: 0, envMapIntensity: 0.3 }); m.defines.NO_LAMPS = ''; m.userData.u = u; // the mirror picture already holds the lamps
   return patch(m, (s) => {
     Object.assign(s.uniforms, u, { uSn: { value: M.sn }, uMir: U.mirror, uMirM: U.mirrorMat, uHasM: U.hasMirror }); WPOS_V(s);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec4 vM; uniform mat4 uMirM;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vM=uMirM*modelMatrix*vec4(position,1.);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec4 vM; uniform sampler2D uSn,uNoise,uMir; uniform float uTime,uIce,uDeep,uHasM,uR; uniform vec3 uCol; float gS;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec4 vM; uniform sampler2D uSn,uNoise,uMir; uniform float uTime,uIce,uDeep,uHasM,uR,uMx; uniform vec3 uCol; float gS;')
       .replace('#include <map_fragment>', `vec4 a=texture2D(uNoise,vW.xz*.008), b=texture2D(uNoise,vW.xz*.05), c=texture2D(uNoise,vW.xz*.21); 
        gS=uIce*smoothstep(.50,.62,a.r*.65+b.r*.35+c.g*.08); float cr=0.; if(uIce>.5){ vec2 g=vW.xz*.07; float n1=abs(texture2D(uNoise,g*.32).r-.5), n2=abs(texture2D(uNoise,g*.9+.4).r-.5); cr=smoothstep(.007,.0,n1)+.5*smoothstep(.009,.0,n2); }
        vec3 ic=mix(uCol*2.2+vec3(.03,.07,.09),vec3(.42,.58,.66),b.g*.35); ic+=cr*vec3(.45,.55,.6); diffuseColor.rgb=mix(uCol,ic,uIce); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.93,1.),gS);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.08,.16+c.g*.2,uIce),.8,gS);')
       .replace('#include <normal_fragment_maps>', `{ vec2 p=vW.xz; vec3 n1=texture2D(uSn,p*.035+vec2(uTime*.018,uTime*.011)).xyz*2.-1., n2=texture2D(uSn,p*.11-vec2(uTime*.03,-uTime*.02)).xyz*2.-1., n3=texture2D(uSn,p*.3).xyz*2.-1.; vec2 w=mix((n1.xy*.5+n2.xy*.4)*uDeep*.55,n3.xy*(.05+gS*.5),uIce); normal=normalize((viewMatrix*vec4(normalize(vec3(w.x,1.,w.y)),0.)).xyz); }`)
-      .replace('#include <emissivemap_fragment>', `if(uHasM>.5){ vec3 wn=inverseTransformDirection(normal,viewMatrix); vec2 mu=vM.xy/vM.w+wn.xz*mix(.09,.05,uIce)*vec2(1.,1.6); vec3 vd=normalize(vViewPosition); float fr=.06+.94*pow(1.-max(dot(vd,normal),0.),3.4); totalEmissiveRadiance+=texture2D(uMir,mu).rgb*fr*uR*(1.-gS)*mix(1.,.75,uIce); }`);
+      .replace('#include <emissivemap_fragment>', `if(uHasM>.5){ vec3 wn=inverseTransformDirection(normal,viewMatrix); vec2 mu=vM.xy/vM.w+wn.xz*mix(.09,.05,uIce)*vec2(1.,1.6); vec3 vd=normalize(vViewPosition); float fr=.06+.94*pow(1.-max(dot(vd,normal),0.),3.4); totalEmissiveRadiance+=min(texture2D(uMir,mu).rgb,vec3(uMx))*fr*uR*(1.-gS)*mix(1.,.75,uIce); }`);
   }, 'water');
 }
 
