@@ -33,7 +33,7 @@ class Bed:
         self.x += noise_loop(self.sec, bands, key, mod) * g
         return self
 
-    def scatter(self, make, count, g, key, far=0.3, gap=None, spread=0.9):
+    def scatter(self, make, count, g, key, far=0.3, spread=0.9):
         """Drop `count` different takes at irregular, never clumped, moments."""
         r = rng('scatter', key)
         for i in range(count):
@@ -74,7 +74,7 @@ def whistle(key=0):
     return np.concatenate(out) * 0.4
 
 
-def horn(f, sec, key=0):
+def horn(f, sec):
     """A ship answering across the harbour."""
     return filt(foghorn(f, sec), 'low', 900)
 
@@ -235,7 +235,7 @@ def vote():
 
 def jun():
     b = Bed()
-    n, t = b.n, np.arange(b.n) / SR
+    t = np.arange(b.n) / SR
     for i, f in enumerate((4300, 4750, 5200)):  # crickets
         gate = (np.sin(2 * np.pi * round((21 + i * 2) * SEC) / SEC * t) > 0) * (np.sin(2 * np.pi * (round((0.55 + 0.11 * i) * SEC) / SEC) * t + i) > -0.3)
         b.x += pan(filt(np.sin(2 * np.pi * f * t) * gate, 'band', (3500, 6500)) * 0.05, (-0.7, 0.1, 0.8)[i])
@@ -311,7 +311,7 @@ def wunder():
     b.scatter(frog, 7, 0.35, 'wf', 0.3)
     for i in range(24):  # the model railway
         b.put(metal(('rail', i % 2), 0.07, 900, 6, 0.015), i * 0.62 + (0.14 if i % 2 else 0), 0.25, np.sin(i / 24 * 6.28) * 0.8, 0.15)
-    n, t = b.n, np.arange(b.n) / SR
+    t = np.arange(b.n) / SR
     b.x += pan(filt(np.sin(2 * np.pi * 6200 * t) * (np.sin(2 * np.pi * 30 * t) > 0), 'band', (5000, 8000)) * 0.03, 0.5)
     return b.scatter(lambda i: whistle_train(), 1, 0.35, 'wt', 0.4)
 

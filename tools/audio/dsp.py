@@ -1,5 +1,5 @@
 """Sound building blocks: oscillators, filters, drums, room, mastering, MP3 export."""
-import os, subprocess, tempfile, zlib
+import os, subprocess, zlib
 import numpy as np
 from numba import njit
 from scipy.ndimage import minimum_filter1d, uniform_filter1d
@@ -149,7 +149,7 @@ def supersaw(m, sec, voices=7, detune=0.14, a=0.01, d=0.4, s=0.7, r=0.25, cut=(9
     return np.stack([svf(out[:, c], fc, q) for c in (0, 1)], 1) * e[:, None] * 0.35
 
 
-def lead(m, sec, prev=None, wave=-1.0, cut=4200, vib=0.12, a=0.012, r=0.12, key=0):
+def lead(m, sec, prev=None, wave=-1.0, cut=4200, vib=0.12, a=0.012, r=0.12):
     """Solo voice with glide from the previous pitch and delayed vibrato."""
     e = env(sec, a, 0.5, 0.8, r)
     t = np.arange(len(e)) / SR
@@ -312,12 +312,12 @@ def _release(need, a):
     return y
 
 
-def save(name, x, q=4, kbps=None, rate=SR):
+def save(name, x, q):
     """Write audio/<name>.mp3."""
     path = os.path.join(OUT, name + '.mp3')
     os.makedirs(os.path.dirname(path), exist_ok=True)
     ch = 1 if x.ndim == 1 else 2
-    cmd = ['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', str(ch), '-i', '-', '-ar', str(rate),
-           '-map_metadata', '-1', '-c:a', 'libmp3lame', *(['-b:a', f'{kbps}k'] if kbps else ['-q:a', str(q)]), path]
+    cmd = ['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', str(ch), '-i', '-',
+           '-map_metadata', '-1', '-c:a', 'libmp3lame', '-q:a', str(q), path]
     subprocess.run(cmd, input=x.astype('<f4').tobytes(), check=True)
     return path

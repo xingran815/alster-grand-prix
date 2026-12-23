@@ -5,7 +5,6 @@
 Tonal effects are written in D. The game shifts them to the key of the music that is playing.
 """
 import json
-import pedalboard as pb
 from score import *
 from voice import cheer, say, crowdify
 
@@ -149,13 +148,12 @@ def engine(f, sec=1.2, rough=0.05, bright=1.0, key=0):
     """Single-cylinder kart engine at f firings per second: pressure pulses through a tuned exhaust."""
     n = int(round(sec * f))
     L = n_(n / f)
-    g = rng('eng', key)
     x = np.zeros(L * 3)
     t = t_(0.05)
     for k in range(n * 3):
         i = k % n
-        a = 1 + rough * _loop(g, key, i, 0) * 3 + (0.12 if i % 2 else 0)
-        at = int((k + rough * 0.25 * _loop(g, key, i, 1)) / f * SR)
+        a = 1 + rough * _loop(key, i, 0) * 3 + (0.12 if i % 2 else 0)
+        at = int((k + rough * 0.25 * _loop(key, i, 1)) / f * SR)
         p = np.exp(-t / 0.0022) - np.exp(-t / 0.0005) - 0.35 * np.exp(-((t - 0.0052) / 0.0016) ** 2)
         put(x, p * a, max(0, at))
         put(x, rng('en', key, i).standard_normal(len(t)) * np.exp(-t / 0.004) * 0.10 * bright * a, max(0, at))
@@ -166,7 +164,7 @@ def engine(f, sec=1.2, rough=0.05, bright=1.0, key=0):
     return y[L:2 * L] * 0.6
 
 
-def _loop(g, *key):
+def _loop(*key):
     return rng('l', *key).standard_normal()
 
 
@@ -247,7 +245,6 @@ def _shimmer():
 
 
 def shots():
-    arp3 = lambda *n: bells(n, 0.055)
     ho = crowdify(say('Ho! Ho! Ho!'), 1, semis=(-7, -7), spread=0, shout=0.3)
     slip = lambda sec, a, b: svf(saw(np.geomspace(a, b, n_(sec)), sec, 0, 0.3), 2600, 2) * np.sin(np.linspace(0, np.pi, n_(sec))) ** 0.5
     pop = lambda f, d=0.05: np.sin(2 * np.pi * np.cumsum(np.linspace(f, f * 2.2, n_(d))) / SR) * np.exp(-t_(d) / (d * 0.4))
@@ -280,7 +277,7 @@ def shots():
         'memory': wet(mix(2.2, (bells(['D5', 'F#5', 'A5', 'D6', 'F#6', 'A6', 'D7'], 0.075, 0.8, 0.8), 0, 0.8), (inst(52, [(0, 1.4, m, 90) for m in ('D5', 'F#5', 'A5')]), 0.15, 0.5), (inst(61, [(0.5, 0.7, m, 105) for m in ('D5', 'A5', 'D6')]), 0, 0.5)), HALL, 0.3, 1.0),
         'box': mix(0.9, (shatter(34, 0.4, key=1), 0, 0.7), (filt(noise(0.3, 'paper'), 'band', (900, 7000)) * np.exp(-t_(0.3) / 0.07) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 31 * t_(0.3)))), 0, 0.5), (bells(['D6', 'A6'], 0.05, 0.5, 0.4), 0.02, 0.6), (thump(110, 0.2, 0.05), 0, 0.5)),
         'roll': mix(0.09, (fm(86, 0.005, 2, 0.6, 0.025, 0.06), 0, 0.5)),
-        'ready': wet(mix(0.9, (arp3('A5', 'D6', 'F#6', 'A6'), 0, 0.8)), PLATE, 0.2),
+        'ready': wet(mix(0.9, (bells(['A5', 'D6', 'F#6', 'A6'], 0.055), 0, 0.8)), PLATE, 0.2),
         # tools
         'use-franz': mix(1.2, (filt(noise(0.16, 'cr'), 'band', (1200, 9000)) * np.exp(-t_(0.16) / 0.03) * (rng('cr').random(n_(0.16)) > 0.6), 0, 0.9), (jet(1.1, 3), 0.05, 0.9)),
         'use-punsch': mix(1.2, *[(pop(260 + 70 * i, 0.07), i * 0.085, 0.6) for i in range(3)], (jet(0.9, 4), 0.22, 0.85)),

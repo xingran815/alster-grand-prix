@@ -37,7 +37,7 @@ def _moved(c, tr):
 PLUCK = lambda m, s: supersaw(m, min(s, 0.12), 5, 0.1, 0.002, 0.12, 0.2, 0.18, (500, 7000), 0.09)
 STAB = lambda m, s: supersaw(m, s, 7, 0.16, 0.004, 0.25, 0.5, 0.2, (700, 7500), 0.16)
 PAD = lambda m, s: supersaw(m, s, 7, 0.12, 0.35, 1, 0.85, 0.8, (1100, 1900), 1.2)
-BASS = lambda m, s: bass(m, s)
+BASS = bass
 RUB = lambda m, s: bass(m, s, (140, 700), 0.09, 1.3, 1.0, 1.0)
 EP = lambda m, s: fm(m, s, 1.0, 1.6, 1.4, 0.3, 0.5)
 
@@ -291,7 +291,7 @@ def sep():
     ch = v + later(ref, 32) + later(brg, 64)
     a, b = shift(tune(THEME_A, tr=5), 32), shift(tune(THEME_B, tr=-7), 64)
     riff = tune('E4:.5 G4 A4 B4:1 A4:.5 G4 E4 | E4 G4 A4 Bb4 A4 G4 E4:1 | G4:.5 B4 D5 G4:1 D5:.5 B4 G4 | A4 C5 E5 D5:1 C5:.5 A4 G4 |' * 2, vel=100)
-    riff[-8:] = tune('F#4:.5 A4 D5 F#5:1 D5:.5 A4 F#4', 28, 100)[:8]
+    riff[-8:] = tune('F#4:.5 A4 D5 F#5:1 D5:.5 A4 F#4', 28, 100)
     for side in (-0.75, 0.75):  # double-tracked rhythm guitars
         s.sf(29 if side > 0 else 30, comp(ch, rh, 48, 104), 0.55, side, 0.08, chain=AMP, width=0, human=0.009)
     s.sf(29, riff, 0.7, 0.15, 0.15, chain=AMP, width=0)
@@ -544,4 +544,4 @@ if __name__ == '__main__':
         for name, d in pool.imap_unordered(make, names):
             info[name] = d
             print(name, d, flush=True)
-    json.dump({k: info[k] for k in SONGS if k in info}, open(path, 'w'), indent=1)
+    json.dump({k: info[k] for k in SONGS if k in info}, open(path, 'w'), separators=(',', ':'))

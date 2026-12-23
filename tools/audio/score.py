@@ -10,12 +10,12 @@ import pedalboard as pb
 from dsp import *
 
 FONT = os.environ.get('SOUNDFONT', '/usr/share/sounds/sf2/MuseScore_General_Full.sf2')
-CACHE = os.environ.get('AUDIO_CACHE', '/tmp/audio-cache')
+CACHE = os.environ.get('AUDIO_CACHE', os.path.expanduser('~/.cache/karting-audio'))
 PC = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
-# Chords with a major seventh or ninth leave the root to the bass, which keeps close voicings clean.
-QUAL = {'': (0, 4, 7), 'm': (0, 3, 7), '7': (0, 4, 7, 10), 'maj7': (4, 7, 11), 'm7': (0, 3, 7, 10), 'sus4': (0, 5, 7), 'sus2': (0, 2, 7),
-        '6': (0, 4, 7, 9), 'm6': (0, 3, 7, 9), '9': (4, 7, 10, 14), 'm9': (3, 7, 10, 14), 'maj9': (4, 7, 11, 14), 'add9': (0, 4, 7, 14),
-        'dim': (0, 3, 6), 'dim7': (0, 3, 6, 9), '5': (0, 7, 12), 'aug': (0, 4, 8), '7sus4': (0, 5, 7, 10), 'm7b5': (0, 3, 6, 10)}
+# Except add9, chords with a major seventh or ninth leave the root to the bass, which keeps close voicings clean.
+QUAL = {'': (0, 4, 7), 'm': (0, 3, 7), '7': (0, 4, 7, 10), 'maj7': (4, 7, 11), 'm7': (0, 3, 7, 10), 'sus4': (0, 5, 7),
+        '6': (0, 4, 7, 9), '9': (4, 7, 10, 14), 'm9': (3, 7, 10, 14), 'maj9': (4, 7, 11, 14), 'add9': (0, 4, 7, 14),
+        '5': (0, 7, 12)}
 PAD = 0.15  # seconds of loop repeated on both sides of the file, so any decoder delay stays inside the music
 
 
@@ -72,12 +72,12 @@ class Chord:
 
 
 def chords(text, bar=4):
-    """'D | Bm G | A' to [(beat, length, Chord)]; chords in a bar share it equally, '%' repeats."""
+    """'D | Bm G | A' to [(beat, length, Chord)]; chords in a bar share it equally."""
     out, at = [], 0.0
     for b in text.strip().strip('|').split('|'):
         ws = b.split()
         for w in ws:
-            out.append((at, bar / len(ws), out[-1][2] if w == '%' else Chord(w)))
+            out.append((at, bar / len(ws), Chord(w)))
             at += bar / len(ws)
     return out
 
@@ -104,7 +104,7 @@ def comp(prog, hits, center=62, vel=88, size=None, bar=4):
 
 
 def arp(prog, step=0.5, lo=60, hi=79, vel=78, order='up', length=1.0):
-    out, i = [], 0
+    out = []
     for at, d, c in prog:
         ts = c.tones(lo, hi)
         seq = {'up': ts, 'down': ts[::-1], 'updown': ts + ts[-2:0:-1], 'skip': ts[::2] + ts[1::2]}[order]
@@ -127,8 +127,7 @@ def bassline(prog, hits, lo=28, vel=96, bar=4):
 def steps(pattern, step=0.25):
     """'x..o' to [(beat, velocity 0..1)]: X loud, x normal, o soft."""
     lv = {'X': 1.0, 'x': 0.8, 'o': 0.45}
-    p = pattern.replace(' ', '').replace('|', '')
-    return [(i * step, lv[c]) for i, c in enumerate(p) if c in lv]
+    return [(i * step, lv[c]) for i, c in enumerate(pattern) if c in lv]
 
 
 def level(x):
@@ -214,11 +213,11 @@ class Song:
             prev = m
         self.add(part * level(part), 0, g, p, wet, stem, duck)
 
-    def hit(self, sounds, pattern, g=1.0, p=0.0, wet=0.06, stem='base', every=None, step=0.25, bars=None, kick=False):
+    def hit(self, sounds, pattern, g=1.0, p=0.0, wet=0.06, stem='base', step=0.25, bars=None, kick=False):
         """Repeat a drum pattern through the loop. sounds: one sound or takes to rotate."""
         sounds = sounds if isinstance(sounds, list) else [sounds]
         pat = steps(pattern, step)
-        span = every or len(pattern.replace(' ', '').replace('|', '')) * step
+        span = len(pattern) * step
         i = 0
         for k in range(int(np.ceil(self.beats / span - 1e-6))):
             for b, v in pat:
@@ -229,15 +228,15 @@ class Song:
                     if kick and v > 0.5:
                         self.kicks.append(at)
 
-    def kit(self, prog, lines, g=1.0, stem='base', step=0.25, bars=None, wet=0.08, p=0.0, chain=()):
+    def kit(self, prog, lines, g=1.0, stem='base', bars=None, wet=0.08):
         """Sampled drum kit. lines = {General MIDI key: pattern of one bar or more}."""
         notes = []
         for key, pat in lines.items():
-            span = len(pat.replace(' ', '').replace('|', '')) * step
+            span = len(pat) / 4
             for k in range(int(np.ceil(self.beats / span - 1e-6))):
-                notes += [(k * span + b, 0.2, key, 118 * v) for b, v in steps(pat, step)
+                notes += [(k * span + b, 0.2, key, 118 * v) for b, v in steps(pat)
                           if k * span + b < self.beats and (bars is None or int((k * span + b) // self.bar) in bars)]
-        self.sf(prog, sorted(notes), g, p, wet, stem, bank=128, human=0.003, chain=chain)
+        self.sf(prog, sorted(notes), g, 0, wet, stem, bank=128, human=0.003)
 
     def wrap(self, x):
         """Fold everything ringing past the end back onto the start."""
@@ -259,7 +258,7 @@ class Song:
 
     def finish(self):
         """Mix, master and write both layers."""
-        ref, out = None, {}
+        out = {}
         pump = self.pump()
         for stem, target in (('base', self.lufs), ('hot', self.hot)):
             wet = reverb(self.buf[stem + '.wet'], self.ir)
@@ -278,4 +277,4 @@ class Song:
         for stem, x in out.items():
             k = n_(PAD)
             save(f'music/{self.name}' + ('' if stem == 'base' else '-hot'), np.concatenate([x[-k:], x, x[:k]]), q=5 if stem == 'base' else 6)
-        return {'len': self.n / SR, 'bpm': self.bpm, 'bar': self.bar, 'hot': 'hot' in out}
+        return {'len': self.n / SR, 'hot': 'hot' in out}
