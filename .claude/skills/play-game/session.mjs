@@ -1,25 +1,28 @@
 // One running game: a headless browser, the page's clock in our hands, and real input events.
 import { createRequire } from 'node:module';
-import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { realpathSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { pilot } from './pilot.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const ORIGIN = 'http://localhost:4173'; // never contacted: every request is answered from disk below
-const FRAME = 16, KEYS = { gas: 'ArrowUp', brake: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', drift: 'Space', item: 'KeyE' };
+const EPOCH = Date.UTC(2026, 11, 24, 18), FRAME = 16, KEYS = { gas: 'ArrowUp', brake: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', drift: 'Space', item: 'KeyE' };
 export const ACTIONS = Object.keys(KEYS);
 
 export class Session {
-  constructor(o) { this.o = o; this.held = new Set(); this.fingers = new Map(); this.problems = []; this.live = false; this.simulated = 0; }
+  constructor(o) { this.o = o; this.held = new Set(); this.fingers = new Map(); this.problems = []; }
 
   async open() {
-    const { root, out, phone, portrait, hash } = this.o;
-    mkdirSync(out, { recursive: true });
-    this.browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+    const { root, phone, portrait, hash } = this.o;
+    this.browser = await chromium.launch({
+      // The game must work from its own files. Routes catch ordinary requests; the dead proxy and the flag stop sockets and WebRTC.
+      proxy: { server: 'http://127.0.0.1:9', bypass: '<-loopback>' },
+      args: ['--autoplay-policy=no-user-gesture-required', '--force-webrtc-ip-handling-policy=disable_non_proxied_udp'],
+    });
     const size = !phone ? [1280, 720] : portrait ? [390, 844] : [844, 390];
     const ctx = await this.browser.newContext({ viewport: { width: size[0], height: size[1] }, hasTouch: !!phone, isMobile: !!phone, serviceWorkers: 'block' });
     const page = this.page = await ctx.newPage(), base = realpathSync(root);
-    page.setDefaultTimeout(15000);
+    page.setDefaultTimeout(5000);
     page.on('pageerror', (e) => this.problem(`exception: ${e.message}`));
     page.on('console', (m) => { if (m.type() === 'error') this.problem(`console: ${m.text()}`); });
     await ctx.route('**/*', (route) => {
@@ -27,15 +30,20 @@ export class Session {
       if (url.origin !== ORIGIN) { this.problem(`outside request: ${url.origin}${url.pathname}`); return route.abort(); }
       let file;
       try { file = realpathSync(resolve(base, '.' + decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname))); } catch { /* reported below */ }
-      if (file?.startsWith(base + sep)) return route.fulfill({ path: file });
+      const hidden = file?.slice(base.length).split(sep).some((part) => part.startsWith('.')); // .git and friends
+      if (file?.startsWith(base + sep) && !hidden && statSync(file).isFile()) return route.fulfill({ path: file });
       if (url.pathname !== '/favicon.ico') this.problem(`missing file: ${url.pathname}`);
       return route.fulfill({ status: 404, body: '' });
     });
     this.cdp = await ctx.newCDPSession(page);
     await page.addInitScript(tapAudio);
-    await page.clock.install();
+    await page.clock.install({ time: EPOCH });
     await page.goto(`${ORIGIN}/${hash ? '#' + hash : ''}`);
-    await page.waitForFunction(() => window.ready, null, { timeout: 180000 }).catch(() => { throw new Error(`the title screen never became ready\n${this.problems.join('\n')}`); });
+    for (let wait = 90, trouble = 0; !(await page.evaluate(() => window.ready)); wait--) {
+      if (this.problems.some((p) => /^(exception|missing)/.test(p))) trouble++; // say so soon, not after 90 seconds
+      if (!wait || trouble > 10) throw new Error(`the title screen never became ready\n${this.problems.join('\n')}`);
+      await new Promise((r) => setTimeout(r, 1000));
+    }
     await page.evaluate(() => {
       window.play = { log: [], drawing: true, races: 0 };
       const render = G.render;
@@ -44,33 +52,33 @@ export class Session {
         const R = G.race, e = type === 'ev' ? d : { type, i: d.i };
         const kart = type === 'ev' ? e.id : 0;
         if (play.race !== R) { play.race = R; play.races++; }
-        play.log.push({ ...e, kart, race: play.races, t: +R.clock.toFixed(2), month: R.track.sections[R.track.sectionAt(R.me.s)].id });
+        play.log.push({ ...e, kart, at: performance.now(), race: play.races, t: +R.clock.toFixed(2), month: R.track.sections[R.track.sectionAt(R.me.s)].id });
       });
+      // CSS runs on the browser's own clock: hold its animations and move them with the page's clock.
+      let last = performance.now();
+      const css = () => {
+        requestAnimationFrame(css);
+        const ms = performance.now() - last; last += ms;
+        for (const a of document.getAnimations()) {
+          if (a.playAt === undefined) { if (a.playState !== 'running') continue; a.playAt = Number(a.currentTime) || 0; a.pause(); continue; }
+          a.playAt += ms * a.playbackRate;
+          if (a.playAt >= a.effect.getComputedTiming().endTime) a.finish(); else a.currentTime = a.playAt;
+        }
+      };
+      requestAnimationFrame(css);
     });
-    await this.setLive(false);
-    return this.state();
+    await this.page.evaluate(`window.pilot = ${pilot}`);
+    await page.clock.pauseAt(EPOCH + 600000); // always the same moment, so that a seed gives the same race
+    await page.evaluate(() => { play.drawing = false; });
   }
   close() { return this.browser?.close(); }
-  problem(text) { if (this.problems.length < 200 && !this.problems.includes(text)) this.problems.push(text); }
+  problem(text) { text = text.slice(0, 300); if (this.problems.length < 200 && !this.problems.includes(text)) this.problems.push(text); }
 
   // Stepped: time moves only when we say so. Live: real time, needed for sound.
   async setLive(on) {
     if (on) await this.page.clock.resume(); else await this.page.clock.pauseAt(await this.page.evaluate(() => Date.now() + 50));
-    this.live = on;
-    await this.page.evaluate((d) => { play.drawing = d; }, false);
   }
-  async advance(ms) { await this.page.clock.runFor(ms); this.simulated += ms; await this.moveCss(ms); }
-  // CSS runs on the browser's own clock, so move its animations along by hand.
-  moveCss(ms) {
-    return this.page.evaluate((ms) => {
-      for (const a of document.getAnimations()) {
-        const end = a.effect?.getComputedTiming().endTime ?? 0, at = (Number(a.currentTime) || 0);
-        if (!a.playHeld) { a.playHeld = true; a.pause(); a.playAt = at; }
-        a.playAt += ms * a.playbackRate;
-        if (a.playAt >= end) a.finish(); else a.currentTime = a.playAt;
-      }
-    }, ms);
-  }
+  async advance(ms) { if (this.cancelled) throw new Error('interrupted'); await this.page.clock.runFor(ms); }
 
   // ---- input
   async hold(actions) {
@@ -95,7 +103,11 @@ export class Session {
     const thumb = this.fingers.get('stick');
     if (thumb && thumb.x !== this.origin + dir * 70) { thumb.x = this.origin + dir * 70; await send('touchMove', ...this.fingers.values()); }
   }
-  async key(code) { await this.page.keyboard.press(code); await this.advance(FRAME * 4); return this.state(); }
+  async key(code) {
+    await this.page.keyboard.down(code);
+    try { await this.advance(FRAME * 4); } finally { await this.page.keyboard.up(code); }
+    await this.advance(FRAME); return this.state();
+  }
   async tap(sel) {
     const l = this.page.locator(sel);
     if (this.o.phone) await l.tap(); else await l.click();
@@ -103,50 +115,57 @@ export class Session {
   }
 
   // ---- playing
-  async drive(actions, seconds) {
-    await this.hold(actions);
-    for (let left = seconds * 1000; left > 0; left -= 480) await this.advance(Math.min(480, left));
-    await this.hold([]);
-    return this.state();
+  async drive(actions, seconds, shot) {
+    try {
+      await this.hold(actions);
+      for (let left = seconds * 1000; left > 0; left -= 480) await this.advance(Math.min(480, left));
+      if (shot) return await this.shot(actions.join('-') || 'coasting');
+      return await this.state();
+    } finally { await this.hold([]); await this.advance(FRAME); } // so that the next drive is a new press
   }
+  // Presses what the pilot wants. On a phone the gas is automatic.
+  async steer(want) { await this.hold(ACTIONS.filter((a) => want?.[a] && !(this.o.phone && a === 'gas'))); }
   // Plays by itself until the given number of seconds, a month id, or 'finish'.
   async auto({ until, skill = 'good', shots = false }) {
     const limit = Number(until) || 900, tick = skill === 'good' ? FRAME * 3 : FRAME * 15, due = [];
-    let seen = await this.page.evaluate(() => play.log.length), why = 'time is up';
-    for (let t = 0; t < limit; t += tick / 1000) {
-      const now = await this.page.evaluate(([src, skill, from]) => {
-        const R = G.race, me = R?.me;
-        return { racing: G.screen === 'race' || G.screen === 'intro', screen: G.screen, done: me?.done, month: R && R.track.sections[R.track.sectionAt(me.s)].id, want: me && (0, eval)(`(${src})`)(skill), news: play.log.slice(from) };
-      }, [pilot.toString(), skill, seen]);
-      seen += now.news.length;
-      if (shots) {
-        for (const e of now.news.filter((e) => e.kart === 0)) {
-          const wait = { month: 2.5, leap: 0.8, trick: 0.4, use: 0.3, hit: 0.3, memory: 0.1, finish: 1.5 }[e.type];
-          if (wait !== undefined) due.push({ at: t + wait, name: `${e.month}-${e.type}${e.item ? '-' + e.item : ''}` });
+    let seen = 0, begin, home, why = 'time is up';
+    try {
+      for (let t = 0; t < limit; t += tick / 1000) {
+        const now = await this.page.evaluate(([skill, from, until]) => {
+          const R = G.race, me = R?.me, racing = G.screen === 'race' || G.screen === 'intro';
+          return { at: performance.now(), racing, screen: G.screen, done: me?.done && G.screen !== 'title', allDone: R?.karts.every((k) => k.done), month: R && R.track.sectionAt(me.s), goal: R && R.track.sections.findIndex((m) => m.id === until), want: racing && me && pilot(skill), news: play.log.slice(from) };
+        }, [skill, seen, until]);
+        seen += now.news.length; begin ??= now.at;
+        if (shots) {
+          for (const e of now.news) {
+            const wait = { month: 2.5, leap: 0.8, trick: 0.4, use: 0.3, hit: 0.3, memory: 0.1, finish: 1.5 }[e.type], at = e.at + wait * 1000;
+            if (e.kart === 0 && at >= begin) due.push({ at, name: `${e.month}-${e.type}${e.item ? '-' + e.item : ''}` }); // NaN when no picture is wanted
+          }
+          due.sort((a, b) => a.at - b.at);
+          while (due[0]?.at <= now.at) await this.shot(due.shift().name);
         }
-        while (due.length && due[0].at <= t) await this.shot(due.shift().name);
-        due.sort((a, b) => a.at - b.at);
+        if (now.done) home ??= t;
+        if (now.done && !due.length && (now.allDone || t - home > 20)) { why = 'finished'; break; } // let the rivals come in
+        if (!now.racing && !now.done) { why = `the game is showing '${now.screen}'`; break; }
+        if (now.goal >= 0 && now.month >= now.goal) { why = now.month > now.goal ? `${until} is already behind you` : `reached ${until}`; break; }
+        await this.steer(now.want);
+        await this.advance(tick);
       }
-      if (now.done && !due.length) { why = 'finished'; break; }
-      if (now.month === until) { why = `reached ${until}`; break; }
-      if (!now.racing && !now.done) { why = `the game is showing '${now.screen}'`; break; }
-      await this.hold(Object.keys(now.want || {}).filter((a) => now.want[a] && !(this.o.phone && a === 'gas')));
-      await this.advance(tick);
-    }
-    await this.hold([]);
+    } finally { await this.hold([]); }
     return { stopped: why, ...(await this.state()) };
   }
   // Real time with sound, measured where it leaves the page.
   async listen(seconds, skill) {
-    await this.page.evaluate(() => { tap.length = 0; });
-    await this.setLive(true);
-    const from = await this.page.evaluate(() => play.log.length), end = Date.now() + seconds * 1000;
-    while (Date.now() < end) {
-      const want = await this.page.evaluate(([src, skill]) => G.race && G.screen === 'race' ? (0, eval)(`(${src})`)(skill) : {}, [pilot.toString(), skill]);
-      await this.hold(Object.keys(want).filter((a) => want[a] && !(this.o.phone && a === 'gas')));
-      await new Promise((r) => setTimeout(r, 40));
-    }
-    await this.hold([]); await this.setLive(false);
+    // The sound clock never stops, so give the music two seconds to catch up with the game before measuring.
+    let from; const begin = Date.now() + 2000, end = begin + seconds * 1000;
+    try {
+      await this.setLive(true);
+      while (Date.now() < end && !this.cancelled) {
+        if (from === undefined && Date.now() > begin) from = await this.page.evaluate(() => { tap.length = 0; return play.log.length; });
+        await this.steer(await this.page.evaluate((skill) => G.race && G.screen === 'race' && pilot(skill), skill));
+        await new Promise((r) => setTimeout(r, 40));
+      }
+    } finally { await this.hold([]); await this.setLive(false); }
     const db = (v) => (v > 0 ? +(20 * Math.log10(v)).toFixed(1) : null);
     const { heard, events } = await this.page.evaluate((from) => ({ heard: [...tap], events: play.log.slice(from).filter((e) => e.kart === 0) }), from);
     return {
@@ -173,7 +192,7 @@ export class Session {
       return {
         screen: G.screen, clock: n(R.clock), month: T.sections[i].id, metres: Math.round(k.s - T.sections[i].s0), progress: `${Math.round((k.s / R.finishS) * 100)}%`,
         place: k.done ? k.finishPos : k.pos, kmh: Math.round(k.v * 3.6), across: `${n(k.x)} of ±${n(T.at(k.s).hw)}`, coins: k.coins, item: k.item,
-        doing: ['air', 'drift', 'boost', 'spin', 'ice', 'star', 'santa', 'shield', 'off', 'done'].filter((q) => k[q] && k[q] !== 0),
+        doing: ['air', 'drift', 'boost', 'spin', 'ice', 'star', 'santa', 'shield', 'off', 'done'].filter((q) => k[q]),
       };
     });
     return { ...s, problems: this.problems };
@@ -190,7 +209,7 @@ export class Session {
       return {
         racesStarted: play.races, mine: count, months,
         leaps: mine.filter((e) => e.type === 'land' && e.big).map((e) => ({ month: e.month, air: +e.air.toFixed(2), impact: +e.impact.toFixed(1), trick: e.trick })),
-        rescues: log.filter((e) => e.type === 'rescue').map((e) => ({ kart: e.kart, month: R.track.sections[R.track.sectionAt(e.s)].id, metres: Math.round(e.s - R.track.sections[R.track.sectionAt(e.s)].s0) })),
+        rescues: log.filter((e) => e.type === 'rescue').map((e) => { const m = R.track.sections[R.track.sectionAt(e.s)]; return { kart: e.kart, month: m.id, metres: Math.round(e.s - m.s0) }; }),
         rivalItems: log.filter((e) => e.type === 'use' && e.kart > 0).length,
         order: R?.order.map((k) => ({ kart: k.id, you: k.human, time: k.done ? +k.time.toFixed(1) : null, progress: `${Math.round((k.s / R.finishS) * 100)}%` })),
       };

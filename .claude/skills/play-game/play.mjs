@@ -2,7 +2,7 @@
 // Command line for playing the game. `start` leaves a browser running; the other commands talk to it.
 import http from 'node:http';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, openSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, openSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,23 +12,30 @@ const HELP = `node play.mjs <command>
   start [--phone [--portrait]] [--hash "month=may&at=300"] [--root dir]   open the game, stop at the title screen
   key <code>                 press a key once, e.g. Enter, Escape, KeyC
   tap <css selector>         click or tap a button, e.g. "#btn-pause"
-  drive <actions> <seconds>  hold actions, e.g. "gas,left,drift" 1.5   (gas brake left right drift item, or none)
+  drive <actions> <seconds> [--shot]  hold actions, e.g. "gas,left,drift" 1.5   (gas brake left right drift item, or none)
   auto <seconds|month|finish> [--skill good|novice] [--shots]           play by itself with real input
   listen <seconds> [--skill good|novice]                                same, in real time, and measure the sound
   shot [name]                save a picture and print its path
   state | report | stop
 Every command takes --session <name> to run several games side by side.`;
-const { values: o, positionals: [cmd, ...args] } = parseArgs({
-  allowPositionals: true,
-  options: { session: { type: 'string', default: 'main' }, phone: { type: 'boolean' }, portrait: { type: 'boolean' }, shots: { type: 'boolean' }, hash: { type: 'string' }, root: { type: 'string' }, skill: { type: 'string', default: 'good' }, help: { type: 'boolean' } },
-});
 const fail = (text) => { console.error(text); process.exit(1); };
+const options = () => parseArgs({
+  allowPositionals: true,
+  options: { session: { type: 'string', default: 'main' }, phone: { type: 'boolean' }, portrait: { type: 'boolean' }, shot: { type: 'boolean' }, shots: { type: 'boolean' }, hash: { type: 'string' }, root: { type: 'string' }, skill: { type: 'string', default: 'good' }, help: { type: 'boolean' } },
+});
+let parsed; try { parsed = options(); } catch (e) { fail(e.message); }
+const { values: o, positionals: [cmd, ...args] } = parsed;
 if (!/^[\w-]{1,30}$/.test(o.session)) fail('--session takes letters, digits, - and _');
 if (!['good', 'novice'].includes(o.skill)) fail('--skill is good or novice');
-const home = join(tmpdir(), `karting-play-${process.getuid?.() ?? 'user'}`), out = join(home, o.session), sock = join(home, `${o.session}.sock`);
+const uid = process.getuid?.(), home = join(tmpdir(), `karting-play-${uid ?? 'user'}`), sock = join(home, `${o.session}.sock`);
+
+// The folder name can be guessed, so make sure nobody else made it first.
+try { mkdirSync(home, { mode: 0o700 }); } catch (e) { if (e.code !== 'EEXIST') throw e; }
+const dir = lstatSync(home);
+if (!dir.isDirectory() || (uid !== undefined && (dir.uid !== uid || dir.mode & 0o077))) fail(`${home} is not a private folder of yours`);
 
 const ask = (cmd, args = []) => new Promise((done, bad) => {
-  const req = http.request({ socketPath: sock, method: 'POST' }, (res) => {
+  const req = http.request({ socketPath: sock, method: 'POST', agent: false }, (res) => {
     let body = ''; res.on('data', (d) => { body += d; }); res.on('end', () => (res.statusCode === 200 ? done(JSON.parse(body)) : bad(new Error(body))));
   });
   req.on('error', bad); req.end(JSON.stringify([cmd, args]));
@@ -41,7 +48,7 @@ else if (cmd === 'start') await start();
 else {
   const call = {
     key: () => args, tap: () => args, shot: () => args, state: () => [], report: () => [], stop: () => [],
-    drive: () => [args[0] === 'none' ? [] : (args[0] || '').split(','), Number(args[1])],
+    drive: () => [args[0] === 'none' ? [] : (args[0] || '').split(','), Number(args[1]), o.shot],
     auto: () => [{ until: args[0], skill: o.skill, shots: o.shots }], listen: () => [Number(args[0]), o.skill],
   }[cmd];
   if (!call) fail(HELP);
@@ -49,13 +56,13 @@ else {
 }
 
 async function start() {
-  if (await running()) await ask('stop');
-  rmSync(out, { recursive: true, force: true }); rmSync(sock, { force: true });
-  mkdirSync(home, { recursive: true, mode: 0o700 }); mkdirSync(out);
+  await ask('stop').catch(() => {}); // also ends one whose page has crashed
+  rmSync(sock, { force: true });
+  const out = join(home, `${o.session}-${new Date().toISOString().slice(0, 19).replace(/\D/g, '')}`); mkdirSync(out);
   const root = resolve(o.root || fileURLToPath(new URL('../../..', import.meta.url)));
   if (!existsSync(join(root, 'index.html'))) fail(`There is no index.html in ${root}`);
   const log = openSync(join(out, 'session.log'), 'a');
-  const child = spawn(process.execPath, [fileURLToPath(import.meta.url), 'serve', JSON.stringify({ root, out, phone: o.phone, portrait: o.portrait, hash: o.hash }), '--session', o.session], { detached: true, stdio: ['ignore', log, log] });
+  const child = spawn(process.execPath, [fileURLToPath(import.meta.url), 'serve', JSON.stringify({ root, out, phone: o.phone || o.portrait, portrait: o.portrait, hash: o.hash }), '--session', o.session], { detached: true, stdio: ['ignore', log, log] });
   let dead = false; child.on('exit', () => { dead = true; }); child.unref();
   while (!dead && !(await running())) await new Promise((r) => setTimeout(r, 300));
   if (dead) fail(`The game did not open:\n${readFileSync(join(out, 'session.log'), 'utf8')}`);
@@ -66,10 +73,9 @@ async function serve() {
   await s.open().catch((e) => { console.error(e.message); process.exit(1); });
   const run = {
     key: (code) => s.key(code), tap: (sel) => s.tap(sel), shot: (name) => s.shot(name), state: () => s.state(), report: () => s.report(),
-    drive: (actions, sec) => { const odd = actions.filter((a) => !ACTIONS.includes(a)); if (odd.length || !(sec > 0)) throw new Error(`drive takes ${ACTIONS.join(', ')} and seconds`); return s.drive(actions, sec); },
-    auto: (a) => { if (!a.until) throw new Error('auto takes seconds, a month such as may, or finish'); return s.auto(a); },
-    listen: (sec, skill) => { if (!(sec > 0)) throw new Error('listen takes seconds'); return s.listen(sec, skill); },
-    stop: () => ({ stopped: true }),
+    drive: (actions, sec, shot) => { const odd = actions.filter((a) => !ACTIONS.includes(a)); if (odd.length || !(sec >= 0.05)) throw new Error(`drive takes actions (${ACTIONS.join(', ')}) and at least 0.05 seconds`); return s.drive(actions, sec, shot); },
+    auto: (a) => { if (!/^(\d*\.?\d+|finish|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)$/.test(a.until) || Number(a.until) === 0) throw new Error('auto takes seconds, a month such as may, or finish'); return s.auto(a); },
+    listen: (sec, skill) => { if (!(sec >= 2)) throw new Error('listen takes 2 seconds or more'); return s.listen(sec, skill); },
   };
   let queue = Promise.resolve(), idle;
   const quit = async () => { await s.close(); rmSync(sock, { force: true }); process.exit(0); };
@@ -77,11 +83,13 @@ async function serve() {
     clearTimeout(idle); idle = setTimeout(quit, 30 * 60 * 1000); // forgotten games close themselves
     let body = ''; req.on('data', (d) => { body += d; }); req.on('end', () => {
       queue = queue.then(async () => {
+        if (res.destroyed) return; // the caller gave up while waiting
         const [cmd, args] = JSON.parse(body);
-        try { res.end(JSON.stringify(await run[cmd](...args))); } catch (e) { res.statusCode = 500; res.end(e.message); }
-        if (cmd === 'stop') await quit();
+        if (cmd === 'stop') { await s.close(); rmSync(sock, { force: true }); return res.end('{"stopped":true}', () => process.exit(0)); }
+        s.cancelled = false; res.on('close', () => { if (!res.writableFinished) s.cancelled = true; });
+        try { res.end(JSON.stringify(await run[cmd](...args))); } catch (e) { res.statusCode = 500; res.end(e.message.split('\nCall log')[0].replace(/^locator\.(click|tap): Timeout.*/, 'no such button on the screen')); }
       });
     });
   });
-  server.listen(sock); process.on('SIGTERM', quit);
+  idle = setTimeout(quit, 30 * 60 * 1000); server.listen(sock); process.on('SIGTERM', quit);
 }
