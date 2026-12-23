@@ -169,6 +169,4 @@ c.ell(128, 132, 48, 54, 16, 30); c.ell(128, 104, 26, 24, 34, 22); [c.ball(128 + 
 c = Cell(256, 256); c.H += 26  # quatrefoil opening
 d = np.min([np.hypot(c.x - 128 - math.cos(a) * 46, c.y - 128 - math.sin(a) * 46) for a in np.arange(4) * P / 2], 0); c.H = np.where(d < 46, 0, np.minimum(26, (d - 46) * 1.2)); c.ring(128, 128, 112, 8, 22); place(1536, 1792, c)
 c = Cell(256, 256); d = np.maximum(np.abs(c.x - 128), np.abs(c.y - 128)); c.H = np.where(d > 112, 30, np.where(d > 100, 24, np.where(d > 84, 14, 0))).astype(np.float32); c.rosette(128, 128, 64, 8); place(1792, 1792, c)
-im = Image.fromarray((np.clip(img, 0, 1) * 255 + .5).astype(np.uint8)); im.save(f'{OUT}/ornaments.webp', quality=88, method=6); im.save('/tmp/b/orn.png')
-# grey preview, lit from the upper left
-n = img[..., :2] * 2 - 1; l = np.clip(-n[..., 0] * .5 + n[..., 1] * .55 + .66 * np.sqrt(np.clip(1 - (n ** 2).sum(2), 0, 1)), 0, 1) * img[..., 2]; Image.fromarray((np.clip(l * 1.2, 0, 1) ** .6 * 255).astype(np.uint8)).save('/tmp/b/orn_prev.jpg')
+im = Image.fromarray((np.clip(img, 0, 1) * 255 + .5).astype(np.uint8)); im.save(f'{OUT}/ornaments.webp', quality=88, method=6)

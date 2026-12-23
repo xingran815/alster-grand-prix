@@ -60,12 +60,10 @@ def poster(bg, items):
     d.rectangle((8, 8, 503, 503), outline=(240, 240, 235), width=8); return im.resize((256, 256), Image.LANCZOS)
 sq += [poster((22, 32, 74), [('WINTER', SANS, 92, 130, (255, 255, 255)), ('DOM', SANS, 170, 270, (255, 190, 40)), ('Heiligengeistfeld', ROUND, 54, 420, (255, 255, 255))]), poster((170, 30, 26), [('Weihnachts-', SERIF, 78, 150, (255, 236, 190)), ('markt', SERIF, 110, 260, (255, 236, 190)), ('23.11.–23.12.', ROUND, 60, 410, (255, 255, 255))]), poster((240, 200, 40), [('GLÜHWEIN', SANS, 80, 170, K), ('4,50 €', SANS, 120, 310, (170, 30, 26))]),
        poster((10, 12, 40), [('DAS', SANS, 90, 120, (90, 200, 255)), ('MUSICAL', SANS, 100, 250, (255, 120, 30)), ('19:30 UHR', SANS, 74, 400, (90, 200, 255))]), poster((24, 60, 52), [('Speisekarte', SERIF, 74, 90, (250, 240, 210)), ('Labskaus', ROUND, 62, 200, (255, 255, 255)), ('Grünkohl', ROUND, 62, 290, (255, 255, 255)), ('Pannfisch', ROUND, 62, 380, (255, 255, 255))])]
-for i, s in enumerate(sq): A.paste(s, (1024 + (i % 4) * 256, 1536 + 256 + (i // 4) * 256 - (0 if i < 4 else 128 * 0)) if i < 4 else (1024 + (i % 4) * 256, 1792)) if i < 4 else None
-# second line of squares sits left of the POLIZEI row: scaled posters
+# clocks and posters right of the last signs; small posters beside POLIZEI
 B = Image.new('RGB', (1024, 256))
 for i, s in enumerate([sq[0], sq[1], sq[2], sq[3]]): B.paste(s, (i * 256, 0))
 A.paste(B, (1024, 1792))
-for i, s in enumerate(sq[4:8]): A.paste(s.resize((128, 128), Image.LANCZOS), (512 + i * 128, 1920)) if False else None
 P = Image.new('RGB', (1024, 128), (14, 58, 132)); P.paste(text('POLIZEI', SANS, W_, (14, 58, 132), W=512, track=8), (0, 0)); [P.paste(s.resize((128, 128), Image.LANCZOS), (512 + i * 128, 0)) for i, s in enumerate(sq[4:8])]; A.paste(P, (0, 1920))
 A.save(f'{OUT}/signs.webp', quality=88, method=6)
 def sheet(kind, n, cols, cw, ch, name, q):
