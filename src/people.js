@@ -165,6 +165,12 @@ export class Crowd {
   stats() { let tris = 0, draws = 0, near = 0; if (this.L) for (const o of this.g.children) { const g = o.geometry; if (o.visible && g.instanceCount) { tris += g.instanceCount * g.userData.tris; draws++; } } if (this.L) for (const l of this.L) if (l) near += l[0].geometry.instanceCount + l[1].geometry.instanceCount; return { people: this.p.length, near, tris, draws }; }
 }
 
+/** Thousands on the tiers of a stadium: always the flat pictures, one draw per block. list: {g: block, x, y, z, yaw, scale, coat, hat (Colors), amp, sign: arms raised}. */
+export function tiers(group, list) {
+  const N = list.length, T = dataTex(Math.ceil(N / ROWW)), m = farMat({ pData: { value: T } }), by = new Map(), n = S.stand.length;
+  list.forEach((q, i) => { const c = (i * 7 + Math.floor(H(i + 77) * 3)) % n; setRow(T.image.data, i * TX * 4, { ...q, cast: c, key: S.stand[c].sex, rate: 1, calm: 'idle', loud: 'cheer', phase: (i * 0.618034) % 1, seed: 0.05 + 0.9 * H(i + 1), sign: q.sign ? 0 : -1 }); (by.get(q.g) || by.set(q.g, []).get(q.g)).push(i); });
+  for (const ids of by.values()) { const g = listGeo(quad(), ids.length), b = new THREE.Box3(); g.attributes.aId.array.set(ids); g.instanceCount = ids.length; for (const i of ids) b.expandByPoint(V.set(list[i].x, list[i].y + 1, list[i].z)); g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += 2; add(group, g, m, 'tiers').frustumCulled = true; }
+}
 // ---- A runner on the road: one body, three levels of detail, its own row of data. Move and turn `g`; update() moves the legs to the speed.
 let pool; const RUNC = [0xd8362a, 0x1f6fb8, 0xf0c22a, 0x2a9a5a, 0xe8e8e4, 0xe0641e, 0x7a2a8a, 0x1a1c22];
 export function makeRunner(seed = 1) {
