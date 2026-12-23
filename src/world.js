@@ -136,6 +136,6 @@ export class World {
       }
     }
   }
-  show(i) { this.sec.forEach((c, k) => { if (c) c.g.visible = k === i; }); this.cur = i; }
+  show(i) { this.sec.forEach((c, k) => { if (!c) return; if (c.g.visible && k !== i) c.g.traverse((o) => o.geometry && o.geometry.dispose()); c.g.visible = k === i; }); this.cur = i; }
   update(t, dt, s) { const c = this.sec[this.cur]; if (c) for (const f of c.anims) f(t, dt, s - c.s0); }
 }

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Karting City: Hamburg 2026</title>
+<meta name="claude:search" content="A 3D winter kart racing game in the spirit of Mario Kart. Drive through Hamburg from January to December 2026, past the events of each month, with item boxes, drifts, loops and huge jumps. Played with the keyboard or on a phone's touch screen, alone at your own pace or against seven rivals.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,800&family=Barlow:wght@400;600&display=swap">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body data-screen="load">
+<canvas id="view" aria-label="Game view"></canvas>
+
+<div id="load" role="status"><div><b>Karting City</b><span id="load-text">Opening the calendar</span><i id="load-bar"></i></div></div>
+
+<main id="title">
+  <div class="panel">
+    <h1>Karting City<small>Hamburg 2026, January to December in one race</small></h1>
+    <fieldset id="driver"><legend>Driver</legend></fieldset>
+    <fieldset id="level"><legend>Rivals</legend></fieldset>
+    <fieldset id="month"><legend>Start in</legend></fieldset>
+    <div class="go"><button id="start" class="big">Race the year</button><button id="cruise">Just drive</button></div>
+    <p id="best"></p>
+    <div class="opts"><button id="sound" aria-pressed="true">Sound on</button><button id="show-help">How to play</button><button id="show-year">What happened</button></div>
+  </div>
+</main>
+
+<div id="hud" aria-hidden="true">
+  <div id="place"><b>1</b><sup>st</sup><span>/8</span></div>
+  <div id="year"></div>
+  <div id="clock"><b>0:00.0</b><span id="coins">0</span><span id="stars">0</span></div>
+  <div id="item"><div id="icon"></div><span id="uses"></span><p id="item-name"></p></div>
+  <div id="count"></div>
+  <div id="toast"></div>
+  <div id="speed"><b>0</b><span>km/h</span></div>
+</div>
+<div id="card" role="status"><time></time><h2></h2><p></p></div>
+
+<div id="touch">
+  <div id="stick"><i></i></div>
+  <button id="btn-pause" aria-label="Pause"></button>
+  <button id="btn-brake">Brake</button>
+  <button id="btn-item">Item</button>
+  <button id="btn-drift">Drift</button>
+</div>
+
+<div id="pause" class="sheet" role="dialog" aria-label="Paused"><div class="panel"><h2>Paused</h2><button id="resume" class="big">Keep driving</button><button id="restart">Start again</button><button id="sound2">Sound on</button><button id="quit">Back to the title</button></div></div>
+<div id="results" class="sheet" role="dialog" aria-label="Results"><div class="panel"><h2 id="res-head"></h2><p id="res-sub"></p><ol id="res-list"></ol><div id="res-stars"></div><div class="go"><button id="again" class="big">Race again</button><button id="menu">Back to the title</button></div></div></div>
+<div id="help" class="sheet" role="dialog" aria-label="How to play"><div class="panel"><h2>How to play</h2><div id="help-body"></div><button class="close">Close</button></div></div>
+<div id="facts" class="sheet" role="dialog" aria-label="What happened in Hamburg in 2026"><div class="panel"><h2>What happened</h2><div id="facts-body"></div><button class="close">Close</button></div></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
