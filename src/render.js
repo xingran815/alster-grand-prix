@@ -40,7 +40,7 @@ export class Picture {
     this.weather(); this.post(); this.quality(Q.level ?? 2);
   }
   quality(q) {
-    this.q = q; Q.level = q; const S = this.sun.shadow; S.mapSize.setScalar(q && !Q.phone ? 2048 : 1024); this.reach = Q.phone ? 42 : 62; if (S.map) { S.map.dispose(); S.map = null; } S.autoUpdate = q > 0; if (!q) S.matrix.set(0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 1); /* everything lies outside the map: no shadows, and the shaders stay as they are */ Q.mirror = q > 0; this.dprMax = Q.phone && q ? 2 : [1, 1.5, 2][q]; this.resize();
+    this.q = q; Q.level = q; const S = this.sun.shadow; S.mapSize.setScalar(q && !Q.phone ? 2048 : 1024); this.reach = Q.phone ? 42 : 62; if (S.map) { S.map.dispose(); S.map = null; } S.autoUpdate = q > 0; if (!q) S.matrix.set(0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 1); /* everything lies outside the map: no shadows, and the shaders stay as they are */ Q.mirror = q > 0; this.dprMax = Q.phone ? [1.3, 2, 2][q] : [1, 1.5, 2][q]; this.resize();
   }
   resize(w = innerWidth, h = innerHeight) {
     this.w = w; this.h = h; const d = Math.min(window.devicePixelRatio || 1, this.dprMax) * this.scale; this.r.setPixelRatio(d); this.r.setSize(w, h, false); const W = Math.max(2, Math.floor(w * d)), H = Math.max(2, Math.floor(h * d)); this.W = W; this.H = H; U.px.value = H * 0.72; this.cam.aspect = w / h; this.cam.updateProjectionMatrix();

@@ -5,7 +5,8 @@ import { G as GR } from './light.js';
 
 export const U = { time: { value: 0 }, noise: { value: null }, mirror: { value: null }, mirrorMat: { value: new THREE.Matrix4() }, cheer: { value: 0.4 }, night: { value: 0 }, cover: { value: 0.5 }, px: { value: 900 }, hasMirror: { value: 0 } };
 export const M = {};
-export const Q = { tex: 1024, mirror: true, crowd: 1 };
+// near: how far full detail reaches; less on a slow device
+export const Q = { tex: 1024, mirror: true, crowd: 1, near: 1 };
 
 // Painted fronts for far houses, ships and towers.
 export const FRONTS = ['brick', 'old', 'glass', 'kontor'];

@@ -12,7 +12,7 @@ export const FOCUS_FS = `uniform sampler2D t,d; uniform vec4 pj; uniform vec2 px
       for(int i=0;i<${ROAD.length - 1};i++){ vec2 a=road[i].xy, b=road[i+1].xy-a, q=w.xz-a; side=min(side,length(q-b*clamp(dot(q,b)/max(dot(b,b),.01),0.,1.))-mix(road[i].z,road[i+1].z,.5)); }
       sharp=max(sharp,(1.-smoothstep(1.5,15.,side))*(1.-.6*smoothstep(150.,300.,z)));
       for(int i=0;i<${STARS};i++) if(star[i].w>0.) sharp=max(sharp,1.-smoothstep(star[i].w,star[i].w*1.4+5.,distance(w,star[i].xyz)));
-      soft=(1.-sharp)*smoothstep(18.,85.,z); }
+      soft=(1.-sharp)*smoothstep(24.,110.,z); }
     gl_FragColor=vec4(c,soft*(1.-all)); }`;
 // Round blur. A sharp spot gives nothing to its soft neighbours, so that no halo grows around the karts.
 export const BLUR_FS = `uniform sampler2D t; uniform vec2 px; uniform float size; varying vec2 v;
