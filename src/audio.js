@@ -4,9 +4,9 @@ import { F } from './track.js';
 import { MONTHS } from './content.js';
 
 const PAD = 0.15; // loops carry this much of themselves on both sides, see tools/audio/score.py
-// Songs of a month in the order they are played, and its background sounds by info card; anything not listed has the name of the month
-const SONGS = { jan: ['jan', 'feb'], nov: ['nov', 'wunder'], dec: ['demo', 'market'] };
-const PLACES = { jan: ['jan', 'feb'], may: ['may', 'harbour', 'pauli', 'vote'], nov: ['nov', 'wunder'], dec: ['demo', 'market'] };
+// Songs a month can need, the opening one first, and its background sounds by info card; anything not listed has the name of the month
+const SONGS = { jan: ['jan', 'feb'], nov: ['nov', 'wunder'], dec: ['demo', 'market', 'win', 'lose', 'results'] };
+const PLACES = { jan: ['jan', 'feb'], may: ['may', 'harbour', 'pauli', 'vote'], jun: ['jun', 'tunnel'], nov: ['nov', 'wunder'], dec: ['demo', 'market'] };
 const songs = (id) => SONGS[id] ?? [id], places = (id) => PLACES[id] ?? [id];
 // Which crowd answers in a rolling cheer
 const WAVES = { may: 'wave-stadium', apr: 'wave-run' };
@@ -28,7 +28,7 @@ export class GameAudio {
   // `context` lets a test or a recording render through an OfflineAudioContext.
   constructor(base = 'audio/', context = null) {
     this.base = base; this.ctx = context; this.vol = { music: 0.8, sfx: 0.9 };
-    this.files = new Map(); this.last = {}; this.voices = 0; this.loops = {}; this.rivals = [];
+    this.files = new Map(); this.last = {}; this.voices = 0; this.take = 1; this.loops = {}; this.rivals = [];
     this.song = null; this.want = null; this.beds = new Map(); this.mix = {}; this.at = null; this.special = null;
     this.heat = 0; this.rev = 34; this.v = 0; this.paused = false; this.sec = 0;
     this.info = Promise.all(['music', 'sfx', 'place'].map((n) => fetch(`${base}${n}.json`).then((r) => r.json()).catch(() => ({}))))
@@ -85,7 +85,7 @@ export class GameAudio {
   // Which songs and places a month can need, or only those it opens with
   needs(i, opening = false) {
     const id = MONTHS[i]?.id; if (!id) return [];
-    const play = songs(id).slice(0, opening ? 1 : 9), around = places(id).slice(0, opening ? 1 : 9); if (!opening && id === 'dec') play.push('win', 'lose', 'results'); if (!opening && id === 'jun') around.push('tunnel');
+    const play = songs(id).slice(0, opening ? 1 : 9), around = places(id).slice(0, opening ? 1 : 9);
     return [...play.flatMap((s) => [`music/${s}`, ...(this.songs[s]?.hot ? [`music/${s}-hot`] : [])]), ...around.map((p) => `place/${p}`)];
   }
   async preload(i) { await this.info; if (this.out) await Promise.all(this.needs(i).map((n) => this.fetch(n))); }
@@ -122,7 +122,8 @@ export class GameAudio {
     const old = flow && name ? this.song : null; if (!old) { this.release(this.song, name ? fade : 1.5); this.song = null; }
     if (!name) return;
     const [base, hot] = await Promise.all([this.fetch(`music/${name}`), this.songs[name]?.hot ? this.fetch(`music/${name}-hot`) : null]);
-    if (this.want !== name || this.song !== old || !base) return;
+    if (this.want !== name || this.song !== old) return;
+    if (!base) { setTimeout(() => { if (this.want === name && this.song === old) { this.want = null; this.setSong(name, fade, flow); } }, 5000); return; }
     const at = old ? this.barline(old) : this.ctx.currentTime + 0.03, len = this.songs[name]?.len ?? base.duration - 2 * PAD; // both layers share one clock
     this.now.delete('hot'); // a new layer starts silent
     if (old) { this.release(old, fade, at); this.tail = old; }
@@ -196,14 +197,15 @@ export class GameAudio {
 
   // --- effects
   shot(name, vol = 1, { pan = 0, rate = 1, to = this.shots, delay = 0, song = this.special ? '' : this.want } = {}) {
-    const s = this.sfx?.[name]; if (!this.bank || !s || vol < 0.01 || this.voices > 26) return;
-    const c = this.ctx, t = c.currentTime + delay; if (t - (this.last[name] ?? -9) < (GAP[name] ?? 0.035)) return; this.last[name] = t;
+    const s = this.sfx?.[name]; if (!this.bank || !s || vol < 0.01 || this.voices > 26) return false;
+    const c = this.ctx, t = c.currentTime + delay; if (t - (this.last[name] ?? -9) < (GAP[name] ?? 0.035)) return false; this.last[name] = t;
     const src = c.createBufferSource(), g = c.createGain(); src.buffer = this.bank; g.gain.value = vol;
     src.playbackRate.value = rate * (TONAL.test(name) ? 2 ** ((KEY[song] || 0) / 12) : 1);
     if (pan) { const p = c.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); src.connect(g).connect(p).connect(to); } else src.connect(g).connect(to);
-    this.voices++; src.onended = () => { this.voices--; }; src.start(t, s[0] + this.offset, s[1]);
+    this.voices++; src.onended = () => { this.voices--; }; src.start(t, s[0] + this.offset, s[1]); return true;
   }
-  party(vol, delay = 0) { this.takes = 3 - (this.takes || 2); this.shot(`wave-party-${this.takes}`, vol, { delay, rate: 0.94 + Math.random() * 0.12 }); }
+  // A crowd nearby cheers: the one of this place, or the two party crowds in turn
+  crowd(vol, delay = 0, name = `wave-party-${this.take}`) { if (this.shot(name, vol, { delay, rate: 0.94 + Math.random() * 0.12 })) this.take = 3 - this.take; }
   ui(kind) {
     const n = { move: 'ui-move', select: 'ui-select', back: 'ui-back', count: 'count', go: 'go' }[kind];
     if (n) this.shot(n, 0.9, { to: this.ui_ });
@@ -233,14 +235,14 @@ export class GameAudio {
       case 'use': play(`use-${e.item}`, me ? 1 : 0.7, TONAL.test(`use-${e.item}`) ? { rate: 1 } : {}); if (e.item === 'horn' && vol > 0.3) this.dip(0.4, 1.2); break;
       case 'memory': if (me) this.dip(0.6, 0.8); break;
       // people who play along; `strength` says how big the moment is
-      case 'highfive': play(`five-${1 + (e.n % 3)}`, me ? 0.6 + 0.4 * e.strength : 0.3, { pan: me ? e.side * 0.6 : pan, rate: 0.97 + Math.min(e.n, 12) * 0.02 }); if (me && e.n % 5 === 0) this.party(0.6); break;
-      case 'cheerwave': { const n = e.quiet ? 'wave-quiet' : WAVES[this.id], v = 0.4 + 0.6 * e.strength; if (n) this.shot(n, v, { rate: 0.94 + Math.random() * 0.12 }); else this.party(v); break; }
+      case 'highfive': play(`five-${1 + (e.n % 3)}`, me ? 0.6 + 0.4 * e.strength : 0.3, { pan: me ? e.side * 0.6 : pan, rate: 0.97 + Math.min(e.n, 12) * 0.02 }); if (me && e.n % 5 === 0) this.crowd(0.6); break;
+      case 'cheerwave': this.crowd(0.4 + 0.6 * e.strength, 0, e.quiet ? 'wave-quiet' : WAVES[this.id]); break;
       case 'kick': play('kick', 0.6 + 0.4 * e.strength); break;
       case 'goal': this.shot('goal'); this.dip(0.5, 2); break;
-      case 'confetti': this.shot('confetti', 0.8); this.party(0.7, 0.15); break;
+      case 'confetti': this.shot('confetti', 0.8); this.crowd(0.7, 0.15); break;
       case 'cup': play(e.kind === 'sandbag' ? 'sandbag' : 'cup', me ? 0.9 : 0.4); break;
-      case 'flagpass': this.shot('flag', 0.9); this.party(0.8, 0.2); break;
-      case 'toss': this.shot('use-snowball', 0.5); this.party(0.5); break;
+      case 'flagpass': this.shot('flag', 0.9); this.crowd(0.8, 0.2); break;
+      case 'toss': this.shot('use-snowball', 0.5); this.crowd(0.5); break;
       case 'snow': this.shot('use-snowball', 0.6); this.shot('snow-hit', 0.8, { delay: 0.45 }); break;
       case 'finish': if (me) this.results(e.place); break;
     }
@@ -319,7 +321,7 @@ export class GameAudio {
 
     // tunnels and halls ring
     const inside = !!(fl & F.INDOOR) || (this.id === 'jun' && !!(fl & F.STICK)); this.glide('echo', this.echo.gain, inside ? (this.want === 'wunder' ? 0.12 : 0.4) : 0, 0.15);
-    this.tunnel = this.id === 'jun' && inside; const ice = this.id === 'jan' && k.s > G.T.marks.alster; if (ice !== this.ice) { this.ice = ice; this.at = ice ? 'feb' : 'jan'; if (!this.done) this.setSong(ice ? 'feb' : 'jan', 2.4, true); } if (!this.done) this.setMix(this.places_(G.T, k.s));
+    this.tunnel = this.id === 'jun' && inside; const ice = this.id === 'jan' && k.s > G.T.marks.alster - (this.ice ? 30 : 0); if (ice !== this.ice) { this.ice = ice; this.at = ice ? 'feb' : 'jan'; if (!this.done) this.setSong(ice ? 'feb' : 'jan', 2.4, true); } if (!this.done) this.setMix(this.places_(G.T, k.s));
   }
   pause(on) {
     this.paused = !!on; if (!this.out) return; const t = this.ctx.currentTime;

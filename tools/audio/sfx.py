@@ -306,8 +306,8 @@ def shots():
         'gull-near': gull(5), 'smash': mix(0.8, (snow(0.4, 8, (200, 5000)), 0, 0.5), (metal(8, 0.6, 260, 16, 0.16), 0, 0.6), (thump(60, 0.4, 0.12), 0, 0.9), (grains(0.5, 160, (700, 6000), 0.012, 'sm') * np.linspace(1, 0, n_(0.5))[:, None], 0, 1.0)),
         'cheer': goal(1.8), 'applause': fade(norm(cut('marathon', 1.2, 6)), 0.03, 1.5),
         # people who play along
-        **{f'five-{i}': mix(0.35, (bit('highfive', at, 0.25), 0, 1.0), (thump(150, 0.1, 0.03), 0, 0.25)) for i, at in ((1, 0.43), (2, 1.29), (3, 3.0))},
-        'kick': mix(0.5, (bit('ball', 0.03, 0.3), 0, 1.0), (thump(75, 0.3, 0.07), 0, 0.6)), 'goal': fade(norm(cut('goal', 22.8, 5.5)), 0.02, 2.5),
+        **{f'five-{i}': mix(0.35, (bit('highfive', at, 0.25), 0, 1.0), (thump(150, 0.1, 0.03), 0, 0.25)) for i, at in ((1, 0.505), (2, 1.355), (3, 3.055))},
+        'kick': mix(0.5, (bit('ball', 0.075, 0.3), 0, 1.0), (thump(75, 0.3, 0.07), 0, 0.6)), 'goal': fade(norm(cut('goal', 23.2, 5.1)), 0.02, 2.5),
         'confetti': mix(1.6, (bit('popper', 0, 0.33), 0, 1.0), (bit('popper', 0, 0.33), 0.09, 0.6), (grains(1.4, 90, (3500, 12000), 0.012, 'paper') * np.linspace(1, 0, n_(1.4))[:, None], 0.15, 0.35)),
         'cup': mix(0.7, (filt(noise(0.4, 'cup'), 'band', (700, 7000)) * np.exp(-t_(0.4) / 0.06), 0, 0.8), *[(pop(500 + 170 * (i * 5 % 7), 0.04), 0.06 + i * 0.045, 0.3) for i in range(8)]),
         'sandbag': mix(0.7, (thump(65, 0.35, 0.09), 0, 1.0), (grains(0.5, 500, (1500, 8000), 0.004, 'sand') * np.exp(-t_(0.5) / 0.15)[:, None], 0.02, 0.6)),
