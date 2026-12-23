@@ -19,7 +19,7 @@ const V = new THREE.Vector3(), W = new THREE.Vector3(), HOUSE = Object.fromEntri
 class Ctx {
   constructor(track, i, course) {
     this.T = track; this.sec = track.sections[i]; this.i = i; this.id = this.sec.id; this.s0 = this.sec.s0; this.len = this.sec.s1 - this.sec.s0;
-    this.g = new THREE.Group(); this.b = new Batch(); this.r = rng(1000 + i * 77); this.anims = []; this.crowd = new Crowd(); this.houses = new Houses(); this.props = new Props(); this.lampList = []; this.b.ctx = this; this.course = course; this.mx = new THREE.Matrix4(); this.f = {}; this.base = -1; this.mirrorY = null;
+    this.g = new THREE.Group(); this.b = new Batch(); this.r = rng(1000 + i * 77); this.anims = []; this.crowd = new Crowd(); this.houses = new Houses(); this.props = new Props(); this.lampList = []; this.stars = []; this.b.ctx = this; this.course = course; this.mx = new THREE.Matrix4(); this.f = {}; this.base = -1; this.mirrorY = null;
   }
   mark(n) { return this.T.marks[n] - this.s0; }
   // Height of the ground beside a banked road: it leans with the road and levels out within 16 m.
@@ -82,6 +82,8 @@ class Ctx {
   }
   // Adds light to the map of lamps: p from the road, k strength, r reach in metres.
   glow(s, x, y, col, k = 1, r = 7) { const e = this.mat(s, x, y).elements; this.lampList.push({ p: new THREE.Vector3(e[12], e[13], e[14]), color: new THREE.Color(col).multiplyScalar(k), r }); }
+  // A star of this stretch: what lies within r metres of the spot stays sharp and gets the detail, the rest may go soft.
+  star(s, x, y, r) { const e = this.mat(s, x, y).elements; this.stars.push({ s, p: new THREE.Vector3(e[12], e[13], e[14]), r }); return this; }
   prop(name, m, o) { this.props.add(name, m, o); return this; }
   put(name, s, x, y = 0, ry = 0, o) { return this.prop(name, this.mat(s, x, y, ry), o); }
   land(name, m, ...a) { const g = landmark(name, ...a), h = new THREE.Group(); h.matrixAutoUpdate = false; h.matrix.copy(m); h.add(g); this.g.add(h); return g; }
