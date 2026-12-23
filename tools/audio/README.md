@@ -6,7 +6,7 @@
 | --- | --- |
 | `python3 tools/audio/music.py [name ...]` | `audio/music/`: one loop per song (February is a live concert band), most with a `-hot` layer the game adds for boosts and stunts, and two finish fanfares |
 | `python3 tools/audio/ambience.py [name ...]` | `audio/place/`: what each place and event sounds like |
-| `python3 tools/audio/sfx.py` | `audio/sfx.mp3`: all effects and vehicle loops in one file |
+| `python3 tools/audio/sfx.py` | `audio/sfx.mp3`: all effects and vehicle loops in one file; `audio/find/`: rare ones, loaded when they are played |
 | `node tools/audio/record.mjs 0 60 race.mp3` | A recording of an autopilot race, with the full mix |
 
 Listen to everything on `dev/audio.html`, served from the repository root.
