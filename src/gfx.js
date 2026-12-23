@@ -47,6 +47,22 @@ export function initMaterials() {
       .replace('#include <normal_fragment_maps>', '{ vec3 wn=inverseTransformDirection(normal,viewMatrix); normal=normalize((viewMatrix*vec4(normalize(wn+vec3(gT.x,0.,-gT.y)*.8*(1.-gW*.8)),0.)).xyz); }');
   }, 'walk');
 
+  // Summer lawn, burnt yellow in places.
+  M.lawn = patch(std({ color: 0xffffff, roughness: 0.96, vertexColors: true }), (s) => {
+    WPOS_V(s); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform sampler2D uNoise;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        { vec2 p=vW.xz; vec4 a=texture2D(uNoise,p*.013), b=texture2D(uNoise,p*.09), d=texture2D(uNoise,p*vec2(.7,.9)), e=texture2D(uNoise,p*2.7); float dry=smoothstep(.36,.62,a.r*.6+b.g*.4); vec3 k=mix(vec3(.085,.16,.03),vec3(.26,.235,.08),dry); k*=.35+.65*d.r+.75*e.g; k=mix(k,vec3(.25,.18,.11)*(.6+.8*e.r),smoothstep(.60,.70,b.b*.8+d.g*.2)*.85); diffuseColor.rgb*=k; }`);
+  }, 'lawn');
+  // Rough-hewn stone blocks laid in courses on any wall.
+  M.stone = patch(std({ color: 0xffffff, roughness: 0.9, vertexColors: true }), (s) => {
+    WPOS_V(s); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform sampler2D uNoise; vec3 gB; vec3 gG;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        { gG=normalize(cross(dFdx(vW),dFdy(vW))); bool fl=abs(gG.y)>.7; float an=floor(atan(gG.x,-gG.z)*9.+.5)/9.; vec2 t=fl?vec2(1.,0.):vec2(cos(an),sin(an)); /* in steps, or the joints would tremble */ vec2 q=vec2(dot(vW.xz,t),fl?vW.z:vW.y)/vec2(1.25,.56); float r=floor(q.y); q.x+=fract(sin(r*78.2)*437.5); vec2 c=floor(q), f=fract(q); float h=fract(sin(dot(c,vec2(12.9,78.2)))*43758.5);
+          vec2 e=min(f,1.-f)*vec2(1.25,.56); float w=max(length(fwidth(vW))*.7,.012); float j=smoothstep(.0,.02+w,min(e.x,e.y)); float far=smoothstep(.05,.3,w); vec4 n=texture2D(uNoise,q*.6), m=texture2D(uNoise,q*.07); diffuseColor.rgb*=mix(.74,1.12,h)*mix(vec3(1.),vec3(1.06,.97,.86),fract(h*7.))*(.72+.5*n.r)*(.8+.4*m.g)*mix(mix(.42,1.,j),.9,far);
+          gB=vec3((smoothstep(.09,.0,e.x)*sign(f.x-.5)+(n.g-.5)*1.1),smoothstep(.09,.0,e.y)*sign(f.y-.5)+(n.b-.5)*1.1,1.-far); }`)
+      .replace('#include <normal_fragment_maps>', '{ vec3 t=normalize(vec3(-gG.z,0.,gG.x)+1e-5); vec3 wn=inverseTransformDirection(normal,viewMatrix); normal=normalize((viewMatrix*vec4(wn+(t*gB.x+vec3(0.,1.,0.)*gB.y)*.42*gB.z,0.)).xyz); }');
+  }, 'stone');
+
   // Point lights that exist only as sprites: fairy lights, windows far away, lanterns, drones.
   M.lights = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: U.time, uPx: U.px, uFog: { value: 0.004 }, map: { value: TX.glowSprite() } },
@@ -59,7 +75,7 @@ export function initMaterials() {
 export function roadMaterial(o) {
   const u = { uSnow: { value: o.snow ?? 0.5 }, uWet: { value: o.wet ?? 0.2 }, uCobA: { value: o.cobble ? -1 : o.cobbleFrom ?? 1e6 }, uRain: { value: o.rainbow ? 1 : 0 }, uLine: { value: o.lines ?? 1 }, uBlue: { value: o.blue ? 1 : 0 }, uTint: { value: new THREE.Color(o.tint ?? 0xffffff) }, uRefl: { value: o.reflect ?? 0 }, uWood: { value: o.wood ? 1 : 0 } };
   const m = new THREE.MeshStandardMaterial({ roughness: 0.9, map: M.dot, normalMap: M.dot, envMapIntensity: o.reflect ? 0.25 : 0.6 });
-  m.userData.u = u; if (o.offset) { m.polygonOffset = true; m.polygonOffsetFactor = -1; }
+  m.userData.u = u; if (o.rainbow) { m.transparent = true; m.envMapIntensity = 0.8; } if (o.offset) { m.polygonOffset = true; m.polygonOffsetFactor = -1; }
   return patch(m, (s) => {
     Object.assign(s.uniforms, u, GR, { uSn: { value: M.sn }, uMir: U.mirror, uMirM: U.mirrorMat, uHasM: U.hasMirror });
     WPOS_V(s);
@@ -73,7 +89,7 @@ export function roadMaterial(o) {
       if(uWood>.5){ float pl=floor(q.y*3.2); vec3 wd=mix(vec3(.20,.13,.08),vec3(.34,.23,.14),texture2D(uNoise,vec2(q.x*.05,pl*.37)).r); base=wd*(.75+.5*texture2D(uNoise,vec2(q.x*.9,q.y*.08)).g)*smoothstep(0.,.08,fract(q.y*3.2)); }
       // packed snow at the edges, melted tyre tracks in the middle
       float lane=min(abs(abs(q.x)-2.6),abs(abs(q.x)-5.4)); float track=smoothstep(1.25,.25,lane+(nC.b-.5)*1.4);
-      gSnow=clamp(smoothstep(.95-uSnow*.9,1.12-uSnow*.42,ax*.72+nA.r*.62+nB.g*.18+(.5-gN.z)*mix(.16,.42,uCob))-track*(.95-uSnow*.55)*step(ax,.93),0.,1.); gSnow=mix(gSnow,1.,smoothstep(.93,1.,ax)*step(.02,uSnow)); gSnow*=1.-uRain;
+      gSnow=clamp(smoothstep(.95-uSnow*.9,1.12-uSnow*.42,ax*.72+nA.r*.62+nB.g*.18+(.5-gN.z)*mix(.16,.42,uCob))-track*(.95-uSnow*.55)*step(ax,.93),0.,1.); gSnow=mix(gSnow,1.,smoothstep(.93,1.,ax)*step(.02,uSnow)); gSnow*=(1.-uRain)*step(.001,uSnow);
       gWet=clamp(uWet*1.5*smoothstep(.62-uWet*.42,.75,nA.r*.7+nA.b*.35)+uWet*.35,0.,1.)*(1.-gSnow);
       // paint
       float worn=smoothstep(.32,.5,nB.r); float dash=step(fract(q.y/9.),.45)*smoothstep(.11,.07,abs(q.x)); float edge=smoothstep(.1,.06,abs(ax*1.0-.875)*8.*.5);
@@ -83,14 +99,19 @@ export function roadMaterial(o) {
       base=mix(base,snowc,gSnow);
       if(uBlue>.5){ float bl=smoothstep(.30,.24,min(abs(q.x-vMapUv.x*0.-vBx),1.)); base=mix(base,vec3(.02,.20,.85),bl*(.6+.4*worn)); }
       vec3 rb=vec3(0.);
-      if(uRain>.5){ float x=vRd.z*.5+.5; float b=floor(x*6.); vec3 cs[6]; cs[0]=vec3(.9,.03,.03); cs[1]=vec3(1.,.28,.0); cs[2]=vec3(1.,.72,.0); cs[3]=vec3(.0,.5,.12); cs[4]=vec3(.0,.12,.85); cs[5]=vec3(.38,.02,.55); vec3 c=vec3(0.); for(int i=0;i<6;i++){ if(float(i)==b) c=cs[i]; } float seam=smoothstep(0.,.03,abs(fract(x*6.+.5)-.5)*0.+min(fract(x*6.),1.-fract(x*6.))); float fl=.5+.5*sin(q.y*.35-uTime*5.); vec2 sc=floor(q*vec2(5.,5.)); float sh=fract(sin(dot(sc,vec2(12.9,78.2)))*43758.5); float st=step(.9965,sh)*smoothstep(.38,.0,length(fract(q*5.)-.5))*pow(.5+.5*sin(uTime*3.+sh*9000.),4.); base=c*.35; rb=c*(.34+.26*fl)*seam+vec3(1.)*st*1.6; }
+      if(uRain>.5){ // glass: light runs along the seams and deep inside the panes, the colour itself stays dark and clear
+        float x=clamp(vRd.z*.5+.5,0.,.9999)*6.; int bi=int(x); vec3 cs[6]; cs[0]=vec3(1.,.02,.04); cs[1]=vec3(1.,.22,.0); cs[2]=vec3(1.,.66,.02); cs[3]=vec3(.0,.62,.12); cs[4]=vec3(.02,.16,1.); cs[5]=vec3(.46,.03,.80); vec3 c=vec3(0.); for(int i=0;i<6;i++){ if(i==bi) c=cs[i]; }
+        float fx=fract(x), dx=min(fx,1.-fx), pl=q.y/4., fy=fract(pl+.5*mod(float(bi),2.)), dy=min(fy,1.-fy)*4.; vec3 vd=normalize(vViewPosition); vec2 pq=q+vec2(dot(vd.xz,vec2(.9,.0)),0.)*.8;
+        float vein=smoothstep(.055,.0,abs(texture2D(uNoise,pq*vec2(.10,.05)+vec2(0.,uTime*.012)).r-.5))+.6*smoothstep(.04,.0,abs(texture2D(uNoise,pq*vec2(.24,.13)+.4).g-.5)); float puls=pow(.5+.5*sin(q.y*.16-uTime*3.2+float(bi)*.7),6.);
+        float core=exp(-dx*(12.-4.*puls)), line=smoothstep(.022,.008,dx), jo=smoothstep(.07,.02,dy); float cell=fract(sin(dot(vec2(floor(pl+.5*mod(float(bi),2.)),float(bi)),vec2(12.9,78.2)))*43758.5);
+        rb=c*(.17+.13*cell+core*(.55+1.1*puls)+vein*.24+jo*.22)+(c*.6+.4)*line*(.75+.8*puls); base=c*.05; diffuseColor.a=clamp(.66+core*.3+vein*.12+line+jo*.2,0.,1.); }
       diffuseColor.rgb=base;`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.86,.10,gWet),.74,gSnow); roughnessFactor=mix(roughnessFactor,.16,uRain);')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.86,.10,gWet),.74,gSnow); roughnessFactor=mix(roughnessFactor,.09,uRain);')
       .replace('#include <normal_fragment_maps>', `
       vec3 mapN=vec3(gN.xy*2.-1.,1.); mapN.xy*=normalScale*mix(1.,.12,max(gWet,gSnow*.8)); vec3 sN=texture2D(uSn,q*.16).xyz*2.-1.+texture2D(uSn,q*.7).xyz*2.-1.; mapN.xy+=sN.xy*.42*gSnow; { vec2 s4=texture(uGN,vec3(q*.17,4.)).xy, s3=texture(uGN,vec3(q*vec2(.33,.3),3.)).xy; mapN.xy+=(mix(s4,s3,gTr)*2.-1.)*gSnow*1.1; } mapN=normalize(mapN);
       normal=normalize(tbn*mix(mapN,vec3(0.,0.,1.),uRain));`)
       .replace('#include <emissivemap_fragment>', `
-      totalEmissiveRadiance+=rb;
+      totalEmissiveRadiance+=rb; if(uRain>.5){ float f5=pow(1.-max(dot(normalize(vViewPosition),normal),0.),4.); diffuseColor.a=mix(diffuseColor.a,1.,f5); }
       if(uRefl>0.&&uHasM>.5){ vec2 mu=vM.xy/vM.w+ (texture2D(uNoise,q*.12+vec2(uTime*.01,0.)).rg-.5)*mix(.09,.02,gWet); vec3 vd=normalize(vViewPosition); float fr=.10+.90*pow(1.-max(dot(vd,normal),0.),3.2); totalEmissiveRadiance+=texture2D(uMir,mu).rgb*fr*uRefl*(gWet*.95+.05)*(1.-gSnow); }`);
     if (o.blue) { s.vertexShader = s.vertexShader.replace('varying vec4 vM;', 'varying vec4 vM; attribute float bx; varying float vBx;').replace('vRd=rd;', 'vRd=rd; vBx=bx;'); s.fragmentShader = s.fragmentShader.replace('varying vec4 vM;', 'varying vec4 vM; varying float vBx;'); } else s.fragmentShader = s.fragmentShader.replace('-vBx', '');
   }, 'road' + (o.blue ? 'b' : ''));
