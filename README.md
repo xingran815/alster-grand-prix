@@ -48,4 +48,4 @@ The browser keeps stars, best times in seconds and options in `localStorage`, un
 
 ## Credits
 
-Sources and licences are in `assets/*/CREDITS.md`, `assets/fonts/LICENSE.txt`, `audio/LICENSE-soundfont.txt`, `vendor/three-LICENSE.txt` and `vendor/meshoptimizer-LICENSE.txt`. The facts link to their sources on the "What happened" page.
+Sources and licences are in `assets/*/CREDITS.md`, `assets/fonts/LICENSE.txt`, `audio/CREDITS.md`, `audio/LICENSE-soundfont.txt`, `vendor/three-LICENSE.txt` and `vendor/meshoptimizer-LICENSE.txt`. The facts link to their sources on the "What happened" page.

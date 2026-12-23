@@ -8,7 +8,7 @@ import numpy as np
 import mido
 import pedalboard as pb
 from dsp import *
-from real import CACHE, note, spoken, stroke
+from real import CACHE, STRUCK, fit, note, player, spoken, stroke
 
 FONT = os.environ.get('SOUNDFONT', '/usr/share/sounds/sf2/MuseScore_General_Full.sf2')
 PC = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
@@ -17,7 +17,10 @@ QUAL = {'': (0, 4, 7), 'm': (0, 3, 7), '7': (0, 4, 7, 10), 'maj7': (4, 7, 11), '
         '6': (0, 4, 7, 9), '9': (4, 7, 10, 14), 'm9': (3, 7, 10, 14), 'maj9': (4, 7, 11, 14), 'add9': (0, 4, 7, 14),
         '5': (0, 7, 12)}
 ROLL = 0.3  # seconds a part may start before its beat, for instruments that speak slowly
-PAD = 0.15  # seconds of loop repeated on both sides of the file, so any decoder delay stays inside the music
+RECORDED = {(48, 0): 'strings', (49, 0): 'strings', (48, 20): 'strings', (48, 25): 'strings', (48, 40): 'strings', (60, 0): 'horn', (61, 0): 'brass', (56, 0): 'trumpet', (57, 0): 'trombone',
+            (58, 0): 'tuba', (42, 0): 'celli', (43, 0): 'basses', (45, 0): 'plucked', (73, 0): 'flute', (72, 0): 'flute', (71, 0): 'clarinet', (68, 0): 'oboe', (46, 0): 'harp',
+            (9, 0): 'glockenspiel', (12, 0): 'marimba', (0, 0): 'piano', (0, 8): 'piano', (1, 0): 'piano', (47, 0): 'timpani'}  # sound font programs we have real recordings for
+DRUM = {36: 'kick', 38: 'snare', 37: 'stick', 42: 'hat', 46: 'open', 44: 'hat', 49: 'crash', 57: 'crash', 51: 'ride', 50: 'tomhi', 47: 'tommid', 45: 'tomlow', 81: 'triangle'}
 
 
 def pitch(s):
@@ -140,14 +143,14 @@ def level(x):
 
 
 class Song:
-    def __init__(self, name, bpm, bars, bar=4, hall=None, swing=0.0, lufs=-16.0, hot=-19.0, rubato=0.0, phrase=4):
+    def __init__(self, name, bpm, bars, bar=4, hall=None, swing=0.0, lufs=-16.0, hot=-19.0):
         self.name, self.bpm, self.bars, self.bar, self.swing = name, bpm, bars, bar, swing
         self.beats = bars * bar
-        self.rubato, self.phrase = rubato, phrase * bar  # seconds of give and take, over so many bars
         self.n = int(round(self.beats * 60 / bpm * SR))
         self.ir = room(**{'sec': 2.0, **(hall or {})})
         self.buf = {k: np.zeros((self.n + 8 * SR, 2)) for k in ('base', 'hot', 'base.wet', 'hot.wet', 'base.duck', 'hot.duck')}
         self.kicks, self.lufs, self.hot, self.depth, self.g = [], lufs, hot, 0.0, rng(name)
+        self.melt = 0.0  # seconds the pitch sways, like a warped tape
 
     def at(self, beat):
         """Beat to sample, with swing on the off eighths."""
@@ -155,8 +158,7 @@ class Song:
         if self.swing and 0.01 < f < 0.99:
             m = 0.5 + self.swing * 0.17
             beat = np.floor(beat) + (f / 0.5 * m if f < 0.5 else m + (f - 0.5) / 0.5 * (1 - m))
-        give = self.rubato * (1 - np.cos(2 * np.pi * beat / self.phrase)) / 2  # hurries into a phrase, settles at its end
-        return (beat * 60 / self.bpm - give) * SR
+        return beat * 60 / self.bpm * SR
 
     def add(self, x, beat, g=1.0, p=0.0, wet=0.15, stem='base', duck=False):
         self._mix(x, self.at(beat % self.beats), g, p, wet, stem, duck)
@@ -168,7 +170,9 @@ class Song:
             put(self.buf[stem + '.wet'], x, i, wet)
 
     def sf(self, prog, notes, g=1.0, p=0.0, wet=0.2, stem='base', bank=0, duck=False, human=0.006, chain=(), width=None):
-        """Play notes on a sampled instrument of the sound font."""
+        """Play notes on a General MIDI instrument: a recorded one if we have it, else the sound font's."""
+        if (prog, bank) in RECORDED and not chain:
+            return self.real(RECORDED[prog, bank], notes, g, p, wet, stem, duck=duck)
         x = self.sampled(prog, notes, bank, human)
         if width is not None:
             mid = x.mean(1, keepdims=True)
@@ -177,20 +181,26 @@ class Song:
             x = fx(x, *chain)
         self._mix(x * level(x), -n_(ROLL), g, p, wet, stem, duck)
 
-    def real(self, inst, notes, g=1.0, p=0.0, wet=0.3, stem='base', tied=False, human=0.007, lead=0.18, chain=()):
-        """Play notes on a recorded instrument. tied: a melody whose touching notes join up. p=None keeps the seat in the recording."""
+    def real(self, inst, notes, g=1.0, p=0.0, wet=0.3, stem='base', tied=None, human=0.007, lead=None, chain=(), duck=False):
+        """Play notes on a recorded instrument. tied: a melody whose touching notes join up."""
         part = np.zeros((self.n + 10 * SR, 2))
-        end, drift = None, 0.0
-        for i, (b, d, m, v) in enumerate(sorted(notes, key=lambda q: q[0])):
+        end, drift, octave = {}, 0.0, fit(inst, [q[2] for q in notes])
+        order = sorted(notes, key=lambda q: q[0])
+        if tied is None:  # a single line of notes that touch is sung in one breath
+            tied = len({round(q[0], 3) for q in order}) == len(order) and inst not in STRUCK | {'strings', 'plucked'}
+        if lead is None:  # quick notes need a quick bow
+            lead = float(np.clip(0.4 * np.median([q[1] for q in order]) * 60 / self.bpm, 0.05, 0.18))
+        for i, (b, d, m, v) in enumerate(order):
+            who, m = player(inst, int(m) + octave)
             drift = 0.7 * drift + self.g.normal(0, human * 0.7)  # players lean early or late together, not note by note
             s = self.at(b % self.beats) / SR + drift
             sec = max(0.05, self.at(b % self.beats + d) / SR - self.at(b % self.beats) / SR)
-            join = tied and end is not None and abs(b - end) < 0.02
-            x, pre = note(inst, int(m), sec + 0.03 * tied, float(np.clip(v / 127 + self.g.normal(0, 0.025), 0.12, 1)), i, join, lead)
+            join = tied and abs(b - end.get(who, -9)) < 0.02
+            x, pre = note(who, m, sec + 0.03 * tied, float(np.clip(v / 127 + self.g.normal(0, 0.025), 0.12, 1)), i, join, lead)
             put(part, x, (s + ROLL) * SR - pre)
-            end = b + d
+            end[who] = b + d
         x = fx(part, *chain) if chain else part
-        self._mix(x * level(x), -n_(ROLL), g, p or 0, wet, stem, False)
+        self._mix(x * level(x), -n_(ROLL), g, p, wet, stem, duck)
 
     def drums(self, lines, g=1.0, stem='base', wet=0.12, bars=None, step=0.25, human=0.004):
         """Recorded drums. lines = {drum: pattern}, mixed as one kit so a fill keeps its balance."""
@@ -246,12 +256,13 @@ class Song:
         os.makedirs(CACHE, exist_ok=True)
         key = hashlib.md5(repr([(q.type, q.time, getattr(q, 'note', prog), getattr(q, 'velocity', 0)) for q in tr] + [bank]).encode()).hexdigest()
         path = os.path.join(CACHE, key + '.f32')
+        tmp = f'{path}.{os.getpid()}'  # songs are made in parallel and may need the same part
         if not os.path.exists(path):
-            mid.save(path + '.mid')
-            subprocess.run(['fluidsynth', '-niq', '-R0', '-C0', '-g0.6', f'-r{SR}', '-o', 'synth.polyphony=512', '-O', 'float', '-T', 'raw', '-F', path + '.tmp', FONT, path + '.mid'],
+            mid.save(tmp + '.mid')
+            subprocess.run(['fluidsynth', '-niq', '-R0', '-C0', '-g0.6', f'-r{SR}', '-o', 'synth.polyphony=512', '-O', 'float', '-T', 'raw', '-F', tmp, FONT, tmp + '.mid'],
                            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            os.remove(path + '.mid')
-            os.replace(path + '.tmp', path)
+            os.remove(tmp + '.mid')
+            os.replace(tmp, path)
         return np.fromfile(path, '<f4').reshape(-1, 2).astype(float)
 
     def play(self, voice, notes, g=1.0, p=0.0, wet=0.15, stem='base', duck=False, glide=False):
@@ -281,14 +292,20 @@ class Song:
                         self.kicks.append(at)
 
     def kit(self, prog, lines, g=1.0, stem='base', bars=None, wet=0.08):
-        """Sampled drum kit. lines = {General MIDI key: pattern of one bar or more}."""
+        """Drums by General MIDI key: {key: pattern}. The kit is recorded, hand percussion comes from the sound font."""
+        real = {DRUM[k]: v for k, v in lines.items() if k in DRUM}
+        if real:
+            self.drums(real, g, stem, max(wet, 0.1), bars)
         notes = []
         for key, pat in lines.items():
+            if key in DRUM:
+                continue
             span = len(pat) / 4
             for k in range(int(np.ceil(self.beats / span - 1e-6))):
                 notes += [(k * span + b, 0.2, key, 118 * v) for b, v in steps(pat)
                           if k * span + b < self.beats and (bars is None or int((k * span + b) // self.bar) in bars)]
-        self.sf(prog, sorted(notes), g, 0, wet, stem, bank=128, human=0.003)
+        if notes:
+            self.sf(prog, sorted(notes), g * (0.6 if real else 1), 0, wet, stem, bank=128, human=0.003)
 
     def wrap(self, x):
         """Fold everything ringing past the end back onto the start."""
@@ -317,6 +334,10 @@ class Song:
             x = self.wrap(self.buf[stem]) + self.wrap(self.buf[stem + '.duck']) * pump + self.wrap(wet) * (0.4 + 0.6 * pump)
             if np.abs(x).max() < 1e-6:
                 continue
+            if self.melt:
+                t = np.arange(self.n)
+                sway = self.melt * SR * np.sin(2 * np.pi * round(self.n / SR * 0.6) * t / self.n)
+                x = np.stack([np.interp(t + sway, t, c, period=self.n) for c in x.T], 1)
             x = np.concatenate([x[-3 * SR:], x])  # let filters and compressors settle before the loop starts
             x = x * db(-18 - loudness(x))
             x = fx(x, pb.HighpassFilter(34), pb.PeakFilter(320, -1.5, 0.8), pb.HighShelfFilter(7000, 2.0),
@@ -327,6 +348,5 @@ class Song:
             x = limit(x, -1.5 if stem == 'base' else -3)[3 * SR:]
             out[stem] = x[:self.n]
         for stem, x in out.items():
-            k = n_(PAD)
-            save(f'music/{self.name}' + ('' if stem == 'base' else '-hot'), np.concatenate([x[-k:], x, x[:k]]), q=5 if stem == 'base' else 6)
+            save_loop(f'music/{self.name}' + ('' if stem == 'base' else '-hot'), x, q=5 if stem == 'base' else 6)
         return {'len': self.n / SR, 'hot': 'hot' in out, 'bar': self.bar * 60 / self.bpm}

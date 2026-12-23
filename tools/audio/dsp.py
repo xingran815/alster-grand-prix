@@ -1,5 +1,6 @@
 """Sound building blocks: oscillators, filters, drums, room, mastering, MP3 export."""
-import os, subprocess, zlib
+import json, os, subprocess, sys, zlib
+from multiprocessing import Pool
 import numpy as np
 from numba import njit
 from scipy.ndimage import minimum_filter1d, uniform_filter1d
@@ -8,6 +9,7 @@ import pedalboard as pb
 
 SR = 44100
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'audio')
+PAD = 0.15  # seconds of loop repeated on both sides of the file, so any decoder delay stays inside the music
 
 
 def rng(*key):
@@ -321,3 +323,19 @@ def save(name, x, q):
            '-map_metadata', '-1', '-c:a', 'libmp3lame', '-q:a', str(q), path]
     subprocess.run(cmd, input=x.astype('<f4').tobytes(), check=True)
     return path
+
+
+def save_loop(name, x, q):
+    k = n_(PAD)
+    save(name, np.concatenate([x[-k:], x, x[:k]]), q)
+
+
+def build(kind, table, make):
+    """Make the entries named on the command line, or all of them, and keep the index audio/<kind>.json."""
+    path = os.path.join(OUT, kind + '.json')
+    info = json.load(open(path)) if os.path.exists(path) else {}
+    with Pool(4) as pool:
+        for name, entry in pool.imap_unordered(make, sys.argv[1:] or list(table)):
+            info[name] = entry
+            print(name, entry, flush=True)
+    json.dump({k: info[k] for k in table if k in info}, open(path, 'w'), separators=(',', ':'))

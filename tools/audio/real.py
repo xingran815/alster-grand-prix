@@ -178,3 +178,32 @@ def stroke(name, vel, g):
     y = _read(x, float(on - pre), 2 ** (g.normal(0, 0.25) / 12), n_(4.5), 0.0, 0.0, 1.0)
     y = fade(y / (np.abs(y).max() + 1e-9), 0.001, 0.5) * vel ** 1.4
     return pb.Pedalboard([pb.LowpassFilter(2500 + 16000 * vel * g.uniform(0.85, 1))])(y.T.astype('f4'), SR).T.astype(float), pre
+
+
+SPLIT = {  # an ensemble hands each note to the player whose range it fits: (lowest note, instrument)
+    'strings': ((67, 'violins'), (54, 'violas'), (40, 'celli'), (0, 'basses')),
+    'plucked': ((57, 'violinsPizz'), (0, 'celliPizz')),
+    'brass': ((58, 'trumpet'), (0, 'trombone')),
+}
+SPAN = {'horn': (31, 64), 'violins': (55, 90), 'violas': (48, 86), 'celli': (35, 79), 'basses': (27, 62), 'trumpet': (53, 88), 'trombone': (32, 67), 'tuba': (28, 64),
+        'flute': (60, 96), 'oboe': (57, 91), 'clarinet': (49, 91), 'bassoon': (33, 77), 'harp': (26, 103), 'glockenspiel': (77, 110), 'marimba': (39, 98),
+        'violinsPizz': (54, 88), 'celliPizz': (35, 79), 'timpani': (39, 57), 'spiccato': (35, 79), 'piano': (21, 108)}
+
+
+def fit(inst, midis):
+    """Semitones that move a whole line, in octaves, to where the instrument was recorded playing most of it."""
+    spans = [SPAN[i] for _, i in SPLIT[inst]] if inst in SPLIT else [SPAN[inst]]
+    lo, hi = min(s[0] for s in spans), max(s[1] for s in spans)
+    return min((0, 12, -12, 24, -24), key=lambda o: sum(not lo <= m + o <= hi for m in midis))
+
+
+def player(inst, midi):
+    """Who plays a note; the few that still do not fit move by themselves."""
+    if inst in SPLIT:
+        inst = next(i for lo, i in SPLIT[inst] if midi >= lo)
+    lo, hi = SPAN[inst]
+    while midi > hi:
+        midi -= 12
+    while midi < lo:
+        midi += 12
+    return inst, midi
