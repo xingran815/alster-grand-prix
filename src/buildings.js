@@ -2,7 +2,7 @@
 // signs and stucco come from the atlases in assets/buildings (see tools/art/buildings).
 // Local convention: +x right, +y up, the front looks towards +z, origin on the ground in the middle of the footprint.
 import * as THREE from '../vendor/three.module.min.js';
-import { U as GU, Q, points } from './gfx.js';
+import { U as GU, Q, points, send } from './gfx.js';
 import { image, once, free } from './textures.js';
 import { bytes, rng, TAU, clamp, lerp } from './util.js';
 
@@ -453,10 +453,11 @@ export class Houses {
   }
   // Call when the camera has moved. Houses outside the view (and too far to throw a shadow into it) are skipped.
   lod(camera, reach = Infinity) {
-    const q = Q.level ?? 2; camera.updateMatrixWorld(); PM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); FRU.setFromProjectionMatrix(PM);
+    camera.updateMatrixWorld(); camera.getWorldDirection(SV); const L = this.last ||= { p: new THREE.Vector3(1e9), d: new THREE.Vector3(), r: 0 }; if ((L.r === reach || Math.abs(L.r - reach) < 6) && L.p.distanceToSquared(camera.position) < 2.5 && L.d.distanceToSquared(SV) < 0.0006) return; /* moving the lists costs a phone more than the houses at the edge */ L.r = reach; L.p.copy(camera.position); L.d.copy(SV);
+    const q = Q.level ?? 2; PM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); FRU.setFromProjectionMatrix(PM);
     const n = {}, close = {}; for (const k in this.sets) { n[k] = [0, 0, 0]; close[k] = [0, 0, 0]; } this.group.updateWorldMatrix(true, false); const inv = PM.copy(this.group.matrixWorld);
-    for (const h of this.list) { SP.center.copy(h.p).applyMatrix4(inv); const d = SP.center.distanceTo(camera.position); SP.center.y += 11; SP.radius = 18; const s = 1 + (h.lod === 0 ? 0.08 : 0); if (d > reach || (d > 45 && !FRU.intersectsSphere(SP))) { h.lod = -1; continue; } const e = d * h.worth / Q.near, l = e < DIST[1][q] * s ? 0 : e < DIST[2][q] ? 1 : 2; h.lod = l; const m = this.sets[h.kind][l], i = n[h.kind][l]++; if (d < 130) close[h.kind][l] = 1; m.setMatrixAt(i, h.m); m.geometry.attributes.iA.array.set(h.a, i * 4); m.geometry.attributes.iB.array.set(h.b, i * 4); }
-    for (const k in this.sets) this.sets[k].forEach((m, l) => { m.count = n[k][l]; m.visible = m.count > 0; m.castShadow = l < 2 && !!close[k][l]; if (m.visible) { m.instanceMatrix.needsUpdate = true; m.geometry.attributes.iA.needsUpdate = true; m.geometry.attributes.iB.needsUpdate = true; } });
+    for (const h of this.list) { SP.center.copy(h.p).applyMatrix4(inv); const d = SP.center.distanceTo(camera.position); SP.center.y += 11; SP.radius = 21; const s = 1 + (h.lod === 0 ? 0.08 : 0); if (d > reach || (d > 45 && !FRU.intersectsSphere(SP))) { h.lod = -1; continue; } const e = d * h.worth / Q.near, l = e < DIST[1][q] * s ? 0 : e < DIST[2][q] ? 1 : 2; h.lod = l; const m = this.sets[h.kind][l], i = n[h.kind][l]++; if (d < 130) close[h.kind][l] = 1; m.setMatrixAt(i, h.m); m.geometry.attributes.iA.array.set(h.a, i * 4); m.geometry.attributes.iB.array.set(h.b, i * 4); }
+    for (const k in this.sets) this.sets[k].forEach((m, l) => { m.count = n[k][l]; m.visible = m.count > 0; m.castShadow = l < 2 && !!close[k][l]; if (m.visible) { send(m.instanceMatrix, m.count); send(m.geometry.attributes.iA, m.count); send(m.geometry.attributes.iB, m.count); } });
   }
 }
 

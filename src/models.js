@@ -2,7 +2,7 @@
 // Every model shares one material: colour, occlusion, roughness, metalness, detail layer and gloss live in the vertices.
 import * as THREE from '../vendor/three.module.min.js';
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
-import { U, Q, points } from './gfx.js';
+import { U, Q, points, send } from './gfx.js';
 import { pen, image, once, free } from './textures.js';
 import { bytes, clamp, damp, TAU } from './util.js';
 
@@ -189,7 +189,7 @@ export class Props {
         const d = i.p.distanceTo(p); if (d > s.far[2] * k) continue; if (dir && d > 25 && LV.copy(i.p).sub(p).dot(dir) < -12) continue; const l = Math.min(s.max, d < s.far[0] * k ? 0 : d < s.far[1] * k ? 1 : 2); if (d < 110) close[l] = 1;
         for (const q of s.mesh) { if (q.l !== l || (q.g === 'snow' && i.o.snow === false)) continue; const n = q.me.count++; q.me.setMatrixAt(n, i.m); if (q.me.instanceColor) q.me.setColorAt(n, LC.set(i.o.color ?? 0xffffff)); }
       }
-      for (const q of s.mesh) { q.me.visible = q.me.count > 0; q.me.castShadow = q.l < 2 && !!close[q.l]; q.me.instanceMatrix.needsUpdate = true; if (q.me.instanceColor) q.me.instanceColor.needsUpdate = true; }
+      for (const q of s.mesh) { q.me.visible = q.me.count > 0; q.me.castShadow = q.l < 2 && !!close[q.l]; if (!q.me.count) continue; send(q.me.instanceMatrix, q.me.count); if (q.me.instanceColor) send(q.me.instanceColor, q.me.count); }
     }
   }
 }

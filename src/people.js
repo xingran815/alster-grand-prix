@@ -3,7 +3,7 @@
 import { bytes, clamp } from './util.js';
 import { pen, once } from './textures.js';
 import * as THREE from '../vendor/three.module.min.js';
-import { U, Q, buffers } from './gfx.js';
+import { U, Q, buffers, send } from './gfx.js';
 import { moves, held, pivot, PIVOTS } from './moves.js';
 
 const S = {}, V = new THREE.Vector3(), C = new THREE.Color(), H = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -201,7 +201,7 @@ export class Crowd {
     for (const l of this.L) if (l) { const g = l[2].geometry; g.userData.main = g.userData.all = g.instanceCount; }
     if (q > 0) for (let j = 0; j < n; j++) { const d = Math.abs(D[j]); if (d < b && (D[j] > 0 || d < 26)) { const g = this.L[this.p[j].c][2].geometry; g.attributes.aId.array[g.userData.all++] = j; } } // the simplest bodies cast the shadows of the near ones
     for (const h of this.H) { const far = h.k === 'sign' ? R[3] * 0.6 : c; for (const i of h.ids) if (D[i] > 0 && D[i] < far) put(h.me, i); }
-    for (const o of all) { o.geometry.attributes.aId.needsUpdate = true; o.visible = o.geometry.instanceCount > 0 || (o.geometry.userData.all || 0) > 0; }
+    for (const o of all) { const g = o.geometry, k = Math.max(g.instanceCount, g.userData.all || 0); o.visible = k > 0; if (k) send(g.attributes.aId, k); }
   }
   /** What is drawn now, for tests. */
   stats() { let tris = 0, draws = 0, near = 0; if (this.L) for (const o of this.g.children) { const g = o.geometry; if (o.visible && g.instanceCount) { tris += g.instanceCount * g.userData.tris; draws++; } } if (this.L) for (const l of this.L) if (l) near += l[0].geometry.instanceCount + l[1].geometry.instanceCount; return { people: this.p.length, near, tris, draws }; }

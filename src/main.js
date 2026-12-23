@@ -28,6 +28,12 @@ const mute = () => { opts.sound = !opts.sound; sound(); store(); };
 for (const t of ['click', 'keydown', 'pointerup']) addEventListener(t, () => audio.unlock());
 
 const input = new Input((what) => { if (what === 'mute') mute(); else if (what === 'pause' && !$('lost').classList.contains('open')) { if (['help', 'facts', 'check'].some((s) => $(s).classList.contains('open'))) sheet(null); else if (G?.screen === 'pause') resume(); else pause(); } });
+// A finger that lifts on the menu button it came down on has pressed it. iOS sometimes leaves out the click.
+let press = null, tapped = -1e9;
+addEventListener('pointerdown', (e) => { press = e.pointerType === 'touch' ? e.target.closest?.('button') : null; if (press?.closest('#hud, #touch, #btn-pause')) press = null; }, true);
+addEventListener('pointercancel', () => { press = null; }, true); // it became a scroll
+addEventListener('pointerup', (e) => { const b = press; press = null; if (b && document.elementFromPoint(e.clientX, e.clientY)?.closest('button') === b) { tapped = performance.now(); b.click(); } }, true);
+addEventListener('click', (e) => { if (e.isTrusted && e.detail && performance.now() - tapped < 600) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 function screen(s) { G.screen = s; document.body.dataset.screen = s; input.active = s === 'race' || s === 'intro'; input.clear(); if (document.activeElement !== document.body) document.activeElement.blur(); }
 function sheet(id) { for (const s of ['help', 'facts', 'check']) $(s).classList.toggle('open', s === id); if (id) { $(id).firstElementChild.scrollTop = 0; $(id).querySelector('.close').focus({ preventScroll: true }); } else if (G?.screen === 'results') $('again').focus(); }
 

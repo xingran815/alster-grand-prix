@@ -176,6 +176,8 @@ function pack(o, ids, uv) {
   }
   const g = new THREE.BufferGeometry(); g.setIndex(new THREE.BufferAttribute(m < 65536 ? new Uint16Array(I) : I, 1)); g.setAttribute('position', new THREE.BufferAttribute(P.slice(0, m * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(N.slice(0, m * 4), 4, true)); g.setAttribute('color', new THREE.Float16BufferAttribute(C.slice(0, m * 4), 4)); if (T) g.setAttribute('uv', new THREE.BufferAttribute(T.slice(0, m * 2), 2)); return g;
 }
+// Sends only the first n entries of a list that changes while driving.
+export const send = (a, n) => { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; };
 function freed() { this.array = null; } // once the graphics card has a shape, the copy in memory only costs space
 export class Batch {
   constructor() { this.b = {}; this.m = new THREE.Matrix4(); this.pts = { p: [], c: [], a: [] }; }
