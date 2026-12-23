@@ -33,9 +33,9 @@ export function buildCourse() {
     T.road(120, 0, 5);
     T.road(80, -46, 0, { f: ICE });
     T.road(75, 50, -2, { f: ICE });
-    T.road(110, 0, -6);
+    T.road(110, 0, -4);
     T.road(130, -70, 0, { w: 8 });
-    T.road(110, 0, 1);
+    T.road(110, 0, 0);
     coins(110, -4, -4, 5); coins(110, 4, 4, 5);
     boxes(205); pad(345, 0);
     mover(420, 3, 7, 'plough', { r: 2, len: 6 });
@@ -45,7 +45,7 @@ export function buildCourse() {
   });
   // ---- FEB: the frozen Alster, calm
   month('feb', () => {
-    T.road(130, 0, 0, { w: 8 });
+    T.road(130, 0, -1, { w: 8 });
     T.road(190, -42, 0);
     T.road(140, 20, 0);
     T.road(190, -48, 0);
