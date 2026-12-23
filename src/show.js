@@ -88,11 +88,11 @@ export class Show {
     this.showBall(R, dt); this.showAir(dt); this.follow(me, kp, dt);
     if (this.joy > 0.25 && (this.flares -= dt) < 0) { this.flares = 0.16; const s = me.s + 10 + Math.random() * 60, x = (Math.random() < 0.5 ? -1 : 1) * (26 + Math.random() * 30); this.world(s, x, 0, V); V.y += 5 + Math.random() * 6; this.parts.burst(V, 16, 9, 1.5, [0x2a6aff, 0xffffff, 0x9ab8ff], 3, 0.16, 0.12, -4, 1.3); this.parts.add(V, W.set(0, 5, 0), 0.9, 0xff5a3a, 2, 3.6, 0.6, 0, 1); }
   }
-  // The groups of people: they run off the road before the first kart comes and return behind the last
+  // The groups of people: they leave the road some three seconds ahead of the first kart and return well behind the last
   act(c, R, dt) {
     const P = c.crowd.G, me = R.me; for (const a of c.acts) {
       if (a.kind === 'part') {
-        const d = a.s - me.s; if (d > 260 || d < -60) continue; let need = false, left = 9; for (const k of R.karts) { const q = a.s - k.s; if (q > -14 && q < Math.max(34, k.v * 1.55)) { need = true; if (q > 0) left = Math.min(left, (q - 10) / Math.max(8, k.v)); } }
+        const d = a.s - me.s; if (d > 260 || d < -60) continue; let need = false, left = 9; for (const k of R.karts) { const q = a.s - k.s; if (q > -30 && q < Math.max(100, k.v * 3.4)) { need = true; if (q > 0) left = Math.min(left, (q - 50) / Math.max(8, k.v)); } }
         if (need) a.u = Math.min(1, a.u + dt * Math.max(1 / a.T, left > 0 ? (1 - a.u) / Math.max(0.05, left) : 20)); else a.u = Math.max(0, a.u - dt / (a.T * 1.3)); if (!a.u && d > 0) a.tau += dt; a.dir = damp(a.dir, need ? 1 : -1, 9, dt);
         P[a.i * 4] = a.u; P[a.i * 4 + 1] = a.dir; P[a.i * 4 + 2] = a.tau;
       } else if (a.kind === 'throw') { if (a.go) { const u0 = a.u; a.u += dt / a.T; if (u0 < 0.44 && a.u >= 0.44) this.release(a, me); if (a.u >= 1) { a.u = 0; a.go = false; } } P[a.i * 4] = a.u; }

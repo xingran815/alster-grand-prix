@@ -4,6 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
 import { U, Q, points, send } from './gfx.js';
 import { pen, image, once, free } from './textures.js';
+import { racer, RACER } from './racer.js';
 import { bytes, clamp, damp, TAU } from './util.js';
 
 const lib = {}, tex = {}; // model name -> {groups, lights}, shared textures
@@ -89,21 +90,28 @@ function propMaterial({ tint = [0xffffff, 0xffffff, 0xffffff], dirt = 0, snow = 
 // ---- Karts ---------------------------------------------------------------------
 const geoOf = (name, group, l) => { const a = lib[name].groups[group]; return a[Math.min(l, a.length - 1)]; };
 const GLOBE = [new THREE.SphereGeometry(1.55, 32, 20), new THREE.MeshPhysicalMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.2, roughness: 0.03, metalness: 0, emissive: 0x3a70a0, emissiveIntensity: 0.35, depthWrite: false })], ICE = [new THREE.IcosahedronGeometry(1.35, 1), new THREE.MeshPhysicalMaterial({ color: 0x9fd6ff, transparent: true, opacity: 0.55, roughness: 0.08, flatShading: true, emissive: 0x2a6aa0, emissiveIntensity: 0.4 })]; // all karts share these
+const KART = ['body', 'wf', 'wr'], WHEELS = [[-0.68, 0.27, -0.78], [0.68, 0.27, -0.78], [-0.68, 0.29, 0.74], [0.68, 0.29, 0.74]];
 export function makeKart(d, lod = 0) {
   const g = new THREE.Group(), body = new THREE.Group(), sw = new THREE.Group(), swaps = []; g.add(body);
   const mat = propMaterial({ tint: [d.body, d.trim, d.coat], dirt: 0.75, snow: { value: 0 } });
   const add = (parent, name, group, sx = 1) => { const m = new THREE.Mesh(geoOf(name, group, lod ? 1 : 0), mat); if (sx < 0) m.rotation.y = Math.PI; m.castShadow = m.receiveShadow = true; parent.add(m); swaps.push([m, name, group]); return m; };
   const chassis = add(body, 'kart', 'body');
   sw.position.set(0, 0.6, -0.1); sw.rotation.x = -0.86; add(sw, 'kart', 'sw'); body.add(sw);
-  const wheels = [[-0.68, 0.27, -0.78], [0.68, 0.27, -0.78], [-0.68, 0.29, 0.74], [0.68, 0.29, 0.74]].map(([x, y, z], i) => { const h = new THREE.Group(), w = new THREE.Group(); h.position.set(x, y, z); w.position.y = i > 1 ? -0.05 : -0.055; h.add(w); add(w, 'kart', i > 1 ? 'wr' : 'wf', x < 0 ? -1 : 1); body.add(h); return { h, w }; });
-  const D = makeDriver(d, mat, lod, swaps); body.add(D.dr);
+  const wheels = WHEELS.map(([x, y, z], i) => { const h = new THREE.Group(), w = new THREE.Group(); h.position.set(x, y, z); w.position.y = i > 1 ? -0.05 : -0.055; h.add(w); add(w, 'kart', i > 1 ? 'wr' : 'wf', x < 0 ? -1 : 1); body.add(h); return { h, w }; });
+  const D = makeDriver(d, mat, lod, swaps), seats = [sw, D.dr]; body.add(D.dr);
   const globe = new THREE.Mesh(...GLOBE); globe.position.y = 0.6; globe.visible = false; g.add(globe);
   const ice = new THREE.Mesh(...ICE); ice.position.y = 0.55; ice.scale.set(1, 0.85, 1.25); ice.visible = false; g.add(ice);
   // Near rivals borrow the fine meshes; the switch follows the camera that drew the kart last.
   let cur = lod ? 1 : 0; const near = lod ? 5.5 : 16, p = new THREE.Vector3();
   const setLod = (l) => { if (l === cur) return; cur = l; for (const [m, n, k] of swaps) m.geometry = geoOf(n, k, l); };
   chassis.onBeforeRender = (r, sc, cam) => { if (cam.isPerspectiveCamera) queueMicrotask(() => setLod(p.setFromMatrixPosition(g.matrixWorld).distanceTo(cam.position) > near + (cur ? 0 : 1.5) ? 1 : 0)); };
-  return { g, body, wheels, sw, globe, ice, roll: 0, pitch: 0, D, setLod };
+  const m = { g, body, wheels, sw, globe, ice, roll: 0, pitch: 0, D, setLod, car: false };
+  // Kart or racing car: other shapes and wheel places, the same driver and paint.
+  m.race = (on) => {
+    if (on === m.car) return; m.car = on; for (const q of swaps) if (KART.includes(q[2])) { q[1] = on ? 'racer' : 'kart'; q[0].geometry = geoOf(q[1], q[2], cur); } mat.userData.u.uDirt.value = on ? 0 : 0.75; for (const q of seats) q.position.y += on ? RACER.sit : -RACER.sit;
+    wheels.forEach(({ h, w }, i) => { const [x, y, z] = (on ? RACER.wheels : WHEELS)[i]; h.position.x = x; h.position.z = z; w.position.y = on ? y - (i > 1 ? 0.29 : 0.27) : i > 1 ? -0.05 : -0.055; });
+  };
+  return m;
 }
 const V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), V3 = new THREE.Vector3(), V4 = new THREE.Vector3(), Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), vec = (a) => new THREE.Vector3(...a);
 // A driver is one skinned mesh. The arms are solved from the steering wheel, so the hands always stay on the rim.
@@ -205,7 +213,7 @@ export function model(name, { lod = 0, snow = true, lights = true } = {}) {
 }
 
 let _p; export function loadModels(base = 'assets/props/') {
-  return _p || (_p = (async () => { const [det, hd, cd] = await Promise.all([image(base + 'detail.webp'), image(base + 'heads.webp'), image(base + 'cards.webp'), ...['kart.bin', 'drivers.bin', 'street.bin'].map((f) => loadPack(base + f))]); tex.detail = detailArray(det, Q.big ? 512 : 256); det.close();
+  return _p || (_p = (async () => { const [det, hd, cd] = await Promise.all([image(base + 'detail.webp'), image(base + 'heads.webp'), image(base + 'cards.webp'), ...['kart.bin', 'drivers.bin', 'street.bin'].map((f) => loadPack(base + f))]); lib.racer = racer(); tex.detail = detailArray(det, Q.big ? 512 : 256); det.close();
     const pic = (im) => { const h = once(new THREE.Texture(im)); h.flipY = false; h.anisotropy = 4; h.generateMipmaps = true; h.minFilter = THREE.LinearMipmapLinearFilter; h.needsUpdate = true; return h; }; tex.heads = pic(hd); tex.cards = pic(cd);
   })());
 }

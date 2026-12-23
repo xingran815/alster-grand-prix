@@ -20,7 +20,7 @@ const V = new THREE.Vector3(), W = new THREE.Vector3(), HOUSE = Object.fromEntri
 class Ctx {
   constructor(track, i, course) {
     this.T = track; this.sec = track.sections[i]; this.i = i; this.id = this.sec.id; this.s0 = this.sec.s0; this.len = this.sec.s1 - this.sec.s0;
-    this.g = new THREE.Group(); this.b = new Batch(); this.r = rng(1000 + i * 77); this.anims = []; this.crowd = new Crowd(); this.houses = new Houses(); this.unmirrored = []; this.props = new Props(); this.lampList = []; this.stars = []; this.b.ctx = this; this.course = course; this.mx = new THREE.Matrix4(); this.f = {}; this.base = -1; this.mirrorY = null;
+    this.g = new THREE.Group(); this.b = new Batch(); this.r = rng(1000 + i * 77); this.anims = []; this.crowd = new Crowd(); this.houses = new Houses(); this.unmirrored = []; this.landmarks = []; this.props = new Props(); this.lampList = []; this.stars = []; this.b.ctx = this; this.course = course; this.mx = new THREE.Matrix4(); this.f = {}; this.base = -1; this.mirrorY = null;
   }
   mark(n) { return this.T.marks[n] - this.s0; }
   // Height of the ground beside a banked road: it leans with the road and levels out within 16 m.
@@ -87,7 +87,7 @@ class Ctx {
   star(s, x, y, r) { const e = this.mat(s, x, y).elements; this.stars.push({ s, p: new THREE.Vector3(e[12], e[13], e[14]), r }); return this; }
   prop(name, m, o) { this.props.add(name, m, o); return this; }
   put(name, s, x, y = 0, ry = 0, o) { return this.prop(name, this.mat(s, x, y, ry), o); }
-  land(name, m, ...a) { const g = landmark(name, ...a), h = new THREE.Group(); h.matrixAutoUpdate = false; h.matrix.copy(m); h.add(g); this.g.add(h); return g; }
+  land(name, m, ...a) { const g = landmark(name, ...a), h = new THREE.Group(); h.matrixAutoUpdate = false; h.matrix.copy(m); h.add(g); this.g.add(h); this.landmarks.push(g); return g; }
   lamps(a, b, gap = 28, o = {}) { let k = 0; for (let s = a; s < b; s += gap, k++) { const sd = o.side || (k % 2 ? 1 : -1); if (o.skip && o.skip(s, sd)) continue; if (this.T.fl[clamp(Math.floor(this.s0 + s), 0, this.T.len - 1)] & F.GAP) continue; this.at(s, sd * (this.hw(s) + (o.off ?? 1.6)), 0); P.lamp(this.b, -sd, o.h); } }
   // Warm circle of light that a street lamp or a sign throws on the ground.
   pool(s, x, r = 7.5, col = 0xffa050) { this.glow(s, x, 4.5, col, 1.6, r); }

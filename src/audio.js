@@ -70,7 +70,7 @@ export class GameAudio {
     lim.connect(c.destination); this.out = gain(0.6, lim); // the browser's compressor adds about 5 dB by itself
     const low = (to) => { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.automationRate = f.Q.automationRate = 'k-rate'; f.frequency.value = 20000; f.Q.value = 0.5; f.connect(to); return f; };
     this.musicVol = gain(this.vol.music, this.out); this.sfxVol = gain(this.vol.sfx, gain(0.72, this.out));
-    this.stage = gain(1, this.musicVol); this.duck = gain(1, this.stage); this.musicCut = low(this.duck); this.musicBus = gain(1, this.musicCut); this.specialBus = gain(1, this.duck);
+    this.stage = gain(1, this.musicVol); this.duck = gain(1, this.stage); this.musicCut = low(this.duck); this.musicBus = gain(1, this.musicCut); this.specialBus = gain(1, this.musicCut);
     this.world = gain(1, this.sfxVol); // everything that falls silent in the pause menu
     this.air = low(this.world); // everything that sounds dull under water
     this.placeCut = low(this.air); this.placeBus = gain(0.75, this.placeCut);
@@ -199,6 +199,7 @@ export class GameAudio {
     this.shot(under ? 'dive' : 'surface', 1, { to: this.world }); if (!under) this.lead = 1;
   }
   hush() { // cut the finish music short when a new race or the menu opens
+    if (this.under) this.crossed = this.ctx.currentTime;
     this.done = this.under = this.racer = false; clearTimeout(this.after); try { this.fanfare?.stop(); } catch { /* already over */ } this.fanfare = null;
   }
   dip(depth, hold) { // make room in the music for a big moment
@@ -229,7 +230,6 @@ export class GameAudio {
     if (!this.out) return;
     if (type === 'card') { this.at = places(this.id)[d.k] ?? this.at; if (this.id === 'dec') this.setSong(d.k ? 'market' : 'demo', 2.4, true); }
     else if (type === 'dive' || type === 'surface') this.water(type === 'dive');
-    else if (type === 'shoal') this.shot('shoal', 0.9, { to: this.world });
     else if (type === 'shrink') { this.racer = true; this.shot('shrink'); this.setSong('wunder', 1.6, true); }
     else if (type === 'grow') { this.racer = false; this.shot('grow', 0.8); this.setSong('nov', 1.6, true); }
     else if (type === 'thunder') this.shot(Math.random() < 0.5 ? 'thunder-1' : 'thunder-2', 0.9, { delay: 0.25 + Math.random() * 0.6, pan: Math.random() - 0.5, rate: 0.85 + Math.random() * 0.3 });
@@ -265,6 +265,7 @@ export class GameAudio {
       case 'snow': this.shot('use-snowball', 0.6); this.shot('snow-hit', 0.8, { delay: 0.45 }); break;
       case 'cool': if (me && e.why === 'water') play('cool', 0.6 + 0.4 * e.strength); break;
       case 'overheat': if (me) play('overheat'); break;
+      case 'shoal': this.shot('shoal', 0.9, { to: this.world }); break;
       case 'icecrack': play(Math.random() < 0.5 ? 'ice-1' : 'ice-2', 1, { rate: 0.85 + Math.random() * 0.3 }); break;
       case 'finish': if (me) this.results(e.place); break;
     }
@@ -330,7 +331,7 @@ export class GameAudio {
     this.rivals.forEach((p, i) => {
       const [q, h] = near[i] || []; if (!q) { this.set_(`rival${i}`, 0); return; }
       const closing = (q.v - v) * (q.s > k.s ? -1 : 1);
-      this.set_(`rival${i}`, 0.5 * h.vol, clamp(((70 + q.v * 2.3 + q.id * 3) / 84) * (this.racer ? 1.6 : 1) * (340 / (340 - clamp(closing, -60, 60))) * (1 - slow * 0.3), 0.4, 3)); this.glide(p, p.pan, h.pan, 0.05);
+      this.set_(`rival${i}`, 0.5 * h.vol, clamp(((70 + q.v * 2.3 + q.id * 3) / 84) * (340 / (340 - clamp(closing, -60, 60))) * (1 - slow * 0.3), 0.4, 2.4) * (this.racer ? 1.6 : 1)); this.glide(p, p.pan, h.pan, 0.05);
     });
 
     // item roulette
@@ -352,7 +353,7 @@ export class GameAudio {
   }
   pause(on) {
     this.paused = !!on; if (!this.out) return; const t = this.ctx.currentTime;
-    this.world.gain.setTargetAtTime(on ? 0 : 1, t, 0.06); this.musicBus.gain.setTargetAtTime(this.special ? 0 : on ? 0.45 : 1, t, 0.1); this.specialBus.gain.setTargetAtTime(on ? 0.45 : 1, t, 0.1); this.glide('musicCut', this.musicCut.frequency, on ? 700 : 20000, 0.1);
+    this.world.gain.setTargetAtTime(on ? 0 : 1, t, 0.06); this.musicBus.gain.setTargetAtTime(this.special ? 0 : on ? 0.45 : 1, t, 0.1); this.specialBus.gain.setTargetAtTime(on ? 0.45 : 1, t, 0.1); this.glide('musicCut', this.musicCut.frequency, this.under ? 420 : on ? 700 : 20000, 0.1);
   }
   set(o) {
     for (const n of ['music', 'sfx']) if (Number.isFinite(o?.[n])) { this.vol[n] = clamp(o[n]); if (this.out) this[`${n}Vol`].gain.setTargetAtTime(this.vol[n], this.ctx.currentTime, 0.03); }

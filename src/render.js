@@ -129,7 +129,7 @@ export class Picture {
     this.mFo = mk(FOCUS_FS, focusUniforms()); this.mFb = mk(BLUR_FS, { t: { value: null }, px: { value: new THREE.Vector2() }, size: { value: 1 } }); this.mFb.defines = { TAPS: Q.phone ? 14 : 22 }; this.mOut.defines = { AOT: Q.phone ? 3 : 4 };
   }
   // What stays sharp from here: the road ahead and the stars of these months. all: everything, for the title and the results.
-  focus(T, s, secs, all) { const u = this.mFo.uniforms; u.all.value = all; if (this.fo) aim(u, T, s, secs, this.cam.position); }
+  focus(T, s, secs, all) { const u = this.mFo.uniforms; u.all.value = all; if (this.fo) aim(u, T, s, secs, this.cam); }
   pass(m, rt) { this.qm.material = m; this.r.setRenderTarget(rt); this.r.render(this.qs, this.qc); }
   render(mirrorY = null, hide = [], k = 1) {
     const r = this.r; r.info.reset(); this.cam.updateMatrixWorld(); this.mirror(mirrorY, [...hide, this.snow, this.rain], k); r.setRenderTarget(this.rt); r.clear(); r.render(this.scene, this.cam);

@@ -25,6 +25,7 @@ export class Ride {
     const i = T.sectionAt(Math.min(me.s, T.len - 1)), ls = me.s - T.sections[i].s0;
     if (i !== this.sec) { this.sec = i; this.card = -1; this.small = false; A.on('month', { i }); }
     if (MONTHS[i].id === 'nov') { const inn = me.s > T.marks.shrink - 4; if (inn !== this.small) { this.small = inn; A.on(inn ? 'shrink' : 'grow'); } }
+    const wet = me.s > T.marks.dive && me.s < T.marks.rise; if (wet !== !!this.wet) { this.wet = wet; A.on(wet ? 'dive' : 'surface'); }
     let k = 0; MONTHS[i].cards.forEach((q, n) => { if (ls >= q.at) k = n; }); if (k !== this.card) { this.card = k; A.on('card', { i, k }); }
     this.place(); A.frame(this, dt);
   }
