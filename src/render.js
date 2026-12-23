@@ -50,7 +50,7 @@ export class Picture {
   resize(w = innerWidth, h = innerHeight) {
     this.w = w; this.h = h; const d = Math.min(window.devicePixelRatio || 1, this.dprMax) * this.scale; this.r.setPixelRatio(d); this.r.setSize(w, h, false); const W = Math.max(2, Math.floor(w * d)), H = Math.max(2, Math.floor(h * d)); this.W = W; this.H = H; U.px.value = H * 0.72; this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
     const mk = (a, b, o = {}) => new THREE.WebGLRenderTarget(Math.max(2, a | 0), Math.max(2, b | 0), { type: THREE.HalfFloatType, depthBuffer: false, ...o }), lean = Q.phone && this.r.getContext().getExtension('EXT_color_buffer_float') ? { format: 'RGB', internalFormat: 'R11F_G11F_B10F' } : {}; /* half the data where nobody reads the alpha */ for (const t of [this.rt, this.mrt, ...(this.bl || []), ...(this.bu || []), this.fo, this.fb]) t && t.dispose(); this.fo = this.fb = null;
-    this.rt = mk(W, H, { depthBuffer: true, samples: [0, 2, 4][this.q], ...lean }); if (this.ao) this.ao.dispose(); this.ao = null; if (this.q) { this.rt.depthTexture = new THREE.DepthTexture(W, H, THREE.UnsignedIntType); this.ao = mk(W / 2, H / 2, { type: THREE.UnsignedByteType }); this.fo = mk(W / 2, H / 2); this.fb = mk(W / 2, H / 2); } this.mrt = mk(W * 0.42, H * 0.42, { depthBuffer: true, ...lean }); U.mirror.value = this.mrt.texture; this.bl = []; this.bu = []; const n = this.q ? 6 : 5; for (let i = 0; i < n; i++) this.bl.push(mk(W >> (i + 1), H >> (i + 1), lean)); for (let i = 0; i < n - 1; i++) this.bu.push(mk(W >> (i + 1), H >> (i + 1), lean));
+    this.rt = mk(W, H, { depthBuffer: true, samples: [0, 2, 4][this.q], ...lean }); if (this.ao) this.ao.dispose(); this.ao = null; if (this.q) { this.rt.depthTexture = new THREE.DepthTexture(W, H, THREE.UnsignedIntType); this.ao = mk(W / 2, H / 2, { type: THREE.UnsignedByteType }); this.fo = mk(W / 2, H / 2); this.fb = mk(W / 2, H / 2); } this.mrt = mk(W * 0.42, H * 0.42, { depthBuffer: true, samples: this.rt.samples, ...lean }); if (this.q) this.mrt.depthTexture = new THREE.DepthTexture(this.mrt.width, this.mrt.height, THREE.UnsignedIntType); /* the same kind of target as the picture: iOS keeps a copy of every shader for each kind */ U.mirror.value = this.mrt.texture; this.bl = []; this.bu = []; const n = this.q ? 6 : 5; for (let i = 0; i < n; i++) this.bl.push(mk(W >> (i + 1), H >> (i + 1), lean)); for (let i = 0; i < n - 1; i++) this.bu.push(mk(W >> (i + 1), H >> (i + 1), lean));
   }
   setEnv(name, k, heading) { this.blend(name, name, 0, heading); }
   // Light and weather between two months, w = 0..1. ha, hb: heading of the road, which the sun is placed by.
@@ -84,18 +84,19 @@ export class Picture {
     if (this.flash > 0) { this.flash = Math.max(0, this.flash - dt * 3.2); this.apply(); }
   }
   // Draws everything of a group once, very small: shaders, shapes and pictures are then on the graphics card before the race needs them.
-  // iOS prepares every shader once per kind of target, so the small ones are of the same kind as those for the picture and its reflection.
+  // iOS prepares every shader for the kind of target it draws to, so the small one is of the same kind as the picture and its reflection.
   small() {
-    return this.tiny ||= [this.rt, this.mrt].map((t) => { const { type, format, internalFormat } = t.texture, o = new THREE.WebGLRenderTarget(16, 16, { type, format, internalFormat, samples: t.samples }); if (t.depthTexture) o.depthTexture = new THREE.DepthTexture(16, 16, t.depthTexture.type); return o; });
+    if (!this.tiny) { const { type, format, internalFormat } = this.rt.texture; this.tiny = new THREE.WebGLRenderTarget(16, 16, { type, format, internalFormat, samples: this.rt.samples }); if (this.rt.depthTexture) this.tiny.depthTexture = new THREE.DepthTexture(16, 16, this.rt.depthTexture.type); }
+    return this.tiny;
   }
   warm(...groups) {
     const back = [], set = (o, k, v) => { if (o[k] !== v) { const w = o[k]; back.push(() => { o[k] = w; }); o[k] = v; } };
     for (const g of groups) g.traverse((o) => { if (o.isLight || !(o.isMesh || o.isPoints || o.isLine || o.isGroup || o.isLOD)) return; set(o, 'visible', true); set(o, 'frustumCulled', false); if (o.isLOD) set(o, 'autoUpdate', false); if (o.isInstancedMesh && !o.count) set(o, 'count', 1); if (o.geometry?.isInstancedBufferGeometry && !o.geometry.instanceCount) set(o.geometry, 'instanceCount', 1); });
-    const S = this.r.shadowMap; for (const t of this.small()) { this.r.setRenderTarget(t); this.r.render(this.scene, this.cam); S.autoUpdate = false; } S.autoUpdate = true; this.r.setRenderTarget(null); for (const f of back.reverse()) f();
+    this.r.setRenderTarget(this.small()); this.r.render(this.scene, this.cam); this.r.setRenderTarget(null); for (const f of back.reverse()) f();
   }
   // Hands the shaders and painted pictures of a group to the graphics card without waiting for either.
   early(...groups) {
-    this.r.setRenderTarget(this.small()[0]);
+    this.r.setRenderTarget(this.small());
     for (const g of groups) { this.r.compile(g, this.cam, this.scene); g.traverse((o) => { for (const m of [o.material ?? []].flat()) for (const k of ['map', 'alphaMap', 'emissiveMap', 'normalMap', 'roughnessMap']) if (m[k]?.isTexture && m[k].image) this.r.initTexture(m[k]); }); }
     this.r.setRenderTarget(null);
   }
