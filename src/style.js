@@ -38,9 +38,9 @@ export function stepStyle(R, dt) {
 
 // "Moin": what the item button does with empty hands. Rivals nod and lend their slipstream, rows of people wave back.
 export function moin(R, k) {
-  const now = R.t; if (now - (k.usedT ?? -9) < 0.5) return; const twice = now - k.moinT < 1; k.moinT = now; k.wave = 0.9;
+  const now = R.t; if (now - (k.usedT ?? -9) < 0.5 || now < k.hush) return; const twice = now - k.moinT < 1; k.moinT = now; k.wave = 0.9;
   if (k !== R.me) return; const o = k.f, T = R.track;
-  if (twice) { R.emit('gesabbel', k); return; }
+  if (twice) { k.hush = now + 3; R.emit('gesabbel', k); return; }
   if (k.calm) { R.emit('moin', k, { to: 'march' }); return; }
   const q = R.karts.filter((b) => b !== k && b.s - k.s > -8 && b.s - k.s < 18 && Math.abs(b.x - k.x) < 9).sort((a, b) => Math.abs(a.s - k.s) - Math.abs(b.s - k.s)).find((b) => now - (b.metT ?? -99) > 20);
   if (q) {
