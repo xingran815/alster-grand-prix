@@ -14,10 +14,11 @@ def tilt(H, wm, hm):   # slopes of a height field in metres
 def put(k, N, L):
     x, y, w, h = [int(v * S) for v in PANEL[k]]; assert L.shape == (h, w), (k, L.shape, h, w); N = unit(N); a = np.stack([N[..., 0] * .5 + .5, N[..., 1] * .5 + .5, np.clip(L * .5, 0, 1)], -1); ATL[S - y - h:S - y] [:, x:x + w] = a[::-1]
 def drape(k, w, h, sm=.10):
+    if k == 'puffer_body' and not os.path.exists(f'{WORK}/drape/{k}.npz'): N, H, c = drape('puffer_sleeve', w // 2, h); return tuple(np.concatenate([x, np.roll(x, 37, 1)], 1) for x in (N, H, c))
     d = np.load(f'{WORK}/drape/{k}.npz'); P, G = d['P'], d['G']; nv, nu, _ = P.shape
     def nor(X): du = np.roll(X, -1, 1) - np.roll(X, 1, 1); dv = np.gradient(X, axis=0); return unit(np.cross(du, dv)), unit(du)
-    D = P - G; n = nor(P)[0]; b, t = nor(G + g1(g1(D, sm * nu, axis=1, mode='wrap'), sm * nv, axis=0, mode='nearest')); bt = np.cross(b, t); N = np.stack([(n * q).sum(-1) for q in (t, bt, b)], -1); hh = (D * b).sum(-1)
-    yy, xx = np.meshgrid(np.linspace(0, nv - 1, h), np.linspace(0, nu, w, endpoint=False), indexing='ij'); f = lambda A: map_coordinates(np.concatenate([A, A[:, :4]], 1), [yy, xx], order=1); N = np.stack([f(N[..., i]) for i in range(3)], -1); hh = f(hh); N[..., 2] = np.maximum(N[..., 2], .12); cav = hh - gf(hh, h * .02, mode=('nearest', 'wrap')); return unit(N), hh, np.clip(1 + cav * 45, .55, 1.12)
+    D = P - G; P = G + D if 'wool' not in k else G + g1(g1(D, 2.2, axis=1, mode='wrap'), 2.2, axis=0); n = nor(P)[0]; b, t = nor(G + g1(g1(D, sm * nu, axis=1, mode='wrap'), sm * nv, axis=0, mode='nearest')); bt = np.cross(b, t); N = np.stack([(n * q).sum(-1) for q in (t, bt, b)], -1); hh = (D * b).sum(-1)
+    yy, xx = np.meshgrid(np.linspace(0 if 'puffer' in k else (nv - 1) * .07, nv - 1, h), np.linspace(0, nu, w, endpoint=False), indexing='ij'); f = lambda A: map_coordinates(np.concatenate([A, A[:, :4]], 1), [yy, xx], order=1); N = np.stack([f(N[..., i]) for i in range(3)], -1); hh = f(hh); N[..., 2] = np.maximum(N[..., 2], .12); cav = hh - gf(hh, h * .02, mode=('nearest', 'wrap')); N = unit(N); N[..., :2] *= {'wool_body': .26, 'wool_sleeve': .75, 'parka_body': .5, 'parka_sleeve': .85}.get(k, 1); return unit(N), hh, np.clip(1 + cav * {'wool_body': 18, 'wool_sleeve': 45, 'parka_body': 40, 'parka_sleeve': 60}.get(k, 80), .45, 1.15)
 def add(N, H, wm, hm): t = tilt(H, wm, hm); return unit(np.stack([N[..., 0] / N[..., 2] + t[..., 0], N[..., 1] / N[..., 2] + t[..., 1], np.ones(H.shape)], -1))
 def xy(w, h, wm, hm): X, Y = np.meshgrid((np.arange(w) + .5) / w * wm - wm / 2, hm - (np.arange(h) + .5) / h * hm); return X, Y   # metres from the front line, metres down from the neck
 def bump(d, r): return np.clip(1 - (d / r) ** 2, 0, 1) ** .5

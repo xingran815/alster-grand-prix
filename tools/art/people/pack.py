@@ -74,16 +74,19 @@ def main():
         if key not in cache:
             for x in [x for x in cache if x[0] != a]: del cache[x]
             im = tga(a, f'{mt}_{kind}') or (tga(a, f'{mt}_opacity_{kind}') if kind == 'color' else None)
-            if kind == 'color' and im is not None and im.mode == 'RGBA': v = np.asarray(im, float) / 255; al = v[..., 3:]; b = np.stack([gf(v[..., i] * al[..., 0], 24) for i in range(3)], -1) / np.maximum(gf(al[..., 0], 24), 1e-4)[..., None]; w = np.clip(al * 3, 0, 1); v[..., :3] = v[..., :3] * w + np.clip(b, 0, 1) * (1 - w); im = Image.fromarray((v * 255).astype('u1'), 'RGBA')
+            if kind == 'color' and im is not None and im.mode == 'RGBA': v = np.asarray(im, float) / 255; al = v[..., 3:]; pm = Image.fromarray((np.concatenate([v[..., :3] * al, al], -1) * 255).astype('u1'), 'RGBA').reduce(16); lw = gf(np.asarray(pm, float), (1.5, 1.5, 0)) / 255; b = lw[..., :3] / np.maximum(lw[..., 3:], 1e-3); b = np.asarray(Image.fromarray((np.clip(b, 0, 1) * 255).astype('u1')).resize(im.size), float) / 255; w = np.clip(al * 3, 0, 1); v[..., :3] = v[..., :3] * w + np.clip(b, 0, 1) * (1 - w); im = Image.fromarray((v * 255).astype('u1'), 'RGBA')
             cache[key] = im
         return cache[key]
+    sig = repr([(r['a'], r['mt'], r['at'], r['lo'].round(4).tolist(), r['hi'].round(4).tolist()) for r in at.rects]); sf = f'{WORK}/out/layout.txt'; same = os.path.exists(sf) and open(sf).read() == sig and os.path.exists(f'{A}/photo.webp')
     for r in at.rects:
-        x, y, w, h = r['at']; im = tex(r['a'], r['mt'], 'color'); W, H = im.size; P = 4; sx = W / 2048; inner = (w - 2 * P, h - 2 * P); X0 = r['lo'][0] * W; X1 = r['hi'][0] * W; Y0 = (1 - r['hi'][1]) * H; Y1 = (1 - r['lo'][1]) * H; px = (X1 - X0) / inner[0] * P; py = (Y1 - Y0) / inner[1] * P; box = (X0 - px, Y0 - py, X1 + px, Y1 + py); r['map'] = (box, W, H)
+        x, y, w, h = r['at']; im = None if same else tex(r['a'], r['mt'], 'color'); W, H = im.size if im else ((512, 256) if r['mt'] == 'glasses' else (2048, 2048)); P = 4; sx = W / 2048; inner = (w - 2 * P, h - 2 * P); X0 = r['lo'][0] * W; X1 = r['hi'][0] * W; Y0 = (1 - r['hi'][1]) * H; Y1 = (1 - r['lo'][1]) * H; px = (X1 - X0) / inner[0] * P; py = (Y1 - Y0) / inner[1] * P; box = (X0 - px, Y0 - py, X1 + px, Y1 + py); r['map'] = (box, W, H)
+        if same: continue
         def crop(im, sz): bx = [int(np.floor(box[0])), int(np.floor(box[1])), int(np.ceil(box[2])) + 1, int(np.ceil(box[3])) + 1]; ar = np.asarray(im); yy = np.clip(np.arange(bx[1], bx[3]), 0, H - 1); xx = np.clip(np.arange(bx[0], bx[2]), 0, W - 1); c = Image.fromarray(ar[yy][:, xx]); return c.resize(sz, Image.LANCZOS, box=(box[0] - bx[0], box[1] - bx[1], box[2] - bx[0], box[3] - bx[1]))
         c = crop(im.convert('RGBA'), (w, h)); at.c.paste(c, (x, y)); nm, sp = tex(r['a'], r['mt'], 'normal'), tex(r['a'], r['mt'], 'specular')
         if nm is not None and nm.size == im.size and r['mt'] != 'opacity':
             c = np.asarray(crop(nm.convert('RGB'), (w // 2, h // 2))).copy(); c[..., 2] = np.asarray(crop(sp.convert('L'), (w // 2, h // 2))) if sp is not None and sp.size == im.size else 60; at.n[y // 2:y // 2 + h // 2, x // 2:x // 2 + w // 2] = c
-    at.c.save(f'{A}/photo.webp', quality=84, method=6, alpha_quality=80); Image.fromarray(at.n).save(f'{A}/photo_n.jpg', quality=86, subsampling=0); cl = Image.open(f'{WORK}/out/cloth.png'); cl.save(f'{A}/cloth.jpg', quality=88, subsampling=0)
+    if not same: at.c.save(f'{A}/photo.webp', quality=84, method=6, alpha_quality=80); Image.fromarray(at.n).save(f'{A}/photo_n.jpg', quality=86, subsampling=0); open(sf, 'w').write(sig)
+    cl = Image.open(f'{WORK}/out/cloth.png'); cl.save(f'{A}/cloth.jpg', quality=88, subsampling=0)
     VB = []; IB = []; nv = ni = 0; meta = dict(bones=NB, anims=ameta, cast=[], props={}, scale=[1 / 12000, 1 / 32767, 1 / 8191])
     def emit(P, N, UV, W, T, part, ao, mask):
         nonlocal nv, ni; n = len(P); ix = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, ix, 1); w[w < .02] = 0; w /= w.sum(1, keepdims=True); wi = np.round(w * 255).astype(int); wi[:, 0] += 255 - wi.sum(1); v = np.zeros(n, dtype=[('p', '<i2', 4), ('n', 'i1', 4), ('t', '<u2', 2), ('j', 'u1', 4), ('w', 'u1', 4), ('m', 'u1', 4)]); v['p'][:, :3] = np.round(P * 12000); v['n'][:, :3] = np.round(unit(N) * 127); v['t'] = np.round(np.clip(UV, 0, 1) * 65535); v['j'] = ix; v['w'] = wi; v['m'][:, 0] = np.round(np.clip(ao, 0, 1) * 255); v['m'][:, 1] = np.round(np.clip(mask, 0, 1) * 255); v['m'][:, 2] = part; VB.append(v.tobytes()); IB.append(T.astype('<u2').tobytes()); r = [nv, n, ni, T.size]; nv += n; ni += T.size; return r
@@ -116,7 +119,7 @@ def main():
     def signs(g, a, b, t, hp):
         up = unit(np.array([.03, 1, .05])); top = g + up * 1.32; st = tube(g - up * .30, top, .0115, 6, WOOD); w, h = 1.0, .72; m = 7; x = np.linspace(-.5, .5, m); G = []; 
         for sd in (0, 1):
-            for yy in (-.5, .5): G.append(np.stack([x * w, np.full(m, yy * h), .055 * (4 * x * x) - .03 + (0.018 if not sd else 0.012) + .012 * yy], -1))
+            for yy in (-.5, .5): G.append(np.stack([x * w, np.full(m, yy * h), .055 * (4 * x * x) - .03 + (0.034 if not sd else 0.028) + .012 * yy], -1))
         P = np.concatenate(G); bend = P[:, 2]; c = top - up * h * .40; f = unit(np.array([0, -up[2], 1.])); P = c + np.stack([P[:, 0], P[:, 1] * up[1], P[:, 1] * up[2] + bend], -1); N = np.zeros_like(P); N[:, 0] = -np.tile(x, 4) * .4; N[:, 2] = 1; N[2 * m:] *= -1; T = []
         for i in range(m - 1): T += [(i, i + 1, m + i + 1), (i, m + i + 1, m + i), (2 * m + i, 3 * m + i + 1, 2 * m + i + 1), (2 * m + i, 3 * m + i, 3 * m + i + 1)]
         UV = np.concatenate([np.stack([x + .5, 0 * x], -1), np.stack([x + .5, 0 * x + 1], -1)] * 2); bd = (P, unit(N), UV, np.array(T), np.full(len(P), BOARD), np.r_[np.ones(2 * m), np.zeros(2 * m)]); return dict(sign=merge([st, bd]))

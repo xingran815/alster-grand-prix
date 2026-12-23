@@ -50,6 +50,9 @@ void person(out vec3 oP,out vec3 oN){
   float t=uTime+vCo.w*97., e=B.w*(.35+uCheer)*(.62+.38*sin(uTime*.45+vCo.w*50.)), k=smoothstep(.42,.60,e); if(B.w<-1.5) k=1.; else if(B.w<0.) k=smoothstep(.55,.75,sin(uTime*.23+vCo.w*60.));
   float ts=B.w<-2.5?-3.-B.w:t*B.z; vec3 cE=vec3(E.xy,D.w);
   if(k<=.001) pose(D.xyz,ts,P,N,oP,oN); else if(k>=.999) pose(cE,ts,P,N,oP,oN); else { vec3 p2,n2; pose(D.xyz,ts,P,N,oP,oN); pose(cE,ts,P,N,p2,n2); oP=mix(oP,p2,k); oN=normalize(mix(oN,n2,k)); }
+#ifdef PROP
+  if(E.w<-.5){ float z=mix(.62,1.12,fract(seed*37.)), up=mix(-.22,.20,fract(seed*53.)); if(vPart==11.){ vec2 k=vU-.5; oP.x-=k.x*(1.-z*mix(.85,1.25,fract(seed*71.))); oP.y-=k.y*.72*(1.-z)-up; } else if(oP.y>1.75) oP.y+=up; }
+#endif
   float yaw=B.x, go=0.; if(E.w>0.){ float L=max(E.z,.5), s=mod(t*B.z*E.w,2.*L); go=s<L?s:2.*L-s; yaw+=3.14159*(s<.5?1.-(.5+s):s<L-.5?0.:s<L+.5?(s-L+.5):s<2.*L-.5?1.:1.-(s-2.*L+.5)); }
   float c=cos(yaw), s=sin(yaw), c0=cos(B.x), s0=sin(B.x); mat3 R=mat3(c,0.,-s,0.,1.,0.,s,0.,c); oP=R*oP*B.y+A.xyz+vec3(s0,0.,c0)*go; oN=R*oN; vFw=vec3(s,0.,c); vM.z=position.y/12000.;
 #ifdef PROP
@@ -58,7 +61,7 @@ void person(out vec3 oP,out vec3 oN){
 }`;
 const FRAG_PARS = `
 varying vec2 vU; varying vec3 vRest; flat varying vec4 vCo,vHa; flat varying vec3 vFw; varying vec3 vM; flat varying float vPart; uniform sampler2D pPhoto,pPhotoN,pCloth,pDigits; uniform float uNight; float pRough,pSkin,pSheen; vec3 pN;
-mat3 pTan(vec3 e,vec3 n,vec2 u){ vec3 q0=dFdx(e),q1=dFdy(e); vec2 s0=dFdx(u),s1=dFdy(u); vec3 a=cross(q1,n),b=cross(n,q0); vec3 T=a*s0.x+b*s1.x,B=a*s0.y+b*s1.y; float d=max(dot(T,T),dot(B,B)); float k=d==0.?0.:inversesqrt(d); return mat3(T*k,B*k,n); }`;
+mat3 pTan(vec3 e,vec3 n,vec2 u){ vec3 q0=dFdx(e),q1=dFdy(e); vec2 s0=dFdx(u),s1=dFdy(u); vec3 a=cross(q1,n),b=cross(n,q0); vec3 T=a*s0.x+b*s1.x,B=a*s0.y+b*s1.y; float d=max(dot(T,T),dot(B,B)); float k=d<1e-20?0.:inversesqrt(d); return mat3(T*k,B*k,n); }`;
 const ALBEDO = `
   vec2 gx=dFdx(vU), gy=dFdy(vU); float pt=floor(vPart+.5); pSkin=0.; pSheen=0.; pRough=.85; pN=vec3(0.,0.,1.); vec3 al; float seed=vHa.w;
   if(pt==0.||pt==4.||pt==5.||pt==6.||pt==7.||pt==9.){ vec4 c=textureGrad(pPhoto,vU,gx,gy), n=textureGrad(pPhotoN,vU,gx,gy); al=c.rgb; pN=vec3(n.xy*2.-1.,0.); float lu=dot(al,vec3(.3,.6,.1));
@@ -70,7 +73,7 @@ const ALBEDO = `
       vec2 b=(vRest.xy-vec2(0.,1.27))/vec2(.115,.085); if(vM.y>.5&&vRest.z>.02&&abs(b.x)<1.&&abs(b.y)<1.&&vFw.y<.5){ al=vec3(.82); pRough=.5; if(b.y>.62) al=vHa.rgb; vec2 q=vec2((b.x*.5+.5)*1.12-.06,(b.y*.5+.5)/.62-.12); float k=floor(q.x*4.); if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){ float d=floor(fract(seed*pow(10.,k)*3.17)*10.); al*=texture2D(pDigits,vec2((d+fract(q.x*4.)*.8+.1)/10.,q.y)).rgb; } } }
     else { al*=mix(vec3(.55,.56,.60),vec3(1.05),fract(seed*11.)); pRough=.88; pSheen=.15; }
   } else { vec4 c=textureGrad(pCloth,vU,gx,gy); vec2 n=c.xy*2.-1.; float l=c.b*2.; pN=vec3(n,0.); l=mix(l,l*l,.35);
-    if(pt==1.){ al=vCo.rgb*(.82+.36*fract(seed*23.))*l*mix(.12,1.,vM.y); if(vU.y>.75){ pRough=.46; pSheen=.12; } else if(vU.y>.5){ pRough=.95; pSheen=.7; } else { pRough=.74; pSheen=.2; } }
+    if(pt==1.){ al=vCo.rgb*(.82+.36*fract(seed*23.))*l*mix(.12,1.,vM.y); if(vU.y>.75){ pRough=.54; pSheen=.12; } else if(vU.y>.5){ pRough=.95; pSheen=.7; } else { pRough=.74; pSheen=.2; } }
     else if(pt==2.){ al=vHa.rgb*l; pRough=.95; pSheen=.8; }
     else if(pt==3.){ vec3 k=fract(seed*31.)<.45?vHa.rgb:fract(seed*31.)<.75?mix(vCo.rgb,vec3(.55,.5,.42),.7):vec3(.09,.09,.10); if(fract(seed*41.)<.35) k=mix(k,vec3(.62,.6,.54),step(.5,fract(vU.y*48.))); al=k*l; pRough=.95; pSheen=.8; }
     else { al=vM.y<.5?vec3(.02,.019,.018)*l:mix(vec3(.30,.22,.15),vec3(.42,.38,.33),fract(seed*9.))*l; pRough=vM.y<.5?.35:.95; pSheen=vM.y<.5?0.:.8; } }
@@ -81,6 +84,7 @@ const ALBEDO = `
   else if(pt==14.){ float r=floor(vU.x*10.); al=mix(vec3(.9,.55,.12),mix(vHa.rgb,vec3(.9,.8,.5),.3),step(.5,fract(r*.5))); pRough=.8; }
   else if(pt==11.){ al=vM.y>.5?texture2D(pSigns,(vU*.985+.0075)/pGrid+pCell).rgb:vec3(.44,.33,.21); pRough=.85; }
   #endif
+  if(pt==1.||pt==2.||pt==3.) al=mix(vec3(dot(al,vec3(.25,.65,.1))),al,.86);
   float ao=vM.x*vM.x; diffuseColor.rgb=al*mix(.62,1.,ao);`;
 function person(o) { // o: weights, prop, signs
   const m = new THREE.MeshStandardMaterial({ roughness: 0.9, side: o.lod === 0 || o.prop ? THREE.DoubleSide : THREE.FrontSide }), def = (o.prop ? '#define PROP\n' : '') + (o.near ? '#define NEAR\n' : '');
@@ -93,7 +97,7 @@ function person(o) { // o: weights, prop, signs
   }; m.customProgramCacheKey = () => 'person' + o.w + (o.prop || '') + (o.near ? 'n' : ''); return m;
 }
 // Light on people, near and far alike: skin lets light bleed round the edge, wool glows at grazing angles, street lamps shine down from the road.
-const light = (f, extra) => f.replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'float rNL=dot(geometryNormal,directLight.direction); vec3 irradiance=mix(vec3(dotNL),clamp((rNL+vec3(.42,.16,.10))/(1.+vec3(.42,.16,.10)),0.,1.),pSkin)*directLight.color;'))
+const light = (f, extra) => f.replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace('reflectedLight.directSpecular += irradiance *', 'reflectedLight.directSpecular += dotNL * directLight.color *').replace('vec3 irradiance = dotNL * directLight.color;', 'float rNL=dot(geometryNormal,directLight.direction); vec3 irradiance=mix(vec3(dotNL),clamp((rNL+vec3(.42,.16,.10))/(1.+vec3(.42,.16,.10)),0.,1.),pSkin)*directLight.color;'))
   .replace('#include <emissivemap_fragment>', `{ vec3 wn=inverseTransformDirection(normal,viewMatrix); vec3 lw=normalize(vFw*.75+vec3(.25,.95,.1)); float d=clamp(dot(wn,lw)*.62+.38,0.,1.); float hy=smoothstep(-.2,1.3,vM.z); totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.70,.42)*uNight*ao*mix(.45,1.,hy)*(.05+.62*d*d)*mix(vec3(1.),vec3(1.12,.94,.86),pSkin); ${extra} }`)
   .replace('#include <aomap_fragment>', '{ float hy=mix(.55,1.,smoothstep(-.1,1.2,vM.z)), a=ao*hy; reflectedLight.indirectDiffuse*=a; reflectedLight.indirectSpecular*=a; float fz=pow(1.-saturate(dot(geometryNormal,geometryViewDir)),3.); reflectedLight.indirectDiffuse+=reflectedLight.indirectDiffuse*fz*pSheen*1.6; reflectedLight.directDiffuse*=1.+fz*pSheen*.8; }');
 function shadowMat() { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, S.u, m.userData.u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT_PARS(2)).replace('#include <begin_vertex>', 'vec3 pP,pNo; person(pP,pNo); vec3 transformed=pP;'); }; m.customProgramCacheKey = () => 'personshadow'; return m; }
