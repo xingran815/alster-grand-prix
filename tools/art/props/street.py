@@ -13,9 +13,9 @@ def card(name, w, h, flipu=False):
     a, b, c, d = CR[name]; u = [c, a] if flipu else [a, c]; return G([(-w / 2, -h / 2, 0), (w / 2, -h / 2, 0), (w / 2, h / 2, 0), (-w / 2, h / 2, 0)], [(0, 1, 2), (0, 2, 3)], np.array([(u[0], d), (u[1], d), (u[1], b), (u[0], b)]) - .5)
 CARD = dict(col=0xffffff, rough=.75, tint=7)
 def two(g): return g  # the prop material is double sided
-def spray(L_, w, i=0, droop=.25, seg=2):
+def spray(L_, w, i=0, droop=.25, seg=2, nm=None):
     """a fir spray growing along +x from the origin, lightly bent; root at x=0"""
-    a, b, c, d = CR['fir%d' % (i % 3)]; V, U = [], []
+    a, b, c, d = CR[nm or 'fir%d' % (i % 3)]; V, U = [], []
     for k in range(seg + 1):
         t = k / seg
         for s in (-1, 1): V.append((t * L_, -droop * L_ * t * t + (abs(s) * -.0), s * w / 2)); U.append((c + (a - c) * t, b if s < 0 else d))
@@ -143,22 +143,26 @@ def fir(k, h=7.):
     m = Model('fir%d' % k); rng = np.random.default_rng(70 + k); m.add(tube([(0, -.05, 0), (.02, h * .4, 0), (0, h * .97, 0)], [h * .02, h * .013, h * .002], 9), 0x5a4a3c, .92, layer='bark', scale=1.6, lod=2); G0 = {0: [], 1: [], 2: []}; NS = []; SP = {}; limb = []; pts_l = []
     n = 15; y = .055 * h; lev = 0; sh = [1., .9, 1.08][k]
     while y < h * .965:
-        t = (y - .05 * h) / (.95 * h); R = h * .245 * sh * (1 - t) ** .85 + .12; nb = max(5, int(12 - 6 * t)); a0 = rng.random() * TAU
+        t = (y - .05 * h) / (.95 * h); R = h * .27 * sh * (1 - t) ** .95 + .05; nb = max(5, int(11 - 6 * t)); a0 = rng.random() * TAU
         for i in range(nb):
             a = a0 + (i + rng.uniform(-.2, .2)) / nb * TAU; r = R * rng.uniform(.82, 1.1); up = -.30 + .75 * t + rng.uniform(-.08, .08); d = np.array([math.sin(a), up, math.cos(a)]); d /= np.linalg.norm(d); o = np.array([0, y, 0]); limb.append(tube([o, o + d * r * .55, o + d * r * .8 + [0, .03, 0]], [.018 * (1.3 - t), .009, .003], 3, caps=False)); side = np.cross(d, [0, 1, 0]); side /= np.linalg.norm(side)
-            # sprays: tip, two pairs of side sprays, one on top
-            L_ = r * .66; items = [(d, .42, 1.0, 0)]; 
-            for q, sp in ((.24, .85), (.5, .75)): items += [(d + side * s * sp, q, .72 * (1.15 - q * .5), 1 if q > .3 else 0) for s in (-1, 1)]
-            items.append((d + np.array([0, .35, 0]), .22, .8, 1))
-            for x, q, k2, lv in items:
-                x = x + rng.normal(0, .06, 3); x /= np.linalg.norm(x); p = o + d * r * q; z = np.cross(x, [0, 1, 0]) + np.array([0, rng.uniform(-.25, .25), 0]); z -= x * z.dot(x); z /= np.linalg.norm(z); yv = np.cross(z, x); M_ = np.eye(4); M_[:3, 0], M_[:3, 1], M_[:3, 2] = x, yv, z; M_[:3, 3] = p; l = max(L_ * k2, .22); g = spray(l, l * .58, int(rng.integers(3)), .20, 2 if lv == 0 else 1).t(M_); G0[2 if (k2 == 1.0) else 1 if lv == 0 else 0].append(g)
+            L_ = r * .62; items = [(d, .46, 1.0, 0)]
+            for q, sp in ((.20, .95), (.55, .8)): items += [(d + side * s * sp, q, .80 * (1.15 - q * .6), 1 if q > .3 else 0) for s in (-1, 1)]
+            items += [(d + np.array([0, .5, 0]) + side * rng.uniform(-.4, .4), .3, .75, 1), (d * .8 - np.array([0, .55, 0]) + side * rng.uniform(-.5, .5), .42, .7, 1)]
+            for j, (x, q, k2, lv) in enumerate(items):
+                x = x + rng.normal(0, .08, 3); x /= np.linalg.norm(x); p = o + d * r * q; z = np.cross(x, [0, 1, 0]) + np.array([0, rng.uniform(-.55, .55), 0]); z -= x * z.dot(x); z /= np.linalg.norm(z); yv = np.cross(z, x); M_ = np.eye(4); M_[:3, 0], M_[:3, 1], M_[:3, 2] = x, yv, z; M_[:3, 3] = p; l = max(L_ * k2, .15); dr = rng.uniform(.1, .3); g = spray(l, l * .52, int(rng.integers(3)), dr, 2 if lv == 0 else 1).t(M_); LV = 2 if (k2 == 1.0) else 1 if lv == 0 else 0; G0[LV].append(g)
+                if j != 6 and (j == 0 or rng.random() < .62): NS.append((LV, spray(l * .97, l * .5, 0, dr, 2 if lv == 0 else 1, 'firs').t(M_).at(0, .012 + .012 * l, 0)))
             pts_l.append(o + d * r * rng.uniform(.75, 1.0) + [0, .05, 0])
-        y += h * (.066 - .03 * t); lev += 1
-    for i in range(5): a = i / 5 * TAU; x = np.array([math.sin(a) * .3, 1, math.cos(a) * .3]); x /= np.linalg.norm(x); z = np.cross(x, [math.cos(a), 0, -math.sin(a)]); M_ = np.eye(4); z = np.array([math.cos(a), 0, -math.sin(a)]); M_[:3, 0], M_[:3, 1], M_[:3, 2] = x, np.cross(z, x), z; M_[:3, 3] = (0, h * .92, 0); G0[2].append(spray(h * .09, h * .035, i, 0, 1).t(M_))
+        y += h * (.050 - .022 * t); lev += 1
+    core = lathe([(.02, h * .93)] + [(h * .27 * sh * (1 - t) ** .95 * (.26 if i % 2 else .36), (.05 + .95 * t) * h) for i, t in enumerate(np.linspace(.9, .03, 15))] + [(.05, h * .09)], 9); m.add(core.map(lambda q: q + np.stack([vnoise(q, 3, 1), 0 * q[:, 0], vnoise(q, 3, 2)], -1) * .12), 0x14261a, .95, lod=2, noao=True, layer='fur', scale=2)
+    for i in range(4): a = i / 4 * TAU; x = np.array([math.sin(a) * .13, 1, math.cos(a) * .13]); x /= np.linalg.norm(x); z = np.cross(x, [math.cos(a), 0, -math.sin(a)]); M_ = np.eye(4); z = np.array([math.cos(a), 0, -math.sin(a)]); M_[:3, 0], M_[:3, 1], M_[:3, 2] = x, np.cross(z, x), z; M_[:3, 3] = (0, h * .90, 0); G0[2].append(spray(h * .11, h * .028, i, 0, 1).t(M_))
     m.add(join(limb), 0x4a3c30, .9, lod=0, noao=True)
-    def shade(P, N): r = np.hypot(P[:, 0], P[:, 2]); t = np.clip(P[:, 1] / h, 0, 1); R = h * .245 * sh * (1 - t) ** .85 + .12; return (.30 + .70 * np.clip(r / R, 0, 1) ** 1.3)[:, None] * [1, 1, 1.]
+    def shade(P, N): r = np.hypot(P[:, 0], P[:, 2]); t = np.clip(P[:, 1] / h, 0, 1); R = h * .27 * sh * (1 - t) ** .95 + .05; return (.42 + .95 * np.clip(r / R, 0, 1) ** 1.3)[:, None] * [1, 1, 1.]
     def soft(g): c = g.v[g.f]; n0 = c - np.stack([0 * c[..., 0], c[..., 1] * .92 + .0, 0 * c[..., 0]], -1); n0 = n0 / np.maximum(np.linalg.norm(n0, axis=2, keepdims=True), 1e-6) + [0, .55, 0]; return n0 / np.linalg.norm(n0, axis=2, keepdims=True)
     for lv in (2, 1, 0): g = join(G0[lv]); g = two(g); m.add(g, **{**CARD, 'rough': .7}, lod=lv, keep=True, noao=True, nrm=soft(g), vcol=shade)
+    for lv in (2, 1, 0):
+        g = [q for l, q in NS if l == lv]
+        if g: g = join(g); m.add(g, **{**CARD, 'rough': .8, 'col': 0xf2f6fc}, group='snow', lod=lv, keep=True, noao=True, nrm=soft(g))
     for i, p in enumerate(pts_l): 
         if i % 1 == 0: m.light(*(p * [1.02, 1, 1.02]), .12, FAIRY[i % 3], 1.3)
     m.meta['h'] = h; print('fir lights', len(pts_l), {k: sum(len(g.f) for g in v) for k, v in G0.items()}); m.dump(ground=None)

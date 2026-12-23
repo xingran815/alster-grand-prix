@@ -9,15 +9,15 @@ def put(name, im, x, y, w, h):
     im = im.convert('RGBA').resize((w, h), Image.LANCZOS); a = np.asarray(im).astype(float); A[y:y + h, x:x + w, :3] = solid(a[..., :3], a[..., 3]) if (a[..., 3] < 250).any() else a[..., :3]; A[y:y + h, x:x + w, 3] = a[..., 3]; p = 1.5; R[name] = [(x + p) / W, (y + p) / H, (x + w - p) / W, (y + h - p) / H]
 def acg(n): c = Image.open(f'{C}{n}/1K-JPG/{n}_1K-JPG_Color.jpg').convert('RGB'); o = Image.open(f'{C}{n}/1K-JPG/{n}_1K-JPG_Opacity.jpg').convert('L'); c.putalpha(o); return c
 def comps(im, k=9): a = np.asarray(im)[..., 3] > 100; a = nd.binary_dilation(a, iterations=6); l, n = nd.label(a); o = nd.find_objects(l); o = sorted(o, key=lambda s: -(s[0].stop - s[0].start) * (s[1].stop - s[1].start))[:k]; return [im.crop((s[1].start, s[0].start, s[1].stop, s[0].stop)) for s in o]
-def firtwig(seed, w=1536, h=600):
+def firtwig(seed, w=1536, h=600, snow=False):
     """a Nordmann fir spray: shoots with dense flat needles, tip to the left, stem end at the right edge"""
     r = random.Random(seed); im = Image.new('RGBA', (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im); N = []
     def shoot(x, y, a, l, dep):
         n = int(l / 7); pts = []
         for i in range(n):
             a += r.uniform(-.012, .012); x += math.cos(a) * 7; y += math.sin(a) * 7; pts.append((x, y, a)); t = i / n
-            if dep < 2 and i % (17 if dep == 0 else 11) == 6 and t < .9 and l > 90:
-                for s in (-1, 1): shoot(x, y, a + s * r.uniform(.62, .85), l * (.27 if dep == 0 else .40) * (1 - t * .6) * r.uniform(.8, 1.1), dep + 1)
+            if dep < 2 and i % (18 if dep == 0 else 15) == 7 and t < .9 and l > 110:
+                for s in (-1, 1): shoot(x, y, a + s * r.uniform(.72, .98), l * (.30 if dep == 0 else .42) * (1 - t * .6) * r.uniform(.8, 1.1), dep + 1)
         N.append((dep, pts))
     shoot(w - 4, h / 2, math.pi, w * .93, 0); N.sort(key=lambda q: -q[0])
     for dep, pts in N:
@@ -26,10 +26,18 @@ def firtwig(seed, w=1536, h=600):
             t = i / max(1, len(pts)); tip = t > .93
             for s in (-1, 1):
                 for k in range(2):
-                    L = r.uniform(25, 36) * (1 - .35 * max(0, t - .7) / .3); q = a + s * r.uniform(.35, 1.25); g = r.uniform(.6, 1.15); c = (int(46 * g + 40 * tip), int(84 * g + 42 * tip), int(52 * g + 10 * tip), 255); ox, oy = x + r.uniform(-4, 4), y + r.uniform(-4, 4); x2, y2 = ox + math.cos(q) * L, oy + math.sin(q) * L; d.line((ox, oy, x2, y2), fill=c, width=4); d.line((ox + 1, oy - 1, x2, y2), fill=(min(255, c[0] + 26), min(255, c[1] + 30), min(255, c[2] + 26), 255), width=1)
-    return im
+                    L = r.uniform(20, 31) * (1 - .35 * max(0, t - .7) / .3); q = a + s * r.uniform(.35, 1.25); g = r.uniform(.6, 1.15); c = (int(46 * g + 40 * tip), int(84 * g + 42 * tip), int(52 * g + 10 * tip), 255); ox, oy = x + r.uniform(-4, 4), y + r.uniform(-4, 4); x2, y2 = ox + math.cos(q) * L, oy + math.sin(q) * L; d.line((ox, oy, x2, y2), fill=c, width=4); d.line((ox + 1, oy - 1, x2, y2), fill=(min(255, c[0] + 26), min(255, c[1] + 30), min(255, c[2] + 26), 255), width=1)
+    if not snow: return im
+    # loose snow lying along the shoots, broken up; everything else is cut away
+    S_ = Image.new('L', (w, h), 0); e = ImageDraw.Draw(S_)
+    for dep, pts in N:
+        for i, (x, y, a) in enumerate(pts):
+            if math.sin(i * .33 + dep * 2 + pts[0][0] * .05) + r.uniform(-.5, .5) < -.75: continue
+            z = r.uniform(13, 27) * (1.1 - .2 * dep); e.ellipse((x - z * 1.2, y - z * .8, x + z * 1.2, y + z * .8), fill=255)
+    m = np.asarray(S_.filter(ImageFilter.GaussianBlur(2))).astype(float); q = nd.gaussian_filter(np.random.default_rng(seed).normal(size=(h, w)), 5); q /= q.std(); sh = nd.gaussian_filter(m, 9) - nd.gaussian_filter(np.roll(m, 8, 0), 9); c = np.clip(np.array([226, 233, 243.])[None, None] + (q * 5 + sh * .22)[..., None], 0, 255); return Image.fromarray(np.dstack([c, m]).astype(np.uint8), 'RGBA')
 y = 0
 for i in range(3): put(f'fir{i}', firtwig(i + 3), 0, y, 512, 200); y += 204
+put('firs', firtwig(4, snow=True), 0, 872, 384, 150)
 ck = comps(acg('CookieSet003'), 4); cb = comps(acg('CookieSet002'), 4)
 for i, t in enumerate(ck[:2] + cb[:2]): put(f'cookie{i}', t, i * 128, 616, 124, 124)
 F = '/usr/share/fonts/truetype/'; import glob; fnt = lambda k, s: ImageFont.truetype([f for f in glob.glob(F + '**/*.ttf', recursive=True) if k in f][0], s)

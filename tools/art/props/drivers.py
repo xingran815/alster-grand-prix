@@ -182,7 +182,13 @@ def person(name, coat, trousers_col=0x23262d, glove_col=0x1c1c1f, glove_layer='l
 def add_head(m, name, brim, col=0xffffff): m.add(head(name, brim), col, .62, 0, 'flat', 1, 7, group='d', weights=headw, ang=180, noao=False)
 def zip_(m, col=0xb9bec2, z=-.0): 
     pass
+NUM = dict(Fiete='17', Greta='4', Hummel='8', Jonna='23', Kalle='42', Merle='55', Ole='24', Möwe='7')
+def nas(p):  # same bend as the front panel in kart.py
+    x, y, z = p.T; t = np.clip((y - .24) / .42, 0, 1); p[:, 2] = z + .16 * t + 1.1 * x * x + .05 * t * t; p[:, 0] = x * (1 - .28 * t ** 2 + .1 * np.sin(t * 3.14)); return p
+def number(m):
+    n = NUM[m.name[2:]]; g = text(n, .19, 0, res=4); u = np.unique(g.v.round(5), axis=0); w = np.ptp(g.v[:, 0]); g = g.map(lambda p: p * [min(1, .175 / w), 1, 1]).at(0, 0, 0, 0, math.pi).at(0, .465, -.8165 - .0055).map(nas); m.add(G(g.v - [0, .255, .28], g.f), 0x14161a, .4, coat=.6, group='d', weights=rigid(0), noao=True, keep=True, lod=1, ang=80)
 def finish(m):
+    number(m)
     # weights given as functions are evaluated on the part's own points
     for p in m.parts:
         if callable(p['weights']): p['weights'] = p['weights'](p['g'].v)
@@ -200,13 +206,13 @@ def armband(l0, l1):
 K = lambda **k: dict(group='d', weights=headw, **k)
 GOLD = dict(rough=.25, metal=1)
 def hat_captain(m):
-    T = lambda g: g.at(*C0, -.10); y = .034
+    T = lambda g: g.at(*(C0 + [0, .012, 0]), .05); y = .034
     m.add(T(lathe([(.1, y), (.106, y + .002), (.108, y + .022), (.107, y + .045)], 40)).map(lambda p: p), 0x11141b, .85, 0, 'wool', 5, **K()); cr = lathe([(.106, y + .04), (.112, y + .048), (.140, y + .073), (.146, y + .082), (.143, y + .09), (.12, y + .1), (.06, y + .106), (0, y + .104)], 44)
     m.add(T(cr.map(lambda p: p * [1, 1, 1.04] + np.stack([0 * p[:, 0], .16 * np.clip(-p[:, 2], -.05, 1) * (p[:, 1] > y + .06) + .004 * vnoise(p, 30, 3) * (p[:, 1] > y + .06), -.012 * (p[:, 1] > y + .06)], -1))), 0xf3f2ec, .8, 0, 'wool', 6, ang=50, **K())
-    m.add(T(ring(.1445, .0028, 44, 6).map(lambda p: p * [1, 1, 1.04] + np.stack([0 * p[:, 0], y + .081 + .16 * np.clip(-p[:, 2], -.05, 1), 0 * p[:, 0] - .012], -1))), 0x15233a, .7, **K())
-    A = np.linspace(-1.12, 1.12, 22); R = [[(math.sin(a) * r_, y + .004 - (r_ - .104) * (.5 + .0 * a) - .012 * (1 - math.cos(a)) + h, -math.cos(a) * r_) for a in A] for r_, h in ((.104, 0), (.104 + .034, .001), (.104 + .062 , -.004), (.104 + .064, -.008), (.104 + .034, -.004), (.104, -.004))]; V = np.array(R)
+    m.add(T(ring(.1455, .0046, 44, 6).map(lambda p: p * [1, 1, 1.04] + np.stack([0 * p[:, 0], y + .081 + .16 * np.clip(-p[:, 2], -.05, 1), 0 * p[:, 0] - .012], -1))), 0x15233a, .7, **K())
+    A = np.linspace(-1.12, 1.12, 22); R = [[(math.sin(a) * r_, y + .004 - (r_ - .104) * (.40 + .0 * a) - .012 * (1 - math.cos(a)) + h, -math.cos(a) * r_) for a in A] for r_, h in ((.104, 0), (.104 + .034, .001), (.104 + .062 , -.004), (.104 + .064, -.008), (.104 + .034, -.004), (.104, -.004))]; V = np.array(R)
     for i, a in enumerate(A): V[1:5, i] = V[0, i] + (V[1:5, i] - V[0, i]) * (.35 + .65 * math.cos(a / 1.12 * 1.35))
-    V[..., 2] = V[..., 2] * 1.12 - .004; V[..., 1] += .004; m.add(outward(G(V.reshape(-1, 3), quads(6, 22))).at(*C0, -.10), 0x0b0c0f, .12, coat=1, **K())
+    V[..., 2] = V[..., 2] * 1.12 - .004; V[..., 1] += .004; m.add(outward(G(V.reshape(-1, 3), quads(6, 22))).at(*(C0 + [0, .012, 0]), .05), 0x0b0c0f, .12, coat=1, **K())
     m.add(T(tube([(math.sin(a) * .11, y + .012, -math.cos(a) * .112) for a in np.linspace(-1.25, 1.25, 20)], .0035, 6)), 0xd9a83c, layer='knit', scale=30, **GOLD, **K())
     m.add(T(ball(.017, 12, 1.1).at(0, y + .05, -.113)), 0xd9a83c, **GOLD, **K()); m.add(T(ring(.02, .003, 18, 6, 'z').at(0, y + .05, -.118)), 0x1c2c48, .6, **K())
     for s in (-1, 1): m.add(T(ball(.006, 8).at(s * .106, y + .012, -.03)), 0xd9a83c, lod=0, **GOLD, **K())
@@ -232,7 +238,7 @@ def hat_helmet(m):
     for s in (-1, 1): m.add(T(cyl(.036, .04, 24, .01, 'x').at(s * .122 - .02, -.022, .012)), 0xb8231c, .35, coat=.5, **K()); m.add(T(cyl(.034, .024, 20, .009, 'x').at(s * .104 - .012, -.022, .012)), 0x16171a, .9, layer='leather', scale=20, **K()); m.add(T(tube([(s * .13, -.02, .012), (s * .135, .02, .01), (s * .126, .05, .0)], .005, 6)), 0x9aa0a5, .3, 1, **K())
     m.add(tube(spline([C0 + [-.112, .0, -.02], C0 + [-.1, -.09, -.045], C0 + [0, -.148, -.08], C0 + [.1, -.09, -.045], C0 + [.112, 0, -.02]], 4), .0045, 6), 0x1c1e22, .8, lod=0, **K())
 def hat_santa(m):
-    path = spline([(0, .02, .0), (0, .09, .012), (.008, .15, .045), (.03, .165, .10), (.06, .13, .15), (.075, .07, .165)], 7); n = len(path); r = np.interp(np.linspace(0, 1, n), [0, .15, .4, .7, 1], [.108, .108, .082, .045, .016]); g = tube(path, r, 30); g.v = g.v + (.007 * np.sin(g.v[:, 1] * 95 + 3 * vnoise(g.v, 18, 2)) * np.clip((g.v[:, 1] - .05) / .05, 0, 1))[:, None] * np.array([.6, .3, 1]); m.add(g.at(*C0, -.06), 0xb3161a, .9, 0, 'wool', 5, ang=80, **K())
+    path = spline([(0, .02, .0), (0, .075, .008), (.014, .118, .036), (.05, .128, .080), (.092, .088, .115), (.118, .015, .125)], 7); n = len(path); r = np.interp(np.linspace(0, 1, n), [0, .15, .4, .7, 1], [.108, .108, .082, .045, .016]); g = tube(path, r, 30); g.v = g.v + (.007 * np.sin(g.v[:, 1] * 95 + 3 * vnoise(g.v, 18, 2)) * np.clip((g.v[:, 1] - .05) / .05, 0, 1))[:, None] * np.array([.6, .3, 1]); m.add(g.at(*C0, -.06), 0xb3161a, .9, 0, 'wool', 5, ang=80, **K())
     a = np.linspace(0, TAU, 30, endpoint=False); fur_ring(m, C0 + np.stack([np.sin(a) * .106, .034 + .010 * np.cos(a), .004 + np.cos(a) * .118], -1), .025, 0xf6f4ef, 1000); e = path[-1] + C0 + [0, -.02, .012]; fluff(m, e, .036, 0xf6f4ef, 420)
 def buttons(m, xs, ys, col=0xd9a83c, r=.0085, off=.012):
     P = [p['g'].v for p in m.parts[:3]]; P = np.vstack(P)
