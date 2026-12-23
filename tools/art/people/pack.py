@@ -11,7 +11,7 @@ A = os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + '/../../../asse
 AW, AH = 4096, 2048
 # name: per sex (file, from, to, blend frames at the seam), arms held off the coat
 CL = dict(idle=[('idle_neutral_01', 12, 132, 10)] * 2, idle2=[('idle_look_around_01', 0, 70, 0), ('idle_look_around_01', 0, 67, 0)], talk=[('gestic_talk_neutral_01', 20, 160, 10), ('gestic_talk_neutral_01', 70, 190, 10)], listen=[('gestic_listen_accept_01', 0, 56, 0), ('gestic_listen_accept_01', 0, 30, 0)],
-  clap=[('claphands_01', 14, 68, 6), ('claphands_01', 24, 114, 6)], clap2=[('claphands_02', 20, 110, 6), ('claphands_02', 18, 108, 6)], cheer=[('cheer_01', 120, 250, 10), ('cheer_01', 20, 66, 6)], fist=[('cheer_05', 38, 94, 6), ('cheer_05', 16, 70, 6)], wave=[('cheer_03', 0, 63, 0), ('cheer_02', 128, 270, 10)],
+  clap=[('claphands_01', 14, 68, 6), ('claphands_01', 24, 114, 6)], clap2=[('claphands_02', 20, 110, 6), ('claphands_02', 18, 108, 6)], cheer=[('cheer_01', 120, 250, 10), ('cheer_01', 20, 66, 6)], fist=[('cheer_05', 38, 94, 6), ('cheer_05', 16, 70, 6)], wave=[('cheer_03', 0, 63, 0), ('cheer_03', 0, 48, 0)],
   dance=[('dancing_neutral', 30, 170, 10), ('dancing_neutral', 40, 180, 10)], dance2=[('dancing_silly', 46, 158, 10), ('dancing_silly', 100, 240, 10)], sign=[('umbrella_idle_01', 20, 120, 10)] * 2, mug=[('drink_idle', 20, 130, 10)] * 2, drink=[('drink_drinking', 60, 130, 10), ('drink_drinking', 12, 176, 10)],
   walk=[('walk_neutral', 0, 0, 0)] * 2, stroll=[('walk_stroll_01', 0, 0, 0)] * 2, run=[('run_neutral', 0, 0, 0)] * 2, runf=[('run_fast_01', 0, 0, 0)] * 2)
 def stiff_arm(d):   # an arm straight out and raised can be read as a salute: no movement may contain it
