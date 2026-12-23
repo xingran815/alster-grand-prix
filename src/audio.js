@@ -26,7 +26,7 @@ const SOUNDS = {
   kartBump: ['bump', 0.8, 0], memory: ['memory', 1, 0], box: ['box', 0.8, 0], itemReady: ['ready', 0.9, 0], hit: ['hit', 1, 0.6], frozen: ['frozen', 1, 0.3],
   shieldPop: ['shield-pop', 1, 0.5], blocked: ['blocked', 0.5, 0], splat: ['splat', 1, 0.6], gullNear: ['gull-near', 1, 0.5], cheer: ['cheer', 0.8, 0], smash: ['smash', 1, 0.5], rescue: ['rescue', 0.9, 0],
 };
-const GAP = { go: 1, blocked: 0.5, bump: 0.15, box: 0.1, cheer: 2, smash: 0.4, boost: 0.6 }; // least seconds between two of the same
+const GAP = { go: 1, bump: 0.15, box: 0.1, cheer: 2, smash: 0.4, boost: 0.25 }; // least seconds between two of the same
 
 export class GameAudio {
   // `context` lets a test or a recording render through an OfflineAudioContext.
@@ -104,13 +104,13 @@ export class GameAudio {
   // --- music
   menu() {
     this.race = false; this.pause(false); this.hush(); this.stopSpecial();
-    if (this.out) { for (const n in this.loops) this.set_(n, 0); this.glide('echo', this.echo.gain, 0); for (const n of ['musicCut', 'placeCut']) this.glide(n, this[n].frequency, 20000); }
+    if (this.out) { for (const n in this.loops) this.set_(n, 0); this.glide('echo', this.echo.gain, 0); for (const n of ['musicCut', 'placeCut']) this.glide(n, this[n].frequency, 20000); this.lead = 1; this.glide('stage', this.stage.gain, 1, 0.3); this.glide('place', this.placeBus.gain, 0.75, 0.3); }
      this.setPlace('menu'); this.setSong('menu', 1.2); if (this.songs && this.out) this.tidy(-1);
   }
   month(i) {
     const id = MONTHS[i]?.id; if (!id) return;
     const jump = !this.race || i !== this.sec + 1; if (jump) this.old = null; this.race = true; this.sec = i; this.id = id; this.ice = false; this.at = places(id)[0]; this.hush(); if (this.paused) this.pause(false);
-    this.setSong(songs(id)[0], jump ? 0.3 : 2.4, !jump); if (jump) this.setPlace(this.at);
+    this.setSong(songs(id)[0], jump ? 0.3 : 2.4, !jump); if (jump) { this.setPlace(this.at); this.began = this.ctx?.currentTime; }
     if (this.songs && this.out) this.tidy(i);
   }
   // After unlocking, start whatever was asked for while sound was still off.
@@ -200,10 +200,10 @@ export class GameAudio {
   }
 
   // --- effects
-  shot(name, vol = 1, { pan = 0, rate = 1, to = this.shots, delay = 0, song = this.special ? '' : this.want } = {}) {
+  shot(name, vol = 1, { pan = 0, rate = 1, to = this.shots, delay = 0, song = this.special ? '' : this.want, own = true } = {}) {
     const s = this.sfx?.[name]; if (!this.bank || !s || vol < 0.01 || this.voices > 26) return false;
-    const c = this.ctx, t = c.currentTime + delay; const since = t - (this.last[name] ?? -99); if (since < (GAP[name] ?? 0.035)) return false; this.last[name] = t;
-    if (!/^(roll|coin|five|ui|count)/.test(name)) vol *= 1 - 0.5 * Math.exp(-since / 5); // what was just heard need not be as loud again
+    const c = this.ctx, t = c.currentTime + delay, key = own ? name : `${name} of a rival`, since = t - (this.last[key] ?? -99); if (since < (GAP[name] ?? 0.035)) return false; this.last[key] = t;
+    if (!/^(roll|coin|five|ui|count|go)/.test(name)) vol *= 1 - 0.5 * Math.exp(-since / 5); // what was just heard need not be as loud again
     const src = c.createBufferSource(), g = c.createGain(); src.buffer = this.bank; g.gain.value = vol;
     src.playbackRate.value = rate * (TONAL.test(name) ? 2 ** ((KEY[song] || 0) / 12) : 1);
     if (pan) { const p = c.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); src.connect(g).connect(p).connect(to); } else src.connect(g).connect(to);
@@ -211,8 +211,8 @@ export class GameAudio {
   }
   // A crowd nearby cheers: the one of this place, or the two party crowds in turn
   crowd(vol, delay = 0, name = `wave-party-${this.take}`) {
-    const t = this.ctx.currentTime; if (t - (this.cheered ?? -9) < 4) return; // let one cheer end before the next
-    if (this.shot(name, vol, { delay, rate: 0.94 + Math.random() * 0.12 })) { this.cheered = t; this.take = 3 - this.take; }
+    const t = this.ctx.currentTime; if (t - (this.cheered ?? -9) < 3 && vol < this.loud + 0.2) return; // let one cheer end before the next, unless that one is bigger
+    if (this.shot(name, vol, { delay, rate: 0.94 + Math.random() * 0.12 })) { this.cheered = t; this.loud = vol; this.take = 3 - this.take; }
   }
   ui(kind) {
     const n = { move: 'ui-move', select: 'ui-select', back: 'ui-back', count: 'count', go: 'go' }[kind];
@@ -230,16 +230,16 @@ export class GameAudio {
   event(e) {
     const me = e.id === 0; let vol = 1, pan = 0;
     if (!me && e.id > 0) { const h = this.hear(e.id); if (!h || h.dist > 45) return; vol = h.vol; pan = h.pan; }
-    const play = (n, v = 1, o = {}) => this.shot(n, v * vol, { pan, rate: 0.96 + Math.random() * 0.08, ...o }), map = SOUNDS[e.type];
+    const play = (n, v = 1, o = {}) => this.shot(n, v * vol, { pan, rate: 0.96 + Math.random() * 0.08, own: me, ...o }), map = SOUNDS[e.type];
     if (map) play(map[0], me ? map[1] : map[2], TONAL.test(map[0]) ? { rate: 1 } : {});
     switch (e.type) {
       case 'go': this.ui('go'); break;
       case 'coin': if (me) {
         const t = this.ctx.currentTime; this.run = t - (this.coinT ?? -9) < 1.2 ? this.run + 1 : 0; this.coinT = t;
-        if (e.n === 10 && this.coins !== 10) this.shot('coin-max', 0.8); else this.shot('coin', Math.max(0.35, 0.7 - this.run * 0.07), { rate: 2 ** (CLIMB[Math.min(this.run, 5)] / 12) }); this.coins = e.n;
+        if (e.n === 10 && this.coins !== 10) this.shot('coin-max', 0.8); else this.shot('coin', Math.max(0.35, 0.7 - this.run * 0.07), { rate: 2 ** (CLIMB[this.run < 6 ? this.run : 3 + (this.run % 3)] / 12) }); this.coins = e.n;
       } break;
       case 'driftLevel': if (me) this.shot(`drift-${e.lv}`, 0.9); break;
-      case 'boost': if (!me || e.why === 'star' || e.why === 'item') break; play((e.why === 'trick' || e.why === 'start' || e.t > 1.3) ? 'boost-big' : 'boost', { draft: 0.35, blue: 0.45 }[e.why] ?? 0.8); break;
+      case 'boost': if (!me || e.why === 'star' || e.why === 'item') break; play((e.why === 'trick' || e.why === 'start' || e.t > 1.3) ? 'boost-big' : 'boost', { draft: 0.35, blue: 0.45, pad: 0.55 }[e.why] ?? 0.8); break;
       case 'land': if (e.big && me) { this.shot('land-big'); this.dip(0.45, 0.25); } else if (me && e.impact > 3) play('land', clamp(e.impact / 12, 0.25, 1)); break;
       case 'wall': if (me) play('wall', clamp(e.hard / 10, 0.35, 1)); break;
       case 'leap': if (me) this.dip(0.5, 0.5); break;
@@ -333,8 +333,8 @@ export class GameAudio {
     const heat = k.big || k.boost > 0 ? 1 : v > 41 || fl & F.STICK ? 0.8 : this.want === 'market' ? 0.65 : k.draft > 0.5 || (near[0] && near[0][1].dist < 11) ? 0.25 : 0;
     this.heat = damp(this.heat, heat, heat > this.heat ? 7 : 0.55, dt); if (this.song?.hot) this.glide('hot', this.song.hot.gain.gain, this.heat, 0.05);
     // a new song arrives in front, then steps back and leaves room; stunts bring it all the way forward again, a boost halfway
-    const calm = CALM[this.at === 'jun' && this.tunnel ? 'tunnel' : this.want === 'market' ? '' : this.at] || 0, fresh = this.song ? clamp(2 - (this.ctx.currentTime - this.song.at) / 5) * (1 - calm * 0.4) : 0;
-    const lead = Math.max(this.special || k.big || fl & F.STICK ? 1 : k.boost > 0 ? 0.5 : 0, fresh); this.lead = damp(this.lead, lead, lead > this.lead ? 2.5 : 0.6, dt);
+    const calm = CALM[this.tunnel ? 'tunnel' : this.at] || 0, now = this.ctx.currentTime, came = this.song && Math.max(this.song.at, this.began || 0), fresh = this.song && now >= came ? clamp(2 - (now - came) / 5) * (1 - calm * 0.4) : 0;
+    const lead = Math.max(this.special || k.big || fl & F.STICK ? 1 : k.boost > 0 ? 0.4 : 0, fresh); this.lead = damp(this.lead, lead, lead > this.lead ? 2.5 : 0.6, dt);
     this.glide('stage', this.stage.gain, this.done ? 1 : lerp(lerp(0.6, 0.38, calm), 1, this.lead), 0.2); this.glide('place', this.placeBus.gain, 0.75 * lerp(lerp(1.15, 1.7, calm), 0.7, this.lead), 0.2);
     const cut = this.paused ? 700 : lerp(20000, 750, Math.sqrt(slow)); this.glide('musicCut', this.musicCut.frequency, cut); this.glide('placeCut', this.placeCut.frequency, cut);
 
