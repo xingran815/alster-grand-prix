@@ -35,6 +35,9 @@ TAPES = {  # name: (number on Freesound or address, sha256); recordists and titl
     'flag': ('844390_12265799', '3e3b2c9876ef7a815d7a1dbf479c2fa8e2d8831aa0a7ecc612e63eb2468cb3ca'),
     'snowball': ('560962_8919922', 'e62af1351c4f0cea9944bf08fc510b21aefca1b46a4d9075bd477bd25a37c571'),
     'goal': ('189821_623488', '341515cd1e7c5347ea9654060437dea6597357bf67e133c7208e5e1d14c0febe'),
+    'ice': ('737896_13973196', '54e53658a5feb0e4667b9f691d82f9cd7055a21230b4a3ab94a51cf12eceebe5'),
+    'boil': ('862443_15636277', 'bee8b6aed9e45c42be814de6fc91d1e09682be8747f8ef5529738c72adef84f8'),
+    'steam': ('675575_2524442', 'a8b9319eddf3d14cb1215789770f5f81a3a98e6a4681f467418222471a3c983c'),
     # "Silent Nights" (Gruber, 1818) by the Concert Band of the United States Air Force Band of the Rockies, from "Holiday Brass", 2000
     'silent-nights': ('https://upload.wikimedia.org/wikipedia/commons/7/7e/Silent_Nights_-_Concert_Band_-_United_States_Air_Force_Band_of_the_Rockies.mp3', 'b756ddff568c03260455429de5b63bd350cffe577df4982ab8735eb48f94a49a'),
 }

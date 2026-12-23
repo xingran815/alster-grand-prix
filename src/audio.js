@@ -22,7 +22,7 @@ const SOUNDS = {
   kartBump: ['bump', 0.9, 0.3], memory: ['memory', 1, 0], box: ['box', 0.9, 0.3], itemReady: ['ready', 0.9, 0], hit: ['hit', 1, 0.6], frozen: ['frozen', 1, 0.4],
   shieldPop: ['shield-pop', 1, 0.5], blocked: ['blocked', 0.5, 0], splat: ['splat', 1, 0.6], gullNear: ['gull-near', 1, 0.5], cheer: ['cheer', 0.8, 0], smash: ['smash', 1, 0.5], rescue: ['rescue', 0.9, 0],
 };
-const GAP = { go: 1, blocked: 0.5, bump: 0.15, box: 0.1, cheer: 0.4, smash: 0.4, 'wave-party-1': 2, 'wave-party-2': 2 }; // least seconds between two of the same
+const GAP = { go: 1, blocked: 0.5, bump: 0.15, box: 0.1, cheer: 0.4, smash: 0.4, cool: 0.35, 'wave-party-1': 2, 'wave-party-2': 2 }; // least seconds between two of the same
 
 export class GameAudio {
   // `context` lets a test or a recording render through an OfflineAudioContext.
@@ -244,6 +244,9 @@ export class GameAudio {
       case 'flagpass': this.shot('flag', 0.9); this.crowd(0.8, 0.2); break;
       case 'toss': this.shot('use-snowball', 0.5); this.crowd(0.5); break;
       case 'snow': this.shot('use-snowball', 0.6); this.shot('snow-hit', 0.8, { delay: 0.45 }); break;
+      case 'cool': if (e.why === 'water') play('cool', me ? 0.6 + 0.4 * e.strength : 0.4); break;
+      case 'overheat': play('overheat', me ? 1 : 0.4); break;
+      case 'icecrack': play(Math.random() < 0.5 ? 'ice-1' : 'ice-2', 1, { rate: 0.85 + Math.random() * 0.3 }); break;
       case 'finish': if (me) this.results(e.place); break;
     }
   }

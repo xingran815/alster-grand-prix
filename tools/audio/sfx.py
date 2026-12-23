@@ -305,6 +305,10 @@ def shots():
         'splat': mix(0.6, (snow(0.5, 6, (250, 5000), 0.11), 0, 1.1), (thump(95, 0.2, 0.05), 0, 0.5)),
         'gull-near': gull(5), 'smash': mix(0.8, (snow(0.4, 8, (200, 5000)), 0, 0.5), (metal(8, 0.6, 260, 16, 0.16), 0, 0.6), (thump(60, 0.4, 0.12), 0, 0.9), (grains(0.5, 160, (700, 6000), 0.012, 'sm') * np.linspace(1, 0, n_(0.5))[:, None], 0, 1.0)),
         'cheer': goal(1.8), 'applause': fade(norm(cut('marathon', 1.2, 6)), 0.03, 1.5),
+        # heat and ice
+        'cool': mix(1.5, (bit('boil', 0.155, 1.4) * np.exp(-t_(1.4) / 0.5)[:, None], 0, 1.0), (bit('steam', 3, 1.4) * np.exp(-t_(1.4) / 0.35)[:, None], 0.02, 0.6)),
+        'overheat': mix(2.0, (bit('steam', 6, 1.9) * np.interp(t_(1.9), (0, 0.12, 0.8, 1.9), (0.1, 1, 0.5, 0))[:, None], 0, 1.0), (bit('boil', 0.6, 1.9), 0, 0.7), (metal(9, 0.5, 700, 10, 0.12), 0, 0.3)),
+        'ice-1': fade(norm(cut('ice', 40.005, 2.4)), 0.002, 1.2), 'ice-2': fade(norm(cut('ice', 52.495, 2.2)), 0.002, 1.2),
         # people who play along
         **{f'five-{i}': mix(0.35, (bit('highfive', at, 0.25), 0, 1.0), (thump(150, 0.1, 0.03), 0, 0.25)) for i, at in ((1, 0.505), (2, 1.355), (3, 3.055))},
         'kick': mix(0.5, (bit('ball', 0.075, 0.3), 0, 1.0), (thump(75, 0.3, 0.07), 0, 0.6)), 'goal': fade(norm(cut('goal', 23.2, 5.1)), 0.02, 2.5),
@@ -324,7 +328,7 @@ def shots():
 # Loudness in LUFS over the loudest 0.4 s; anything not listed gets -17
 LOUD = {'ui-move': -26, 'ui-back': -22, 'ui-select': -20, 'roll': -28, 'hop': -23, 'skid': -23, 'bump': -20, 'coin': -20, 'coin-max': -19, 'blocked': -22, 'land': -18, 'land-big': -12,
         'leap': -14, 'use-horn': -12, 'boost-big': -14, 'thunder-1': -14, 'thunder-2': -16, 'memory': -15, 'use-star': -14, 'go': -14, 'applause': -19, 'cheer': -20, 'hit': -15,
-        'goal': -13, 'wave-stadium': -16, 'wave-quiet': -20, 'five-1': -18, 'five-2': -18, 'five-3': -18, 'flag': -20, 'snow-hit': -20}
+        'goal': -13, 'ice-1': -15, 'ice-2': -15, 'wave-stadium': -16, 'wave-quiet': -20, 'five-1': -18, 'five-2': -18, 'five-3': -18, 'flag': -20, 'snow-hit': -20}
 
 
 def peak_loudness(x):
