@@ -31,7 +31,7 @@ const { chunks, log } = await page.evaluate(async ([month, secs, seed]) => {
   for (let i = month; i < 12; i++) await A.preload(i);
   await Promise.all(['music/star', 'music/santa'].map((n) => A.fetch(n)));
   A.tidy = () => {}; // rendering outruns downloads, so keep everything in memory
-  for (const n of ['setSong', 'setPlace', 'setSpecial']) { const f = A[n].bind(A); A[n] = (x, ...o) => { const l = `${n.slice(3)} ${x}`; if (log.at(-1)?.[1] !== l) log.push([+ctx.currentTime.toFixed(1), l]); return f(x, ...o); }; }
+  for (const n of ['setSong', 'setMix', 'setSpecial']) { const f = A[n].bind(A); A[n] = (x, ...o) => { const l = `${n.slice(3)} ${n === 'setMix' ? Object.keys(x).join(' and ') : x}`; if (log.at(-1)?.[1] !== l) log.push([+ctx.currentTime.toFixed(1), l]); return f(x, ...o); }; }
   const ride = new Ride(A, { month, seed });
   const tick = (t) => ctx.suspend(t).then(async () => {
     ride.step(1 / FPS); await new Promise((r) => setTimeout(r)); // let started loops attach

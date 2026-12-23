@@ -8,14 +8,15 @@ import numpy as np
 import mido
 import pedalboard as pb
 from dsp import *
+from real import CACHE, note, spoken, stroke
 
 FONT = os.environ.get('SOUNDFONT', '/usr/share/sounds/sf2/MuseScore_General_Full.sf2')
-CACHE = os.environ.get('AUDIO_CACHE', os.path.expanduser('~/.cache/karting-audio'))
 PC = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
 # Except add9, chords with a major seventh or ninth leave the root to the bass, which keeps close voicings clean.
 QUAL = {'': (0, 4, 7), 'm': (0, 3, 7), '7': (0, 4, 7, 10), 'maj7': (4, 7, 11), 'm7': (0, 3, 7, 10), 'sus4': (0, 5, 7),
         '6': (0, 4, 7, 9), '9': (4, 7, 10, 14), 'm9': (3, 7, 10, 14), 'maj9': (4, 7, 11, 14), 'add9': (0, 4, 7, 14),
         '5': (0, 7, 12)}
+ROLL = 0.3  # seconds a part may start before its beat, for instruments that speak slowly
 PAD = 0.15  # seconds of loop repeated on both sides of the file, so any decoder delay stays inside the music
 
 
@@ -130,15 +131,19 @@ def steps(pattern, step=0.25):
     return [(i * step, lv[c]) for i, c in enumerate(pattern) if c in lv]
 
 
+LAGS = {}
+
+
 def level(x):
     """Gain that brings a part to a common loudness, so mix numbers mean the same for every instrument."""
     return db(-20 - loudness(x))
 
 
 class Song:
-    def __init__(self, name, bpm, bars, bar=4, hall=None, swing=0.0, lufs=-16.0, hot=-19.0):
+    def __init__(self, name, bpm, bars, bar=4, hall=None, swing=0.0, lufs=-16.0, hot=-19.0, rubato=0.0, phrase=4):
         self.name, self.bpm, self.bars, self.bar, self.swing = name, bpm, bars, bar, swing
         self.beats = bars * bar
+        self.rubato, self.phrase = rubato, phrase * bar  # seconds of give and take, over so many bars
         self.n = int(round(self.beats * 60 / bpm * SR))
         self.ir = room(**{'sec': 2.0, **(hall or {})})
         self.buf = {k: np.zeros((self.n + 8 * SR, 2)) for k in ('base', 'hot', 'base.wet', 'hot.wet', 'base.duck', 'hot.duck')}
@@ -150,11 +155,14 @@ class Song:
         if self.swing and 0.01 < f < 0.99:
             m = 0.5 + self.swing * 0.17
             beat = np.floor(beat) + (f / 0.5 * m if f < 0.5 else m + (f - 0.5) / 0.5 * (1 - m))
-        return beat * 60 / self.bpm * SR
+        give = self.rubato * (1 - np.cos(2 * np.pi * beat / self.phrase)) / 2  # hurries into a phrase, settles at its end
+        return (beat * 60 / self.bpm - give) * SR
 
     def add(self, x, beat, g=1.0, p=0.0, wet=0.15, stem='base', duck=False):
-        x = pan(x, p) * g
-        i = self.at(beat % self.beats)
+        self._mix(x, self.at(beat % self.beats), g, p, wet, stem, duck)
+
+    def _mix(self, x, i, g, p, wet, stem, duck):
+        x, i = pan(x, p) * g, i + n_(ROLL)
         put(self.buf[stem + ('.duck' if duck else '')], x, i)
         if wet:
             put(self.buf[stem + '.wet'], x, i, wet)
@@ -167,17 +175,62 @@ class Song:
             x = mid + (x - mid) * width
         if chain:
             x = fx(x, *chain)
-        self.add(x * level(x), 0, g, p, wet, stem, duck)
+        self._mix(x * level(x), -n_(ROLL), g, p, wet, stem, duck)
+
+    def real(self, inst, notes, g=1.0, p=0.0, wet=0.3, stem='base', tied=False, human=0.007, lead=0.18, chain=()):
+        """Play notes on a recorded instrument. tied: a melody whose touching notes join up. p=None keeps the seat in the recording."""
+        part = np.zeros((self.n + 10 * SR, 2))
+        end, drift = None, 0.0
+        for i, (b, d, m, v) in enumerate(sorted(notes, key=lambda q: q[0])):
+            drift = 0.7 * drift + self.g.normal(0, human * 0.7)  # players lean early or late together, not note by note
+            s = self.at(b % self.beats) / SR + drift
+            sec = max(0.05, self.at(b % self.beats + d) / SR - self.at(b % self.beats) / SR)
+            join = tied and end is not None and abs(b - end) < 0.02
+            x, pre = note(inst, int(m), sec + 0.03 * tied, float(np.clip(v / 127 + self.g.normal(0, 0.025), 0.12, 1)), i, join, lead)
+            put(part, x, (s + ROLL) * SR - pre)
+            end = b + d
+        x = fx(part, *chain) if chain else part
+        self._mix(x * level(x), -n_(ROLL), g, p or 0, wet, stem, False)
+
+    def drums(self, lines, g=1.0, stem='base', wet=0.12, bars=None, step=0.25, human=0.004):
+        """Recorded drums. lines = {drum: pattern}, mixed as one kit so a fill keeps its balance."""
+        part, drift = np.zeros((self.n + 10 * SR, 2)), {}
+        for name, pat in lines.items():
+            loud = 1.0
+            if isinstance(pat, tuple):
+                pat, loud = pat
+            span = len(pat) * step
+            for k in range(int(np.ceil(self.beats / span - 1e-6))):
+                for b, v in steps(pat, step):
+                    at = k * span + b
+                    if at < self.beats and (bars is None or int(at // self.bar) in bars):
+                        drift.setdefault(at, self.g.normal(0, human))
+                        x, pre = stroke(name, np.clip(v + self.g.normal(0, 0.05), 0.1, 1), self.g)
+                        put(part, x, self.at(at) + (drift[at] + self.g.normal(0, 0.0015) + ROLL) * SR - pre, loud)
+        self._mix(part * level(part), -n_(ROLL), g, 0, wet, stem, False)
+
+    def lag(self, prog, bank, m):
+        """Seconds until a sound font instrument is heard, measured on a test note."""
+        if bank == 128:
+            return 0.0
+        key = (prog, bank, int(np.clip(round(m / 12) * 12, 36, 84)))
+        if key not in LAGS:
+            x = np.abs(self._font([(0, 1, key[2], 96), (0.6, 0, key[2], 0)], prog, bank)).max(1)
+            LAGS[key] = min(0.16, spoken(np.convolve(x, np.ones(441) / 441, 'same')) / SR)
+        return LAGS[key]
 
     def sampled(self, prog, notes, bank, human):
-        tick = 960
         ev = []
         for b, d, m, v in notes:
-            s = self.at(b % self.beats) / SR + max(-0.004, self.g.normal(0, human)) + 0.02
+            s = self.at(b % self.beats) / SR + self.g.normal(0, human) + ROLL - self.lag(prog, bank, m)
             e = s + max(0.03, d * 60 / self.bpm - 0.012)
             v = int(np.clip(v + self.g.normal(0, 4), 1, 127))
             ev += [(s, 1, int(m), v), (e, 0, int(m), 0)]
-        ev.sort(key=lambda q: (q[0], q[1]))
+        return self._font(ev, prog, bank)
+
+    def _font(self, ev, prog, bank):
+        """Render (seconds, on, midi, velocity) events with the sound font."""
+        ev, tick = sorted(ev, key=lambda q: (q[0], q[1])), 960
         mid = mido.MidiFile(ticks_per_beat=tick)
         tr = mido.MidiTrack()
         mid.tracks.append(tr)
@@ -199,8 +252,7 @@ class Song:
                            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             os.remove(path + '.mid')
             os.replace(path + '.tmp', path)
-        x = np.fromfile(path, '<f4').reshape(-1, 2).astype(float)
-        return x[n_(0.02):]
+        return np.fromfile(path, '<f4').reshape(-1, 2).astype(float)
 
     def play(self, voice, notes, g=1.0, p=0.0, wet=0.15, stem='base', duck=False, glide=False):
         """Play notes on a synthesised voice: voice(midi, seconds[, previous midi])."""
@@ -244,7 +296,7 @@ class Song:
         for i in range(self.n, len(x), self.n):
             t = x[i:i + self.n]
             y[:len(t)] += t
-        return y
+        return np.roll(y, -n_(ROLL), 0)
 
     def pump(self):
         """Gain curve that dips on each kick."""
@@ -277,4 +329,4 @@ class Song:
         for stem, x in out.items():
             k = n_(PAD)
             save(f'music/{self.name}' + ('' if stem == 'base' else '-hot'), np.concatenate([x[-k:], x, x[:k]]), q=5 if stem == 'base' else 6)
-        return {'len': self.n / SR, 'hot': 'hot' in out}
+        return {'len': self.n / SR, 'hot': 'hot' in out, 'bar': self.bar * 60 / self.bpm}

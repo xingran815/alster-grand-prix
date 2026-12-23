@@ -91,23 +91,41 @@ def jan():
 
 
 def feb():
-    """The frozen Alster: Stille Nacht (Gruber, 1818), slow enough to look around."""
-    s = Song('feb', 138, 14, 6, hall={'sec': 3.8, 'bright': 5000}, lufs=-18.5, hot=-23)
+    """The frozen Alster: Stille Nacht (Gruber, 1818). First a piano on its own ice, then the orchestra."""
+    s = Song('feb', 132, 26, 6, hall={'sec': 3.4, 'bright': 5000}, lufs=-18.5, hot=-22, rubato=0.11, phrase=2)
     mel = tune('''G4:1.5 A4:.5 G4:1 E4:3 | G4:1.5 A4:.5 G4:1 E4:3 | D5:2 D5:1 B4:3 | C5:2 C5:1 G4:3 |
                   A4:2 A4:1 C5:1.5 B4:.5 A4:1 | G4:1.5 A4:.5 G4:1 E4:3 | A4:2 A4:1 C5:1.5 B4:.5 A4:1 | G4:1.5 A4:.5 G4:1 E4:3 |
-                  D5:2 D5:1 F5:1.5 D5:.5 B4:1 | C5:3 E5:3 | C5:1 G4 E4 G4:1.5 F4:.5 D4:1 | C4:6''', tr=2)
-    ch = move(chords('Cadd9 | Am7 | G | C | F | C/E | F | C/E | G7 | Am | C/G G7 | C | Fmaj7 | Gsus4 G', 6), 2)
-    s.sf(0, mel + shift(mel, 0, 12, 0.45), 0.8, 0.05, 0.35, bank=8)
-    s.sf(46, arp(ch, 1, 50, 81, 60, 'updown', 3), 0.42, -0.35, 0.45)
-    s.sf(49, pads(ch, 60, 58), 0.5, 0, 0.5)
-    s.play(PAD, pads(ch, 54, 60, 3), 0.22, 0, 0.5)
-    s.sf(43, bassline(ch, [(0, 5.8, 0, 0.7)], 28, bar=6), 0.32, 0, 0.25)
-    s.sf(8, tune('r:3 E6:1 G6 C7 | r:3 C7:1 A6 E6 | r:3 D6:1 G6 B6 | r:3 E6:1 G6 C7 |' * 2 + 'r:3 F6:1 D6 B5 | r:3 C6:1 E6 A6 | r:6 | r:3 G5:1 C6 E6 | C6:1 E6 A6 C7:3 | D6:1 G6 C7 B6:3', tr=2, vel=66), 0.24, 0.4, 0.6)
-    s.sf(73, shift(mel[12:], 0, 12, 0.7), 0.24, 0.3, 0.55)
-    s.sf(68, tune('C5:3 E5:3 | D5:6', 72, 70, 2), 0.3, -0.3, 0.5)
-    s.sf(48, OCT(mel, 12, 0.9), 0.6, -0.1, 0.45, 'hot')
-    s.sf(52, pads(ch, 66, 64), 0.4, 0, 0.6, 'hot')
-    s.hit([sleigh(0.2, i) for i in range(4)], 'x..o..', 0.12, 0.3, 0.4, 'hot', step=1)
+                  D5:2! D5:1 F5:1.5! D5:.5 B4:1 | C5:3! E5:3! | C5:1.5 G4:.5 E4:1 G4:1.5 F4:.5 D4:1 | C4:6''', tr=2, vel=70)
+    verse = 'C | C | G | C | F | C | F | C/E | G7 | Am C/E | C/G G7 | C'
+    ch = move(chords(verse + '| F/C | C |' + verse, 6), 2)
+    one, two = [c for c in ch if c[0] < 84], [c for c in ch if c[0] >= 84]
+    third = lambda c: 3 if 3 in c.iv else 4
+    rock = lambda prog, v: [(at + h, d - h, c.low(38) + k, v * g) for at, d, c in prog for h, k, g in
+                            ((0, 0, 1), (1, 7, .7), (2, 12, .75), (3, 12 + third(c), .85), (4, 19, .7), (5, 12, .65)) if h < d and c.bass == c.root] + \
+                           [(at + h, d - h, m, v * g) for at, d, c in prog if c.bass != c.root
+                            for (h, g), m in zip(((0, 1), (1, .7), (2, .75), (3, .85), (4, .7), (5, .65)), [c.low(38)] + c.tones(c.low(38) + 5, 70)) if h < d]
+    s.real('piano', mel + rock(one, 50) + tune('A5:2 F#5:1 D5:3', 78, 44, 0), 0.95, 0, 0.3, human=0.006)
+    s.real('piano', rock(two, 46), 0.45, 0, 0.35)
+    late = shift(mel, 84)
+    soft = pads(ch[2:], 60, 58, 3)
+    s.real('violas', soft, 0.42, 0.15, 0.45)
+    s.real('celli', bassline(ch[2:], [(0, 5.9, 0, 0.62)], 38, bar=6), 0.42, 0.3, 0.4)
+    s.real('basses', bassline(ch[4:], [(0, 5.9, 0, 0.6)], 28, bar=6), 0.3, 0.4, 0.35)
+    s.real('violins', late, 0.75, -0.35, 0.45, tied=True)
+    s.real('celli', shift(late, 0, -12, 0.8), 0.4, 0.3, 0.45, tied=True)
+    s.real('horn', tune('r:12 | B3:3 D4 | E4 C4 | C4:6 | E4:3 C4 | C4 F4 | E4:6 | D4:3 F4 | E4 G4 | E4 D4 | E4:6', 84, 62, -10), 0.4, -0.25, 0.5, tied=True)
+    s.real('oboe', tune('A5:3 F5:2 A5:1 | G5:6', 72, 56, 2), 0.32, -0.1, 0.5, tied=True)
+    s.real('flute', tune('r:3 E6:1 D6 C6 | r:3 G5:1 C6 E6 | r:3 D6:1.5 C6:.5 B5:1 | r:3 E6:1.5 D6:.5 C6:1 | r:6 | r:3 C6:1 D6 E6 | r:6 | r:3 E6:1 D6 C6 | B5:3 D6 | C6:6', 84, 52, 2), 0.3, 0.12, 0.55, tied=True)
+    s.real('clarinet', tune('F4:6 | E4 | F4 | G4 | F4 | E4:3 G4 | G4 F4 | E4:6', 24, 46, 2) + tune('D5:3 F5 | E5 G5', 132, 50, 2), 0.24, 0.2, 0.5, tied=True)
+    roll = lambda prog, v: [(at + i * 0.09, 5, m, v + i * 2) for at, _, c in prog for i, m in enumerate(c.tones(50, 74))]
+    s.real('harp', roll([c for c in ch if c[0] % 12 == 0], 58) + arp(two, 1, 62, 84, 50, 'updown', 3), 0.36, -0.45, 0.45)
+    s.real('glockenspiel', tune('A6:6 | r:6 | D7 | r | F#6 | r | A6 | r | D7', 90, 34), 0.1, 0.35, 0.7)
+    s.sf(14, [(b, 6, 62, 60) for b in (0, 84)], 0.12, 0.5, 0.8)
+    s.real('violins', shift(mel, 0, 0, 1.3) + shift(late, 0, 0, 1.3), 0.6, -0.3, 0.45, 'hot', tied=True)
+    s.real('flute', shift(mel, 0, 12, 1.1) + shift(late, 0, 12, 1.1), 0.35, 0.1, 0.5, 'hot', tied=True)
+    s.real('horn', pads(ch, 52, 80, 3), 0.5, -0.2, 0.45, 'hot')
+    s.real('trombone', pads(ch, 50, 66, 3), 0.35, 0.3, 0.45, 'hot')
+    s.real('harp', arp(ch, 0.5, 62, 93, 66, 'updown', 3), 0.4, -0.4, 0.4, 'hot')
     return s
 
 
@@ -416,36 +434,48 @@ def demo():
 
 
 def market():
-    """The Rathaus Christmas market and the finish line: everything at once. Middle part: Joy to the World (Mason, 1839)."""
-    s = Song('market', 144, 24, hall={'sec': 2.4}, lufs=-15.5)
+    """The Rathaus Christmas market and the finish line: a full orchestra. Middle part: Joy to the World (Mason, 1839)."""
+    s = Song('market', 144, 24, hall={'sec': 2.3, 'bright': 7000}, lufs=-15.5, hot=-18)
     a, b = tune(THEME_A), shift(tune(THEME_B), 64)
-    j = '''D5:1 C#5:.75 B4:.25 A4:1.5 G4:.5 | F#4:1 E4 D4:1.5 A4:.5 | B4:1.5 B4:.5 C#5:1.5 C#5:.5 | D5:3 A4:1 |'''
-    joy = tune(j, 32, 104) + tune('D5:1 C#5:.75 B4:.25 A4:1.5 G4:.5 | F#4:1 E4 D4:1.5 D5:.5 | E5:1.5 E5:.5 F#5:1.5 G5:.5 | A5:4', 48, 104)
-    ch = chords(CH_A) + later(chords('D | D/F# | G A | D | D | D | Em A | A7'), 32) + later(chords(CH_B), 64)
-    s.sf(48, OCT(a + b, -12), 0.8, -0.1, 0.3)
-    s.sf(60, a + b, 0.6, 0.2, 0.3)
-    s.sf(61, joy, 0.8, 0, 0.25)
-    s.sf(56, joy + b, 0.45, 0.2, 0.25)
-    s.sf(57, shift(joy, 0, -12) + bassline(ch[:9], [(0, 1.8, 12, 1), (2, 1.8, 19, 0.9)], 31), 0.45, -0.25, 0.2)
-    s.sf(14, tune('D5:4 | F#5 | B4 | A4 | D5 | F#5 | G4 | D5 |' + 'A4 | D5 | G4 | D5 | A4 | D5 | E5 | C#5 |' + 'G4 | A4 | B4 | E5 | G4 | F#5 | E5 | D5', 0, 96), 0.32, 0.35, 0.5)
-    s.sf(9, arp(ch, 0.5, 74, 93, 82, 'updown'), 0.28, 0.4, 0.35)
-    s.sf(48, arp(ch, 0.25, 62, 81, 80, 'updown'), 0.4, 0.3, 0.25, bank=25)
-    s.sf(52, pads(ch, 66, 84), 0.45, 0, 0.5)
-    s.sf(43, bassline(ch, [(0, 0.9, 0, 1), (1, 0.9, 0, 0.8), (2, 0.9, 7, 0.9), (3, 0.9, 0, 0.8)], 28), 0.5, 0, 0.15)
-    s.play(BASS, bassline(ch, [(i * 0.5, 0.42, 0, 1 - 0.2 * (i % 2)) for i in range(8)], 28), 0.45, 0, 0.02)
-    s.sf(47, bassline(ch, [(0, 0.5, 12, 1), (3, 0.25, 12, 0.8), (3.5, 0.25, 12, 0.9)], 28), 0.4, 0, 0.3)
-    s.hit(kick(50, 170, 0.26), 'x...x...x...x...', 0.5, kick=True)
-    s.hit([snare(195, 0.16, key=i) for i in range(3)], '....x..o....x..o', 0.42, 0, 0.15)
-    s.hit([sleigh(0.13, i) for i in range(6)], 'x.x.x.x.x.x.x.x.', 0.26, 0.3, 0.2)
-    s.hit([hat(0.03, i) for i in range(4)], 'x.x.x.x.x.x.x.x.', 0.09, -0.3)
-    s.kit(48, {49: 'X' + '.' * 63}, 0.35, wet=0.3)
-    for k in (30, 62, 94):
-        for i in range(8):
-            s.add(snare(195, 0.13, key=i), k + i * 0.25, 0.12 + 0.05 * i, 0, 0.2)
-    s.sf(61, OCT(comp(ch, [(0, 0.4, 1), (1.5, 0.3, 0.9), (2, 0.4, 1), (3.5, 0.3, 0.9)], 66, 116), -12), 0.65, 0, 0.25, 'hot')
-    s.sf(72, arp(ch, 0.25, 79, 96, 92, 'updown'), 0.4, 0.3, 0.3, 'hot')
-    s.hit([drum(66, 0.5, i) for i in range(3)], 'X..x..x.X.x.x.xx', 0.5, 0, 0.25, 'hot')
-    s.hit([clap(i) for i in range(3)], '....x.......x...', 0.35, 0, 0.2, 'hot')
+    j = '''D5:1! C#5:.75 B4:.25 A4:1.5! G4:.5 | F#4:1 E4 D4:1.5! A4:.5 | B4:1.5! B4:.5 C#5:1.5! C#5:.5 | D5:3! A4:1 |'''
+    joy = tune(j, 32, 100) + tune('D5:1! C#5:.75 B4:.25 A4:1.5! G4:.5 | F#4:1 E4 D4:1.5 D5:.5 | E5:1.5 E5:.5 F#5:1.5 G5:.5 | A5:4!', 48, 100)
+    ca, cj, cb = chords(CH_A), later(chords('D | D | G A | D | D | D | Em A | A7'), 32), later(chords(CH_B), 64)
+    ch = ca + cj + cb
+    # Tune: strings, then brass, then everyone
+    s.real('violins', OCT(a, -12, 0.8) + shift(joy, 0, 0, 0.85) + OCT(b, -12, 0.85), 0.85, -0.35, 0.3, lead=0.09)
+    s.real('trumpet', shift(joy, 0, 0, 1.1) + b, 0.62, 0.2, 0.3, tied=True)
+    s.real('trumpet', tune('r:3 A4:.5 A4 | D5:2 r:2 | r:3 A4:.5 A4 | C#5:3 r:1 | r:2 A4:.5 D5 F#5 A5 | r:4 | r:2 G5:.5 F#5 E5 G5 | F#5:2 D5:.5 E5 F#5 G5', 0, 88), 0.4, 0.3, 0.35)
+    # Horns answer the tune
+    s.real('horn', tune('F#4:4 | D4:2 F#4:1 A4 | B4:3 A4:1 | C#5:2 A4 | F#4:4 | B4:2 A4 | G4:2 C#5 | D5:3 A4:1 |' + 'F#4:4 | A4 | G4:2 A4 | F#4:4 | F#4 | A4 | G4:2 A4 | C#5:4 |' + 'D5:4! | A4 | B4:2 G4 | A4:4 | D5! | F#4 | G4:2 A4 | F#4:4', 0, 92, -12), 0.62, -0.25, 0.4, tied=True)
+    s.real('trombone', shift(pads(ch, 54, 88, 3, 0.9), 0, 0), 0.42, 0.3, 0.3)
+    s.real('tuba', bassline(ch, [(0, 1.4, 0, 1), (2, 0.9, 7, 0.85), (3, 0.9, 0, 0.8)], 31), 0.42, 0.35, 0.22)
+    # Engine room: short bows, plucks and basses
+    s.real('spiccato', comp(ch, [(i * 0.5, 0.2, 1 if i % 4 == 0 else 0.72 + 0.1 * (i % 2)) for i in range(8)], 55, 100, 3), 0.62, 0.3, 0.2, human=0.005)
+    s.real('celli', bassline(ch, [(0, 0.8, 0, 1), (1, 0.45, 0, 0.75), (1.5, 0.45, 7, 0.75), (2, 0.8, 12, 0.9), (3, 0.45, 7, 0.75), (3.5, 0.45, 0, 0.8)], 36), 0.45, 0.35, 0.2, lead=0.06)
+    s.real('basses', bassline(ch, [(0, 0.9, 0, 1), (1, 0.9, 0, 0.8), (2, 0.9, 0, 0.9), (3, 0.9, 0, 0.8)], 28), 0.42, 0.4, 0.15, lead=0.05)
+    s.real('violas', comp(cb, [(0, 1.9, 0.9), (2, 1.9, 0.8)], 64, 84, 3), 0.35, 0.15, 0.3)
+    # Woodwinds run up into every new line
+    run = lambda at, top, v=78: [(at + i * 0.25, 0.3, m, v + 3 * i) for i, m in enumerate([m for m in range(60, 100) if m % 12 in (1, 2, 4, 6, 7, 9, 11) and m < top][-8:])]
+    runs = sum((run(k, t) for k, t in ((14, 86), (30, 91), (46, 86), (62, 95), (78, 90), (94, 86))), [])
+    s.real('flute', runs + shift(a, 0, 12, 0.7)[:20] + b, 0.32, 0.1, 0.35, lead=0.06)
+    s.real('clarinet', shift(runs, 0, -12) + arp(ca, 0.5, 62, 81, 66, 'updown'), 0.26, 0.15, 0.3, lead=0.06)
+    s.real('oboe', a, 0.2, -0.1, 0.35, tied=True)
+    s.real('bassoon', bassline(ca, [(0, 0.5, 0, 1), (1, 0.4, 12, 0.8), (2, 0.5, 7, 0.9), (3, 0.4, 12, 0.8)], 36), 0.22, 0.2, 0.25, lead=0.05)
+    # Bells and percussion
+    s.real('glockenspiel', shift(a, 0, 12, 0.8) + arp(cj, 1, 81, 98, 70, 'updown') + shift(b, 0, 12, 0.8), 0.22, 0.4, 0.35)
+    s.sf(14, tune('D5:4 | F#5 | B4 | A4 | D5 | F#5 | G4 | D5 |' + 'A4 | D5 | G4 | D5 | A4 | D5 | E5 | C#5 |' + 'G4 | A4 | B4 | E5 | G4 | F#5 | E5 | D5', 0, 96), 0.22, 0.45, 0.5)
+    s.real('timpani', bassline(ch, [(0, 1.5, 0, 1), (2.5, 0.5, 0, 0.6), (3, 1, 0, 0.8)], 40), 0.42, 0.05, 0.35)
+    s.real('timpani', [(k + i * 0.125, 0.3, 45, 50 + 3.5 * i) for k in (30, 62, 94) for i in range(16)], 0.35, 0.05, 0.35)
+    s.drums({'snare': ('x..ox.o.x..ox.oo' * 3 + 'x..ox.o.xoxoxxxX', 0.8), 'kick': ('X.......x.......', 0.9)}, 0.36, wet=0.2)
+    s.drums({'cymbal': 'X' + '.' * 127, 'bassdrum': ('X.......x.......', 0.8)}, 0.4, wet=0.3)
+    s.drums({'triangle': '..x...x...x...x.'}, 0.07, wet=0.3)
+    s.kit(48, {83: 'x.o.x.o.x.o.x.o.'}, 0.16, wet=0.25)
+    # Boosts and stunts: a drummer, high brass and high strings
+    s.drums({'kick': 'X..x..x.x..x..x.', 'rim': ('....X.......X...' * 3 + '....X..x.xX.XXXX', 0.9), 'hat': ('x.o.x.o.x.o.x.o.', 0.35),
+             'crash': ('X' + '.' * 63, 0.6), 'tomhi': ('.' * 56 + 'xx......', 0.8), 'tommid': ('.' * 58 + 'xx....', 0.8), 'tomlow': ('.' * 60 + 'xxxx', 0.9)}, 0.8, 'hot', 0.1)
+    s.real('trumpet', comp(ch, [(0, 0.4, 1), (1.5, 0.3, 0.85), (2, 0.4, 0.95), (3.5, 0.3, 0.9)], 71, 116, 3), 0.55, 0.15, 0.3, 'hot')
+    s.real('trombone', comp(ch, [(0, 0.4, 1), (1.5, 0.3, 0.85), (2, 0.4, 0.95), (3.5, 0.3, 0.9)], 57, 112, 3), 0.5, -0.2, 0.3, 'hot')
+    s.real('violins', arp(ch, 0.25, 74, 88, 90, 'updown'), 0.4, -0.3, 0.3, 'hot', lead=0.04)
     return s
 
 
