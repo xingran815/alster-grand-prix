@@ -35,6 +35,7 @@ export function initMaterials() {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { vec2 c=floor(vW.xz*34.); float h=fract(sin(dot(c,vec2(12.9,78.2)))*43758.5); vec3 vd=normalize(vViewPosition); float g=step(.992,h)*pow(max(0.,sin(h*900.+dot(vd,vec3(31.,47.,23.)))),24.); totalEmissiveRadiance+=vec3(.9,.95,1.)*g*1.1*smoothstep(38.,6.,length(vViewPosition)); }');
   }, 'snow');
   M.sn = sn; M.dot = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); M.dot.needsUpdate = true;
+  M.leaf = std({ map: TX.leaves(), alphaTest: 0.45, side: THREE.DoubleSide, vertexColors: true, roughness: 0.75 });
   // Pavement: stone slabs with trodden snow on them.
   M.walk = patch(std({ color: 0xffffff, roughness: 0.8, vertexColors: true }), (s) => {
     Object.assign(s.uniforms, GR, { uCov: U.cover, uNight: U.night }); WPOS_V(s);
@@ -98,7 +99,7 @@ export function roadMaterial(o) {
 // Lake ice, harbour water and wet squares. ice: 0 = open water, 1 = frozen.
 export function waterMaterial(o) {
   const u = { uIce: { value: o.ice ?? 0 }, uCol: { value: new THREE.Color(o.color ?? 0x0a1a24) }, uDeep: { value: o.wave ?? 1 }, uR: { value: o.reflect ?? 1 } };
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.12, metalness: 0 }); m.userData.u = u;
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.12, metalness: 0, envMapIntensity: 0.3 }); m.defines.NO_LAMPS = ''; m.userData.u = u; // the mirror picture already holds the lamps
   return patch(m, (s) => {
     Object.assign(s.uniforms, u, { uSn: { value: M.sn }, uMir: U.mirror, uMirM: U.mirrorMat, uHasM: U.hasMirror }); WPOS_V(s);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec4 vM; uniform mat4 uMirM;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vM=uMirM*modelMatrix*vec4(position,1.);');
@@ -116,7 +117,7 @@ export function waterMaterial(o) {
 const V = new THREE.Vector3(), N3 = new THREE.Matrix3(), C = new THREE.Color(), TMP = new THREE.Matrix4(), EU = new THREE.Euler();
 const cache = new Map();
 const geo = (key, make) => { if (!cache.has(key)) { let g = make(); if (g.index) g = g.toNonIndexed(); cache.set(key, g); } return cache.get(key); };
-const UVS = new Set(['f_brick', 'f_old', 'f_plain', 'f_glass', 'f_kontor', 'shop']), CELL = 150;
+const UVS = new Set(['leaf', 'f_brick', 'f_old', 'f_plain', 'f_glass', 'f_kontor', 'shop']), CELL = 150;
 // Long streets are cut into squares, so that what is behind the player costs nothing.
 function cellsOf(o) {
   const n = o.p.length / 9; if (n < 6000) return [null]; const m = new Map();

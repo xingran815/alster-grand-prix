@@ -21,13 +21,15 @@ export class Ctx {
     this.g = new THREE.Group(); this.b = new Batch(); this.r = rng(1000 + i * 77); this.anims = []; this.crowd = new Crowd(); this.houses = new Houses(); this.props = new Props(); this.lampList = []; this.b.ctx = this; this.course = course; this.mx = new THREE.Matrix4(); this.f = {}; this.base = -1; this.mirrorY = null;
   }
   mark(n) { return this.T.marks[n] - this.s0; }
+  // Height of the ground beside a banked road: it leans with the road and levels out within 16 m.
+  lean(o, x) { return o.fl & F.STICK ? 0 : o.r[1] * x * (1 - smooth((Math.abs(x) - o.hw - 2) / 14)); }
   // Matrix of a spot beside the road. `y` counts from the road, or from sea level when abs is set.
   mat(s, x, y = 0, ry = 0, abs = false) {
     const o = this.T.at(this.s0 + clamp(s, 0, this.len - 1), this.f), h = Math.hypot(o.t[0], o.t[2]) || 1, fx = o.t[0] / h, fz = o.t[2] / h; // forward, level
     const c = Math.cos(ry), sn = Math.sin(ry), rx = -fz, rz = fx; // right, level
     const over = s < 0 ? s : s > this.len - 1 ? s - this.len + 1 : 0;
     const ax = [rx * c + fx * sn, 0, rz * c + fz * sn], az = [-fx * c + rx * sn, 0, -fz * c + rz * sn];
-    return this.mx.set(ax[0], 0, az[0], o.p[0] + rx * x + fx * over, 0, 1, 0, (abs ? 0 : o.p[1]) + y, ax[2], 0, az[2], o.p[2] + rz * x + fz * over, 0, 0, 0, 1);
+    return this.mx.set(ax[0], 0, az[0], o.p[0] + rx * x + fx * over, 0, 1, 0, (abs ? 0 : o.p[1] + this.lean(o, x)) + y, ax[2], 0, az[2], o.p[2] + rz * x + fz * over, 0, 0, 0, 1);
   }
   at(s, x, y = 0, ry = 0, abs = false) { this.b.at(this.mat(s, x, y, ry, abs)); return this.b; }
   hw(s) { return this.T.hw[clamp(Math.floor(this.s0 + s), 0, this.T.len - 1)]; }
@@ -41,7 +43,7 @@ export class Ctx {
     for (let s = a; ; s = Math.min(b, s + st)) {
       const i = clamp(Math.floor(this.s0 + s), 0, T.len - 1), gap = T.fl[i] & F.GAP; T.at(this.s0 + s, W); const h = Math.hypot(W.t[0], W.t[2]) || 1, lv = o.frame ? null : [-W.t[2] / h, 0, W.t[0] / h];
       let kmax = 0; if (o.clamp) for (let q = -30; q <= 30; q += 10) { const k = T.k[clamp(i + q, 0, T.len - 1)] * side; if (k > kmax) kmax = k; }
-      const row = pts.map(([dx, y], j) => { let x = W.hw + dx; if (kmax > 0) x = Math.min(x, 0.88 / kmax); x *= side; const n = o.bump && dx > 1 ? (Math.sin(s * 0.13 + j * 2) + Math.sin(s * 0.31 + j)) * o.bump * Math.min(1, dx / 12) : 0; const by = o.abs && j >= (o.absFrom || 0) ? null : W.p[1] + (o.frame ? 0 : W.r[1] * x * (dx < 6 ? 1 : 0)); return o.frame ? [W.p[0] + W.r[0] * x + W.u[0] * y, W.p[1] + W.r[1] * x + W.u[1] * y, W.p[2] + W.r[2] * x + W.u[2] * y] : [W.p[0] + lv[0] * x, (by === null ? 0 : by) + y + n, W.p[2] + lv[2] * x]; });
+      const row = pts.map(([dx, y], j) => { let x = W.hw + dx; if (kmax > 0) x = Math.min(x, 0.88 / kmax); x *= side; const n = o.bump && dx > 1 ? (Math.sin(s * 0.13 + j * 2) + Math.sin(s * 0.31 + j)) * o.bump * Math.min(1, dx / 12) : 0; const by = o.abs && j >= (o.absFrom || 0) ? null : W.p[1] + (o.frame ? 0 : this.lean(W, x)); return o.frame ? [W.p[0] + W.r[0] * x + W.u[0] * y, W.p[1] + W.r[1] * x + W.u[1] * y, W.p[2] + W.r[2] * x + W.u[2] * y] : [W.p[0] + lv[0] * x, (by === null ? 0 : by) + y + n, W.p[2] + lv[2] * x]; });
       rows.push({ row, gap, s }); if (s >= b) break;
     }
     const nA = new THREE.Vector3(), nB = new THREE.Vector3();
@@ -80,7 +82,7 @@ export class Ctx {
   prop(name, m, o) { this.props.add(name, m, o); return this; }
   put(name, s, x, y = 0, ry = 0, o) { return this.prop(name, this.mat(s, x, y, ry), o); }
   land(name, m, ...a) { const g = landmark(name, ...a), h = new THREE.Group(); h.matrixAutoUpdate = false; h.matrix.copy(m); h.add(g); this.g.add(h); return g; }
-  lamps(a, b, gap = 28, o = {}) { let k = 0; for (let s = a; s < b; s += gap, k++) { const sd = o.side || (k % 2 ? 1 : -1); if (this.T.fl[clamp(Math.floor(this.s0 + s), 0, this.T.len - 1)] & F.GAP) continue; this.at(s, sd * (this.hw(s) + (o.off ?? 1.6)), 0); P.lamp(this.b, o.h, 1.4, -sd); } }
+  lamps(a, b, gap = 28, o = {}) { let k = 0; for (let s = a; s < b; s += gap, k++) { const sd = o.side || (k % 2 ? 1 : -1); if (o.skip && o.skip(s, sd)) continue; if (this.T.fl[clamp(Math.floor(this.s0 + s), 0, this.T.len - 1)] & F.GAP) continue; this.at(s, sd * (this.hw(s) + (o.off ?? 1.6)), 0); P.lamp(this.b, o.h, 1.4, -sd); } }
   // Warm circle of light that a street lamp or a sign throws on the ground.
   pool(s, x, r = 7.5, col = 0xffa050) { this.glow(s, x, 4.5, col, 1.6, r); }
   trees(a, b, gap, off, o = {}) { for (const sd of o.side ? [o.side] : [-1, 1]) for (let s = a + this.r() * gap; s < b; s += gap * this.r.range(0.75, 1.3)) { this.at(s, sd * (this.hw(s) + off + this.r() * (o.spread || 1)), 0); (o.fir && this.r() < o.fir) ? P.fir(this.b, this.r.range(4, 9), o.lights !== false, this.r) : P.bare(this.b, this.r.range(8, 11.5), this.r, o); } }
@@ -110,13 +112,13 @@ function buildRoad(c, o) {
 // Advent calendar door between two months.
 function buildDoor(c, i) {
   const next = MONTHS[i + 1]; if (!next) return null; const g = c.group(c.len - 1, 0, 0), W = c.hw(c.len - 2) + 1.2, H = 13, B = new Batch(); B.at(new THREE.Matrix4());
-  const red = [0x8f1f1c, 0x1f5a3c, 0x23406e][i % 3]; for (const x of [-W - 1.2, W + 1.2]) { B.box('plain', x, -1, 0, 2.4, H + 3, 2.4, red); B.box('gloss', x, -1, 1.25, 1.6, H + 2.2, 0.15, 0xd8a83a); B.cone('plain', x, H + 2, 0, 1.9, 3, 0xd8a83a, 4); B.box('snow', x, H + 1.95, 0, 2.7, 0.3, 2.7); P.fir((B.at(new THREE.Matrix4().makeTranslation(x * 1.28, 0, 1.5)), B), 6.5, true, c.r); B.at(new THREE.Matrix4()); }
+  const red = [0x8f1f1c, 0x1f5a3c, 0x23406e][i % 3]; for (const x of [-W - 1.2, W + 1.2]) { B.box('plain', x, -1, 0, 2.4, H + 3, 2.4, red); B.box('gloss', x, -1, 1.25, 1.6, H + 2.2, 0.15, 0xd8a83a); B.cone('plain', x, H + 2, 0, 1.9, 3, 0xd8a83a, 4); B.box('snow', x, H + 1.95, 0, 2.7, 0.3, 2.7); P.fir(c.at(c.len - 2.5, x * 1.28), 6.5, true, c.r); }
   B.box('plain', 0, H, 0, W * 2 + 4.6, 2.6, 2.2, red); B.box('gloss', 0, H + 0.2, 1.15, W * 2 + 2.6, 0.2, 0.15, 0xd8a83a); B.box('gloss', 0, H + 2.1, 1.15, W * 2 + 2.6, 0.2, 0.15, 0xd8a83a); B.box('snow', 0, H + 2.6, 0, W * 2 + 4.8, 0.45, 2.5); for (let q = 0; q < 34; q++) { const x = (q / 33 - 0.5) * (W * 2 + 2); B.light(x, H - 0.2 - 0.9 * Math.abs(Math.sin(q * 0.76)), 1.4, 0.34, 0xffd890, 1.8, c.r()); }
   B.build(g); const tt = sign(TX.textTexture(next.name, { w: 1024, h: 160, fg: '#ffe9b8', font: '700 {s}px Georgia, "Times New Roman", serif' }), W * 1.5, 1.9, { glow: 1.4 }); tt.position.set(0, H + 1.3, 1.3); g.add(tt);
   const leaf = (sd) => { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 768; const q = cv.getContext('2d'); const col = ['#a3221e', '#1f6a45', '#27508c'][(i + 1) % 3]; q.fillStyle = col; q.fillRect(0, 0, 512, 768); const r = rng(i * 9 + 3); q.fillStyle = 'rgba(255,255,255,.5)'; for (let k = 0; k < 90; k++) { q.beginPath(); q.arc(r() * 512, r() * 768, 1 + r() * 4, 0, 7); q.fill(); } q.strokeStyle = '#e4b64a'; q.lineWidth = 14; q.strokeRect(26, 26, 460, 716); q.lineWidth = 4; q.strokeRect(46, 46, 420, 676); q.fillStyle = '#ffe9b8'; q.font = '700 430px Georgia, serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; const num = String(i + 2).padStart(2, '0'); q.fillText(num[sd < 0 ? 0 : 1], 256, 400);
     const p = new THREE.Group(), d = new THREE.Mesh(new THREE.BoxGeometry(W, H, 0.4), [M.plain, M.plain, M.plain, M.plain, 0, 0].map((m, k) => k < 4 ? new THREE.MeshStandardMaterial({ color: 0xd8a83a, roughness: 0.4, metalness: 0.5 }) : new THREE.MeshStandardMaterial({ map: TX.canvasTexture(cv), roughness: 0.6 }))); d.position.set(-sd * W / 2, H / 2, 0); d.castShadow = true; p.position.set(sd * W, 0, 0.6); p.add(d); g.add(p); return p; };
   const L = leaf(-1), R = leaf(1);
-  const glowMat = new THREE.ShaderMaterial({ uniforms: { uTime: U.time, uNoise: U.noise, uC: { value: new THREE.Color(ENV[MONTHS[i + 1].id].door || 0xffe2a8) } }, vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform float uTime; uniform sampler2D uNoise; uniform vec3 uC; varying vec2 v; void main(){ vec2 p=v-.5; float r=length(p*vec2(1.,.8)); float a=atan(p.y,p.x); float n=texture2D(uNoise,vec2(a*.32,r*.6-uTime*.25)).r+texture2D(uNoise,vec2(a*.64+.3,r*.9-uTime*.4)).g; float s=pow(texture2D(uNoise,vec2(a*2.5,r*1.4-uTime*.7)).g,9.)*22.; gl_FragColor=vec4(uC*(1.15+n*1.1+exp(-r*5.)*3.)+s,1.); }' });
+  const glowMat = new THREE.ShaderMaterial({ uniforms: { uTime: U.time, uNoise: U.noise, uC: { value: new THREE.Color(ENV[MONTHS[i + 1].id].door || 0xffe2a8) } }, vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform float uTime; uniform sampler2D uNoise; uniform vec3 uC; varying vec2 v; void main(){ vec2 p=v-.5; float r=length(p*vec2(1.,.8)); float a=atan(p.y,p.x); float n=texture2D(uNoise,vec2(a*.32,r*.6-uTime*.25)).r+texture2D(uNoise,vec2(a*.64+.3,r*.9-uTime*.4)).g; float s=pow(texture2D(uNoise,vec2(a*2.5,r*1.4-uTime*.7)).g,9.)*22.; gl_FragColor=vec4(uC*uC*(.35+n*.55+exp(-r*6.)*1.6)+s*.6,1.); }' });
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, H), glowMat); glow.position.set(0, H / 2, -0.3); g.add(glow);
   c.anims.push((t, dt, s) => { const o = smooth((s - (c.len - 210)) / 120); L.rotation.y = o * 1.95; R.rotation.y = -o * 1.95; });
 }

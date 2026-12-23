@@ -54,6 +54,12 @@ export function noiseTexture() {
   const n = 256, a = noiseField(n, 4, 5, 1), b = noiseField(n, 16, 4, 9), c = noiseField(n, 8, 3, 5);
   return tex(paint(n, (x, y, i) => [a[i] * 255, b[i] * 255, c[i] * 255]), { srgb: false });
 }
+// A clump of leaves, for tree crowns, bushes and flower beds.
+export function leaves() {
+  const n = 512, c = canvas(n), g = c.getContext('2d'), r = rng(31); g.clearRect(0, 0, n, n);
+  for (let i = 0; i < 620; i++) { const a = r() * 6.283, q = Math.sqrt(r()) * n * 0.44, x = n / 2 + Math.cos(a) * q, y = n / 2 + Math.sin(a) * q, s = 9 + r() * 11, v = 150 + r() * 105 - (q < n * 0.2 ? 30 : 0); g.save(); g.translate(x, y); g.rotate(r() * 6.283); g.fillStyle = `rgb(${v * 0.92},${v},${v * 0.8})`; g.beginPath(); g.moveTo(0, -s); g.bezierCurveTo(s * 0.8, -s * 0.5, s * 0.6, s * 0.6, 0, s); g.bezierCurveTo(-s * 0.6, s * 0.6, -s * 0.8, -s * 0.5, 0, -s); g.fill(); g.strokeStyle = `rgba(40,60,20,.35)`; g.lineWidth = 1; g.beginPath(); g.moveTo(0, -s); g.lineTo(0, s); g.stroke(); g.restore(); }
+  return tex(c);
+}
 export function snowNormal() {
   const n = 256, a = noiseField(n, 5, 6, 21), h = paint(n, (x, y, i) => { const v = a[i] * 255; return [v, v, v]; });
   return tex(normalFrom(h, 4), { srgb: false });

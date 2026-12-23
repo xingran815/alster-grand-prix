@@ -15,7 +15,7 @@ export const HDR = {};
   const C = THREE.ShaderChunk, std = THREE.MeshStandardMaterial.prototype;
   C.lights_pars_begin = 'uniform sampler2D uLampT; uniform vec4 uLampB; uniform float uLampK;\n' + C.lights_pars_begin;
   // rgb: square root of the warm light, a: height of the lamps. The slope of the map tells from where the light comes.
-  C.lights_fragment_end = `#ifdef STANDARD
+  C.lights_fragment_end = `#if defined(STANDARD) && !defined(NO_LAMPS)
     if(uLampK>.01){ vec3 lw=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz; vec2 lu=(lw.xz-uLampB.xy)*uLampB.zw;
       if(lu.x>0.&&lu.y>0.&&lu.x<1.&&lu.y<1.){ vec2 le=vec2(1.6)*uLampB.zw; vec4 l0=texture2D(uLampT,lu); vec3 lx=texture2D(uLampT,lu+vec2(le.x,0.)).rgb, ly=texture2D(uLampT,lu+vec2(0.,le.y)).rgb; const vec3 lq=vec3(.5,.4,.1);
         float li=dot(l0.rgb,lq); if(li>.004){ float hy=l0.a*160.-30.-lw.y; vec2 lg=vec2(dot(lx,lq)-li,dot(ly,lq)-li)/(li*1.6);
