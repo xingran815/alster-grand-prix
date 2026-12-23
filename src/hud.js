@@ -22,7 +22,7 @@ export class Hud {
   // Writes to the page only when something changed.
   set(id, v, how = (e, x) => { e.textContent = x; }) { if (this.last[id] === v) return false; this.last[id] = v; how($(id), v); return true; }
   start(G) {
-    this.last = {}; this.count = 9; for (const e of [$('toast'), $('count')]) { e.classList.remove('hit'); e.textContent = ''; }
+    this.last = {}; this.count = 9; $('hands').className = ''; for (const e of [$('toast'), $('count')]) { e.classList.remove('hit'); e.textContent = ''; }
     this.marks.forEach((d) => d.remove()); this.dots = G.order.map((o, i) => { const d = el('s', '', i ? '' : 'me'); d.style.setProperty('--c', css(DRIVERS[o].body)); return d; }).slice(0, G.race.karts.length); this.marks = [...this.dots]; this.year.append(...this.dots);
     $('place').hidden = G.race.cruise; this.got = new Set(); this.pos = G.race.me.pos; this.len = G.race.finishS;
   }
@@ -30,6 +30,7 @@ export class Hud {
   event(e) {
     if (e.id !== 0) return;
     if (e.type === 'memory') { this.got.add(e.month); this.toast(`Golden star ${this.got.size} of 12`); const t = el('b'); t.style.left = this.along(e.s); this.year.append(t); this.marks.push(t); }
+    else if (e.type === 'highfive') { this.set('hands', e.n, (d, n) => { d.children[1].textContent = n; }); again($('hands')); $('hands').classList.add('on'); }
     else if (e.type === 'land' && e.air > 1.6) this.toast(`${e.air.toFixed(1)} s in the air`);
     else if (e.type === 'boost' && e.why === 'start') this.toast('Rocket start');
     else if (e.type === 'gullNear') this.toast('Seagull!');
@@ -41,6 +42,7 @@ export class Hud {
     if (this.set('place', me.pos, (e, v) => { e.children[0].textContent = v; e.children[1].textContent = TH[v] || 'th'; }) && me.pos < this.pos) again($('place'), 'up'); this.pos = me.pos;
     R.karts.forEach((k, i) => { this.dots[i].style.left = this.along(k.s); }); this.year.firstChild.style.width = this.along(me.s);
     this.set('clock', time(me.time), (e, v) => { e.children[0].textContent = v; }); this.set('coins', me.coins); this.set('stars', this.got.size); this.set('speed', Math.round(Math.abs(me.v) * 3.6), (e, v) => { e.children[0].textContent = v; });
+    if (this.last.hands && R.t - me.handT > 2) this.set('hands', 0, (d) => d.classList.remove('on'));
     const rolling = me.roll > 0, it = rolling ? Object.keys(ITEMS)[Math.floor(R.t * 11) % 10] : me.item;
     this.set('icon', it || '', (e, v) => { e.innerHTML = v ? ICONS[v] : ''; }); this.set('item', rolling ? 'roll' : it ? 'full' : '', (e, v) => { e.className = v; }); this.set('uses', me.uses > 1 && it ? `×${me.uses}` : ''); this.set('item-name', it && !rolling ? `${ITEMS[it].name}: ${ITEMS[it].hint.toLowerCase()}` : '');
     const c = R.state === 'grid' ? Math.ceil(-R.clock) : 0; if (c < this.count && c < 4) { this.count = c; const e = $('count'); if (c || R.clock < 1) { e.textContent = c || 'Go!'; again(e); if (c) countSound(); } }

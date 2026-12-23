@@ -8,6 +8,7 @@ import { makeKart, poseKart, loadModels, S as PROP } from './models.js';
 import { loadPeople } from './people.js';
 import { loadBuildings, setSnow } from './buildings.js';
 import { loadGround } from './light.js';
+import { Show } from './show.js';
 import { Particles, Tracks, Things, Flame } from './fx.js';
 import { Race, DT } from './race.js';
 import { F } from './track.js';
@@ -20,14 +21,14 @@ const DRIFT_COL = [0xffc890, 0x4aa8ff, 0xff8a20, 0xd860ff];
 export class Game {
   constructor(pic, course) { this.pic = pic; this.course = course; this.T = course.track; this.world = new World(course, pic.scene); this.karts = []; this.t = 0; this.acc = 0; this.hooks = []; this.cam = { yaw: 0, dist: 5.4, shake: 0, roll: 0, fov: 66, p: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), mode: 'chase' }; this.light = new THREE.Color(1, 1, 1); this.slow = 0; this.shake = 1; }
   async load(step) {
-    this.parts = new Particles(this.pic.scene); this.tracks = new Tracks(this.pic.scene); this.things = new Things(this.pic.scene, this.course); const n = this.T.sections.length;
+    this.parts = new Particles(this.pic.scene); this.tracks = new Tracks(this.pic.scene); this.things = new Things(this.pic.scene, this.course); this.show = new Show(this.pic.scene, this.course, this.parts); const n = this.T.sections.length;
     const bl = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false, alphaMap: blob(), polygonOffset: true, polygonOffsetFactor: -5 })); this.blob = bl; bl.visible = false;
     for (let i = 0; i < n; i++) { this.world.build(i); await step((i + 1) / n, MONTHS[i].name); }
   }
   // Files that every month needs. Call it once, before load().
   static files(step = () => {}) { let n = 0; const all = [loadGround(), loadBuildings(), loadPeople(), loadModels()]; return Promise.all(all.map((p) => p.then(() => step(++n / all.length)))); }
   start(o) {
-    this.opt = o; this.old = this.karts.flatMap((k) => [k, k.near, k.far].filter(Boolean)); for (const k of this.old) this.pic.scene.remove(k.g, k.shadow || k.g); this.things.clear(); this.race = new Race(this.course, o); const order = [o.driver || 0]; for (let i = 0; i < 8; i++) if (i !== order[0]) order.push(i); this.order = order; this.karts = this.race.karts.map((k, i) => { const mk = (lod) => { const q = makeKart(DRIVERS[order[i]], lod); q.g.visible = false; q.flame = new Flame(q.body); this.pic.scene.add(q.g); return q; }, m = mk(i ? 1 : 0); m.near = i && Q.level ? mk(0) : null; k.name = DRIVERS[order[i]].name; k.def = order[i]; m.shadow = this.blob.clone(); m.shadow.visible = true; this.pic.scene.add(m.shadow); return m; });
+    this.opt = o; this.old = this.karts.flatMap((k) => [k, k.near, k.far].filter(Boolean)); for (const k of this.old) this.pic.scene.remove(k.g, k.shadow || k.g); this.things.clear(); this.show.reset(this.world); this.race = new Race(this.course, o); const order = [o.driver || 0]; for (let i = 0; i < 8; i++) if (i !== order[0]) order.push(i); this.order = order; this.karts = this.race.karts.map((k, i) => { const mk = (lod) => { const q = makeKart(DRIVERS[order[i]], lod); q.g.visible = false; q.flame = new Flame(q.body); this.pic.scene.add(q.g); return q; }, m = mk(i ? 1 : 0); m.near = i && Q.level ? mk(0) : null; k.name = DRIVERS[order[i]].name; k.def = order[i]; m.shadow = this.blob.clone(); m.shadow.visible = true; this.pic.scene.add(m.shadow); return m; });
     if (o.month || o.at) { this.race.warp(this.T.sections[o.month || 0].s0 + (o.at ?? 14)); this.race.state = 'race'; this.race.clock = 0; this.race.me.time = 0; } this.sec = -1; this.acc = 0; this.t = 0; this.card = -1; this.enter(this.T.sectionAt(this.race.me.s), true); this.cam.mode = 'chase'; this.camera(0, true); this.slow = 0; this.finished = 0;
   }
   enter(i, cut) {
@@ -59,7 +60,7 @@ export class Game {
     const cards = MONTHS[i].cards; let ci = 0; cards.forEach((q, k) => { if (ls >= q.at) ci = k; }); if (ci !== this.card) { this.card = ci; this.emit('card', { i, k: ci }); }
     this.world.update(this.t, dt, me.s); this.light.copy(this.pic.env.hs).multiplyScalar(0.45 * this.pic.env.hemi).add(new THREE.Color(0.35, 0.35, 0.36).multiplyScalar(0.6 + Math.min(2, this.pic.env.sunI) * 0.35)); this.parts.tick(this.t, this.light);
     R.karts.forEach((k, n) => { this.detail(k, n); const m = this.karts[n]; const vis = Math.abs(k.s - me.s) < 320 && this.world.on.includes(T.sectionAt(Math.min(k.s, T.len - 1))); m.g.visible = vis; m.shadow.visible = vis; if (!vis) return; if (n && Math.abs(k.s - me.s) < 14) m.glance = damp(m.glance || 0, clamp((k.x - me.x) * 0.2, -0.7, 0.7) * (Math.sin(this.t * 0.7 + n) > 0.3 ? 1 : 0), 4, dt); poseKart(m, k, T, dt, this.t); m.flame.set(k.boost > 0 || k.santa > 0 ? 1 : 0, dt); this.under(k, m); this.trail(k, m, dt); });
-    this.things.sync(R, this.pic.cam, this.t, dt); U.cheer.value = 0.45 + 0.25 * Math.sin(this.t * 0.5) + (this.finished ? 0.8 : 0);
+    this.show.update(this, dt); this.things.sync(R, this.pic.cam, this.t, dt); U.cheer.value = 0.45 + 0.25 * Math.sin(this.t * 0.5) + (this.finished ? 0.8 : 0);
     if (this.pic.env.storm && Math.random() < dt * 0.22) { this.pic.flash = 1; this.emit('thunder'); }
     this.camera(dt, false, real); const fx = this.pic.fx; fx.speed = damp(fx.speed, (me.boost > 0 ? 0.75 : 0) + clamp((me.v - 40) / 30) * 0.5 + (me.big ? 0.25 : 0), 6, real || dt); fx.slow = this.slow; this.pic.tick(dt, this.camV || V.set(0, 0, 0), Math.sin(this.t * 0.9) * this.pic.env.wind); this.pic.shadowAt(this.karts[0].g.position); this.pic.headlight(this.karts[0]); this.world.lod(this.pic.cam.position, this.pic.cam, me.s);
   }
@@ -115,7 +116,7 @@ export class Game {
       case 'use': if (e.item === 'horn') for (let i = 0; i < 46; i++) { const a = (i / 46) * 6.283; this.parts.add(p, V.set(Math.cos(a) * 30, 1.5, Math.sin(a) * 30), 0.6, 0xe8f0ff, 0, 0.6, 3, 0, 1.4); } break;
       case 'finish': if (me) { for (let i = 0; i < 5; i++) this.parts.burst(p.clone().add(V.set((i - 2) * 4, 5, 0)), 60, 12, 3.4, [0xd8322a, 0xffd040, 0x2f8a4a, 0xffffff, 0x3a80d8], 3, 0.13, 0.1, -3.4, 1.6); this.finished = 1; } break;
     }
-    this.emit('ev', e);
+    this.show.react(e, this); this.emit('ev', e);
   }
 }
 function blob() { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 4, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(0.55, '#aaa'); r.addColorStop(1, '#000'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }

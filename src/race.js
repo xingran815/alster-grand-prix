@@ -46,10 +46,13 @@ export class Race {
     this.rubs = []; this.shots = []; this.drops = []; this.gulls = [];
     // Fast lookup of course entities by 10 m cell.
     this.ents = this.src.map((e) => ({ ...e, s0: e.s, x0: e.x, off: 0, taken: 0, dead: false }));
-    this.cells = new Map(); this.movers = []; this.zones = [];
+    this.cells = new Map(); this.movers = []; this.zones = []; this.cues = []; this.balls = []; this.tossed = this.ents.filter((e) => e.toss);
     for (const e of this.ents) {
       if (e.type === 'mover') this.movers.push(e);
       else if (e.type === 'zone') this.zones.push(e);
+      else if (e.type === 'cue') this.cues.push(e);
+      else if (e.type === 'ball') this.balls.push({ ...e, p: [0, 0, 0], v: [0, 0, 0], on: 0 });
+      else if (e.type === 'part') continue; // these people look after themselves
       else for (let c = Math.floor((e.s - 1) / 10); c <= Math.floor((e.s + (e.l || 1)) / 10); c++) {
         if (!this.cells.has(c)) this.cells.set(c, []);
         this.cells.get(c).push(e);
@@ -71,7 +74,7 @@ export class Race {
       spin: 0, ice: 0, star: 0, shield: false, santa: 0, inv: 0, squash: 0, trick: 0, trickDir: 0, trickOk: false,
       draft: 0, stuck: 0, pos: 1, done: false, time: 0, off: false, bump: 0, prevDrift: false, prevItem: false,
       skill: 0.965 + (id * 0.61803 % 1) * 0.06, lane: 0, laneT: 0, useT: 0, stars: new Set(), driftN: 0, big: 0, hits: 0, top: 0,
-      launch: 0, bub: 0, fallT: 0,
+      launch: 0, bub: 0, fallT: 0, hands: 0, handS: -99, handT: -9, side: 0, sideT: -9, rim: 0, sure: 0, reach: 0,
     };
   }
   emit(type, k, d = {}) { this.events.push({ type, id: k ? k.id : -1, s: k ? k.s : d.s, x: k ? k.x : d.x, ...d }); }
@@ -96,7 +99,7 @@ export class Race {
       const inp = human ? input : this.brain(k, dt);
       this.stepKart(k, inp, dt, human);
     }
-    this.collide(dt); this.stepItems(dt); this.rank();
+    this.collide(dt); this.stepItems(dt); this.stepShow(dt); this.rank();
   }
   launchAll() {
     for (const k of this.karts) {
@@ -122,20 +125,21 @@ export class Race {
   stepKart(k, inp, dt, human) {
     const T = this.track, o = T.at(k.s, k.f || (k.f = {}));
     let st = clamp(inp.steer || 0, -1, 1), gas = clamp(inp.gas ?? 1), brake = clamp(inp.brake || 0);
-    for (const c of ['boost', 'star', 'ice', 'inv', 'santa', 'squash', 'bump', 'spin', 'draft2']) if (k[c] > 0) k[c] = Math.max(0, k[c] - dt);
+    for (const c of ['boost', 'star', 'ice', 'inv', 'santa', 'squash', 'bump', 'spin', 'draft2', 'sure', 'reach']) if (k[c] > 0) k[c] = Math.max(0, k[c] - dt);
     if (this.state === 'grid') {
       if (gas > 0.5 && this.clock > -1.6) k.launch += dt; else if (gas < 0.5) k.launch = 0;
       k.y = o.p[1]; k.rev = gas; return;
     }
     if (!k.done) k.time += dt;
     const stick = !!(o.fl & F.STICK), gap = !!(o.fl & F.GAP);
-    const slick = !!(o.fl & F.ICE), flood = !!(o.fl & F.FLOOD);
+    const slick = !!(o.fl & F.ICE), flood = !!(o.fl & F.FLOOD) && k.sure <= 0;
     if (k.santa > 0) { st = clamp((-k.x * 0.12 - k.phi * 2.2), -1, 1); gas = 1; brake = 0; }
     if (k.spin > 0 || k.ice > 0) { gas = 0; brake = 0; st *= k.ice > 0 ? 0.3 : 0; }
 
     // --- speed
     const edge = Math.abs(k.x) > o.hw - 1.2;
-    k.off = edge && !k.air && !stick;
+    const row = this.t < k.sideT && k.x * k.side > 0; k.rim = damp(k.rim, row ? 0.4 : 0, 6, dt); // along a row of hands the edge is as good as the road
+    k.off = edge && !k.air && !stick && !row;
     let vmax = (VMAX + k.coins * 0.22) * (k.perf ?? 1) * (k.cls || 1);
     if (human || k.human) vmax *= 1.0;
     if (k.star > 0) vmax *= 1.17;
@@ -273,7 +277,7 @@ export class Race {
     k.trick = 1; k.trickT = 0; k.trickDir = Math.abs(st) > 0.3 ? sign(st) : 0; this.emit('trick', k, { dir: k.trickDir });
   }
   walls(k, o, dt) {
-    const lim = o.hw - 0.35;
+    const lim = o.hw - 0.35 - k.rim;
     if (Math.abs(k.x) > lim) {
       const sd = sign(k.x), hard = Math.abs(k.v * Math.sin(k.phi));
       k.x = sd * lim;
@@ -295,13 +299,19 @@ export class Race {
     return clamp((a / 7) * 330, -5, 5);
   }
   touch(k, dt, human) {
-    const list = this.cells.get(Math.floor(k.s / 10)) || [];
+    const T = this.track, list = this.cells.get(Math.floor(k.s / 10)) || [];
     for (const e of list) {
       const ds = k.s - e.s, dx = Math.abs(k.x - e.x);
       if (e.type === 'pad') {
         if (!k.air && ds > 0 && ds < e.l && dx < e.w / 2 + 0.4 && !(k.padT > this.t)) { k.padT = this.t + 0.5; this.boost(k, 1.15, 1, 'pad'); }
       } else if (e.type === 'coin') {
-        if (!e.dead && Math.abs(ds) < 1.5 && dx < 1.5 && k.h < 6.5 && !this.cruiseGhost) { e.dead = true; if (k.coins < 10) k.coins++; this.emit('coin', k, { i: e.i, n: k.coins }); }
+        if (!e.dead && (!e.toss || this.t - e.born > 0.75) && Math.abs(ds) < 1.5 && dx < 1.5 && k.h < 6.5 && !this.cruiseGhost) { e.dead = true; if (k.coins < 10) k.coins++; this.emit('coin', k, { i: e.i, n: k.coins }); }
+      } else if (e.type === 'five') {
+        if (ds < 0 || ds > e.l || k.x * e.side < 0) continue; k.side = e.side; k.sideT = this.t + 0.1;
+        if (T.hw[Math.floor(k.s)] - Math.abs(k.x) < 2.4 && !k.air && k.v > 8 && Math.abs(k.s - k.handS) > 6) this.clap(k, e.side);
+      } else if (e.type === 'cup') {
+        if (e.dead || Math.abs(ds) > 1.6 || dx > 2.6 || k.h > 1.2) continue; e.dead = true; this.emit('cup', k, { i: e.i, kind: e.kind, strength: 0.7 });
+        if (e.kind === 'sandbag') k.sure = 9; else this.boost(k, 0.6, 0.95, 'cup'); // the weight holds the kart on its line in the water
       } else if (e.type === 'star') {
         if (k.human && !e.dead && Math.abs(ds) < 2 && dx < 1.8 && k.h > e.h - 3.6) { e.dead = true; k.stars.add(this.track.sectionAt(e.s)); this.emit('memory', k, { i: e.i, month: this.track.sectionAt(e.s) }); this.boost(k, 0.7, 1, 'star'); }
       } else if (e.type === 'box') {
@@ -320,6 +330,7 @@ export class Race {
       d.dead = true; this.hit(k, 'fisch', d.by);
     }
     for (const m of this.movers) {
+      if (m.kind === 'runner' && m.on && k.human && !m.met && Math.abs(k.s - m.s) < 0.8 && Math.abs(k.x - m.x) < 2.7 && !k.air) { m.met = true; this.clap(k, sign(m.x - k.x)); this.boost(k, 0.4, 0.92, 'five'); }
       if (!m.on || Math.abs(k.s - m.s) > m.len / 2 + 0.9 || Math.abs(k.x - m.x) > m.r + 0.7 || k.h > 3 || m.gone) continue;
       if (m.soft) { if (m.hit <= 0) { m.hit = 1; m.x0 = m.x += sign(m.x - k.x || 1) * 0.5; this.emit('cheer', k); } k.x += sign(k.x - m.x) * 6 * dt; continue; }
       if (k.star > 0 || k.santa > 0) { if (m.r < 1.5) m.gone = true; this.emit('smash', k, { s: m.s, x: m.x }); if (m.r < 1.5) continue; }
@@ -327,6 +338,33 @@ export class Race {
       if (m.hit <= 0) { m.hit = 0.5; this.emit('wall', k, { hard: 9, side: -side, thing: m.kind }); k.v = rear ? Math.min(k.v, m.v * 0.7) : k.v * 0.8; }
       if (rear) { k.s = Math.min(k.s, m.s - m.len / 2 - 0.9); k.x += side * 9 * dt; } else { k.x = m.x + side * (m.r + 0.7); if (k.phi * side < 0) k.phi *= -0.2; }
     }
+  }
+  // A hand touched in passing. Six in a row give a push.
+  clap(k, side) {
+    k.hands = this.t - k.handT < 2 ? k.hands + 1 : 1; k.handS = k.s; k.handT = this.t; k.side = side; k.reach = 0.35; this.emit('highfive', k, { n: k.hands, side, strength: clamp(0.35 + k.v / 90 + k.hands * 0.02) });
+    if (k.hands % 6 === 0) this.boost(k, 0.45, 0.92, 'five');
+  }
+  stepShow(dt) {
+    const me = this.me; if (this.state === 'grid') return;
+    for (const e of this.cues) if (!e.dead && me.s >= e.s) { e.dead = true; if (me.s < e.s + 40) this.emit(e.what, me, { s: e.s, x: 0, i: e.i, strength: e.strength, quiet: !!e.quiet }); }
+    for (const e of this.tossed) if (e.born === undefined && me.s > e.toss.at) e.born = this.t;
+    for (const b of this.balls) this.stepBall(b, dt);
+  }
+  // The ball moves over the pitch, not along the road. on: 1 lies ready, 2 on its way, 3 in the net
+  stepBall(b, dt) {
+    const T = this.track, me = this.me, p = b.p, v = b.v, R = 0.8;
+    if (!b.on) { if (me.s < b.s - 120 || me.s > b.s) return; b.on = 1; T.world(b.s, b.x, 13, p); v[0] = v[1] = v[2] = 0; } // comes down from the stands
+    const g = b.goal, d = b.dir, was = (p[0] - g[0]) * d[0] + (p[2] - g[2]) * d[1]; v[1] -= 16 * dt; for (let i = 0; i < 3; i++) p[i] += v[i] * dt;
+    if (p[1] < g[1] + R) { p[1] = g[1] + R; v[1] = Math.abs(v[1]) > 1.2 ? Math.abs(v[1]) * 0.55 : 0; if (b.on > 1) { v[0] *= 0.86; v[2] *= 0.86; } }
+    if (b.on === 1) for (const k of this.karts) {
+      if (Math.abs(k.s - b.s) > 6) continue; const q = T.world(k.s, k.x, 0.6 + k.h, b.q || (b.q = [0, 0, 0])), dx = p[0] - q[0], dz = p[2] - q[2]; if (dx * dx + dz * dz > 3.4 || Math.abs(p[1] - q[1]) > 2.2) continue;
+      if (!k.human) { v[1] = 9; continue; } // rivals only make it hop
+      const o = T.at(k.s, k.f), side = clamp((dx * o.r[0] + dz * o.r[2]) / 1.5, -1, 1) * 3.6, tx = g[0] - d[1] * side - p[0], tz = g[2] + d[0] * side - p[2], L = Math.hypot(tx, tz), sp = Math.max(30, k.v * 1.25), t = L / sp; // hit in the middle it flies straight into the goal
+      v[0] = tx / t; v[2] = tz / t; v[1] = Math.min(15, 8 * t + 0.6 / t); b.on = 2; this.emit('kick', k, { strength: clamp(k.v / 45) });
+    }
+    const now = (p[0] - g[0]) * d[0] + (p[2] - g[2]) * d[1], wide = Math.abs((p[2] - g[2]) * d[0] - (p[0] - g[0]) * d[1]);
+    if (b.on === 2 && was < 0 && now >= 0 && wide < 3.4 && p[1] < g[1] + 2.4) { b.on = 3; v[0] *= 0.12; v[2] *= 0.12; if (me.coins < 10) me.coins++; this.boost(me, 0.7, 1, 'goal'); this.emit('goal', me, { strength: 1 }); }
+    if (b.on === 3 && now > 1.1) { v[0] = v[2] = 0; }
   }
   // --- getting hit and hitting
   hit(k, why, by = -1) {

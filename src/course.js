@@ -2,6 +2,7 @@
 // Positions in entity lists are metres from the start of the month.
 import { Track, F } from './track.js';
 import { rng } from './util.js';
+import { shows } from './events.js';
 
 const { ICE, WET, FLOOD, BRIDGE, INDOOR, RAINBOW } = F;
 
@@ -255,7 +256,7 @@ export function buildCourse() {
 
   T.finish();
   T.finishS = T.marks.finish;
-  ents.sort((a, b) => a.s - b.s);
+  ents.push(...shows(T)); ents.sort((a, b) => a.s - b.s);
   const r = rng(7);
   ents.forEach((e, i) => { e.i = i; e.seed = r(); });
   return { track: T, ents };

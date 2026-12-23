@@ -29,7 +29,7 @@ It needs WebGL 2 and `DecompressionStream`: a current Chrome, Edge or Firefox, o
 
 - `index.html`, `css/`: the page and its menus.
 - `src/main.js`: menus, saving and the loop. `game.js` joins race, world, camera and effects. `race.js` holds the rules and the rivals, `course.js` and `track.js` the road, `content.js` the months, their facts and sources.
-- `src/world.js`, `scenes.js`, `buildings.js`, `people.js`, `props.js`, `models.js`, `textures.js`: what stands beside the road. `render.js`, `light.js`, `gfx.js`, `fx.js`: how it is drawn. `audio.js` and `audio/`: sound and music.
+- `src/world.js`, `scenes.js`, `buildings.js`, `people.js`, `props.js`, `models.js`, `textures.js`: what stands beside the road. `events.js` lists where people and events play along with the karts, `show.js` moves them, `moves.js` makes the movements that were not recorded. `render.js`, `light.js`, `gfx.js`, `fx.js`: how it is drawn. `audio.js` and `audio/`: sound and music.
 - `assets/`, `vendor/`: models, pictures and three.js. Binary models are stored as text (`*.bin.json`, made by `tools/art/text.mjs`).
 - `tools/`: scripts that made the art and the sound, and `node tools/simulate.mjs normal 3`, which runs races without pictures. `dev/`: pages to look at single parts.
 - `.claude/skills/play-game/`: lets a separate agent play and check the game.
