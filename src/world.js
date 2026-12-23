@@ -11,6 +11,7 @@ import { Houses, KINDS, landmark } from './buildings.js';
 import { Props } from './models.js';
 import { dress, clear } from './show.js';
 import { lampMap, useLamps } from './light.js';
+import { worth } from './focus.js';
 
 const AHEAD = 400, BEHIND = 150; // metres in which two months are drawn together
 const V = new THREE.Vector3(), W = new THREE.Vector3(), HOUSE = Object.fromEntries(KINDS.map((k) => [k.name, k]));
@@ -119,7 +120,7 @@ export class World {
   constructor(course, scene) { this.course = course; this.T = course.track; this.scene = scene; this.sec = []; this.cur = this.near = -1; this.on = []; }
   build(i) {
     const c = new Ctx(this.T, i, this.course), sc = SCENES[c.id];
-    sc.build(c); dress(c); buildRoad(c, sc.road); this.furniture(c); c.b.build(c.g); c.houses.build(c.g); c.props.build(c.g); c.crowd.build(c.g, c.signAtlas); for (const l of c.props.lamps) { const m = Math.max(l.color.r, 0.01); c.lampList.push({ p: l.p, color: l.color.clone().multiplyScalar(Math.min(1, 1.15 / m)), r: 3.5 + l.size * 1.8 }); } c.lampMap = lampMap(c.lampList); c.g.visible = false; this.scene.add(c.g); this.sec[i] = c; this.cut(this.sec[i - 1], c); this.cut(c, this.sec[i + 1]);
+    sc.build(c); dress(c); buildRoad(c, sc.road); this.furniture(c); for (const h of c.houses.list) h.worth = worth(c.stars, h.p.x, h.p.y + 8, h.p.z); for (const q of c.crowd.p) q.worth = Math.min(1, worth(c.stars, q.x, q.y, q.z)); c.b.build(c.g); c.houses.build(c.g); c.props.build(c.g); c.crowd.build(c.g, c.signAtlas); for (const l of c.props.lamps) { const m = Math.max(l.color.r, 0.01); c.lampList.push({ p: l.p, color: l.color.clone().multiplyScalar(Math.min(1, 1.15 / m)), r: 3.5 + l.size * 1.8 }); } c.lampMap = lampMap(c.lampList); c.g.visible = false; this.scene.add(c.g); this.sec[i] = c; this.cut(this.sec[i - 1], c); this.cut(c, this.sec[i + 1]);
   }
   furniture(c) { // boost pads and ramps that belong to the road surface
     const T = this.T, W = {}; const padM = this.padM || (this.padM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, uniforms: { uTime: U.time }, vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; uniform float uTime; void main(){ float y=v.y*2.6-uTime*2.4+abs(v.x-.5)*1.5; float c=smoothstep(.42,.5,fract(y))*smoothstep(1.,.9,fract(y)); float e=smoothstep(.0,.05,v.x)*smoothstep(1.,.95,v.x)*smoothstep(0.,.06,v.y)*smoothstep(1.,.94,v.y); float b=1.-smoothstep(.0,.05,min(v.x,1.-v.x)); vec3 col=mix(vec3(1.,.36,.03),vec3(1.,.85,.25),c); gl_FragColor=vec4(col*(.3+c*1.7+b*1.1),(.5+c*.5)*max(e,b*.9)); }' }));
@@ -141,7 +142,7 @@ export class World {
   // Shows the month at s and, near its borders, the neighbour as well.
   show(s) {
     const T = this.T, i = T.sectionAt(s), S = T.sections[i], k = S.s1 - s < AHEAD ? i + 1 : s - S.s0 < BEHIND ? i - 1 : -1, near = this.sec[k] ? k : -1; if (i === this.cur && near === this.near) return;
-    this.cur = i; this.near = near; this.on = [i, near].filter((q) => this.sec[q]); this.sec.forEach((c, q) => { if (!c) return; const v = this.on.includes(q); if (c.g.visible && !v) c.g.traverse((o) => o.geometry && o.geometry.dispose()); c.g.visible = v; }); useLamps(this.sec[i]?.lampMap, this.sec[near]?.lampMap);
+    this.cur = i; this.near = near; this.on = [i, near].filter((q) => this.sec[q]); this.sec.forEach((c, q) => { if (c) c.g.visible = this.on.includes(q); }); useLamps(this.sec[i]?.lampMap, this.sec[near]?.lampMap);
   }
   // The neighbour starts with its first houses and opens up while the player comes closer, so that nothing pops up at the border.
   lod(p, cam, s) {
@@ -155,4 +156,4 @@ export class World {
   }
   update(t, dt, s) { for (const i of this.on) { const c = this.sec[i]; for (const f of c.anims) f(t, dt, s - c.s0); } }
 }
-const cellsIn = (g) => { const l = []; g.traverse((o) => { if (o.userData.cell) { o.geometry.computeBoundingSphere(); l.push(o); } }); return l; };
+const cellsIn = (g) => { const l = []; g.traverse((o) => { if (!o.userData.cell) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); l.push(o); }); return l; };

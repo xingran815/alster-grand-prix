@@ -194,7 +194,7 @@ export class Crowd {
   lod(cam) {
     if (!this.L) return; const p = cam.position; cam.getWorldDirection(V); if (this.at.distanceToSquared(p) < 0.36 && this.pv.distanceToSquared(V) < 0.002) return; this.at.copy(p); this.pv.copy(V);
     const q = Q.level ?? 1, R = REACH[q], n = this.p.length, D = this.D || (this.D = new Float32Array(n)), hist = new Uint16Array(64), fx = V.x, fz = V.z;
-    for (let i = 0; i < n; i++) { const o = this.p[i], dx = o.x - p.x, dy = o.y - p.y, dz = o.z - p.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz); D[i] = d > 5 && dx * fx + dz * fz < d * 0.18 ? -d : d; if (D[i] > 0 && d < 64) hist[d | 0]++; }
+    for (let i = 0; i < n; i++) { const o = this.p[i], dx = o.x - p.x, dy = o.y - p.y, dz = o.z - p.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz); const e = d * (o.worth ?? 1); D[i] = d > 5 && dx * fx + dz * fz < d * 0.18 ? -e : e; if (D[i] > 0 && e < 64) hist[e | 0]++; }
     let k = 1; for (let t = 0; t < 12; t++) { let tri = 0; for (let d = 0; d < 64; d++) tri += hist[d] * (d < R[0] * k ? 4200 : d < R[1] * k ? 1450 : d < R[2] * k ? 450 : 2); if (tri < TRIS[q]) break; k *= 0.9; }
     const a = R[0] * k, b = R[1] * k, c = R[2] * k, put = (o, i) => { const g = o.geometry; g.attributes.aId.array[g.instanceCount++] = i; }; const all = [this.far, this.foot]; for (const l of this.L) if (l) all.push(...l); for (const h of this.H) all.push(h.me); for (const o of all) o.geometry.instanceCount = 0;
     for (let i = 0; i < n; i++) { const d = D[i], o = this.p[i]; if (d <= 0) continue; if (d < (o.o.low ? c * 2 : c)) { if (o.kind !== 'walk' && o.kind !== 'run') put(this.foot, i); put(this.L[o.c][d < a ? 0 : d < b ? 1 : 2], i); } else if (d < R[3] && !o.o.low) put(this.far, i); }

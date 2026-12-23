@@ -9,6 +9,7 @@ import { MONTHS, DRIVERS, CAL } from './content.js';
 import { Input } from './input.js';
 import { Hud } from './hud.js';
 import { GameAudio } from './audio.js';
+import { Check } from './check.js';
 import { clamp } from './util.js';
 
 const $ = (id) => document.getElementById(id), KEY = 'karting-city', H = new URLSearchParams(location.hash.slice(1)), pick = (v, n) => clamp(Math.floor(+v) || 0, 0, n);
@@ -22,21 +23,21 @@ const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } c
 const opts = save.opts; if (H.has('driver')) opts.driver = H.get('driver'); opts.driver = pick(opts.driver, 7); if (Object.hasOwn(LEVELS, H.get('level'))) opts.level = H.get('level'); if (!Object.hasOwn(LEVELS, opts.level)) opts.level = 'normal';
 let month = Math.max(0, MONTHS.findIndex((m) => m.id === H.get('month'))), at = H.has('at') ? pick(H.get('at'), 3000) : undefined, G, pic, hud, how = {}, last = 0, wait = 0;
 
-const audio = new GameAudio('audio/'), sound = () => { audio.set(opts.sound ? { music: 1, sfx: 1 } : { music: 0, sfx: 0 }); for (const id of ['sound', 'sound2']) { $(id).textContent = opts.sound ? 'Sound on' : 'Sound off'; $(id).setAttribute('aria-pressed', opts.sound); } };
+const check = new Check(), audio = new GameAudio('audio/'), sound = () => { audio.set(opts.sound ? { music: 1, sfx: 1 } : { music: 0, sfx: 0 }); for (const id of ['sound', 'sound2']) { $(id).textContent = opts.sound ? 'Sound on' : 'Sound off'; $(id).setAttribute('aria-pressed', opts.sound); } };
 const mute = () => { opts.sound = !opts.sound; sound(); store(); };
 for (const t of ['click', 'keydown', 'pointerup']) addEventListener(t, () => audio.unlock());
 
-const input = new Input((what) => { if (what === 'mute') mute(); else if (what === 'pause' && !$('lost').classList.contains('open')) { if ($('help').classList.contains('open') || $('facts').classList.contains('open')) sheet(null); else if (G?.screen === 'pause') resume(); else pause(); } });
+const input = new Input((what) => { if (what === 'mute') mute(); else if (what === 'pause' && !$('lost').classList.contains('open')) { if (['help', 'facts', 'check'].some((s) => $(s).classList.contains('open'))) sheet(null); else if (G?.screen === 'pause') resume(); else pause(); } });
 function screen(s) { G.screen = s; document.body.dataset.screen = s; input.active = s === 'race' || s === 'intro'; input.clear(); if (document.activeElement !== document.body) document.activeElement.blur(); }
-function sheet(id) { for (const s of ['help', 'facts']) $(s).classList.toggle('open', s === id); if (id) { $(id).firstElementChild.scrollTop = 0; $(id).querySelector('.close').focus({ preventScroll: true }); } else if (G?.screen === 'results') $('again').focus(); }
+function sheet(id) { for (const s of ['help', 'facts', 'check']) $(s).classList.toggle('open', s === id); if (id) { $(id).firstElementChild.scrollTop = 0; $(id).querySelector('.close').focus({ preventScroll: true }); } else if (G?.screen === 'results') $('again').focus(); }
 
 function title() {
-  G.start({ month: MONTHS.length - 1, at: 940, driver: opts.driver, level: opts.level, seed: 3 }); for (const k of G.race.karts) k.v = 0; G.cam.mode = 'orbit'; screen('title'); audio.menu();
+  screen('title'); G.start({ month: MONTHS.length - 1, at: 940, driver: opts.driver, level: opts.level, seed: 3 }); for (const k of G.race.karts) k.v = 0; G.cam.mode = 'orbit'; audio.menu();
   const b = save.best[opts.level]; $('best').textContent = b ? `Best time on this level: ${Math.floor(b / 60)}:${(b % 60).toFixed(1).padStart(4, '0')}` : '';
   [...$('month').children].forEach((e, i) => e.classList.toggle('star', save.stars.includes(CAL[i]) || (!i && save.stars.includes(1)))); // an old star of February counts for the winter
 }
 function race(cruise = false) {
-  how = { cruise }; const full = !month && !at; G.start({ month, at: full ? undefined : at ?? 14, driver: opts.driver, level: opts.level, cruise, seed: +H.get('seed') || (Math.random() * 1e6) | 0 }); if (full) G.race.clock = -6.6;
+  check.clear(); how = { cruise }; const full = !month && !at; G.start({ month, at: full ? undefined : at ?? 14, driver: opts.driver, level: opts.level, cruise, seed: +H.get('seed') || (Math.random() * 1e6) | 0 }); if (full) G.race.clock = -6.6;
   at = undefined; how.full = full; hud.start(G); audio.month(G.sec); screen(full ? 'intro' : 'race'); wait = 0;
   if (input.isTouch && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
 }
@@ -44,8 +45,9 @@ function pause() { if (G?.screen !== 'race' && G?.screen !== 'intro') return; sc
 function resume() { screen(G.race.state === 'grid' ? 'intro' : 'race'); audio.pause(false); last = 0; }
 function finish() {
   const me = G.race.me, best = how.full && !how.cruise && !(save.best[opts.level] <= me.time); if (best) save.best[opts.level] = Math.round(me.time * 10) / 10; store();
-  hud.results(G, best); G.cam.mode = 'orbit'; screen('results'); $('again').focus();
+  hud.results(G, best); G.cam.mode = 'orbit'; screen('results'); $('again').focus(); if (check.on) report();
 }
+function report() { check.show(MONTHS.map((m) => m.short || m.name.slice(0, 3)), pic); sheet('check'); }
 
 // Radio buttons of the title screen.
 function choice(id, list, now, set) {
@@ -55,20 +57,21 @@ function choice(id, list, now, set) {
 function menus() {
   const lv = Object.keys(LEVELS); choice('driver', DRIVERS.map((d) => [d.name, d.body]), opts.driver, (i) => { opts.driver = i; store(); title(); }); choice('level', lv.map((l) => [LEVELS[l].name]), lv.indexOf(opts.level), (i) => { opts.level = lv[i]; store(); title(); }); choice('month', MONTHS.map((m) => [m.short || m.name.slice(0, 3)]), month, (i) => { month = i; at = undefined; });
   const on = (id, fn) => $(id).addEventListener('click', () => { audio.ui('select'); fn(); });
-  on('start', () => race()); on('cruise', () => race(true)); on('sound', mute); on('sound2', mute); on('show-help', () => sheet('help')); for (const id of ['show-year', 'res-year']) on(id, () => sheet('facts')); on('reload', () => location.reload()); addEventListener('karting-lost', () => { pause(); $('lost').classList.add('open'); $('reload').focus(); }); on('resume', resume); on('restart', () => race(how.cruise)); on('again', () => race(how.cruise)); on('quit', title); on('menu', title); for (const b of document.querySelectorAll('.close')) b.addEventListener('click', () => sheet(null));
+  on('start', () => race()); on('cruise', () => race(true)); on('sound', mute); on('sound2', mute); on('check-on', () => { check.on = !check.on; $('check-on').textContent = `Performance check ${check.on ? 'on' : 'off'}`; $('check-on').setAttribute('aria-pressed', check.on); document.body.classList.toggle('checking', check.on); }); for (const id of ['check-now', 'check-end']) on(id, report); on('show-help', () => sheet('help')); for (const id of ['show-year', 'res-year']) on(id, () => sheet('facts')); on('reload', () => location.reload()); addEventListener('karting-lost', () => { pause(); $('lost').classList.add('open'); $('reload').focus(); }); on('resume', resume); on('restart', () => race(how.cruise)); on('again', () => race(how.cruise)); on('quit', title); on('menu', title); for (const b of document.querySelectorAll('.close')) b.addEventListener('click', () => sheet(null));
   addEventListener('keydown', (e) => { if (e.code === 'Enter' && !e.repeat && G.screen === 'title' && document.activeElement === document.body && !document.querySelector('.sheet.open')) { audio.ui('select'); e.stopImmediatePropagation(); race(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 }
 
-// Slow computers get fewer pixels first, then simpler effects. When the browser itself holds the pace at 30 pictures a second
-// (low power mode), fewer pixels change nothing: then the first quality comes back.
-const pace = { n: 0, t: 0, tries: 0, held: false, good: 0, sharp: true };
+// The number of pixels follows the pace: fewer at once when pictures come late, a few more after a calm while. Simpler effects come
+// only after that. When the browser itself holds the pace at 30 pictures a second (low power mode), fewer pixels change nothing:
+// then the first size comes back.
+const pace = { n: 0, t: 0, tries: 0, held: false, good: 0, top: 1, first: 1 };
 function ease(dt) {
-  const p = pace; if (dt > 0.3 || H.has('q')) return; p.n++; p.t += dt; if (p.t < 2.5) return; const ms = (p.t / p.n) * 1000; p.n = p.t = 0; const size = (v) => { pic.scale = v; pic.resize(); };
-  if (ms > (p.held ? 38 : 24)) {
-    if (p.good < 0) p.sharp = false; p.good = 0; p.tries = ms > 31 && ms < 36 ? p.tries + 1 : 0;
-    if (p.tries === 3) { p.held = true; size(1); } else if (pic.scale > 0.7) size(pic.scale - 0.15); else if (pic.q > 0) { pic.scale = 1; pic.quality(pic.q - 1); }
-  } else if (ms < 18 && pic.scale < 1 && p.sharp && ++p.good > 7) { p.good = -2; size(Math.min(1, pic.scale + 0.15)); } // fast for 20 s: try more pixels, and only once if that was too much
+  const p = pace; if (dt > 0.12 || H.has('q')) return; p.n++; p.t += dt; if (p.t < 1.5) return; const ms = (p.t / p.n) * 1000, low = Q.phone ? 0.45 : 0.6, size = (v) => { if (Math.abs(v - pic.scale) > 0.01) { pic.scale = v; pic.resize(); } }; p.n = p.t = 0;
+  if (ms > (p.held ? 38 : 19)) {
+    p.tries = ms > 31 && ms < 36 ? p.tries + 1 : 0; if (p.good < 0) p.top = pic.scale * 0.94; p.good = 0;
+    if (p.tries === 4) { p.held = true; size(p.first); } else if (pic.scale > low) size(Math.max(low, pic.scale * clamp(Math.sqrt(16 / ms), 0.72, 0.95))); else if (pic.q && ms > 24) { pic.scale = 1; pic.quality(pic.q - 1); }
+  } else if (!p.held && ms < 17.4 && pic.scale < p.top && ++p.good > 5) { p.good = -2; size(Math.min(p.top, pic.scale * 1.1)); } // calm for 9 s
 }
 function loop(now) {
   requestAnimationFrame(loop); const dt = last ? Math.max(0, (now - last) / 1000) : 0.016; last = now;
@@ -79,17 +82,15 @@ function loop(now) {
     const inp = input.read(real, G.race.clock); G.lookBack = inp.look; G.update(real, inp); if (G.screen === 'intro' && G.race.state === 'race') { G.screen = 'race'; document.body.dataset.screen = 'race'; }
     hud.frame(G, () => audio.ui('count')); if (G.race.me.done) { wait += real; if (G.screen === 'race' && wait > 2.8) finish(); else if (G.screen === 'results' && Math.floor(wait) !== Math.floor(wait - real)) hud.table(G); }
   }
-  audio.frame(G, real); G.render(); ease(dt);
+  audio.frame(G, real); G.render(); if (G.screen === 'race' && !G.race.me.done) check.add(G.sec, dt * 1000, performance.now() - now, pic.W, pic.H); ease(dt);
 }
 async function start() {
   if (!window.DecompressionStream) throw new Error('no DecompressionStream');
   const text = $('load-text'), bar = (p, t) => { $('load').style.setProperty('--p', `${p}%`); if (t) text.textContent = t; return new Promise((r) => setTimeout(r)); };
-  const small = matchMedia('(pointer: coarse)').matches; Q.level = H.has('q') ? pick(H.get('q'), 2) : small ? 0 : 2; Q.crowd = [0.45, 0.75, 1][Q.level]; Q.tex = Q.level ? 1024 : 512;
-  document.body.classList.toggle('low', innerHeight < 460); pic = new Picture($('view')); setAniso(Q.level ? 8 : 2); initMaterials(); await Game.files((p) => bar(p * 45, 'Opening the calendar')); pic.init();
+  const small = matchMedia('(pointer: coarse)').matches; Q.level = H.has('q') ? pick(H.get('q'), 2) : small ? 1 : 2; Q.phone = small; Q.crowd = [0.45, 0.75, 1][Q.level]; Q.tex = Q.level ? 1024 : 512;
+  document.body.classList.toggle('low', innerHeight < 460); pic = new Picture($('view')); if (small) pic.scale = pace.first = 0.8; setAniso(small ? 4 : Q.level ? 8 : 2); initMaterials(); await Game.files((p) => bar(p * 45, 'Opening the calendar')); pic.init();
   G = new Game(pic, buildCourse()); G.hooks.push((type, d) => { if (type === 'ev') { hud.event(d); if (d.type === 'memory' && d.id === 0 && !save.stars.includes(CAL[d.month])) { save.stars.push(CAL[d.month]); store(); } } if (G.screen !== 'title') audio.on(type, d); });
   await G.load((p, name) => bar(45 + p * 45, name)); hud = new Hud(); menus(); sound();
-  // Compile every month's shaders now, so that no month makes the race stutter.
-  for (let i = 0; i < MONTHS.length; i++) { G.world.show(G.T.sections[i].s0 + 200); pic.r.compile(pic.scene, pic.cam); await bar(90 + i, 'Lighting the lamps'); }
-  addEventListener('resize', () => { document.body.classList.toggle('low', innerHeight < 460); pic.resize(); if (G.screen === 'pause') G.render(); }); window.G = G; title(); if (H.has('go')) race(H.has('cruise')); window.ready = 1; requestAnimationFrame(loop);
+  addEventListener('resize', () => { document.body.classList.toggle('low', innerHeight < 460); pic.resize(); if (G.screen === 'pause') G.render(); }); window.G = G; title(); await G.warm((p) => bar(90 + p * 10, 'Lighting the lamps')); last = 0; if (H.has('go')) race(H.has('cruise')); window.ready = 1; requestAnimationFrame(loop);
 }
 start().catch((e) => { console.error(e); $('load-text').textContent = 'The game could not start. It needs a current browser: Chrome, Edge, Firefox, or Safari from iOS 16.4 or macOS 13.3. If yours is current, check your connection and load the page again.'; });

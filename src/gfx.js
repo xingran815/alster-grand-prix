@@ -169,6 +169,7 @@ function pack(o, ids, uv) {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('color', new THREE.Float16BufferAttribute(C, 4)); if (T) g.setAttribute('uv', new THREE.BufferAttribute(T, 2)); return g;
 }
+function freed() { this.array = null; } // once the graphics card has a shape, the copy in memory only costs space
 export class Batch {
   constructor() { this.b = {}; this.m = new THREE.Matrix4(); this.pts = { p: [], c: [], a: [] }; }
   at(m) { this.m.copy(m); return this; }
@@ -215,7 +216,7 @@ export class Batch {
   build(group, shadow = true) {
     for (const k in this.b) {
       const o = this.b[k]; if (!o.p.length) continue;
-      for (const ids of cellsOf(o)) { const m = new THREE.Mesh(pack(o, ids, UVS.has(k)), M[k]); m.name = k; m.userData.cell = true; m.castShadow = shadow && k !== 'glow'; m.receiveShadow = k !== 'glow'; group.add(m); }
+      for (const ids of cellsOf(o)) { const q = pack(o, ids, UVS.has(k)); q.computeBoundingSphere(); for (const a of Object.values(q.attributes)) a.onUpload(freed); const m = new THREE.Mesh(q, M[k]); m.name = k; m.userData.cell = true; m.castShadow = shadow && k !== 'glow'; m.receiveShadow = k !== 'glow'; group.add(m); }
     }
     if (this.pts.p.length) group.add(points(this.pts.p, this.pts.c, this.pts.a));
     this.b = {}; this.pts = { p: [], c: [], a: [] }; return group;

@@ -20,7 +20,7 @@
     <fieldset id="month"><legend>Start in</legend></fieldset>
     <div class="go"><button id="start" class="big">Race the year</button><button id="cruise">Just drive</button></div>
     <p id="best"></p>
-    <div class="opts"><button id="sound" aria-pressed="true">Sound on</button><button id="show-help">How to play</button><button id="show-year">What happened</button></div>
+    <div class="opts"><button id="sound" aria-pressed="true">Sound on</button><button id="show-help">How to play</button><button id="show-year">What happened</button><button id="check-on" aria-pressed="false">Performance check off</button></div>
   </div>
 </main>
 
@@ -43,10 +43,11 @@
   <button id="btn-drift">Drift</button>
 </div>
 
-<div id="pause" class="sheet" role="dialog" aria-label="Paused"><div class="panel"><h2>Paused</h2><button id="resume" class="big">Keep driving</button><button id="restart">Start again</button><button id="sound2">Sound on</button><button id="quit">Back to the title</button></div></div>
-<div id="results" class="sheet" role="dialog" aria-label="Results"><div class="panel"><h2 id="res-head"></h2><p id="res-sub"></p><ol id="res-list"></ol><div id="res-stars"></div><div class="go"><button id="again" class="big">Race again</button><button id="res-year">What happened</button><button id="menu">Title</button></div></div></div>
+<div id="pause" class="sheet" role="dialog" aria-label="Paused"><div class="panel"><h2>Paused</h2><button id="resume" class="big">Keep driving</button><button id="restart">Start again</button><button id="sound2">Sound on</button><button id="check-now">Performance check</button><button id="quit">Back to the title</button></div></div>
+<div id="results" class="sheet" role="dialog" aria-label="Results"><div class="panel"><h2 id="res-head"></h2><p id="res-sub"></p><ol id="res-list"></ol><div id="res-stars"></div><div class="go"><button id="again" class="big">Race again</button><button id="res-year">What happened</button><button id="check-end">Performance check</button><button id="menu">Title</button></div></div></div>
 <div id="help" class="sheet" role="dialog" aria-label="How to play"><div class="panel"><h2>How to play</h2><div id="help-body"></div><button class="close">Close</button></div></div>
-<div id="facts" class="sheet" role="dialog" aria-label="What happened in Hamburg in 2026"><div class="panel"><h2>What happened</h2><div id="facts-body"></div><p>A free fan project. Not affiliated with any club, venue, festival, show or company that appears in it.</p><button class="close">Close</button></div></div>
+<div id="facts" class="sheet" role="dialog" aria-label="What happened in Hamburg in 2026"><div class="panel"><h2>What happened</h2><div id="facts-body"></div><p>A free fan project. Not affiliated with any club, venue, festival, show or company that appears in it. <a href="audio/CREDITS.md" target="_blank" rel="noopener">Music and sound credits</a></p><button class="close">Close</button></div></div>
+<div id="check" class="sheet" role="dialog" aria-label="Performance check"><div class="panel"><h2 id="check-head"></h2><div id="check-body"></div><p id="check-foot"></p><button class="close">Close</button></div></div>
 <div id="lost" class="sheet" role="alertdialog" aria-label="Picture lost"><div class="panel"><h2>Picture lost</h2><p>Your device took the graphics memory back. Load the game again to go on. Your stars and best times are saved.</p><button id="reload" class="big">Load again</button></div></div>
 <script type="module" src="src/main.js"></script>
 </body>

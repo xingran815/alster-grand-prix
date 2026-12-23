@@ -28,6 +28,11 @@ export class Game {
     const bl = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false, alphaMap: blob(), polygonOffset: true, polygonOffsetFactor: -5 })); this.blob = bl; bl.visible = false;
     for (let i = 0; i < n; i++) { this.world.build(i); await step((i + 1) / n, MONTHS[i].name); }
   }
+  // Shows everything once, very small, so that no month makes the race stutter. Call it after the first start().
+  async warm(step) {
+    const S = this.T.sections, W = this.world, rest = this.pic.scene.children.filter((o) => !W.sec.some((c) => c.g === o)); for (let s = 0; s < this.T.len; s += 9) this.air(s);
+    for (let i = 0; i < S.length; i++) { const m = S[i].s0 + 200; W.show(m); this.air(m); this.pic.shadowAt(V.set(...this.T.p[m])); this.pic.warm(W.sec[i].g, ...(i ? [] : rest)); await step((i + 1) / S.length); }
+  }
   // Files that every month needs. Call it once, before load().
   static files(step = () => {}) { let n = 0; const all = [loadGround(), loadBuildings(), loadPeople(), loadModels()]; return Promise.all(all.map((p) => p.then(() => step(++n / all.length)))); }
   start(o) {
@@ -65,7 +70,7 @@ export class Game {
     R.karts.forEach((k, n) => { this.detail(k, n); const m = this.karts[n]; const vis = Math.abs(k.s - me.s) < 320 && this.world.on.includes(T.sectionAt(Math.min(k.s, T.len - 1))); m.g.visible = vis; m.shadow.visible = vis; if (!vis) return; if (n && Math.abs(k.s - me.s) < 14) m.glance = damp(m.glance || 0, clamp((k.x - me.x) * 0.2, -0.7, 0.7) * (Math.sin(this.t * 0.7 + n) > 0.3 ? 1 : 0), 4, dt); poseKart(m, k, T, dt, this.t); m.flame.set(k.boost > 0 || k.santa > 0 ? 1 : 0, dt); this.under(k, m); this.trail(k, m, dt); });
     this.show.update(this, dt); this.things.sync(R, this.pic.cam, this.t, dt); U.cheer.value = 0.45 + 0.25 * Math.sin(this.t * 0.5) + (this.finished ? 0.8 : 0);
     if (this.pic.env.storm && Math.random() < dt * 0.22) { this.pic.flash = 1; this.emit('thunder'); }
-    this.camera(dt, false, real); const fx = this.pic.fx; fx.speed = damp(fx.speed, (me.boost > 0 ? 0.75 : 0) + clamp((me.v - 40) / 30) * 0.5 + (me.big ? 0.25 : 0), 6, real || dt); fx.slow = this.slow; fx.drops = Math.max(0, (fx.drops || 0) - dt * 0.5); this.pic.tick(dt, this.camV || V.set(0, 0, 0), Math.sin(this.t * 0.9) * this.pic.env.wind); this.pic.shadowAt(this.karts[0].g.position); this.pic.headlight(this.karts[0]); this.world.lod(this.pic.cam.position, this.pic.cam, me.s);
+    this.camera(dt, false, real); const fx = this.pic.fx; fx.speed = damp(fx.speed, (me.boost > 0 ? 0.75 : 0) + clamp((me.v - 40) / 30) * 0.5 + (me.big ? 0.25 : 0), 6, real || dt); fx.slow = this.slow; fx.drops = Math.max(0, (fx.drops || 0) - dt * 0.5); this.pic.tick(dt, this.camV || V.set(0, 0, 0), Math.sin(this.t * 0.9) * this.pic.env.wind); this.pic.shadowAt(this.karts[0].g.position); this.pic.headlight(this.karts[0]); this.pic.focus(T, me.s, this.world.on.map((q) => this.world.sec[q]), this.cam.mode === 'orbit' ? 0.4 : 0); this.world.lod(this.pic.cam.position, this.pic.cam, me.s);
   }
   render() { const [y, hide, k] = this.world.mirror(this.race.me.s); this.pic.render(y, [...hide, this.tracks.mesh], k);
     if (this.old) { for (const k of this.old) k.g.traverse((o) => { if (o.skeleton) o.skeleton.dispose(); if (o.material?.type === 'MeshStandardMaterial') o.material.dispose(); }); this.old = null; } // the last race's bones and paint, once the new karts have taken over their shaders
