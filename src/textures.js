@@ -1,8 +1,10 @@
-// Every texture is painted in code at load time, so the game ships no image files.
+// Textures painted in code at load time: noise, far house fronts, signs, sprites and the skyline.
 import * as THREE from '../vendor/three.module.min.js';
 import { rng, clamp } from './util.js';
 
 const canvas = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+export const pen = (w, h, o) => canvas(w, h).getContext('2d', o); // drawing context of a new canvas
+export async function image(url) { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }
 let ANISO = 4;
 export const setAniso = (n) => { ANISO = n; };
 function tex(c, { srgb = true, repeat = true } = {}) {
@@ -26,7 +28,7 @@ function normalFrom(c, strength = 2) {
   g.putImageData(im, 0, 0); return o;
 }
 // Tileable value noise, returned as a Float32Array in 0..1.
-export function noiseField(n, base, oct, seed) {
+function noiseField(n, base, oct, seed) {
   const out = new Float32Array(n * n); let amp = 1, sum = 0;
   for (let o = 0; o < oct; o++) {
     const c = base << o, r = rng(seed + o * 77), g = new Float32Array(c * c); for (let i = 0; i < g.length; i++) g[i] = r();
@@ -71,7 +73,7 @@ export function facade(kind, size) {
   const all = (fn) => { fn(g, 0); fn(h, 2); };
   e.fillStyle = '#000'; e.fillRect(0, 0, n, n);
   const B = n / 4, U = n / 1024;
-  const base = { brick: '#7c3a2c', old: '#d9d4c8', plain: '#c9c0b2', glass: '#5b6b78', kontor: '#5d3a33' }[kind];
+  const base = { brick: '#7c3a2c', old: '#d9d4c8', glass: '#5b6b78', kontor: '#5d3a33' }[kind];
   g.fillStyle = base; g.fillRect(0, 0, n, n); h.fillStyle = '#808080'; h.fillRect(0, 0, n, n);
   if (kind === 'brick' || kind === 'kontor') {
     const bh = 8 * U * 2, bw = 26 * U * 2;
@@ -80,8 +82,8 @@ export function facade(kind, size) {
       g.fillRect(x + 1, y + 1, bw - 2 * U - 1, bh - 2 * U - 1); h.fillStyle = '#9a9a9a'; h.fillRect(x + 1, y + 1, bw - 2, bh - 2);
     }
   } else {
-    const a = noiseField(128, 8, 4, 33), im = document.createElement('canvas'); im.width = im.height = 128; const q = im.getContext('2d'), d = q.createImageData(128, 128);
-    for (let i = 0; i < a.length; i++) { d.data[i * 4 + 3] = clamp((a[i] - 0.42) * 260, 0, 70); } q.putImageData(d, 0, 0); g.drawImage(im, 0, 0, n, n);
+    const a = noiseField(128, 8, 4, 33), q = pen(128, 128), d = q.createImageData(128, 128);
+    for (let i = 0; i < a.length; i++) { d.data[i * 4 + 3] = clamp((a[i] - 0.42) * 260, 0, 70); } q.putImageData(d, 0, 0); g.drawImage(q.canvas, 0, 0, n, n);
   }
   const lit = ['#ffb45a', '#ffc77a', '#ffd9a0', '#ff9a3c', '#ffe7c4'];
   for (let fy = 0; fy < 4; fy++) {
@@ -110,38 +112,16 @@ export function facade(kind, size) {
         else { e.fillStyle = 'rgba(30,8,2,.55)'; e.fillRect(wx, wy, ww * 0.18, wh); e.fillRect(wx + ww * 0.82, wy, ww * 0.18, wh); if (r() < 0.4) { e.fillStyle = 'rgba(20,6,2,.8)'; e.beginPath(); e.arc(wx + ww * 0.6, wy + wh * 0.55, 13 * U, 0, 7); e.fill(); e.fillRect(wx + ww * 0.6 - 20 * U, wy + wh * 0.62, 40 * U, wh * 0.4); } }
       }
       // glazing bars
-      const bars = (c, s) => { c.fillStyle = s; const vb = kind === 'brick' ? 3 : kind === 'kontor' ? 4 : kind === 'glass' ? 2 : 2, hb = kind === 'brick' ? 4 : 2; for (let k = 1; k < vb; k++) c.fillRect(wx + (ww * k) / vb - 2.5 * U, wy + (kind === 'brick' ? 6 * U : 0), 5 * U, wh); for (let k = 1; k < hb; k++) c.fillRect(wx, wy + wh * (hb === 2 ? 0.36 : k / hb) - 2.5 * U, ww, 5 * U); };
+      const bars = (c, s) => { c.fillStyle = s; const vb = kind === 'brick' ? 3 : kind === 'kontor' ? 4 : 2, hb = kind === 'brick' ? 4 : 2; for (let k = 1; k < vb; k++) c.fillRect(wx + (ww * k) / vb - 2.5 * U, wy + (kind === 'brick' ? 6 * U : 0), 5 * U, wh); for (let k = 1; k < hb; k++) c.fillRect(wx, wy + wh * (hb === 2 ? 0.36 : k / hb) - 2.5 * U, ww, 5 * U); };
       bars(g, kind === 'glass' || kind === 'kontor' ? '#20272e' : '#e9ecee'); bars(e, '#120802'); bars(h, '#808080');
       if (kind !== 'glass') { all((c, i) => { c.fillStyle = i ? '#fff' : '#d8d4ca'; c.fillRect(wx - 14 * U, wy + wh, ww + 28 * U, 11 * U); }); g.fillStyle = '#f5f9ff'; g.fillRect(wx - 14 * U, wy + wh - 5 * U, ww + 28 * U, 8 * U); }
     }
   }
   return { map: tex(C), emissiveMap: tex(E), normalMap: tex(normalFrom(H, 2.2), { srgb: false }) };
 }
-// Shop fronts: 14 m x 4.4 m, warm windows, garlands, doors.
-export function shops(size) {
-  const w = size * 2, hh = size / 2, C = canvas(w, hh), E = canvas(w, hh), g = C.getContext('2d'), e = E.getContext('2d'), r = rng(77);
-  g.fillStyle = '#4b4742'; g.fillRect(0, 0, w, hh); e.fillStyle = '#000'; e.fillRect(0, 0, w, hh);
-  const names = ['BÄCKEREI', 'KONTOR', 'TEE & TIDE', 'BUCHLADEN', 'FISCHBUDE', 'KAFFEE', 'SPIELZEUG', 'BLUMEN'], N = 8, B = w / N, F = hh;
-  for (let i = 0; i < N; i++) {
-    const x = i * B, tint = r.pick(['#3b2a22', '#22342e', '#1f2b3d', '#4a1f22', '#38342f']);
-    g.fillStyle = tint; g.fillRect(x, 0, B, F); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(x, 0, B * 0.03, F);
-    e.fillStyle = '#ffdca0'; e.font = `600 ${F * 0.11}px Georgia, serif`; e.textAlign = 'center'; const nw = e.measureText(names[i]).width; if (nw > B * 0.8) e.font = `600 ${(F * 0.11 * B * 0.8) / nw}px Georgia, serif`; e.fillText(names[i], x + B / 2, F * 0.165);
-    g.fillStyle = '#ffe9c0'; g.font = e.font; g.textAlign = 'center'; g.fillText(names[i], x + B / 2, F * 0.165);
-    const door = i % 3 === 1, wx = x + B * 0.07, ww = B * (door ? 0.52 : 0.86), wy = F * 0.27, wh = F * 0.56;
-    const gl = e.createLinearGradient(0, wy, 0, wy + wh); gl.addColorStop(0, '#ffd58a'); gl.addColorStop(0.6, '#d98a3c'); gl.addColorStop(1, '#6e3210'); e.fillStyle = gl; e.fillRect(wx, wy, ww, wh); g.fillStyle = '#9b6a3b'; g.fillRect(wx, wy, ww, wh);
-    for (let k = 0; k < 9; k++) { const c = r.pick(['#7a2a10', '#2d0e05', '#ffefc8', '#c33a22', '#2f6b45', '#ffc04a']), s = F * (0.05 + r() * 0.09); e.fillStyle = c; e.beginPath(); const px = wx + s + r() * (ww - 2 * s), py = wy + wh - s; r() < 0.5 ? e.arc(px, py, s, 0, 7) : e.rect(px - s / 2, py - s, s, s * 2); e.fill(); }
-    if (door) { e.fillStyle = '#b8702c'; e.fillRect(x + B * 0.66, wy, B * 0.25, F * 0.68); g.fillStyle = '#7d5126'; g.fillRect(x + B * 0.66, wy, B * 0.25, F * 0.68); }
-    g.strokeStyle = e.strokeStyle = '#1a120c'; g.lineWidth = e.lineWidth = F * 0.018; for (let k = 0; k <= 3; k++) { const px = wx + (ww * k) / 3; for (const c of [g, e]) { c.beginPath(); c.moveTo(px, wy); c.lineTo(px, wy + wh); c.stroke(); } }
-    // garland
-    g.strokeStyle = '#1f4a2c'; g.lineWidth = F * 0.05; g.beginPath(); g.moveTo(x, F * 0.21); g.quadraticCurveTo(x + B / 2, F * 0.33, x + B, F * 0.21); g.stroke();
-    for (let k = 0; k <= 12; k++) { const t = k / 12, px = x + B * t, py = F * 0.21 + F * 0.12 * 4 * t * (1 - t) * 0.5; e.fillStyle = k % 3 ? '#fff1c4' : '#ff5a3a'; e.beginPath(); e.arc(px, py, F * 0.012, 0, 7); e.fill(); }
-    g.fillStyle = '#eef4fb'; g.fillRect(x, 0, B, F * 0.03);
-  }
-  return { map: tex(C), emissiveMap: tex(E) };
-}
 
 // ---- text and signs
-export function textCanvas(lines, { w = 1024, h = 256, bg = null, fg = '#fff', font = '800 {s}px "Arial Narrow", Arial, sans-serif', size, border, pad = 0.08, align = 'center' } = {}) {
+function textCanvas(lines, { w = 1024, h = 256, bg = null, fg = '#fff', font = '800 {s}px "Arial Narrow", Arial, sans-serif', size, border, pad = 0.08, align = 'center' } = {}) {
   const c = canvas(w, h), g = c.getContext('2d');
   if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); }
   if (border) { g.strokeStyle = border; g.lineWidth = h * 0.04; g.strokeRect(h * 0.05, h * 0.05, w - h * 0.1, h - h * 0.1); }
@@ -158,7 +138,7 @@ export const canvasTexture = (c, o) => tex(c, { repeat: false, ...o });
 export function atlas(list, cols, cw, ch, draw) {
   const rows = Math.ceil(list.length / cols), c = canvas(cols * cw, rows * ch), g = c.getContext('2d');
   list.forEach((it, i) => { g.save(); g.translate((i % cols) * cw, Math.floor(i / cols) * ch); g.beginPath(); g.rect(0, 0, cw, ch); g.clip(); draw(g, it, cw, ch, i); g.restore(); });
-  const t = tex(c, { repeat: false }); return { t, cols, rows, n: list.length };
+  return { t: tex(c, { repeat: false }), cols, rows };
 }
 export function glowSprite() {
   const c = canvas(128), g = c.getContext('2d'), q = g.createRadialGradient(64, 64, 0, 64, 64, 64);

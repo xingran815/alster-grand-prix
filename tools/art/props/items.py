@@ -1,4 +1,4 @@
-"""Items, road obstacles, Christmas pyramid, sleigh and reindeer. Sizes and origins follow Things in src/fx.js."""
+"""Items, road obstacles, sleigh and reindeer. Sizes and origins follow Things in src/fx.js."""
 import sys; sys.path.insert(0, '/home/user/pw/py')
 from vehicles import *
 GOLD = dict(col=0xf0b23a, rough=.24, metal=1., ang=45); WOOD = dict(col=0x9a6a3c, rough=.75, layer='wood', scale=1.4)
@@ -86,49 +86,6 @@ def crate():
     for x in (-1, 1): m.add(tube(bend([(x * .87, .28, -.16), (x * .93, .22, -.16), (x * .93, .22, .16), (x * .87, .28, .16)], .05), .016, 6), 0xb09a70, .9, layer='knit', scale=12, lod=1)
     snow(m, [box(W, .02, D, 0, 1).at(0, y0 + H - .015, 0)], .07, .11, edge=.22); m.dump(dist=.4)
 
-# ---- Christmas pyramid ------------------------------------------------------------
-def pyramid():
-    """Erzgebirge pyramid as on the big markets: 7 m, three turning floors, candles, blades on top. Group spin turns about y."""
-    m = Model('pyramid'); W = dict(col=0xb98550, rough=.6, layer='wood', scale=.9, coat=.15); DK = {**W, 'col': 0x7a4a26}; RD = dict(col=0xa81c18, rough=.4, coat=.5); GR = dict(col=0x1f5a38, rough=.5, coat=.3); tiers = [(.95, 1.95, 1.55), (2.75, 1.50, 1.30), (4.30, 1.05, 1.10)]; oct_ = lambda r, y, o=0: [(math.sin((i + .5) / 8 * TAU) * r, y, math.cos((i + .5) / 8 * TAU) * r) for i in range(8)]
-    pr = lambda r0, r1, y0, y1: loft([oct_(r0, y0), oct_(r1, y1)])
-    m.add(pr(2.35, 2.35, 0, .12), 0x6a665e, .9, layer='concrete'); m.add(pr(2.15, 2.10, .12, .80), **{**W, 'layer': 'planks', 'scale': .6, 'ang': 20}); m.add(pr(2.25, 2.25, .78, .90), **{**DK, 'ang': 20})
-    for i in range(8):
-        a = i / 8 * TAU; T = lambda g: g.at(0, 0, 0, 0, a); m.add(T(box(1.35, .44, .03, .02, 1).at(0, .24, 1.955)), **RD); m.add(T(prism([(math.sin(j / 12 * TAU) * (.15 if j % 2 == 0 else .07), math.cos(j / 12 * TAU) * (.15 if j % 2 == 0 else .07)) for j in range(12)], .02, .003).at(0, .46, 1.985)), **{**GOLD, 'lod': 1})
-    for k, (y, r, h) in enumerate(tiers):
-        r2 = tiers[k + 1][1] if k < 2 else .72; top = y + h
-        for i in range(8):
-            a = (i + .5) / 8 * TAU; s, c = math.sin(a), math.cos(a); m.add(lathe([(.045, 0), (.06, .02), (.06, .10), (.035, .14), (.05, .3), (.055, h * .5), (.05, h * .75), (.033, h - .14), (.06, h - .10), (.06, h)], 10).at(s * r, y, c * r), **DK)
-            a2 = (i + 1.5) / 8 * TAU; s2, c2 = math.sin(a2), math.cos(a2); P0, P1 = np.array([s * r, 0, c * r]), np.array([s2 * r, 0, c2 * r])
-            for yy in (.10, .30): m.add(tube([P0 + [0, y + yy, 0], P1 + [0, y + yy, 0]], .022, 6), **{**DK, 'lod': 1})
-            for j in range(1, 7): q = P0 + (P1 - P0) * j / 7; m.add(tube([q + [0, y + .1, 0], q + [0, y + .3, 0]], .014, 5), **{**W, 'lod': 0})
-            # arched fretwork under the floor above
-            ar = np.linspace(0, math.pi, 9); L_ = np.linalg.norm(P1 - P0) / 2 - .05; poly = [(-L_, 0), (-L_, .001)] + [(-math.cos(q) * L_ * .92, -.26 + math.sin(q) * .20) for q in ar] + [(L_, .001)]; poly = [(-L_, .04), (-L_, -.28)] + [(-math.cos(q) * L_ * .92, -.28 + math.sin(q) * .20) for q in ar] + [(L_, -.28), (L_, .04)]; m.add(prism(poly, .03, 0).at(0, 0, 0, 0, (a + a2) / 2).at(*((P0 + P1) / 2 + [0, top - .04, 0])), **{**W, 'lod': 1})
-            # candle on the rim
-            R_ = r + .20; m.add(lathe([(0, 0), (.09, 0), (.10, .03), (.05, .05), (.055, .08)], 12).at(s * R_, y, c * R_), **{**GOLD, 'lod': 1}); m.add(cyl(.045, .28, 10, .006).at(s * R_, y + .07, c * R_), 0xf4ecd8, .5, lod=1); m.add(lathe([(0, 0), (.02, .02), (.024, .05), (.012, .10), (0, .13)], 8).at(s * R_, y + .36, c * R_), 0xffc060, glow=8, lod=1); m.light(s * R_, y + .43, c * R_, .55, 0xffb050, 1.0)
-        m.add(pr(r + .32, r + .32, top - .03, top + .05) if k < 2 else pr(r + .28, r + .28, top - .03, top + .05), **{**DK, 'ang': 20}); m.add(pr(r + .30, r2 + .30, top + .05, top + .22), **{**GR, 'ang': 20})
-        fir_garland(m, [(math.sin(q) * (r + .33), top - .02 - .05 * abs(math.sin(q * 4)), math.cos(q) * (r + .33)) for q in np.linspace(0, TAU, 40, endpoint=False)], .24, 110 - 20 * k, k, lod=1, closed=True)
-        [m.light(math.sin(q) * (r + .36), top - .02, math.cos(q) * (r + .36), .12, 0xffe0a0, 1.2) for q in np.linspace(0, TAU, 24 - 5 * k, endpoint=False)]
-        # turning floor with figures
-        S_ = dict(group='spin'); m.add(cyl(r - .12, .06, 40, .01).at(0, y + .02, 0), **{**W, 'layer': 'planks', 'scale': .6}, **S_); n = [10, 8, 6][k]
-        for i in range(n):
-            a = i / n * TAU; q = r - .42; T = lambda g: g.at(0, 0, 0, 0, a).at(math.sin(a) * q, y + .08, math.cos(a) * q); s = [1.15, 1.0, .85][k]; kind = (i + k) % 3 if k < 2 else 3
-            c = [0xa81c18, 0x1f4a86, 0x2f6a3e, 0xd8a33a, 0xf0ead8][(i * 2 + k) % 5]
-            if i % 5 == 4 or (k == 0 and i % 5 == 1): # turned wood tree
-                for j in range(4): m.add(lathe([(.02, .16 + j * .15), (.20 - j * .04, .16 + j * .15), (.02, .36 + j * .15)], 14).map(lambda p: p * s).t(mat4(T(G([(0, 0, 0)], [], None)).v[0])), 0x2a6a3c, .6, layer='wood', scale=2, lod=1, **S_)
-                m.add(T(cyl(.03, .2, 8, 0)), 0x6a4426, lod=1, **S_); continue
-            P_ = [(0, 0), (.12, 0), (.125, .03), (.095, .06), (.085, .30), (.11, .38), (.10, .46), (.045, .50), (.04, .52)] if kind != 3 else [(0, 0), (.15, 0), (.155, .02), (.07, .34), (.075, .42), (.04, .47), (.035, .5)]
-            m.add(T(lathe(P_, 16).map(lambda p: p * s)), c if kind != 3 else 0xf4efe2, .35, coat=.6, lod=2, **S_); m.add(T(ball(.066 * s, 14).at(0, .565 * s, 0)), 0xeebf94, .4, coat=.5, lod=2, **S_)
-            if kind == 0: m.add(T(lathe([(.075, .60), (.08, .61), (.07, .75), (.072, .76), (0, .765)], 14).map(lambda p: p * s)), 0x15161a, .3, coat=.6, lod=1, **S_)
-            elif kind == 1: m.add(T(lathe([(.076, .595), (.07, .63), (.04, .70), (.012, .78), (0, .785)], 14).map(lambda p: p * s)), c, .5, lod=1, **S_)
-            elif kind == 2: m.add(T(lathe([(.12, .60), (.11, .612), (.06, .62), (.05, .66), (0, .67)], 14).map(lambda p: p * s)), 0x5a3a20, .5, lod=1, **S_)
-            else:
-                m.add(T(ring(.055 * s, .009 * s, 16, 5).at(0, .66 * s, 0)), **{**GOLD, 'lod': 1}, **S_); [m.add(T(prism([(0, 0), (sg * .20, .13), (sg * .22, .03), (sg * .13, -.12)], .012, .002).map(lambda p: p * s).at(0, .38 * s, -.07 * s)), **{**GOLD, 'lod': 1}, **S_) for sg in (-1, 1)]
-            for sg in (-1, 1): m.add(T(tube([(sg * .10 * s, .43 * s, 0), (sg * .145 * s, .32 * s, .03), (sg * .07 * s, .27 * s, .11 * s)], .024 * s, 6)), c if kind != 3 else 0xf4efe2, .35, coat=.6, lod=1, **S_)
-            m.add(T(ball(.010, 6).at(.022, .575 * s, .062 * s) + ball(.010, 6).at(-.022, .575 * s, .062 * s)), 0x101010, lod=0, **S_)
-    y = 5.62; m.add(lathe([(.9, 5.45), (.62, 5.62), (.40, 5.85), (.22, 5.98), (.12, 6.05), (.06, 6.1)], 8), **{**GR, 'ang': 20}); m.add(tube([(0, 0.9, 0), (0, 6.9, 0)], .045, 8), **DK, group='spin'); m.add(lathe([(0, 0), (.16, 0), (.2, .06), (.2, .16), (.12, .22), (.06, .30), (.09, .38), (.05, .47), (0, .50)], 16).at(0, 6.42, 0), **{**RD, 'group': 'spin'})
-    for i in range(14): a = i / 14 * TAU; m.add(tube([(0, 0, .15), (0, 0, .8)], .022, 6).at(0, 6.54, 0, 0, a), **DK, group='spin'); m.add(prism([(-.10, .70), (.10, .70), (.24, 2.15), (.12, 2.30), (-.12, 2.30), (-.24, 2.15)], .02, .004).at(0, 0, 0, math.pi / 2).at(0, 0, 0, 0, 0, .55).at(0, 6.54, 0, 0, a), **{**W, 'group': 'spin', 'col': 0xd8a868 if i % 2 else 0xc08a4c})
-    snow(m, [pr(2.25, 2.25, .78, .905)], .09, .07, edge=.12, clip=lambda x, y, z: math.hypot(x, z) > 2.02 or math.hypot(x, z) < 0); m.meta['spin'] = True; m.dump(ground=0, dist=.6)
-
 # ---- sleigh and reindeer -------------------------------------------------------------
 DEER = '/home/user/cc0/Microsoft-Rocketbox/Assets/Animals/Deer_Roe_Tabby_01/'
 def deer(m, grp, pose):
@@ -195,5 +152,5 @@ def sleigh():
     for s in (-1, 1): m.add(lathe([(.05, 0), (.06, .02), (.05, .15), (.02, .19)], 10).at(s * .66, 1.03, -1.12), 0xffd890, .1, glow=6, coat=.6); m.add(ring(.06, .008, 12, 5).at(s * .66, 1.03, -1.12), **GOLD); m.light(s * .66, 1.12, -1.12, .7, 0xffc870, 1.)
     team(m, (-3.4, -5.5), .5); m.meta['santa'] = [0, .86, .36]; m.dump(dist=.4)
 if __name__ == '__main__':
-    J_ = dict(box=box_, coin=coin, star=star, snowball=snowball, fisch=fisch, gull=gull, barrel=barrel, crate=crate, pyramid=pyramid, runners=runners, sleigh=sleigh)
+    J_ = dict(box=box_, coin=coin, star=star, snowball=snowball, fisch=fisch, gull=gull, barrel=barrel, crate=crate, runners=runners, sleigh=sleigh)
     for n in sys.argv[1:] or J_: J_[n]()

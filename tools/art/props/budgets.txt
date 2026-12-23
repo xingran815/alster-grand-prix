@@ -4,7 +4,6 @@ bench body=2200,400,120;snow=500,150
 bin body=700,200,60;snow=200,60
 bollard body=1400,400,100;snow=100
 litfass body=1800,600,200;snow=600,150,60
-signal body=900,260,80;snow=150
 bicycle body=3600,600,150;snow=100
 linden0 body=8000,3000,1000;snow=1800,600,150
 linden1 body=8000,3000,1000;snow=1800,600,150
@@ -32,6 +31,5 @@ fisch body=6000,900
 gull body=3000,500;wingL=1500,300;wingR=1500,300
 barrel body=2600,500,120;snow=200,60
 crate body=2000,500,60;snow=300,80
-pyramid body=11000,2400,500;spin=9000,1800,300;snow=400,120
 runners body=1500,500;deerA=3000,700;deerB=3000,700
 sleigh body=6000,1200;deerA=3000,700;deerB=3000,700

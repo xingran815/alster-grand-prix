@@ -82,12 +82,6 @@ def litfass():
             for t in th: V += [(math.sin(t + a0) * .753, y0, math.cos(t + a0) * .753), (math.sin(t + a0) * .753, y0 + 1.12, math.cos(t + a0) * .753)]; u = a + (c - a) * (t / w + .5); U += [(u, d), (u, b)]
             f = []; [f.extend([(2 * j, 2 * j + 2, 2 * j + 3), (2 * j, 2 * j + 3, 2 * j + 1)]) for j in range(7)]; m.add(G(V, f, np.array(U) - .5), **{**CARD, 'rough': .6, 'keep': True, 'ang': 60, 'col': 0xe8e4dc})
     snow(m, [lathe([(.92, 3.1), (.7, 3.25), (.4, 3.42), (.14, 3.5), (.1, 3.6), (0, 3.62)], 36)], .06, .13); m.dump(ground=0, dist=.8)
-def signal():
-    m = Model('signal'); P_ = dict(col=0x5d666b, rough=.5, metal=.4, layer='grime', scale=1); B_ = dict(col=0x1d2320, rough=.45, layer='plastic', scale=3, coat=.2); m.add(tube([(0, 0, 0), (0, 3.6, 0)], .055, 12), **P_); m.add(lathe([(0, 0), (.13, 0), (.13, .04), (.07, .1)], 14), **P_)
-    def head(x, y, n, cols, s=.1):
-        h = s * 2.75 * n; m.add(box(s * 2.7, h, s * 1.9, .025, 2).at(x, y, .0), **B_)
-        for i, (c, on) in enumerate(cols): yy = y + h - (i + .5) * h / n; m.add(lathe([(0, .012), (s * .7, .006), (s, 0)][::-1], 18, 'z').at(x, yy, s * .95), c, .15, glow=4.5 if on else 0, coat=.6); a = np.linspace(-2.0, 2.0, 12); v = []; [v.extend([(x + math.sin(q) * s * 1.08, yy + math.cos(q) * s * 1.08, s * .95), (x + math.sin(q) * s * 1.05, yy + math.cos(q) * s * 1.05 - .01, s * (.95 + 1.5 * (.55 + .45 * math.cos(q * .75))))]) for q in a]; f = []; [f.extend([(2 * j, 2 * j + 1, 2 * j + 3), (2 * j, 2 * j + 3, 2 * j + 2)]) for j in range(11)]; m.add(two(G(v, f)), **{**B_, 'lod': 0})
-    head(0, 2.75, 3, [(0xff2a18, 1), (0x3a2a08, 0), (0x08301a, 0)]); head(.0, 2.05, 2, [(0xff2a18, 1), (0x08301a, 0)], .075); m.add(box(.1, .16, .07, .015, 2).at(0, 1.0, .07), 0xe8c020, .5); m.light(0, 3.44, .2, .35, 0xff3020, 1.2); snow(m, [box(.27, .82, .19, .02, 1).at(0, 2.75, 0)], .02, .06); m.dump(ground=0)
 def bicycle():
     m = Model('bicycle'); F_ = dict(col=0xffffff, tint=1, rough=.3, coat=.7); R_ = .34
     for z in (-.52, .52):
@@ -244,5 +238,5 @@ def stall(k):
 
 def sleep_(): pass
 if __name__ == '__main__':
-    J_ = {'lamp': lamp, 'barrier': barrier, 'bench': bench, 'bin': bin_, 'bollard': bollard, 'litfass': litfass, 'signal': signal, 'bicycle': bicycle, **{f'linden{i}': (lambda i=i: linden(i)) for i in range(3)}, **{f'fir{i}': (lambda i=i: fir(i, [7., 7., 7.][i])) for i in range(3)}, **{f'stall{i}': (lambda i=i: stall(i)) for i in range(3)}}
+    J_ = {'lamp': lamp, 'barrier': barrier, 'bench': bench, 'bin': bin_, 'bollard': bollard, 'litfass': litfass, 'bicycle': bicycle, **{f'linden{i}': (lambda i=i: linden(i)) for i in range(3)}, **{f'fir{i}': (lambda i=i: fir(i, [7., 7., 7.][i])) for i in range(3)}, **{f'stall{i}': (lambda i=i: stall(i)) for i in range(3)}}
     for n in sys.argv[1:] or J_: J_[n]()

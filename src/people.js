@@ -1,10 +1,11 @@
 // People: crowds beside the road and runners on it. Scanned bodies in winter clothes, moved on the GPU.
 // Every person is a row in a small data texture; a mesh per body and level of detail only lists who to draw.
-import { bytes } from './util.js';
+import { bytes, clamp } from './util.js';
+import { pen } from './textures.js';
 import * as THREE from '../vendor/three.module.min.js';
-import { U, Q } from './gfx.js';
+import { U, Q, buffers } from './gfx.js';
 
-const S = { ready: false }, V = new THREE.Vector3(), C = new THREE.Color(), H = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const S = {}, V = new THREE.Vector3(), C = new THREE.Color(), H = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const ROWW = 128, TX = 6; // people per row of the data texture, texels per person
 const REACH = [[0, 9, 24, 140], [7, 18, 36, 260], [9.5, 24, 44, 420]], TRIS = [70e3, 220e3, 380e3]; // per quality: how far each level of detail goes, and the most triangles
 
@@ -25,9 +26,9 @@ async function load(base) {
   S.geo = ([v0, vn, i0, ni]) => { const g = new THREE.BufferGeometry(), at = (name, a, w, norm) => g.setAttribute(name, new THREE.BufferAttribute(a.slice(v0 * w, (v0 + vn) * w), w, norm)); at('position', pos, 4, false); at('normal', nor, 4, true); at('uv', uv, 2, true); at('aJ', jo, 4, false); at('aW', we, 4, true); at('aM', mi, 4, false); g.setIndex(new THREE.BufferAttribute(index.slice(i0, i0 + ni), 1)); g.userData.tris = ni / 3; return g; };
   const an = new THREE.DataTexture(new Int16Array(bin, b.anim, b.frames * J.bones * 8), J.bones * 2, b.frames, THREE.RGBAIntegerFormat, THREE.ShortType); an.internalFormat = 'RGBA16I'; an.minFilter = an.magFilter = THREE.NearestFilter; an.needsUpdate = true;
   S.u = { pAnim: { value: an }, pPhoto: { value: photo }, pPhotoN: { value: photoN }, pCloth: { value: cloth }, pFar: { value: far }, pFarN: { value: farN }, pDigits: { value: digits() }, uTime: U.time, uCheer: U.cheer, uNight: U.night };
-  S.J = J; S.cast = J.cast.map((c, i) => ({ ...c, i, geo: c.lod.map((l) => S.geo(l)) })); S.stand = S.cast.filter((c) => !c.run); S.runners = S.cast.filter((c) => c.run); S.props = {}; for (const k in J.props) S.props[k] = S.geo(J.props[k]); S.ready = true; return S;
+  S.J = J; S.cast = J.cast.map((c, i) => ({ ...c, i, geo: c.lod.map((l) => S.geo(l)) })); S.stand = S.cast.filter((c) => !c.run); S.runners = S.cast.filter((c) => c.run); S.props = {}; for (const k in J.props) S.props[k] = S.geo(J.props[k]);
 }
-function digits() { const c = document.createElement('canvas'); c.width = 512; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 512, 64); g.fillStyle = '#15171c'; g.font = '700 62px Arial, Helvetica, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let i = 0; i < 10; i++) g.fillText(i, i * 51.2 + 25.6, 35); const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; }
+function digits() { const g = pen(512, 64); g.fillStyle = '#fff'; g.fillRect(0, 0, 512, 64); g.fillStyle = '#15171c'; g.font = '700 62px Arial, Helvetica, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let i = 0; i < 10; i++) g.fillText(i, i * 51.2 + 25.6, 35); const t = new THREE.CanvasTexture(g.canvas); t.anisotropy = 4; return t; }
 
 // ---- Shaders
 const ROW = `vec4 pRow(int k){ int i=int(aId+.5); return texelFetch(pData,ivec2((i%${ROWW})*${TX}+k,i/${ROWW}),0); }`;
@@ -88,14 +89,14 @@ const ALBEDO = `
   if(pt==1.||pt==2.||pt==3.) al=mix(vec3(dot(al,vec3(.25,.65,.1))),al,.86);
   float ao=vm.x*vm.x; diffuseColor.rgb=al*mix(.62,1.,ao);`;
 function person(o) { // o: weights, prop, signs
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.9, side: o.lod === 0 || o.prop ? THREE.DoubleSide : THREE.FrontSide }), def = (o.prop ? '#define PROP\n' : '') + (o.near ? '#define NEAR\n' : '');
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.9, side: o.lod === 0 || o.prop ? THREE.DoubleSide : THREE.FrontSide }), def = (o.prop ? '#define PROP\n' : '') ;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, S.u, o.u);
     s.vertexShader = def + s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT_PARS(o.w)).replace('#include <beginnormal_vertex>', 'vec3 pP,pNo; person(pP,pNo); vec3 objectNormal=pNo;').replace('#include <begin_vertex>', 'vec3 transformed=pP;');
     let f = s.fragmentShader.replace('#include <common>', def + '#include <common>\n' + FRAG_PARS + (o.prop ? '\nflat varying vec2 pCell; uniform vec2 pGrid; uniform sampler2D pSigns;' : '')).replace('#include <map_fragment>', ALBEDO).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=pRough;')
       .replace('#include <normal_fragment_maps>', `if(pt<9.5&&(pN.x!=0.||pN.y!=0.)){ vec2 q=pN.xy*${o.w > 2 ? '1.15' : '.9'}; normal=normalize(pTan(-vViewPosition,normal,vU)*vec3(q,sqrt(max(.05,1.-dot(q,q))))); }`);
     s.fragmentShader = light(f, o.prop ? 'if(pt==14.) totalEmissiveRadiance+=al*vec3(1.6,1.05,.5)*(.25+1.6*uNight); if(pt==11.&&vM.y>.5) totalEmissiveRadiance+=al*(.10+.22*uNight);' : '');
-  }; m.customProgramCacheKey = () => 'person' + o.w + (o.prop || '') + (o.near ? 'n' : ''); return m;
+  }; m.customProgramCacheKey = () => 'person' + o.w + (o.prop || ''); return m;
 }
 // Light on people, near and far alike: skin lets light bleed round the edge, wool glows at grazing angles, street lamps shine down from the road.
 const light = (f, extra) => f.replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace('reflectedLight.directSpecular += irradiance *', 'reflectedLight.directSpecular += dotNL * directLight.color *').replace('vec3 irradiance = dotNL * directLight.color;', 'float rNL=dot(geometryNormal,directLight.direction); vec3 irradiance=mix(vec3(dotNL),clamp((rNL+vec3(.42,.16,.10))/(1.+vec3(.42,.16,.10)),0.,1.),pSkin)*directLight.color;'))
@@ -118,8 +119,8 @@ function farMat(u) {
 function footMat(u) { return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: u, vertexShader: `attribute float aId; uniform sampler2D pData; varying vec2 v; varying float vF; ${ROW} void main(){ vec4 A=pRow(0),B=pRow(1); v=position.xz*2.; float c=cos(B.x),s=sin(B.x); vec3 p=vec3(position.x*.95,0.,position.z*.75)*B.y; p=vec3(c*p.x+s*p.z,.025,-s*p.x+c*p.z)+A.xyz; vec4 e=modelViewMatrix*vec4(p,1.); vF=smoothstep(34.,16.,-e.z); gl_Position=projectionMatrix*e; }`, fragmentShader: 'varying vec2 v; varying float vF; void main(){ float r=length(v); float f=max(smoothstep(.62,.05,length((v-vec2(.26,.1))*vec2(1.5,1.))),smoothstep(.62,.05,length((v+vec2(.26,-.1))*vec2(1.5,1.)))); gl_FragColor=vec4(0.,0.,0.,(smoothstep(1.,.1,r)*.34+f*.36)*vF); }' }); }
 const listGeo = (g, cap) => { const o = new THREE.InstancedBufferGeometry(); o.index = g.index; for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); const a = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1); a.setUsage(THREE.DynamicDrawUsage); o.setAttribute('aId', a); o.instanceCount = 0; o.userData.tris = g.userData.tris; return o; };
 const dataTex = (rows) => { const t = new THREE.DataTexture(new Float32Array(ROWW * TX * rows * 4), ROWW * TX, rows, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; };
-const quad = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.userData.tris = 2; return g; };
-const flat = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0.5, 0.5, 0, 0.5, 0.5, 0, -0.5, -0.5, 0, -0.5], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.userData.tris = 2; return g; };
+const quad = () => { const g = buffers({ position: [-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], normal: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1] }, [0, 1, 2, 0, 2, 3]); g.userData.tris = 2; return g; };
+const flat = () => { const g = buffers({ position: [-0.5, 0, 0.5, 0.5, 0, 0.5, 0.5, 0, -0.5, -0.5, 0, -0.5] }, [0, 1, 2, 0, 2, 3]); g.userData.tris = 2; return g; };
 const add = (group, g, m, name) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.name = name; o.receiveShadow = true; group.add(o); return o; };
 
 const ACT = { still: ['idle', 'idle2', 'idle', 'talk', 'listen', 'talk'], calm: ['clap', 'idle', 'clap', 'idle2', 'clap2', 'talk'], loud: ['cheer', 'clap2', 'fist', 'wave', 'cheer', 'clap'], dance: ['dance', 'dance2', 'cheer', 'dance'] };
@@ -127,31 +128,31 @@ function setRow(a, o, r) { // r: x y z yaw scale rate cast coat hat amp calm lou
   const cl = (n) => S.J.anims[r.key][n] || S.J.anims[r.key].idle, p = cl(r.calm), q = cl(r.loud); a.set([r.x, r.y, r.z, r.cast, r.yaw, r.scale, r.rate, r.amp, r.coat.r, r.coat.g, r.coat.b, r.phase, r.hat.r, r.hat.g, r.hat.b, r.seed, p[0], p[1], p[2], q[2], q[0], q[1], r.travel || 0, r.sign >= 0 ? -1 - r.sign : r.travel > 0 ? p[3] * r.scale : 0], o);
 }
 export class Crowd {
-  constructor() { this.p = []; this.cells = []; }
+  constructor() { this.p = []; }
   /** Put a person at a matrix (facing +z). amp 0 stands and talks, about 1 claps and cheers with U.cheer, 1.4 and more dances.
    *  opts: kind 'idle' | 'talk' | 'mug' | 'lantern' | 'walk' | 'run', travel (metres walked to and fro along +z, default 10), cast (index). */
-  add(mx, coat, hat, amp = 1, sign = -1, opts = {}) { const e = mx.elements, k = this.p.length; this.p.push({ x: e[12], y: e[13], z: e[14], yaw: Math.atan2(e[8], e[10]), scale: Math.hypot(e[0], e[1], e[2]), coat: new THREE.Color(coat), hat: new THREE.Color(hat), amp, sign, o: opts, phase: (k * 0.618034) % 1, seed: 0.05 + 0.9 * H(k + 1) }); return k; }
+  add(mx, coat, hat, amp = 1, sign = -1, opts = {}) { const e = mx.elements, k = this.p.length; this.p.push({ x: e[12], y: e[13], z: e[14], yaw: Math.atan2(e[8], e[10]), scale: Math.hypot(e[0], e[1], e[2]), coat: new THREE.Color(coat), hat: new THREE.Color(hat), amp, sign, o: opts, phase: (k * 0.618034) % 1, seed: 0.05 + 0.9 * H(k + 1) }); }
   build(group, atlas) {
-    if (!this.p.length) return; if (!S.ready) { console.warn('people.js: call loadPeople() before building a crowd'); return; }
-    const N = this.p.length, T = this.data = dataTex(Math.ceil(N / ROWW)), u = this.u = { pData: { value: T } }, by = S.stand.map(() => []), n = S.stand.length, hold = { sign: [[], []], mug: [[], []], lantern: [[], []] }; group = this.g = group.add(new THREE.Group()).children.at(-1); group.name = 'crowd';
+    if (!this.p.length) return;
+    const N = this.p.length, T = dataTex(Math.ceil(N / ROWW)), u = { pData: { value: T } }, by = S.stand.map(() => []), n = S.stand.length, hold = { sign: [[], []], mug: [[], []], lantern: [[], []] }; group = this.g = group.add(new THREE.Group()).children.at(-1); group.name = 'crowd';
     this.p.forEach((q, i) => {
-      const c = q.o.cast ?? (i * 7 + Math.floor(H(i + 77) * 3)) % n, w = S.stand[c], m = w.sex === 'm', kind = q.o.kind || (q.sign >= 0 ? 'sign' : ''), pick = (l) => l[Math.floor(H(i * 3 + 5) * l.length)], r = { ...q, cast: c, key: w.sex, rate: 0.9 + 0.2 * H(i + 9), rows: 0 };
+      const c = q.o.cast ?? (i * 7 + Math.floor(H(i + 77) * 3)) % n, w = S.stand[c], m = w.sex === 'm', kind = q.o.kind || (q.sign >= 0 ? 'sign' : ''), pick = (l) => l[Math.floor(H(i * 3 + 5) * l.length)], r = { ...q, cast: c, key: w.sex, rate: 0.9 + 0.2 * H(i + 9) };
       if (kind === 'sign' || kind === 'lantern') { r.calm = r.loud = 'sign'; r.amp = 0; } else if (kind === 'mug') { r.calm = 'mug'; r.loud = 'drink'; r.amp = -1; } else if (kind === 'walk') { r.calm = r.loud = H(i + 3) < 0.5 ? 'walk' : 'stroll'; r.amp = 0; r.travel = q.o.travel ?? 10; } else if (kind === 'run') { r.calm = r.loud = 'run'; r.amp = 0; r.travel = q.o.travel ?? 30; }
       else if (kind === 'idle' || kind === 'talk') { r.calm = r.loud = kind === 'talk' ? pick(['talk', 'listen', 'talk']) : pick(['idle', 'idle2']); r.amp = 0; } else if (q.amp >= 1.4) { r.calm = pick(['clap', 'dance']); r.loud = pick(ACT.dance); } else if (q.amp < 0.2) { r.calm = r.loud = pick(ACT.still); r.amp = 0; } else { r.calm = pick(ACT.calm); r.loud = pick(ACT.loud); }
-      q.c = c; q.m = m ? 0 : 1; q.kind = kind; by[c].push(i); if (hold[kind]) hold[kind][q.m].push(i); if (kind !== 'sign') r.sign = -1; setRow(T.image.data, ((i / ROWW | 0) * ROWW + i % ROWW) * TX * 4, r);
+      q.c = c; q.kind = kind; by[c].push(i); if (hold[kind]) hold[kind][m ? 0 : 1].push(i); if (kind !== 'sign') r.sign = -1; setRow(T.image.data, ((i / ROWW | 0) * ROWW + i % ROWW) * TX * 4, r);
     });
-    const near = person({ w: 4, near: 1, lod: 0, u }), mid = person({ w: 2, lod: 1, u }), dep = shadowMat(); dep.userData.u = u; this.mats = [near, mid, dep]; this.own = [];
-    this.L = by.map((ids, c) => { if (!ids.length) return null; return S.stand[c].geo.map((g, l) => { const G = listGeo(g, ids.length), o = add(group, G, l ? mid : near, 'crowd'); this.own.push(G); if (l === 2) { o.castShadow = true; o.customDepthMaterial = dep; o.onBeforeShadow = () => { G.instanceCount = G.userData.all || 0; }; o.onAfterShadow = () => { G.instanceCount = G.userData.main || 0; }; } return o; }); });
-    this.far = add(group, listGeo(quad(), N), farMat(u), 'crowdfar'); this.foot = add(group, listGeo(flat(), N), footMat(u), 'crowdfoot'); this.foot.renderOrder = 1; this.foot.receiveShadow = false; this.mats.push(this.far.material, this.foot.material);
-    const pu = { ...u, pSigns: { value: atlas ? atlas.t : S.u.pDigits.value }, pGrid: { value: new THREE.Vector2(atlas ? atlas.cols : 1, atlas ? atlas.rows : 1) } }, pm = person({ w: 1, prop: 'prop', u: pu }); this.mats.push(pm); this.H = [];
+    const near = person({ w: 4, lod: 0, u }), mid = person({ w: 2, lod: 1, u }), dep = shadowMat(); dep.userData.u = u;
+    this.L = by.map((ids, c) => { if (!ids.length) return null; return S.stand[c].geo.map((g, l) => { const G = listGeo(g, ids.length), o = add(group, G, l ? mid : near, 'crowd'); if (l === 2) { o.castShadow = true; o.customDepthMaterial = dep; o.onBeforeShadow = () => { G.instanceCount = G.userData.all || 0; }; o.onAfterShadow = () => { G.instanceCount = G.userData.main || 0; }; } return o; }); });
+    this.far = add(group, listGeo(quad(), N), farMat(u), 'crowdfar'); this.foot = add(group, listGeo(flat(), N), footMat(u), 'crowdfoot'); this.foot.renderOrder = 1; this.foot.receiveShadow = false;
+    const pu = { ...u, pSigns: { value: atlas ? atlas.t : S.u.pDigits.value }, pGrid: { value: new THREE.Vector2(atlas ? atlas.cols : 1, atlas ? atlas.rows : 1) } }, pm = person({ w: 1, prop: 'prop', u: pu }); this.H = [];
     for (const k in hold) hold[k].forEach((ids, s) => { if (ids.length && (k !== 'sign' || atlas)) this.H.push({ ids, k, me: add(group, listGeo(S.props[k + '_' + 'mf'[s]], ids.length), pm, 'crowd' + k) }); });
-    const box = new THREE.Box3(); for (const q of this.p) box.expandByPoint(V.set(q.x, q.y, q.z)); this.cells = [{ c: box.getCenter(new THREE.Vector3()), l: [group] }]; this.at = null; this.pv = new THREE.Vector3();
+    this.at = new THREE.Vector3(1e9); this.pv = new THREE.Vector3();
   }
-  /** Sort people by distance. Give the camera too and those behind it cost nothing. */
-  lod(p, cam) {
-    if (!this.L) return; if (cam) { cam.getWorldDirection(V); p = cam.position; } else V.set(0, 0, 0); if (this.at && this.at.distanceToSquared(p) < 0.36 && this.pv.distanceToSquared(V) < 0.002) return; (this.at || (this.at = new THREE.Vector3())).copy(p); this.pv.copy(V);
-    const q = Q.level ?? 1, R = REACH[q], n = this.p.length, D = this.D || (this.D = new Float32Array(n)), hist = new Uint16Array(64), cut = cam ? 0.18 : -2, fx = V.x, fz = V.z;
-    for (let i = 0; i < n; i++) { const o = this.p[i], dx = o.x - p.x, dy = o.y - p.y, dz = o.z - p.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz); D[i] = cam && d > 5 && dx * fx + dz * fz < d * cut ? -d : d; if (D[i] > 0 && d < 64) hist[d | 0]++; }
+  /** Sort people by distance; those behind the camera cost nothing. */
+  lod(cam) {
+    if (!this.L) return; const p = cam.position; cam.getWorldDirection(V); if (this.at.distanceToSquared(p) < 0.36 && this.pv.distanceToSquared(V) < 0.002) return; this.at.copy(p); this.pv.copy(V);
+    const q = Q.level ?? 1, R = REACH[q], n = this.p.length, D = this.D || (this.D = new Float32Array(n)), hist = new Uint16Array(64), fx = V.x, fz = V.z;
+    for (let i = 0; i < n; i++) { const o = this.p[i], dx = o.x - p.x, dy = o.y - p.y, dz = o.z - p.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz); D[i] = d > 5 && dx * fx + dz * fz < d * 0.18 ? -d : d; if (D[i] > 0 && d < 64) hist[d | 0]++; }
     let k = 1; for (let t = 0; t < 12; t++) { let tri = 0; for (let d = 0; d < 64; d++) tri += hist[d] * (d < R[0] * k ? 4200 : d < R[1] * k ? 1450 : d < R[2] * k ? 450 : 2); if (tri < TRIS[q]) break; k *= 0.9; }
     const a = R[0] * k, b = R[1] * k, c = R[2] * k, put = (o, i) => { const g = o.geometry; g.attributes.aId.array[g.instanceCount++] = i; }; const all = [this.far, this.foot]; for (const l of this.L) if (l) all.push(...l); for (const h of this.H) all.push(h.me); for (const o of all) o.geometry.instanceCount = 0;
     for (let i = 0; i < n; i++) { const d = D[i], o = this.p[i]; if (d <= 0) continue; if (d < c) { if (o.kind !== 'walk' && o.kind !== 'run') put(this.foot, i); put(this.L[o.c][d < a ? 0 : d < b ? 1 : 2], i); } else if (d < R[3]) put(this.far, i); }
@@ -162,14 +163,13 @@ export class Crowd {
   }
   /** What is drawn now, for tests. */
   stats() { let tris = 0, draws = 0, near = 0; if (this.L) for (const o of this.g.children) { const g = o.geometry; if (o.visible && g.instanceCount) { tris += g.instanceCount * g.userData.tris; draws++; } } if (this.L) for (const l of this.L) if (l) near += l[0].geometry.instanceCount + l[1].geometry.instanceCount; return { people: this.p.length, near, tris, draws }; }
-  dispose() { if (!this.g) return; this.g.removeFromParent(); for (const o of this.g.children) o.geometry.dispose(); for (const m of this.mats) m.dispose(); this.data.dispose(); }
 }
 
 // ---- A runner on the road: one body, three levels of detail, its own row of data. Move and turn `g`; update() moves the legs to the speed.
 let pool; const RUNC = [0xd8362a, 0x1f6fb8, 0xf0c22a, 0x2a9a5a, 0xe8e8e4, 0xe0641e, 0x7a2a8a, 0x1a1c22];
 export function makeRunner(seed = 1) {
-  const g = new THREE.Group(); g.name = 'runner'; if (!S.ready) return { g, update() {} };
-  if (!pool) { const T = dataTex(2), u = { pData: { value: T } }, dep = shadowMat(); dep.userData.u = u; pool = { T, u, n: 0, near: person({ w: 4, near: 1, lod: 0, u }), mid: person({ w: 2, lod: 1, u }), dep, foot: footMat(u) }; }
+  const g = new THREE.Group(); g.name = 'runner';
+  if (!pool) { const T = dataTex(2), u = { pData: { value: T } }, dep = shadowMat(); dep.userData.u = u; pool = { T, u, n: 0, near: person({ w: 4, lod: 0, u }), mid: person({ w: 2, lod: 1, u }), dep, foot: footMat(u) }; }
   const id = pool.n++ % (ROWW * 2), c = S.runners[Math.floor(H(seed * 3 + 1) * S.runners.length)], r = { x: 0, y: 0, z: 0, yaw: 0, scale: 0.94 + 0.1 * H(seed + 4), rate: 0, cast: 0, coat: C.set(RUNC[Math.floor(H(seed + 2) * RUNC.length)]).clone(), hat: C.set(RUNC[Math.floor(H(seed + 8) * RUNC.length)]).clone(), amp: 0, calm: 'run', loud: 'run', phase: 0, seed: 0.05 + 0.9 * H(seed + 5), key: c.sex + 'r', sign: -1 }, o = id * TX * 4, a = pool.T.image.data, clips = S.J.anims[r.key];
   const mk = (geo, m, l) => { const G = listGeo(geo, 1); G.attributes.aId.array[0] = id; G.instanceCount = 1; const x = new THREE.Mesh(G, m); x.frustumCulled = false; x.receiveShadow = true; x.name = 'runner'; if (l < 2) { x.castShadow = true; x.customDepthMaterial = pool.dep; } return x; };
   const L = new THREE.LOD(); L.addLevel(mk(c.geo[0], pool.near, 0), 0); L.addLevel(mk(c.geo[1], pool.mid, 1), 10); L.addLevel(mk(c.geo[2], pool.mid, 2), 24); L.addLevel(new THREE.Object3D(), 220); const f = mk(flat(), pool.foot, 3); f.receiveShadow = false; g.add(L, f);
@@ -179,5 +179,4 @@ export function makeRunner(seed = 1) {
   };
   update(0); return { g, update };
 }
-const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const _build = { S, person, setRow, dataTex, listGeo }; // for the tool that draws the far pictures (dev/people.html?bake=1)

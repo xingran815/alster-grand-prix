@@ -3,10 +3,12 @@ import * as THREE from '../vendor/three.module.min.js';
 import * as TX from './textures.js';
 import { G as GR } from './light.js';
 
-export const U = { time: { value: 0 }, noise: { value: null }, mirror: { value: null }, mirrorMat: { value: new THREE.Matrix4() }, cheer: { value: 0.4 }, night: { value: 0 }, cover: { value: 0.5 }, wind: { value: new THREE.Vector3(1, 0, 0) }, px: { value: 900 }, hasMirror: { value: 0 } };
+export const U = { time: { value: 0 }, noise: { value: null }, mirror: { value: null }, mirrorMat: { value: new THREE.Matrix4() }, cheer: { value: 0.4 }, night: { value: 0 }, cover: { value: 0.5 }, px: { value: 900 }, hasMirror: { value: 0 } };
 export const M = {};
-export const Q = { tex: 1024, mirror: true, crowd: 1, shadows: true };
+export const Q = { tex: 1024, mirror: true, crowd: 1 };
 
+// Painted fronts for far houses, ships and towers.
+export const FRONTS = ['brick', 'old', 'glass', 'kontor'];
 const patch = (m, fn, key) => { m.onBeforeCompile = (s) => { s.uniforms.uTime = U.time; s.uniforms.uNoise = U.noise; fn(s); }; m.customProgramCacheKey = () => key; return m; };
 const WPOS_V = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <project_vertex>', '#include <project_vertex>\n vec4 wq = vec4(transformed,1.0);\n#ifdef USE_INSTANCING\n wq = instanceMatrix*wq;\n#endif\n vW=(modelMatrix*wq).xyz;'); };
 
@@ -19,14 +21,13 @@ export function initMaterials() {
   M.glass = std({ color: 0x31485c, roughness: 0.06, metalness: 0.9, vertexColors: true });
   M.glow = new THREE.MeshBasicMaterial({ vertexColors: true });
   M.two = std({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
-  for (const k of ['brick', 'old', 'plain', 'glass', 'kontor']) {
+  for (const k of FRONTS) {
     const t = TX.facade(k, Q.tex);
     M['f_' + k] = std({ ...t, vertexColors: true, roughness: k === 'glass' ? 0.25 : 0.85, metalness: k === 'glass' ? 0.35 : 0, emissive: 0xffffff, emissiveIntensity: 1.5 });
   }
-  M.shop = std({ ...TX.shops(Q.tex), vertexColors: true, roughness: 0.6, emissive: 0xffffff, emissiveIntensity: 1.7 });
 
   // Snow: soft normals, blue shade in the hollows, tiny glints that depend on the view.
-  const sn = TX.snowNormal(); sn.repeat.set(1, 1);
+  const sn = TX.snowNormal();
   M.snow = patch(std({ color: 0xf2f6ff, roughness: 0.78, vertexColors: true }), (s) => {
     s.uniforms.uSn = { value: sn }; Object.assign(s.uniforms, GR); WPOS_V(s);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nprecision highp sampler2DArray; uniform sampler2DArray uGC,uGN; varying vec3 vW; uniform sampler2D uSn, uNoise; uniform float uTime; vec2 gT;')
@@ -46,7 +47,7 @@ export function initMaterials() {
   }, 'moss');
   // Pavement: stone slabs with trodden snow on them.
   M.walk = patch(std({ color: 0xffffff, roughness: 0.8, vertexColors: true }), (s) => {
-    Object.assign(s.uniforms, GR, { uCov: U.cover, uNight: U.night }); WPOS_V(s);
+    Object.assign(s.uniforms, GR, { uCov: U.cover }); WPOS_V(s);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nprecision highp sampler2DArray; varying vec3 vW; uniform sampler2DArray uGC,uGN; uniform sampler2D uNoise; uniform float uTime,uCov; float gS,gW; vec2 gT;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         { vec2 p=vW.xz; vec4 nA=texture2D(uNoise,p*.031), nB=texture2D(uNoise,p*.19); vec3 a=texture(uGN,vec3(p*.33,2.)).rgb, t=texture(uGN,vec3(p*.36,3.)).rgb; float c=uCov*1.5-.25+(nA.r-.5)*1.5+(nB.g-.5)*.5; gS=smoothstep(.36,.62,c+(.5-a.z)*.5+(t.z-.5)*.35); gW=(1.-gS)*smoothstep(.45,.7,nA.b+uCov*.2);
@@ -81,20 +82,19 @@ export function initMaterials() {
 }
 
 export function roadMaterial(o) {
-  const u = { uSnow: { value: o.snow ?? 0.5 }, uWet: { value: o.wet ?? 0.2 }, uCobA: { value: o.cobble ? -1 : o.cobbleFrom ?? 1e6 }, uRain: { value: o.rainbow ? 1 : 0 }, uLine: { value: o.lines ?? 1 }, uBlue: { value: o.blue ? 1 : 0 }, uTint: { value: new THREE.Color(o.tint ?? 0xffffff) }, uRefl: { value: o.reflect ?? 0 }, uWood: { value: o.wood ? 1 : 0 } };
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.9, map: M.dot, normalMap: M.dot, envMapIntensity: o.reflect ? 0.25 : 0.6 });
-  m.userData.u = u; if (o.rainbow) { m.transparent = true; m.envMapIntensity = 0.8; } if (o.offset) { m.polygonOffset = true; m.polygonOffsetFactor = -1; }
+  const u = { uSnow: { value: o.snow ?? 0.5 }, uWet: { value: o.wet ?? 0.2 }, uCobA: { value: o.cobble ? -1 : o.cobbleFrom ?? 1e6 }, uRain: { value: o.rainbow ? 1 : 0 }, uLine: { value: o.lines ?? 1 }, uBlue: { value: o.blue ? 1 : 0 }, uTint: { value: new THREE.Color(o.tint ?? 0xffffff) }, uRefl: { value: o.reflect ?? 0 } };
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.9, normalMap: M.dot, envMapIntensity: o.reflect ? 0.25 : 0.6 });
+  m.userData.u = u; if (o.rainbow) { m.transparent = true; m.envMapIntensity = 0.8; }
   return patch(m, (s) => {
     Object.assign(s.uniforms, u, GR, { uSn: { value: M.sn }, uMir: U.mirror, uMirM: U.mirrorMat, uHasM: U.hasMirror });
     WPOS_V(s);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 rd; varying vec3 vRd; varying vec4 vM; uniform mat4 uMirM;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vRd=rd; vM=uMirM*modelMatrix*vec4(position,1.);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      precision highp sampler2DArray; uniform sampler2DArray uGC,uGN; varying vec3 vRd,vW; varying vec4 vM; uniform sampler2D uSn,uNoise,uMir; uniform float uTime,uSnow,uWet,uCobA,uRain,uLine,uBlue,uRefl,uHasM,uWood; uniform vec3 uTint; float gSnow,gWet,gTr,uCob; vec3 gN;
+      precision highp sampler2DArray; uniform sampler2DArray uGC,uGN; varying vec3 vRd,vW; varying vec4 vM; uniform sampler2D uSn,uNoise,uMir; uniform float uTime,uSnow,uWet,uCobA,uRain,uLine,uBlue,uRefl,uHasM; uniform vec3 uTint; float gSnow,gWet,gTr,uCob; vec3 gN;
       vec3 hue(float h){ return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.); }`)
       .replace('#include <map_fragment>', `
       vec2 q=vRd.xy; float ax=abs(vRd.z); vec4 nA=texture2D(uNoise,q*vec2(.045,.021)), nB=texture2D(uNoise,q*.23), nC=texture2D(uNoise,q*vec2(.35,.012));
       uCob=step(uCobA+(nC.r-.5)*3.,q.y); vec2 gu=uCob>.5?q*.45:q*.27; gN=texture(uGN,vec3(gu,uCob)).rgb; vec3 base=texture(uGC,vec3(gu,uCob)).rgb; if(uCob<.5) base=mix(base,texture(uGC,vec3(q.yx*.21+.37,0.)).rgb,.45); base*=uTint*mix(.6,1.15,smoothstep(.3,.7,nA.g));
-      if(uWood>.5){ float pl=floor(q.y*3.2); vec3 wd=mix(vec3(.20,.13,.08),vec3(.34,.23,.14),texture2D(uNoise,vec2(q.x*.05,pl*.37)).r); base=wd*(.75+.5*texture2D(uNoise,vec2(q.x*.9,q.y*.08)).g)*smoothstep(0.,.08,fract(q.y*3.2)); }
       // packed snow at the edges, melted tyre tracks in the middle
       float lane=min(abs(abs(q.x)-2.6),abs(abs(q.x)-5.4)); float track=smoothstep(1.25,.25,lane+(nC.b-.5)*1.4);
       gSnow=clamp(smoothstep(.95-uSnow*.9,1.12-uSnow*.42,ax*.72+nA.r*.62+nB.g*.18+(.5-gN.z)*mix(.16,.42,uCob))-track*(.95-uSnow*.55)*step(ax,.93),0.,1.); gSnow=mix(gSnow,1.,smoothstep(.93,1.,ax)*step(.02,uSnow)); gSnow*=(1.-uRain)*step(.001,uSnow);
@@ -105,7 +105,7 @@ export function roadMaterial(o) {
       base*=mix(1.,.55,gWet);
       gTr=clamp(track+smoothstep(.45,.65,nB.r)*.7,0.,1.); vec3 snowc=mix(texture(uGC,vec3(q*.17,4.)).rgb,texture(uGC,vec3(q*vec2(.33,.3),3.)).rgb*.93,gTr)*mix(vec3(.80,.86,.95),vec3(1.06),nB.g*.6+nA.r*.5); snowc*=mix(vec3(.5,.49,.48),vec3(1.),smoothstep(.15,.85,gSnow)); // grey slush where it melts
       base=mix(base,snowc,gSnow);
-      if(uBlue>.5){ float bl=smoothstep(.30,.24,min(abs(q.x-vMapUv.x*0.-vBx),1.)); base=mix(base,vec3(.02,.20,.85),bl*(.6+.4*worn)); }
+      if(uBlue>.5){ float bl=smoothstep(.30,.24,min(abs(q.x-vBx),1.)); base=mix(base,vec3(.02,.20,.85),bl*(.6+.4*worn)); }
       vec3 rb=vec3(0.);
       if(uRain>.5){ // glass: light runs along the seams and deep inside the panes, the colour itself stays dark and clear
         float x=clamp(vRd.z*.5+.5,0.,.9999)*6.; int bi=int(x); vec3 cs[6]; cs[0]=vec3(1.,.02,.04); cs[1]=vec3(1.,.22,.0); cs[2]=vec3(1.,.66,.02); cs[3]=vec3(.0,.62,.12); cs[4]=vec3(.02,.16,1.); cs[5]=vec3(.46,.03,.80); vec3 c=vec3(0.); for(int i=0;i<6;i++){ if(i==bi) c=cs[i]; }
@@ -142,11 +142,15 @@ export function waterMaterial(o) {
   }, 'water');
 }
 
+// Geometry from plain lists; uv and aux have two numbers a corner, all others three.
+export function buffers(lists, index) { const g = new THREE.BufferGeometry(); for (const k in lists) g.setAttribute(k, new THREE.Float32BufferAttribute(lists[k], k === 'uv' || k === 'aux' ? 2 : 3)); if (index) g.setIndex(index); return g; }
+export function points(position, color, aux) { const p = new THREE.Points(buffers({ position, color, aux }), M.lights); p.name = 'lights'; return p; }
+
 // ---- Geometry batcher: everything static in a month ends up in a handful of meshes.
 const V = new THREE.Vector3(), N3 = new THREE.Matrix3(), C = new THREE.Color(), TMP = new THREE.Matrix4(), EU = new THREE.Euler();
 const cache = new Map();
 const geo = (key, make) => { if (!cache.has(key)) { let g = make(); if (g.index) g = g.toNonIndexed(); cache.set(key, g); } return cache.get(key); };
-const UVS = new Set(['leaf', 'f_brick', 'f_old', 'f_plain', 'f_glass', 'f_kontor', 'shop']), CELL = 150;
+const UVS = new Set(['leaf', ...FRONTS.map((k) => 'f_' + k)]), CELL = 150;
 // Long streets are cut into squares, so that what is behind the player costs nothing.
 function cellsOf(o) {
   const n = o.p.length / 9; if (n < 6000) return [null]; const m = new Map();
@@ -167,12 +171,12 @@ export class Batch {
   buf(mat) { return this.b[mat] || (this.b[mat] = { p: [], n: [], c: [], t: [] }); }
   local(x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) { TMP.makeRotationFromEuler(EU.set(rx, ry, rz, 'YXZ')); TMP.scale(V.set(sx, sy, sz)); TMP.setPosition(x, y, z); return TMP.premultiply(this.m); }
   // Add any BufferGeometry with a colour. dark = how much the foot is shaded, a cheap stand-in for ambient occlusion.
-  geom(mat, g, mx, col, k = 1, uvs = null) {
+  geom(mat, g, mx, col, k = 1) {
     const o = this.buf(mat), P = g.attributes.position, N = g.attributes.normal, T = g.attributes.uv, vc = g.attributes.color; C.set(col); const cr = C.r * k, cg = C.g * k, cb = C.b * k; N3.getNormalMatrix(mx);
     for (let i = 0; i < P.count; i++) {
       V.fromBufferAttribute(P, i).applyMatrix4(mx); o.p.push(V.x, V.y, V.z); V.fromBufferAttribute(N, i).applyMatrix3(N3).normalize(); o.n.push(V.x, V.y, V.z);
       if (vc) o.c.push(cr * vc.getX(i), cg * vc.getY(i), cb * vc.getZ(i)); else o.c.push(cr, cg, cb);
-      if (uvs) o.t.push(T.getX(i) * uvs[0] + uvs[2], T.getY(i) * uvs[1] + uvs[3]); else o.t.push(T ? T.getX(i) : 0, T ? T.getY(i) : 0);
+      o.t.push(T ? T.getX(i) : 0, T ? T.getY(i) : 0);
     }
     return this;
   }
@@ -185,35 +189,31 @@ export class Batch {
   // Gable roof: ridge along z.
   roof(mat, x, y, z, w, h, d, col, ry = 0) {
     return this.geom(mat, geo('roof', () => {
-      const g = new THREE.BufferGeometry(), a = [-0.5, 0, 0.5], b = [0.5, 0, 0.5], c = [0, 1, 0.5], A = [-0.5, 0, -0.5], B = [0.5, 0, -0.5], D = [0, 1, -0.5];
-      g.setAttribute('position', new THREE.Float32BufferAttribute([a, b, c, B, A, D, b, B, D, b, D, c, A, a, c, A, c, D].flat(), 3)); g.computeVertexNormals(); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(36).fill(0), 2)); return g;
+      const a = [-0.5, 0, 0.5], b = [0.5, 0, 0.5], c = [0, 1, 0.5], A = [-0.5, 0, -0.5], B = [0.5, 0, -0.5], D = [0, 1, -0.5];
+      const g = buffers({ position: [a, b, c, B, A, D, b, B, D, b, D, c, A, a, c, A, c, D].flat() }); g.computeVertexNormals(); return g;
     }), this.local(x, y, z, 0, ry, 0, w, h, d), col);
   }
   // Four textured walls plus a snowy roof. uv is in metres so windows keep their size everywhere.
   building(kind, x, y, z, w, h, d, col = 0xffffff, ry = 0, o = {}) {
-    const o2 = this.buf(kind === 'shop' ? 'shop' : 'f_' + kind), tw = o.tw || (kind === 'shop' ? 28 : 14), th = o.th || (kind === 'shop' ? 4.4 : 14), off = o.off ?? ((x * 7 + z * 3) | 0) % 4 / 4, mx = this.local(x, y, z, 0, ry, 0).clone(); C.set(col);
+    const o2 = this.buf('f_' + kind), tw = o.tw || 14, th = o.th || 14, off = ((x * 7 + z * 3) | 0) % 4 / 4, mx = this.local(x, y, z, 0, ry, 0).clone(); C.set(col);
     const S = [[-w / 2, d / 2, w / 2, d / 2, 0, 1], [w / 2, d / 2, w / 2, -d / 2, 1, 0], [w / 2, -d / 2, -w / 2, -d / 2, 0, -1], [-w / 2, -d / 2, -w / 2, d / 2, -1, 0]];
     S.forEach(([x0, z0, x1, z1, nx, nz], si) => {
-      if (o.skip && o.skip.includes(si)) return;
-      const L = Math.hypot(x1 - x0, z1 - z0), u1 = Math.max(1, Math.round((L / tw) * (kind === 'shop' ? 8 : 4))) / (kind === 'shop' ? 8 : 4), v1 = kind === 'shop' ? 1 : Math.max(1, Math.round((h / th) * 4)) / 4;
+      const L = Math.hypot(x1 - x0, z1 - z0), u1 = Math.max(1, Math.round((L / tw) * 4)) / 4, v1 = Math.max(1, Math.round((h / th) * 4)) / 4;
       const q = [[x0, 0, z0, 0, 0], [x1, 0, z1, u1, 0], [x1, h, z1, u1, v1], [x0, 0, z0, 0, 0], [x1, h, z1, u1, v1], [x0, h, z0, 0, v1]]; N3.getNormalMatrix(mx); const n = new THREE.Vector3(nx, 0, nz).applyMatrix3(N3).normalize();
       for (const p of q) { V.set(p[0], p[1], p[2]).applyMatrix4(mx); o2.p.push(V.x, V.y, V.z); o2.n.push(n.x, n.y, n.z); const s = p[1] ? 1 : 0.55; o2.c.push(C.r * s, C.g * s, C.b * s); o2.t.push(p[3] + off + si * 0.25, p[4] + (o.voff || 0)); }
     });
-    if (!o.noroof) { const m0 = this.m.clone(); this.m.copy(mx); if (o.gable) { this.roof('plain', 0, h, 0, w + 0.6, o.gable, d + 0.6, o.roofCol || 0x4a2d28); this.roof('snow', 0, h + 0.28, 0, w + 0.3, o.gable, d + 0.7, 0xffffff); } else { this.box('snow', 0, h, 0, w + 0.7, 0.55, d + 0.7); if (o.para !== false) this.box('plain', 0, h - 0.35, 0, w + 0.5, 0.4, d + 0.5, 0xcfc8ba); } this.m.copy(m0); }
+    if (!o.noroof) { const m0 = this.m.clone(); this.m.copy(mx); if (o.gable) { this.roof('plain', 0, h, 0, w + 0.6, o.gable, d + 0.6, 0x4a2d28); this.roof('snow', 0, h + 0.28, 0, w + 0.3, o.gable, d + 0.7, 0xffffff); } else { this.box('snow', 0, h, 0, w + 0.7, 0.55, d + 0.7); this.box('plain', 0, h - 0.35, 0, w + 0.5, 0.4, d + 0.5, 0xcfc8ba); } this.m.copy(m0); }
     return this;
   }
   light(x, y, z, size, col, k = 1, tw = -1) { V.set(x, y, z).applyMatrix4(this.m); C.set(col); this.pts.p.push(V.x, V.y, V.z); this.pts.c.push(C.r * k, C.g * k, C.b * k); this.pts.a.push(size, tw); return this; }
   // A sagging string of fairy lights between two local points.
   string(a, b, n = 14, sag = 1, cols = [0xffd28a], size = 0.22, k = 1.6) { for (let i = 0; i <= n; i++) { const t = i / n; this.light(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t, size, cols[i % cols.length], k, Math.random()); } return this; }
-  build(group, { shadow = true } = {}) {
+  build(group, shadow = true) {
     for (const k in this.b) {
       const o = this.b[k]; if (!o.p.length) continue;
       for (const ids of cellsOf(o)) { const m = new THREE.Mesh(pack(o, ids, UVS.has(k)), M[k]); m.name = k; m.castShadow = shadow && k !== 'glow'; m.receiveShadow = k !== 'glow'; group.add(m); }
     }
-    if (this.pts.p.length) {
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.pts.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.pts.c, 3)); g.setAttribute('aux', new THREE.Float32BufferAttribute(this.pts.a, 2));
-      const p = new THREE.Points(g, M.lights); p.name = 'lights'; group.add(p);
-    }
+    if (this.pts.p.length) group.add(points(this.pts.p, this.pts.c, this.pts.a));
     this.b = {}; this.pts = { p: [], c: [], a: [] }; return group;
   }
 }
