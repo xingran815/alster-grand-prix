@@ -19,7 +19,7 @@ function detailArray(im, S) {
   const t = new THREE.DataArrayTexture(out, S, S, LAYERS); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; }; return t;
 }
 async function loadPack(url) {
-  const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); const buf = await r.arrayBuffer(), n = new DataView(buf).getUint32(0, true), ix = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = 4 + n; await MeshoptDecoder.ready;
+  const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); const buf = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(buf).getUint32(0, true), ix = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = 4 + n; await MeshoptDecoder.ready;
   const src = (a) => new Uint8Array(buf, base + a[0], a[1]), vb = (count, size, a) => { const o = new Uint8Array(count * size); MeshoptDecoder.decodeVertexBuffer(o, count, size, src(a)); return o; };
   for (const name in ix.models) {
     const m = ix.models[name], G = {};
@@ -59,7 +59,7 @@ export function propMaterial({ tint = [0xffffff, 0xffffff, 0xffffff], dirt = 0, 
       ${skin ? 'if(ti>6.5){ vec4 sk=texture2D(uSkin,vDuv+.5); if(sk.a<.42) discard; base*=pow(sk.rgb,vec3(2.2)); lay=0.; ti=0.; }' : ''}
       gD=texture(uDet,vec3(vDuv,lay)).rgb*2.; if(lay<.5) gD=vec3(1.004); base*=gD.r;
       if(ti>.5&&ti<3.5){ vec3 tc=ti<1.5?uTint[0]:ti<2.5?uTint[1]:uTint[2];
-      #ifdef USE_INSTANCING_COLOR
+      #ifdef USE_COLOR // three defines this in the fragment stage when instances have colours
         if(ti<1.5) tc=vColor;
       #endif
         base*=tc; }
@@ -148,15 +148,17 @@ let _dm; const depthMat = () => {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vK; uniform sampler2D uSkin;').replace('#include <map_fragment>', 'if(vK.z>.5&&texture2D(uSkin,vK.xy+.5).a<.4) discard;');
   }; return _dm;
 };
-const VARIANTS = { linden: 3, fir: 3, stall: 3 }, FAR = { linden: [26, 70, 260], fir: [22, 60, 240], stall: [24, 65, 240], default: [16, 45, 140] };
+const VARIANTS = { linden: 3, fir: 3, stall: 3, car: 3 }, FAR = { car: [14, 45, 200], linden: [26, 70, 260], fir: [22, 60, 240], stall: [24, 65, 240], default: [16, 45, 140] };
 const pick = (name, mx) => { if (lib[name] || !VARIANTS[name]) return name; const e = mx.elements, h = Math.abs(Math.sin(e[12] * 12.9 + e[14] * 78.2) * 43758.5); return name + Math.floor((h % 1) * VARIANTS[name]); };
+// Paint when the caller names none: parked cars vary by place, presents are red.
+const PAINTS = [0x7d1a1c, 0x1f3a5c, 0x9aa0a6, 0x202428, 0xd8dadc, 0x2c4a3a, 0x5a6068, 0x3a2a24], paint = (name, mx, o) => { if (o.color !== undefined) return o.color; if (name === 'box') return 0xc01c18; if (!/^(car\d|bicycle)$/.test(name)) return undefined; const e = mx.elements, h = Math.abs(Math.sin(e[12] * 7.1 + e[14] * 3.7) * 1373.1) % 1; return PAINTS[Math.floor(h * PAINTS.length)]; };
 const LC = new THREE.Color(), LV = new THREE.Vector3(), PM = new THREE.Matrix4();
 
 // Everything static beside the road. add() collects, build() makes the instanced meshes, lod(p) sorts them by distance.
 export class Props {
   constructor() { this.items = {}; this.count = 0; }
   // opts: color (paint of cars and bicycles), snow (default true), lights (default true)
-  add(name, matrix, opts = {}) { const n = pick(name, matrix); if (!lib[n]) throw new Error(`no prop ${name}`); (this.items[n] || (this.items[n] = [])).push({ m: matrix.clone(), p: new THREE.Vector3().setFromMatrixPosition(matrix), o: opts }); this.count++; return this; }
+  add(name, matrix, opts = {}) { const n = pick(name, matrix); if (!lib[n]) throw new Error(`no prop ${name}`); (this.items[n] || (this.items[n] = [])).push({ m: matrix.clone(), p: new THREE.Vector3().setFromMatrixPosition(matrix), o: { ...opts, color: paint(n, matrix, opts) } }); this.count++; return this; }
   build(group) {
     this.sets = []; const mat = shared(), P = [], C = [], A = [];
     for (const n in this.items) {
@@ -188,8 +190,12 @@ export class Props {
 }
 // One movable thing as a Group; its parts are children and also properties (body, snow, wingL ...).
 export function model(name, { lod = 0, tint, snow = true, lights = true } = {}) {
+  if (tint === undefined) tint = name === 'box' ? 0xc01c18 : /^car|^bicycle/.test(name) ? PAINTS[1] : undefined;
   const n = lib[name] ? name : name + '0', g = new THREE.Group(), L = lib[n]; if (!L) throw new Error(`no model ${name}`); const mt = tint ? propMaterial({ tint: Array.isArray(tint) ? [...tint, 0xffffff, 0xffffff].slice(0, 3) : [tint, 0xffffff, 0xffffff], skin: tex.cards, two: true }) : shared();
-  for (const k in L.groups) { if (k === 'snow' && !snow) continue; const m = new THREE.Mesh(geoOf(n, k, lod), mt), pv = (L.pivot || {})[k]; m.name = k; m.castShadow = m.receiveShadow = true; m.customDepthMaterial = depthMat(); if (pv) m.position.set(...pv); g.add(m); g[k] = m; }
+  for (const k in L.groups) { if (k === 'snow' && !snow) continue; const m = new THREE.Mesh(geoOf(n, k, lod), mt), pv = (L.pivot || {})[k]; m.name = k; m.castShadow = m.receiveShadow = true; m.customDepthMaterial = depthMat(); if (pv) m.position.set(...pv);
+    const at = (L.at || {})[k]; if (!at) { g.add(m); g[k] = m; continue; } g[k] = at.map((p) => { const c = m.clone(); c.customDepthMaterial = m.customDepthMaterial; c.position.set(...p); g.add(c); return c; }); } // one mesh, several places
+  if (g.wingL) g.wings = [g.wingL, g.wingR]; if (g.deerA) g.deer = [...g.deerA, ...g.deerB];
+  if (L.santa) { const def = { name: 'Ole', body: 0xa81c18, trim: 0xffffff, coat: 0xa81814 }, D = makeDriver(def, propMaterial({ tint: [def.body, def.trim, def.coat], snow: { value: 0 } }), lod, [], true); D.dr.position.set(...L.santa); D.dr.scale.setScalar(1.25); g.add(D.dr); g.santa = D; D.pose({ cheer: 0.15, yaw: 0.25 }); }
   if (lights && L.lights && L.lights.length) { const b = new THREE.BufferGeometry(), P = [], C = [], A = []; for (const q of L.lights) { P.push(q[0], q[1], q[2]); LC.setRGB(q[4], q[5], q[6], THREE.SRGBColorSpace); C.push(LC.r * q[7], LC.g * q[7], LC.b * q[7]); A.push(q[3], q[3] < 0.4 ? Math.random() : -1); } b.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); b.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); b.setAttribute('aux', new THREE.Float32BufferAttribute(A, 2)); g.add(new THREE.Points(b, M.lights)); }
   return g;
 }
