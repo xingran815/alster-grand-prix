@@ -84,6 +84,12 @@ export class Picture {
     for (const g of groups) g.traverse((o) => { if (o.isLight || !(o.isMesh || o.isPoints || o.isLine || o.isGroup || o.isLOD)) return; set(o, 'visible', true); set(o, 'frustumCulled', false); if (o.isLOD) set(o, 'autoUpdate', false); if (o.isInstancedMesh && !o.count) set(o, 'count', 1); if (o.geometry?.isInstancedBufferGeometry && !o.geometry.instanceCount) set(o.geometry, 'instanceCount', 1); });
     this.r.setRenderTarget(t); this.r.render(this.scene, this.cam); this.r.setRenderTarget(null); for (const f of back.reverse()) f();
   }
+  // Hands the shaders and painted pictures of a group to the graphics card without waiting for either.
+  early(...groups) {
+    this.r.setRenderTarget(this.tiny ||= new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType }));
+    for (const g of groups) { this.r.compile(g, this.cam, this.scene); g.traverse((o) => { for (const m of [o.material ?? []].flat()) for (const k of ['map', 'alphaMap', 'emissiveMap', 'normalMap', 'roughnessMap']) if (m[k]?.isTexture && m[k].image) this.r.initTexture(m[k]); }); }
+    this.r.setRenderTarget(null);
+  }
   shadowAt(p) { if (!this.q) { this.sun.target.position.copy(p); this.sun.position.copy(p).add(this.sunDir); this.sun.target.updateMatrixWorld(); return; } const S = this.sun.shadow, R = this.reach, c = S.camera; if (c.right !== R) { c.left = -R; c.right = R; c.top = R; c.bottom = -R; c.near = 1; c.far = 360; c.updateProjectionMatrix(); } const t = (2 * R) / S.mapSize.x; this.sun.target.position.set(Math.round(p.x / t) * t, Math.round(p.y / t) * t, Math.round(p.z / t) * t); this.sun.position.copy(this.sun.target.position).addScaledVector(this.sunDir, 170); this.sun.target.updateMatrixWorld(); }
   // The player's headlights, on in the dark months.
   headlight(m) { this.fill.position.copy(this.cam.position); this.fill.position.y += 1.2; this.fill.intensity = 16 * this.env.night; const g = m.g, n = this.env.night, f = V1.set(0, 0, -1).applyQuaternion(g.quaternion), u = V2.set(0, 1, 0).applyQuaternion(g.quaternion); this.spot.intensity = 260 * n; this.spot.position.copy(g.position).addScaledVector(f, -3.4).addScaledVector(u, 5.6); this.spot.target.position.copy(g.position).addScaledVector(f, 13).addScaledVector(u, 0.1); this.spot.target.updateMatrixWorld(); }
