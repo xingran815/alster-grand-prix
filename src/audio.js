@@ -1,15 +1,19 @@
 // All sound: adaptive music, places, engines, tyres and effects. Files are made by tools/audio.
 import { clamp, damp, lerp, step01 } from './util.js';
 import { F } from './track.js';
+import { MONTHS } from './content.js';
 
 const PAD = 0.15; // loops carry this much of themselves on both sides, see tools/audio/score.py
-const SONGS = ['jan', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'demo'];
-// Background per stretch of road, by info card. The first one also has the song of February, for the lake.
-const PLACES = [['jan', 'feb'], ['mar'], ['apr'], ['may', 'harbour', 'pauli', 'vote'], ['jun'], ['jul'], ['aug'], ['sep'], ['oct'], ['nov', 'wunder'], ['demo', 'market']];
+// Songs a month can need, the opening one first, and its background sounds by info card; anything not listed has the name of the month
+const SONGS = { jan: ['jan', 'feb'], nov: ['nov', 'wunder'], dec: ['demo', 'market', 'win', 'lose', 'results'] };
+const PLACES = { jan: ['jan', 'feb'], may: ['may', 'harbour', 'pauli', 'vote'], jun: ['jun', 'tunnel'], nov: ['nov', 'wunder'], dec: ['demo', 'market'] };
+const songs = (id) => SONGS[id] ?? [id], places = (id) => PLACES[id] ?? [id];
+// Which crowd answers in a rolling cheer
+const WAVES = { may: 'wave-stadium', apr: 'wave-run' };
 // Semitones that bring effects written in D into the key of each song
 const KEY = { jan: 3, feb: 1, mar: -2, apr: -2, jun: 3, jul: 5, aug: 1, sep: 5, oct: 1, nov: 3, wunder: 5, demo: -7 };
 const TONAL = /^(ui|coin|memory|box|ready|roll|trick|drift|use-(star|globe)|rescue)/;
-const JUN = SONGS.indexOf('jun'), NOV = SONGS.indexOf('nov'), DEC = NOV + 1, DRY = F.INDOOR | F.STICK | F.RAINBOW;
+const DRY = F.INDOOR | F.STICK | F.RAINBOW;
 const REV = [{ name: 'engine-low', f: 38 }, { name: 'engine-mid', f: 84 }, { name: 'engine-high', f: 152 }];
 const GEARS = [0, 11, 21, 31, 43, 70];
 // Race event to [sound, volume, volume for rivals]
@@ -18,13 +22,13 @@ const SOUNDS = {
   kartBump: ['bump', 0.9, 0.3], memory: ['memory', 1, 0], box: ['box', 0.9, 0.3], itemReady: ['ready', 0.9, 0], hit: ['hit', 1, 0.6], frozen: ['frozen', 1, 0.4],
   shieldPop: ['shield-pop', 1, 0.5], blocked: ['blocked', 0.5, 0], splat: ['splat', 1, 0.6], gullNear: ['gull-near', 1, 0.5], cheer: ['cheer', 0.8, 0], smash: ['smash', 1, 0.5], rescue: ['rescue', 0.9, 0],
 };
-const GAP = { go: 1, blocked: 0.5, bump: 0.15, box: 0.1, cheer: 0.4, smash: 0.4 }; // least seconds between two of the same
+const GAP = { go: 1, blocked: 0.5, bump: 0.15, box: 0.1, cheer: 0.4, smash: 0.4, 'wave-party-1': 2, 'wave-party-2': 2 }; // least seconds between two of the same
 
 export class GameAudio {
   // `context` lets a test or a recording render through an OfflineAudioContext.
   constructor(base = 'audio/', context = null) {
     this.base = base; this.ctx = context; this.vol = { music: 0.8, sfx: 0.9 };
-    this.files = new Map(); this.last = {}; this.voices = 0; this.loops = {}; this.rivals = [];
+    this.files = new Map(); this.last = {}; this.voices = 0; this.take = 1; this.loops = {}; this.rivals = [];
     this.song = null; this.want = null; this.beds = new Map(); this.mix = {}; this.at = null; this.special = null;
     this.heat = 0; this.rev = 34; this.v = 0; this.paused = false; this.sec = 0;
     this.info = Promise.all(['music', 'sfx', 'place'].map((n) => fetch(`${base}${n}.json`).then((r) => r.json()).catch(() => ({}))))
@@ -80,10 +84,9 @@ export class GameAudio {
   }
   // Which songs and places a month can need, or only those it opens with
   needs(i, opening = false) {
-    if (!SONGS[i]) return [];
-    const extra = opening ? [] : i === 0 ? ['feb'] : i === NOV ? ['wunder'] : i === DEC ? ['market', 'win', 'lose', 'results'] : [];
-    const places = opening ? [PLACES[i][0]] : [...PLACES[i], ...(i === JUN ? ['tunnel'] : [])];
-    return [...[SONGS[i], ...extra].flatMap((s) => [`music/${s}`, ...(this.songs[s]?.hot ? [`music/${s}-hot`] : [])]), ...places.map((p) => `place/${p}`)];
+    const id = MONTHS[i]?.id; if (!id) return [];
+    const play = songs(id).slice(0, opening ? 1 : 9), around = places(id).slice(0, opening ? 1 : 9);
+    return [...play.flatMap((s) => [`music/${s}`, ...(this.songs[s]?.hot ? [`music/${s}-hot`] : [])]), ...around.map((p) => `place/${p}`)];
   }
   async preload(i) { await this.info; if (this.out) await Promise.all(this.needs(i).map((n) => this.fetch(n))); }
   // Phones have little memory: keep this month and the start of the next, drop the rest.
@@ -101,9 +104,9 @@ export class GameAudio {
      this.setPlace('menu'); this.setSong('menu', 1.2); if (this.songs && this.out) this.tidy(-1);
   }
   month(i) {
-    if (!SONGS[i]) return;
-    const jump = !this.race || i !== this.sec + 1; if (jump) this.old = null; this.race = true; this.sec = i; this.at = PLACES[i][0]; this.hush(); if (this.paused) this.pause(false);
-    this.setSong(SONGS[i], jump ? 0.3 : 2.4, !jump); if (jump) this.setPlace(this.at);
+    const id = MONTHS[i]?.id; if (!id) return;
+    const jump = !this.race || i !== this.sec + 1; if (jump) this.old = null; this.race = true; this.sec = i; this.id = id; this.ice = false; this.at = places(id)[0]; this.hush(); if (this.paused) this.pause(false);
+    this.setSong(songs(id)[0], jump ? 0.3 : 2.4, !jump); if (jump) this.setPlace(this.at);
     if (this.songs && this.out) this.tidy(i);
   }
   // After unlocking, start whatever was asked for while sound was still off.
@@ -119,7 +122,8 @@ export class GameAudio {
     const old = flow && name ? this.song : null; if (!old) { this.release(this.song, name ? fade : 1.5); this.song = null; }
     if (!name) return;
     const [base, hot] = await Promise.all([this.fetch(`music/${name}`), this.songs[name]?.hot ? this.fetch(`music/${name}-hot`) : null]);
-    if (this.want !== name || this.song !== old || !base) return;
+    if (this.want !== name || this.song !== old) return;
+    if (!base) { setTimeout(() => { if (this.want === name && this.song === old) { this.want = null; this.setSong(name, fade, flow); } }, 5000); return; }
     const at = old ? this.barline(old) : this.ctx.currentTime + 0.03, len = this.songs[name]?.len ?? base.duration - 2 * PAD; // both layers share one clock
     this.now.delete('hot'); // a new layer starts silent
     if (old) { this.release(old, fade, at); this.tail = old; }
@@ -157,9 +161,10 @@ export class GameAudio {
   }
   // What to hear at this point of the track: the place itself, blended with the neighbouring month near a boundary
   places_(T, s) {
-    const i = this.sec, near = T.blend, next = T.sections[i + 1]?.s0, start = T.sections[i].s0, here = this.tunnel ? 'tunnel' : this.at;
+    const i = this.sec, near = T.blend, next = T.sections[i + 1]?.s0, start = T.sections[i].s0, here = this.tunnel ? 'tunnel' : this.at, ice = this.id === 'jan' && T.marks.alster;
     const rise = (at) => step01(at - near.before, at + near.after, s);
-    if (PLACES[i + 1] && s > next - near.before) { const w = rise(next); return { [here]: 1 - w, [PLACES[i + 1][0]]: w }; }
+    if (s > next - near.before) { const w = rise(next); this.old = here; return { [here]: 1 - w, [places(MONTHS[i + 1].id)[0]]: w }; }
+    if (ice) { const w = rise(ice); return { jan: 1 - w, feb: w }; }
     if (this.old && this.old !== here && s < start + near.after) { const w = rise(start); return { [this.old]: 1 - w, [here]: w }; }
     this.old = here; return { [here]: 1 };
   }
@@ -192,13 +197,15 @@ export class GameAudio {
 
   // --- effects
   shot(name, vol = 1, { pan = 0, rate = 1, to = this.shots, delay = 0, song = this.special ? '' : this.want } = {}) {
-    const s = this.sfx?.[name]; if (!this.bank || !s || vol < 0.01 || this.voices > 26) return;
-    const c = this.ctx, t = c.currentTime + delay; if (t - (this.last[name] ?? -9) < (GAP[name] ?? 0.035)) return; this.last[name] = t;
+    const s = this.sfx?.[name]; if (!this.bank || !s || vol < 0.01 || this.voices > 26) return false;
+    const c = this.ctx, t = c.currentTime + delay; if (t - (this.last[name] ?? -9) < (GAP[name] ?? 0.035)) return false; this.last[name] = t;
     const src = c.createBufferSource(), g = c.createGain(); src.buffer = this.bank; g.gain.value = vol;
     src.playbackRate.value = rate * (TONAL.test(name) ? 2 ** ((KEY[song] || 0) / 12) : 1);
     if (pan) { const p = c.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); src.connect(g).connect(p).connect(to); } else src.connect(g).connect(to);
-    this.voices++; src.onended = () => { this.voices--; }; src.start(t, s[0] + this.offset, s[1]);
+    this.voices++; src.onended = () => { this.voices--; }; src.start(t, s[0] + this.offset, s[1]); return true;
   }
+  // A crowd nearby cheers: the one of this place, or the two party crowds in turn
+  crowd(vol, delay = 0, name = `wave-party-${this.take}`) { if (this.shot(name, vol, { delay, rate: 0.94 + Math.random() * 0.12 })) this.take = 3 - this.take; }
   ui(kind) {
     const n = { move: 'ui-move', select: 'ui-select', back: 'ui-back', count: 'count', go: 'go' }[kind];
     if (n) this.shot(n, 0.9, { to: this.ui_ });
@@ -206,7 +213,7 @@ export class GameAudio {
   on(type, d = {}) {
     if (type === 'month') { this.month(d.i); return; }
     if (!this.out) return;
-    if (type === 'card') { this.at = PLACES[d.i]?.[d.k] ?? this.at; if (d.i === DEC) this.setSong(d.k ? 'market' : 'demo', 2.4, true); else if (!d.i) this.setSong(d.k ? 'feb' : 'jan', 2.4, true); }
+    if (type === 'card') { this.at = places(this.id)[d.k] ?? this.at; if (this.id === 'dec') this.setSong(d.k ? 'market' : 'demo', 2.4, true); }
     else if (type === 'shrink') { this.shot('shrink'); this.setSong('wunder', 1.6, true); }
     else if (type === 'grow') { this.shot('grow', 0.8); this.setSong('nov', 1.6, true); }
     else if (type === 'thunder') this.shot(Math.random() < 0.5 ? 'thunder-1' : 'thunder-2', 0.9, { delay: 0.25 + Math.random() * 0.6, pan: Math.random() - 0.5, rate: 0.85 + Math.random() * 0.3 });
@@ -227,6 +234,16 @@ export class GameAudio {
       case 'leap': if (me) this.dip(0.5, 0.5); break;
       case 'use': play(`use-${e.item}`, me ? 1 : 0.7, TONAL.test(`use-${e.item}`) ? { rate: 1 } : {}); if (e.item === 'horn' && vol > 0.3) this.dip(0.4, 1.2); break;
       case 'memory': if (me) this.dip(0.6, 0.8); break;
+      // people who play along; `strength` says how big the moment is
+      case 'highfive': play(`five-${1 + (e.n % 3)}`, me ? 0.6 + 0.4 * e.strength : 0.3, { pan: me ? e.side * 0.6 : pan, rate: 0.97 + Math.min(e.n, 12) * 0.02 }); if (me && e.n % 5 === 0) this.crowd(0.6); break;
+      case 'cheerwave': this.crowd(0.4 + 0.6 * e.strength, 0, e.quiet ? 'wave-quiet' : WAVES[this.id]); break;
+      case 'kick': play('kick', 0.6 + 0.4 * e.strength); break;
+      case 'goal': this.shot('goal'); this.dip(0.5, 2); break;
+      case 'confetti': this.shot('confetti', 0.8); this.crowd(0.7, 0.15); break;
+      case 'cup': play(e.kind === 'sandbag' ? 'sandbag' : 'cup', me ? 0.9 : 0.4); break;
+      case 'flagpass': this.shot('flag', 0.9); this.crowd(0.8, 0.2); break;
+      case 'toss': this.shot('use-snowball', 0.5); this.crowd(0.5); break;
+      case 'snow': this.shot('use-snowball', 0.6); this.shot('snow-hit', 0.8, { delay: 0.45 }); break;
       case 'finish': if (me) this.results(e.place); break;
     }
   }
@@ -275,7 +292,7 @@ export class GameAudio {
     this.glide('motor', this.motor.frequency, lerp(20000, 1000, slow) * lerp(0.12, 1, this.load ** 2), 0.06);
 
     // tyres and surface
-    const sp = clamp(v / 36), dry = this.sec === JUN || fl & DRY, water = fl & F.FLOOD, wet = fl & F.WET, on = down ? sp : 0, sl = clamp(Math.abs(k.slip) * 1.6 + (k.spin > 0 ? 0.8 : 0)) * on * (k.drift || k.spin > 0 ? 1 : 0.35);
+    const sp = clamp(v / 36), dry = this.id === 'jun' || fl & DRY, water = fl & F.FLOOD, wet = fl & F.WET, on = down ? sp : 0, sl = clamp(Math.abs(k.slip) * 1.6 + (k.spin > 0 ? 0.8 : 0)) * on * (k.drift || k.spin > 0 ? 1 : 0.35);
     const roll = water ? 'flood' : wet ? 'wet' : dry ? 'road' : 'snow';
     for (const n of ['road', 'snow', 'wet', 'flood']) this.set_(n, (n === roll ? on * 0.38 : 0) + (n === 'snow' && k.off && !dry ? on * 0.35 : 0), 0.75 + sp * 0.5);
     this.set_('tyre', dry ? sl * 0.6 : 0, 0.9 + sp * 0.2); this.set_('slide', dry ? 0 : sl * 0.75, 0.8 + sp * 0.35);
@@ -298,13 +315,13 @@ export class GameAudio {
 
     // music: the second layer joins in for boosts, stunts and the last stretch
     if (!this.done) this.setSpecial(k.star > 0 ? 'star' : k.santa > 0 ? 'santa' : null);
-    const heat = k.big || k.boost > 0 ? 1 : v > 41 || fl & F.STICK ? 0.8 : this.want === 'market' ? 0.65 : k.draft > 0.5 || (near[0] && near[0][1].dist < 11 && this.want !== 'feb') ? 0.25 : 0;
+    const heat = k.big || k.boost > 0 ? 1 : v > 41 || fl & F.STICK ? 0.8 : this.want === 'market' ? 0.65 : k.draft > 0.5 || (near[0] && near[0][1].dist < 11) ? 0.25 : 0;
     this.heat = damp(this.heat, heat, heat > this.heat ? 7 : 0.55, dt); if (this.song?.hot) this.glide('hot', this.song.hot.gain.gain, this.heat, 0.05);
     const cut = this.paused ? 700 : lerp(20000, 750, Math.sqrt(slow)); this.glide('musicCut', this.musicCut.frequency, cut); this.glide('placeCut', this.placeCut.frequency, cut);
 
     // tunnels and halls ring
-    const inside = !!(fl & F.INDOOR) || (this.sec === JUN && !!(fl & F.STICK)); this.glide('echo', this.echo.gain, inside ? (this.want === 'wunder' ? 0.12 : 0.4) : 0, 0.15);
-    this.tunnel = this.sec === JUN && inside; if (!this.done) this.setMix(this.places_(G.T, k.s));
+    const inside = !!(fl & F.INDOOR) || (this.id === 'jun' && !!(fl & F.STICK)); this.glide('echo', this.echo.gain, inside ? (this.want === 'wunder' ? 0.12 : 0.4) : 0, 0.15);
+    this.tunnel = this.id === 'jun' && inside; const ice = this.id === 'jan' && k.s > G.T.marks.alster - (this.ice ? 30 : 0); if (ice !== this.ice) { this.ice = ice; this.at = ice ? 'feb' : 'jan'; if (!this.done) this.setSong(ice ? 'feb' : 'jan', 2.4, true); } if (!this.done) this.setMix(this.places_(G.T, k.s));
   }
   pause(on) {
     this.paused = !!on; if (!this.out) return; const t = this.ctx.currentTime;

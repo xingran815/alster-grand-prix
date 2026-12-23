@@ -29,6 +29,12 @@ TAPES = {  # name: (number on Freesound or address, sha256); recordists and titl
     'weihnachtsmarkt': ('457618_627541', 'e2acd5e52e3e528699c53a1f2e8e4076350d26bd5f1d4cfb488ea9930959eb82'),
     'landungsbruecken': ('342878_627541', '3c82b46def085268d4b0652b17053f85fef15722817c2dddbb6833cbd4df785e'),
     'santa': ('110641_1903175', '234c54a63ba13f1cb615935faf8da08befb0f09b03bb0a6f3377138e5952f6ae'),
+    'highfive': ('616211_7726991', 'f2ef97c841ac3f58b262a74b7d124aa055a3ba5c964d2b7f86bef88d6227fb6d'),
+    'ball': ('261267_2399519', 'a3528faad72f837bf06a9bc2f52a5a38d0df2fcf6346c2af2f198bd1069a725c'),
+    'popper': ('458398_9159316', 'db997e6223024c0986cd396a1ba01bfcee6e45b0a58e85e836749094dc3d2a64'),
+    'flag': ('844390_12265799', '3e3b2c9876ef7a815d7a1dbf479c2fa8e2d8831aa0a7ecc612e63eb2468cb3ca'),
+    'snowball': ('560962_8919922', 'e62af1351c4f0cea9944bf08fc510b21aefca1b46a4d9075bd477bd25a37c571'),
+    'goal': ('189821_623488', '341515cd1e7c5347ea9654060437dea6597357bf67e133c7208e5e1d14c0febe'),
     # "Silent Nights" (Gruber, 1818) by the Concert Band of the United States Air Force Band of the Rockies, from "Holiday Brass", 2000
     'silent-nights': ('https://upload.wikimedia.org/wikipedia/commons/7/7e/Silent_Nights_-_Concert_Band_-_United_States_Air_Force_Band_of_the_Rockies.mp3', 'b756ddff568c03260455429de5b63bd350cffe577df4982ab8735eb48f94a49a'),
 }

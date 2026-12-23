@@ -249,7 +249,13 @@ def goal(sec):
     return fade(norm(cut('stadium', 2.1, sec)), 0.02, 0.6)
 
 
+def swell(name, start, sec=3.0):
+    """A crowd that rises as you come past and settles behind you."""
+    return norm(cut(name, start, sec)) * np.interp(t_(sec), (0, 0.5, 1.4, sec), (0, 1, 0.8, 0))[:, None]
+
+
 def shots():
+    bit = lambda name, start, sec: fade(norm(cut(name, start, sec)), 0.002, 0.05)
     ho = fade(norm(cut('santa', 0, 2.6)), 0.01, 0.2)
     slip = lambda sec, a, b: svf(saw(np.geomspace(a, b, n_(sec)), sec, 0, 0.3), 2600, 2) * np.sin(np.linspace(0, np.pi, n_(sec))) ** 0.5
     pop = lambda f, d=0.05: np.sin(2 * np.pi * np.cumsum(np.linspace(f, f * 2.2, n_(d))) / SR) * np.exp(-t_(d) / (d * 0.4))
@@ -299,6 +305,15 @@ def shots():
         'splat': mix(0.6, (snow(0.5, 6, (250, 5000), 0.11), 0, 1.1), (thump(95, 0.2, 0.05), 0, 0.5)),
         'gull-near': gull(5), 'smash': mix(0.8, (snow(0.4, 8, (200, 5000)), 0, 0.5), (metal(8, 0.6, 260, 16, 0.16), 0, 0.6), (thump(60, 0.4, 0.12), 0, 0.9), (grains(0.5, 160, (700, 6000), 0.012, 'sm') * np.linspace(1, 0, n_(0.5))[:, None], 0, 1.0)),
         'cheer': goal(1.8), 'applause': fade(norm(cut('marathon', 1.2, 6)), 0.03, 1.5),
+        # people who play along
+        **{f'five-{i}': mix(0.35, (bit('highfive', at, 0.25), 0, 1.0), (thump(150, 0.1, 0.03), 0, 0.25)) for i, at in ((1, 0.505), (2, 1.355), (3, 3.055))},
+        'kick': mix(0.5, (bit('ball', 0.075, 0.3), 0, 1.0), (thump(75, 0.3, 0.07), 0, 0.6)), 'goal': fade(norm(cut('goal', 23.2, 5.1)), 0.02, 2.5),
+        'confetti': mix(1.6, (bit('popper', 0, 0.33), 0, 1.0), (bit('popper', 0, 0.33), 0.09, 0.6), (grains(1.4, 90, (3500, 12000), 0.012, 'paper') * np.linspace(1, 0, n_(1.4))[:, None], 0.15, 0.35)),
+        'cup': mix(0.7, (filt(noise(0.4, 'cup'), 'band', (700, 7000)) * np.exp(-t_(0.4) / 0.06), 0, 0.8), *[(pop(500 + 170 * (i * 5 % 7), 0.04), 0.06 + i * 0.045, 0.3) for i in range(8)]),
+        'sandbag': mix(0.7, (thump(65, 0.35, 0.09), 0, 1.0), (grains(0.5, 500, (1500, 8000), 0.004, 'sand') * np.exp(-t_(0.5) / 0.15)[:, None], 0.02, 0.6)),
+        'flag': mix(1.6, (bit('flag', 1.38, 0.35), 0, 1.0), (bit('flag', 2.4, 0.45), 0.4, 0.8), (whoosh(1.4, 200, 1400, 0.4, key=11), 0, 0.6)),
+        'snow-hit': mix(0.4, (bit('snowball', 0.19, 0.25), 0, 1.0), (snow(0.25, 11), 0, 0.5)),
+        'wave-stadium': swell('stadium', 34), 'wave-run': swell('marathon', 8), 'wave-party-1': swell('cheers', 73), 'wave-party-2': swell('cheers', 124), 'wave-quiet': swell('millerntor', 112),
         'thunder-1': thunder(1), 'thunder-2': thunder(2),
         'shrink': wet(mix(1.5, (svf(saw(np.geomspace(300, 2400, n_(1.0)), 1.0) * (0.6 + 0.4 * np.sin(2 * np.pi * 13 * t_(1.0))), 3000, 1.5), 0, 0.3), (ice_rise(1.0), 0, 0.8)), PLATE, 0.35),
         'grow': wet(mix(1.5, (svf(saw(np.geomspace(2000, 180, n_(1.0)), 1.0) * (0.6 + 0.4 * np.sin(2 * np.pi * 11 * t_(1.0))), 2500, 1.5), 0, 0.3), (thump(45, 0.8, 0.25), 0.9, 0.8)), PLATE, 0.35),
@@ -308,7 +323,8 @@ def shots():
 
 # Loudness in LUFS over the loudest 0.4 s; anything not listed gets -17
 LOUD = {'ui-move': -26, 'ui-back': -22, 'ui-select': -20, 'roll': -28, 'hop': -23, 'skid': -23, 'bump': -20, 'coin': -20, 'coin-max': -19, 'blocked': -22, 'land': -18, 'land-big': -12,
-        'leap': -14, 'use-horn': -12, 'boost-big': -14, 'thunder-1': -14, 'thunder-2': -16, 'memory': -15, 'use-star': -14, 'go': -14, 'applause': -19, 'cheer': -20, 'hit': -15}
+        'leap': -14, 'use-horn': -12, 'boost-big': -14, 'thunder-1': -14, 'thunder-2': -16, 'memory': -15, 'use-star': -14, 'go': -14, 'applause': -19, 'cheer': -20, 'hit': -15,
+        'goal': -13, 'wave-stadium': -16, 'wave-quiet': -20, 'five-1': -18, 'five-2': -18, 'five-3': -18, 'flag': -20, 'snow-hit': -20}
 
 
 def peak_loudness(x):
