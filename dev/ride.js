@@ -23,7 +23,7 @@ export class Ride {
     while (this.acc >= DT) { R.step({}); this.acc -= DT; for (const e of R.events) A.on('ev', e); R.events.length = 0; }
     const c = Math.ceil(-R.clock); if (R.state === 'grid' && c < this.count && c > 0) { this.count = c; A.ui('count'); }
     const i = T.sectionAt(Math.min(me.s, T.len - 1)), ls = me.s - T.sections[i].s0;
-    if (i !== this.sec) { if (this.sec >= 0) A.on('door', { i }); this.sec = i; this.card = -1; this.small = false; A.on('month', { i }); }
+    if (i !== this.sec) { this.sec = i; this.card = -1; this.small = false; A.on('month', { i }); }
     if (MONTHS[i].id === 'nov') { const inn = me.s > T.marks.shrink - 4; if (inn !== this.small) { this.small = inn; A.on(inn ? 'shrink' : 'grow'); } }
     let k = 0; MONTHS[i].cards.forEach((q, n) => { if (ls >= q.at) k = n; }); if (k !== this.card) { this.card = k; A.on('card', { i, k }); }
     this.place(); A.frame(this, dt);

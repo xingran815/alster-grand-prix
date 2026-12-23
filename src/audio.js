@@ -1,11 +1,11 @@
 // All sound: adaptive music, places, engines, tyres and effects. Files are made by tools/audio.
-import { clamp, damp, lerp } from './util.js';
+import { clamp, damp, lerp, step01 } from './util.js';
 import { F } from './track.js';
 
 const PAD = 0.15; // loops carry this much of themselves on both sides, see tools/audio/score.py
 const SONGS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'demo'];
 // Background per month, by info card
-const AHEAD = 60; // metres before a new month at which its place sounds begin to blend in
+const BLEND = { before: 120, after: 60 }; // metres around a new month in which its place sounds take over; the track's own T.blend wins
 const PLACES = [['jan'], ['feb'], ['mar'], ['apr'], ['may', 'harbour', 'pauli', 'vote'], ['jun'], ['jul'], ['aug'], ['sep'], ['oct'], ['nov', 'wunder'], ['demo', 'market']];
 // Semitones that bring effects written in D into the key of each song
 const KEY = { jan: 3, mar: -2, apr: -2, jun: 3, jul: 5, aug: 1, sep: 5, oct: 1, nov: 3, wunder: 5, demo: -7 };
@@ -26,7 +26,7 @@ export class GameAudio {
   constructor(base = 'audio/', context = null) {
     this.base = base; this.ctx = context; this.vol = { music: 0.8, sfx: 0.9 };
     this.files = new Map(); this.last = {}; this.voices = 0; this.loops = {}; this.rivals = [];
-    this.song = null; this.want = null; this.place = null; this.wantPlace = null; this.special = null;
+    this.song = null; this.want = null; this.beds = new Map(); this.mix = {}; this.at = null; this.special = null;
     this.heat = 0; this.rev = 34; this.v = 0; this.paused = false; this.sec = 0;
     this.info = Promise.all(['music', 'sfx', 'place'].map((n) => fetch(`${base}${n}.json`).then((r) => r.json()).catch(() => ({}))))
       .then(([music, sfx, place]) => { this.songs = music; this.sfx = sfx; this.places = place; });
@@ -103,13 +103,13 @@ export class GameAudio {
   }
   month(i) {
     if (!SONGS[i]) return;
-    const jump = !this.race; this.race = true; this.sec = i; this.tunnel = false; this.hush(); if (this.paused) this.pause(false);
-    this.setSong(SONGS[i], jump ? 0.3 : 2.4, !jump); this.setPlace(PLACES[i][0]);
+    const jump = !this.race || i !== this.sec + 1; if (jump) this.old = null; this.race = true; this.sec = i; this.at = PLACES[i][0]; this.hush(); if (this.paused) this.pause(false);
+    this.setSong(SONGS[i], jump ? 0.3 : 2.4, !jump); if (jump) this.setPlace(this.at);
     if (this.songs && this.out) this.tidy(i);
   }
   // After unlocking, start whatever was asked for while sound was still off.
   sync() {
-    if (this.want) this.setSong(this.want, 0.3); if (this.wantPlace) this.setPlace(this.wantPlace);
+    if (this.want) this.setSong(this.want, 0.3); this.setMix(this.mix);
     this.tidy(this.race ? this.sec : -1);
   }
   // With `flow` the old song plays to its next bar line and rings out while the new one rises from its own first beat.
@@ -139,13 +139,30 @@ export class GameAudio {
     if (!s) return;
     for (const l of [s.base, s.hot]) if (l) { l.gain.gain.cancelScheduledValues(t); l.gain.gain.setTargetAtTime(0, t, fade / 4); l.src.stop(t + fade * 2); }
   }
-  async setPlace(name) {
-    if (this.wantPlace === name && this.place) return;
-    this.wantPlace = name; if (!this.out || !this.places) return;
-    this.release(this.place, 5); this.place = null; if (!name) return;
-    const b = await this.fetch(`place/${name}`);
-    if (this.wantPlace !== name || this.place || !b) return;
-    this.place = { base: this.loop(b, this.placeBus, this.places[name] ?? b.duration - 2 * PAD) }; this.place.base.gain.gain.setTargetAtTime(1, this.ctx.currentTime, 0.9);
+  setPlace(name) { this.setMix(name ? { [name]: 1 } : {}); }
+  // Several places may sound at once while one gives way to the next: { name: weight 0..1 }
+  setMix(mix) {
+    this.mix = mix; if (!this.out || !this.places) return;
+    for (const n in mix) if (mix[n] > 0 && !this.beds.has(n)) this.addBed(n);
+    for (const [n, bed] of this.beds) {
+      if (!bed) continue; const w = mix[n] || 0;
+      if (w > 0) this.glide(bed, bed.base.gain.gain, Math.sqrt(w), 0.7); else { this.release(bed, 4); this.beds.delete(n); this.now.delete(bed); }
+    }
+  }
+  async addBed(n) {
+    this.beds.set(n, null); const b = await this.fetch(`place/${n}`); if (this.beds.get(n)) return;
+    if (!b) { setTimeout(() => this.beds.get(n) || this.beds.delete(n), 5000); return; } // ask again later, not every frame
+    this.beds.delete(n); if (!this.mix[n]) return;
+    this.beds.set(n, { base: this.loop(b, this.placeBus, this.places[n] ?? b.duration - 2 * PAD) }); this.setMix(this.mix);
+  }
+  // What to hear at this point of the track: the place itself, blended with the neighbouring month near a boundary
+  places_(T, s) {
+    const i = this.sec, M = T.marks || {}, within = (a, b) => s >= M[a] && s < M[b], near = T.blend || BLEND, next = T.sections[i + 1]?.s0, start = T.sections[i].s0;
+    const here = within('hsv0', 'hsv1') ? 'may' : within('pauli0', 'pauli1') ? 'pauli' : this.tunnel ? 'tunnel' : this.at;
+    const rise = (at) => step01(at - near.before, at + near.after, s);
+    if (PLACES[i + 1] && s > next - near.before) { const w = rise(next); return { [here]: 1 - w, [PLACES[i + 1][0]]: w }; }
+    if (this.old && s < start + near.after) { const w = rise(start); return { [this.old]: 1 - w, [here]: w }; }
+    this.old = here; return { [here]: 1 };
   }
   // Star power and the sleigh ride push the song aside while they last.
   async setSpecial(name) {
@@ -184,14 +201,13 @@ export class GameAudio {
     this.voices++; src.onended = () => { this.voices--; }; src.start(t, s[0] + this.offset, s[1]);
   }
   ui(kind) {
-    const n = { move: 'ui-move', select: 'ui-select', back: 'ui-back', count: 'count', go: 'go', card: 'card' }[kind];
-    if (n) this.shot(n, kind === 'card' ? 0.6 : 0.9, { to: this.ui_ });
+    const n = { move: 'ui-move', select: 'ui-select', back: 'ui-back', count: 'count', go: 'go' }[kind];
+    if (n) this.shot(n, 0.9, { to: this.ui_ });
   }
   on(type, d = {}) {
     if (type === 'month') { this.month(d.i); return; }
     if (!this.out) return;
-    if (type === 'door') { this.shot('door', 1, { song: SONGS[d.i] }); this.dip(0.55, 0.35); }
-    else if (type === 'card') { const p = PLACES[d.i]?.[d.k]; if (p) this.setPlace(p); if (d.i === 11) this.setSong(d.k ? 'market' : 'demo', 2.4, true); if (d.k) this.ui('card'); }
+    if (type === 'card') { this.at = PLACES[d.i]?.[d.k] ?? this.at; if (d.i === 11) this.setSong(d.k ? 'market' : 'demo', 2.4, true); }
     else if (type === 'shrink') { this.shot('shrink'); this.setSong('wunder', 1.6, true); }
     else if (type === 'grow') { this.shot('grow', 0.8); this.setSong('nov', 1.6, true); }
     else if (type === 'thunder') this.shot(Math.random() < 0.5 ? 'thunder-1' : 'thunder-2', 0.9, { delay: 0.25 + Math.random() * 0.6, pan: Math.random() - 0.5, rate: 0.85 + Math.random() * 0.3 });
@@ -287,12 +303,9 @@ export class GameAudio {
     this.heat = damp(this.heat, heat, heat > this.heat ? 7 : 0.55, dt); if (this.song?.hot) this.glide('hot', this.song.hot.gain.gain, this.heat, 0.05);
     const cut = this.paused ? 700 : lerp(20000, 750, Math.sqrt(slow)); this.glide('musicCut', this.musicCut.frequency, cut); this.glide('placeCut', this.placeCut.frequency, cut);
 
-    // the next month is heard before it is reached
-    const next = G.T.sections[this.sec + 1]; if (next && next.s0 - k.s < AHEAD && !this.done && PLACES[this.sec + 1]) this.setPlace(PLACES[this.sec + 1][0]);
-
     // tunnels and halls ring
     const inside = !!(fl & F.INDOOR) || (this.sec === JUN && !!(fl & F.STICK)); this.glide('echo', this.echo.gain, inside ? (this.want === 'wunder' ? 0.12 : 0.4) : 0, 0.15);
-    if (this.sec === JUN && !this.done && inside !== this.tunnel) { this.tunnel = inside; this.setPlace(inside ? 'tunnel' : 'jun'); }
+    this.tunnel = this.sec === JUN && inside; if (!this.done) this.setMix(this.places_(G.T, k.s));
   }
   pause(on) {
     this.paused = !!on; if (!this.out) return; const t = this.ctx.currentTime;
