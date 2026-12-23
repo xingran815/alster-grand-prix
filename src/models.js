@@ -4,7 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
 import { M, U, Q } from './gfx.js';
 import { poseKart as basePose } from './kart.js';
-import { clamp, damp, TAU } from './util.js';
+import { bytes, clamp, damp, TAU } from './util.js';
 
 const lib = {}, tex = {}; // model name -> {groups, lights}, shared textures
 const LAYERS = 16;
@@ -19,7 +19,7 @@ function detailArray(im, S) {
   const t = new THREE.DataArrayTexture(out, S, S, LAYERS); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; }; return t;
 }
 async function loadPack(url) {
-  const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); const buf = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(buf).getUint32(0, true), ix = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = 4 + n; await MeshoptDecoder.ready;
+  const buf = await new Response(new Blob([await bytes(url)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(buf).getUint32(0, true), ix = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = 4 + n; await MeshoptDecoder.ready;
   const src = (a) => new Uint8Array(buf, base + a[0], a[1]), vb = (count, size, a) => { const o = new Uint8Array(count * size); MeshoptDecoder.decodeVertexBuffer(o, count, size, src(a)); return o; };
   for (const name in ix.models) {
     const m = ix.models[name], G = {};

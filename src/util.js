@@ -20,7 +20,8 @@ export function rng(seed) {
   f.int = (lo, hi) => Math.floor(lo + (hi - lo + 1) * f());
   return f;
 }
-export function fmtTime(t) {
-  const m = Math.floor(t / 60), s = Math.floor(t % 60), c = Math.floor((t * 100) % 100);
-  return `${m}:${String(s).padStart(2, '0')}.${String(c).padStart(2, '0')}`;
+// Binary file kept as base64 text, see tools/art/text.mjs.
+export async function bytes(url) {
+  const r = await fetch(url + '.json'); if (!r.ok) throw new Error(`${url}: ${r.status}`);
+  const t = atob(await r.json()), b = new Uint8Array(t.length); for (let i = 0; i < b.length; i++) b[i] = t.charCodeAt(i); return b;
 }

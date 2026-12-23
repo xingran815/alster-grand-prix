@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { RGBELoader } from '../vendor/RGBELoader.js';
 import { U, Q } from './gfx.js';
-import { clamp } from './util.js';
+import { bytes, clamp } from './util.js';
 
 const N = 1024, blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); blank.needsUpdate = true;
 export const L = { uLampT: { value: blank }, uLampB: { value: new THREE.Vector4(0, 0, 1, 1) }, uLampK: { value: 0 } };
@@ -48,7 +48,7 @@ async function layers(url, srgb) {
   const t = new THREE.DataArrayTexture(d, S, S, n); t.format = THREE.RGBAFormat; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = Q.level ? 8 : 2; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; return t;
 }
 export async function loadGround(base = 'assets/ground/') {
-  const hdr = (f) => new RGBELoader().loadAsync(base + f).then((t) => { t.mapping = THREE.EquirectangularReflectionMapping; return t; });
+  const hdr = async (f) => { const d = new RGBELoader().parse((await bytes(base + f)).buffer), t = new THREE.DataTexture(d.data, d.width, d.height, THREE.RGBAFormat, d.type, THREE.EquirectangularReflectionMapping); t.magFilter = t.minFilter = THREE.LinearFilter; t.flipY = true; t.needsUpdate = true; return t; };
   [G.uGC.value, G.uGN.value, HDR.night, HDR.day] = await Promise.all([layers(base + 'ground_c.webp', true), layers(base + 'ground_n.webp', false), hdr('night.hdr'), hdr('day.hdr')]);
 }
 
