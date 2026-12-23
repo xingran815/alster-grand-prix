@@ -78,9 +78,9 @@ function ease(dt) {
   if (ms > p.limit) {
     if (p.good < 0) { p.top = Math.max(low, pic.scale * 0.94); p.wait *= 4; } p.good = 0; if (ms < 23 && !p.slip++) return; /* a new size costs a pause itself: not for one uneven second */ p.slip = 0; p.cuts++; const held = !p.fast && (Math.abs(ms / 33.4 - 1) < 0.04 || Math.abs(ms / 20 - 1) < 0.03);
     if (p.cuts > 2 && held) { p.limit = ms * 1.15; p.cuts = p.slow = 0; size(p.first); } // two cuts changed nothing
-    else if (pic.scale > low) size(Math.max(low, pic.scale * clamp(Math.sqrt(16 / ms), 0.72, 0.9))); else if (pic.q && ms > (Q.phone ? 32 : 28) && ++p.slow > 3) { p.calm = 0; pic.quality(pic.q - 1); size(p.first); p.cuts = p.slow = 0; }
+    else if (pic.scale > low + 0.01) size(Math.max(low, pic.scale * clamp(Math.sqrt(16 / ms), 0.72, 0.9))); else if (pic.q && ms > (Q.phone ? 32 : 28) && (p.slow += ms > 45 ? 2 : 1) > 3) { p.calm = 0; pic.quality(pic.q - 1); size(p.first); p.cuts = p.slow = 0; }
   } else {
-    p.cuts = p.slow = p.slip = 0; if (ms > 17.4) return; p.limit = 19; p.fast = true; p.good++; p.calm++; p.top = Math.min(1, p.top + 0.012);
+    p.cuts = p.slip = 0; p.slow = Math.max(0, p.slow - 1); if (ms > 17.4) return; p.limit = 19; p.fast = true; p.good++; p.calm++; p.top = Math.min(1, p.top + 0.012);
     if (pic.q < p.best && p.calm > p.rest) { p.good = p.calm = 0; p.rest *= 2; pic.quality(p.best); size(low); } else if (p.good > p.wait && pic.scale < p.top - 0.02) { p.good = -2; size(Math.min(p.top, pic.scale * 1.1)); }
   }
 }
