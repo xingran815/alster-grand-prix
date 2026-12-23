@@ -25,15 +25,15 @@ let month = Math.max(0, MONTHS.findIndex((m) => m.id === H.get('month'))), at = 
 
 const check = new Check(), audio = new GameAudio('audio/'), sound = () => { audio.set(opts.sound ? { music: 1, sfx: 1 } : { music: 0, sfx: 0 }); for (const id of ['sound', 'sound2']) { $(id).textContent = opts.sound ? 'Sound on' : 'Sound off'; $(id).setAttribute('aria-pressed', opts.sound); } };
 const mute = () => { opts.sound = !opts.sound; sound(); store(); };
-for (const t of ['click', 'keydown', 'pointerup']) addEventListener(t, () => audio.unlock());
+for (const t of ['click', 'keydown', 'pointerup']) addEventListener(t, () => audio.unlock(), true);
 
 const input = new Input((what) => { if (what === 'mute') mute(); else if (what === 'pause' && !$('lost').classList.contains('open')) { if (['help', 'facts', 'check'].some((s) => $(s).classList.contains('open'))) sheet(null); else if (G?.screen === 'pause') resume(); else pause(); } });
 // A finger that lifts on the menu button it came down on has pressed it. iOS sometimes leaves out the click.
-let press = null, tapped = -1e9;
+let press = null, tapped = -1e9; // in input time, so that slow handlers do not matter
 addEventListener('pointerdown', (e) => { press = e.pointerType === 'touch' ? e.target.closest?.('button') : null; if (press?.closest('#hud, #touch, #btn-pause')) press = null; }, true);
 addEventListener('pointercancel', () => { press = null; }, true); // it became a scroll
-addEventListener('pointerup', (e) => { const b = press; press = null; if (b && document.elementFromPoint(e.clientX, e.clientY)?.closest('button') === b) { tapped = performance.now(); b.click(); } }, true);
-addEventListener('click', (e) => { if (e.isTrusted && e.detail && performance.now() - tapped < 600) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+addEventListener('pointerup', (e) => { const b = press; press = null; if (b && document.elementFromPoint(e.clientX, e.clientY)?.closest('button') === b) { tapped = e.timeStamp; b.click(); } }, true);
+addEventListener('click', (e) => { if (e.isTrusted && e.detail && e.timeStamp - tapped < 600) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 function screen(s) { G.screen = s; document.body.dataset.screen = s; input.active = s === 'race' || s === 'intro'; input.clear(); if (document.activeElement !== document.body) document.activeElement.blur(); }
 function sheet(id) { for (const s of ['help', 'facts', 'check']) $(s).classList.toggle('open', s === id); if (id) { $(id).firstElementChild.scrollTop = 0; $(id).querySelector('.close').focus({ preventScroll: true }); } else if (G?.screen === 'results') $('again').focus(); }
 
@@ -96,16 +96,16 @@ function loop(now) {
 const note = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); } catch { return null; } };
 function lost() {
   const again = note('light'); note('light', '1'); if (window.ready) { pause(); $('lost').classList.add('open'); $('reload').focus(); return; }
-  if (!again && note('light')) location.reload(); else { lost.now = true; $('load-text').textContent = 'Your device ran out of graphics memory. Close other tabs and apps, then load the page again.'; }
+  lost.now = true; if (!again && note('light')) location.reload(); else {$('load-text').textContent = 'Your device ran out of graphics memory. Close other tabs and apps, then load the page again.'; }
 }
 async function start() {
   addEventListener('karting-lost', lost); addEventListener('pagehide', () => note('loading', '')); if (note('loading')) note('light', '1'); note('loading', '1'); const light = note('light');
   if (!window.DecompressionStream) throw new Error('no DecompressionStream');
-  const text = $('load-text'), bar = (p, t) => { $('load').style.setProperty('--p', `${p}%`); if (t) text.textContent = t; return new Promise((r) => setTimeout(r)); };
+  const text = $('load-text'), bar = (p, t) => { $('load').style.setProperty('--p', `${p}%`); if (t) text.textContent = t; return new Promise((r) => { if (!lost.now) setTimeout(r); }); }; // without its picture the load stops here
   const small = matchMedia('(pointer: coarse)').matches; Q.level = H.has('q') ? pick(H.get('q'), 2) : (small ? 1 : 2) - (light ? 1 : 0); Q.phone = small; Q.crowd = [0.45, 0.75, 1][Q.level];
   document.body.classList.toggle('low', innerHeight < 460); pic = new Picture($('view')); if (small) { pic.scale = pace.first = Q.level ? 0.8 : 1; Q.near = 0.9; } setAniso(small ? 4 : Q.level ? 8 : 2); initMaterials(); await Game.files((p) => bar(p * 45, 'Opening the calendar')); pic.init();
   G = new Game(pic, buildCourse()); G.hooks.push((type, d) => { if (type === 'ev') { hud.event(d); if (d.type === 'memory' && d.id === 0 && !save.stars.includes(CAL[d.month])) { save.stars.push(CAL[d.month]); store(); } } if (G.screen !== 'title') audio.on(type, d); });
   hud = new Hud(); menus(); sound(); window.G = G; await G.load((p, name) => bar(45 + p * 55, name), () => { title(); screen('load'); });
-  addEventListener('resize', () => { document.body.classList.toggle('low', innerHeight < 460); pic.resize(); if (G.screen === 'pause') G.render(); }); title(); if (H.has('go')) race(H.has('cruise')); window.ready = 1; note('loading', ''); requestAnimationFrame(loop);
+  const resize = () => { document.body.classList.toggle('low', innerHeight < 460); pic.resize(); if (G.screen === 'pause') G.render(); }; addEventListener('resize', resize); resize(); screen('title'); if (H.has('go')) race(H.has('cruise')); window.ready = 1; note('loading', ''); requestAnimationFrame(loop);
 }
 start().catch((e) => { console.error(e); note('loading', ''); if (lost.now || pic?.r.getContext().isContextLost()) return; $('load-text').textContent = 'The game could not start. It needs a current browser: Chrome, Edge, Firefox, or Safari from iOS 16.4 or macOS 13.3. If yours is current, check your connection and load the page again.'; });

@@ -3,7 +3,8 @@
 export const MONTHS = [
   { id: 'jan', name: 'January, February', short: 'Jan–Feb', de: 'Januar, Februar', place: 'Hauptbahnhof, Alster', cards: [
     { at: 0, date: '9 January', title: 'Storm Elli buries the city', text: 'Trains stop, flights are cancelled and Hamburg is asked to stay at home.', src: 'https://www.zdfheute.de/panorama/wetter-elli-deutschland-schnee-glaette-auswirkungen-100.html' },
-    { at: 366, date: 'Winter 2026', title: 'The long frost on the Alster', text: 'Ice on the lake, but never thick enough. The city keeps warning: stay off.', src: 'https://hamburg.t-online.de/region/hamburg/id_101072218/hamburg-findet-alstervergnuegen-bei-schnee-und-eis-statt-aktueller-stand.html' }] },
+    { at: 366, date: 'Winter 2026', title: 'The long frost on the Alster', text: 'Ice on the lake, but never thick enough. The city keeps warning: stay off.', src: 'https://hamburg.t-online.de/region/hamburg/id_101072218/hamburg-findet-alstervergnuegen-bei-schnee-und-eis-statt-aktueller-stand.html' },
+    { at: 1e9, date: 'Music', title: 'Shchedryk', text: 'By the Ukrainian composer Mykola Leontovych, known in English as “Carol of the Bells”.' }] },
   { id: 'mar', name: 'March', de: 'März', place: 'Spielbudenplatz', cards: [{ at: 0, date: '22 March', title: 'Back to the Future opens', text: 'The musical has its German premiere at the Operettenhaus on the Reeperbahn.' }], src: 'https://szene-hamburg.com/zurueck-in-die-zukunft-musical-hamburg/' },
   { id: 'apr', name: 'April', de: 'April', place: 'Marathon route', cards: [{ at: 0, date: '26 April', title: 'The 40th Hamburg Marathon', text: 'Brillian Kipkoech sets a women’s course record of 2:17:05. Follow the blue line for a boost.' }], src: 'https://haspa-marathon-hamburg.de/othmane-el-goumri-gewinnt-vor-samuel-fitwi-in-hamburg-brillian-kipkoech-laeuft-streckenrekord-in-hamburg/' },
   { id: 'may', name: 'May', de: 'Mai', place: 'Landungsbrücken', cards: [
