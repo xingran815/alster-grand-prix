@@ -47,6 +47,16 @@ Use one session each for keyboard, phone and sound. If a menu or button named he
 5. **Menus.** Pause (`key Escape`, `tap "#btn-pause"`), wait with `drive none 2` and confirm the clock did not move, then resume. Restart from pause and from the results. In a race started by a click on `#start`, `key Space` must not press that button again (`racesStarted` in `report`).
 6. **Sound.** After starting by click or tap, `listen` in a calm month, an exciting one and a menu. Silence, clipping or a level that never changes is a finding.
 
+## Off the beaten path
+
+For "try to break it", or after a change to driving, menus or the course. Children will play this: they mash, let go, turn round and press everything.
+
+1. `simulate 50` first: many races of the driving rules without a browser, in up to a minute. Then `simulate 50 --seed 1000` for other ones.
+2. `chaos 60 --seed 1` in the real game, started with `--hash` at different stretches: jumps (`mar`, `may`, `aug`), the tubes (`jun`), the dive (`oct`), the loop (`nov`), the finish (`dec&at=600`). It reverses, rides walls, mashes, throws items, pauses, resizes, leaves the tab, restarts and quits, and does most of it where a jump, loop or dive is near.
+3. By hand, with `drive`, `mash`, `key`, `resize`, `hide` and `show`, and a `shot` each time. Reverse from the start line, and back over a landing. Stop on a lip, in a loop and under water, then go on. Pause, resize, quit and restart in a leap and in the dive, and look at the title and the next race. `mash drift` and `mash item` over the finish line. Then think of three things nobody has listed here.
+
+Both commands check every step for states that must never happen and list them under `found` (also `impossible` in `state` and `report`), each with the first place, the clock and what was held. A name there is a lead, not yet a bug: repeat it by hand with the same start, look at a picture, and only then report it. `simulate` and `chaos` do the same again with the same seed.
+
 ## What counts as wrong
 
 - **Broken:** anything in `problems`, a race that does not finish, `racesStarted` higher than you started, a kart stuck, falling, or rescued (`rescues`) without having made a mistake, controls that do nothing.

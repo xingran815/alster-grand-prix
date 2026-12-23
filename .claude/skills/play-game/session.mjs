@@ -2,11 +2,12 @@
 import { createRequire } from 'node:module';
 import { realpathSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
+import { oddDriver, random, special, watcher } from './odd.mjs';
 import { pilot } from './pilot.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const ORIGIN = 'http://localhost:4173'; // never contacted: every request is answered from disk below
-const EPOCH = Date.UTC(2026, 11, 24, 18), FRAME = 16, KEYS = { gas: 'ArrowUp', brake: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', drift: 'Space', item: 'KeyE' };
+const EPOCH = Date.UTC(2026, 11, 24, 18), FRAME = 16, KEYS = { gas: 'ArrowUp', brake: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', drift: 'Space', item: 'KeyE', look: 'KeyC' };
 export const ACTIONS = Object.keys(KEYS);
 
 export class Session {
@@ -67,7 +68,8 @@ export class Session {
       };
       requestAnimationFrame(css);
     });
-    await this.page.evaluate(`window.pilot = ${pilot}`);
+    await this.page.evaluate(`window.pilot = ${pilot}; window.special = ${special}; window.watcher = ${watcher};`);
+    await this.page.evaluate(watchGame);
     await page.clock.pauseAt(EPOCH + 600000); // always the same moment, so that a seed gives the same race
     await page.evaluate(() => { play.drawing = false; });
   }
@@ -123,6 +125,63 @@ export class Session {
       return await this.state();
     } finally { await this.hold([]); await this.advance(FRAME); } // so that the next drive is a new press
   }
+  // One key again and again, about seven times a second, as impatient children do. Says how long each screen was shown.
+  async mash(action, seconds) {
+    const seen = [];
+    for (let t = 0; t < seconds; t += FRAME * 9 / 1000) {
+      await this.page.keyboard.press(KEYS[action]); await this.advance(FRAME * 9);
+      const now = await this.page.evaluate(() => G.screen); if (seen.at(-1)?.screen !== now) seen.push({ screen: now, seconds: 0 }); seen.at(-1).seconds = +(seen.at(-1).seconds + FRAME * 9 / 1000).toFixed(1);
+    }
+    return { screens: seen, ...(await this.state()) };
+  }
+  async resize(size) {
+    const [width, height] = size.split('x').map(Number);
+    await this.page.setViewportSize({ width, height }); await this.advance(FRAME * 4); return this.state();
+  }
+  // As when the player switches to another tab or app, and comes back.
+  async hide(hidden) {
+    await this.page.evaluate((hidden) => {
+      Object.defineProperty(document, 'hidden', { value: hidden, configurable: true });
+      Object.defineProperty(document, 'visibilityState', { value: hidden ? 'hidden' : 'visible', configurable: true });
+      if (hidden) window.dispatchEvent(new Event('blur'));
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+    await this.advance(FRAME * 4); return this.state();
+  }
+  // Plays wrong on purpose. The same seed does the same things again. Menu tricks come in between.
+  async chaos(seconds, seed = 1) {
+    const r = random(seed), drive = oddDriver(r), did = [], view = this.page.viewportSize(), tick = FRAME * 3;
+    const say = (what) => { did.push(what); return this.page.evaluate((w) => { play.doing = w; }, what); };
+    const press = (code) => this.page.keyboard.press(code);
+    const tricks = {
+      'pause and go on': async () => { await press('Escape'); await this.advance(500); await press('Escape'); },
+      'pause twice at once': async () => { await press('Escape'); await press('KeyP'); },
+      'keys while paused': async () => { await press('Escape'); for (const c of ['ArrowUp', 'KeyE', 'KeyC', 'KeyM', 'KeyM']) await press(c); await this.advance(300); await press('Escape'); },
+      'turn the window': async () => { await this.resize(`${view.height}x${view.width}`); await this.advance(400); await this.resize(`${view.width}x${view.height}`); },
+      'tiny window': async () => { await this.resize('320x200'); await this.advance(400); await this.resize(`${view.width}x${view.height}`); },
+      'other tab': async () => { await this.hide(true); await this.advance(1000); await this.hide(false); },
+      'restart': async () => { await press('Escape'); await this.tap('#restart'); },
+      'quit and start again': async () => { await press('Escape'); await this.tap('#quit'); await this.advance(300); await this.tap(r() < 0.3 ? '#cruise' : '#start'); },
+    };
+    let way = '';
+    try {
+      for (let t = 0; t < seconds; t += tick / 1000) {
+        const now = await this.page.evaluate(() => ({ screen: G.screen, near: !!G.race && special(G.race), want: G.race && pilot('good') }));
+        if (now.screen === 'pause') await this.tap('#resume');
+        if (now.screen === 'results') await this.tap('#again');
+        if (now.screen === 'title') await this.tap('#start');
+        const d = drive(tick / 1000, now.near); if (d.way !== way) { way = d.way; await say(way); }
+        if (d.want === 'pilot') await this.steer(now.want); else await this.hold(d.want);
+        await this.advance(tick);
+        if (r() < tick / 1000 * (now.near ? 0.25 : 0.06)) {
+          const names = Object.keys(tricks), name = names[Math.floor(r() * (t > seconds / 2 ? names.length : names.length - 2))]; // new races only later on
+          await say(name); await tricks[name](); await this.hold([]); await say(way);
+        }
+      }
+    } finally { await this.hold([]); }
+    return { did: did.length, found: await this.found(), ...(await this.state()) };
+  }
+  found() { return this.page.evaluate(() => play.found); }
   // Presses what the pilot wants. On a phone the gas is automatic.
   async steer(want) { await this.hold(ACTIONS.filter((a) => want?.[a] && !(this.o.phone && a === 'gas'))); }
   // Plays by itself until the given number of seconds, a month id, or 'finish'.
@@ -195,7 +254,8 @@ export class Session {
         doing: ['air', 'drift', 'boost', 'spin', 'ice', 'star', 'santa', 'shield', 'off', 'done'].filter((q) => k[q]),
       };
     });
-    return { ...s, problems: this.problems };
+    const found = Object.keys(await this.found());
+    return { ...s, ...(found.length && { impossible: found }), problems: this.problems };
   }
   // The latest race, boiled down for a verdict.
   async report() {
@@ -215,10 +275,33 @@ export class Session {
         order: R?.order.map((k) => ({ kart: k.id, you: k.human, time: k.done ? +k.time.toFixed(1) : null, progress: `${Math.round((k.s / R.finishS) * 100)}%` })),
       };
     });
-    const out = { ...r, now: await this.state() };
+    const out = { ...r, impossible: await this.found(), now: await this.state() };
     writeFileSync(join(this.o.out, 'report.json'), JSON.stringify(out, null, 1));
     return out;
   }
+}
+
+// Runs in the page: checks the race and what is shown of it after every frame.
+function watchGame() {
+  const found = play.found = {}, held = new Set(), names = { ArrowUp: 'gas', ArrowDown: 'brake', ArrowLeft: 'left', ArrowRight: 'right', Space: 'drift', KeyE: 'item' };
+  addEventListener('keydown', (e) => names[e.code] && held.add(names[e.code]), true); addEventListener('keyup', (e) => held.delete(names[e.code]), true);
+  const events = [], look = watcher(found); G.hooks.push((type, d) => { if (type === 'ev') events.push(d); });
+  const bad = (rule, more) => { const R = G.race, k = R.me, m = R.track.sections[R.track.sectionAt(Math.max(0, k.s))], f = found[rule] ||= { times: 0, first: `${m.id} ${Math.round(k.s - m.s0)} m, clock ${R.clock.toFixed(2)}, holding ${[...held].join('+') || 'nothing'}, ${more}` }; f.times++; };
+  const update = G.update; let paused, late = 0, shown = 0;
+  G.update = function (...a) {
+    const out = update.apply(this, a), R = G.race, k = R.me, T = R.track, cam = G.pic.cam.position;
+    look(R, held, events.splice(0));
+    if (![cam.x, cam.y, cam.z, G.pic.cam.fov].every(Number.isFinite)) bad('broken camera', '');
+    else {
+      const p = T.at(k.s).p, far = Math.hypot(cam.x - p[0], cam.y - k.y, cam.z - p[2]);
+      if (far > 30) bad('camera far from the kart', `${far.toFixed(0)} m`);
+      if (!(T.fl[Math.max(0, Math.floor(k.s))] & 3) && cam.y < p[1] - 0.5 && !(k.s > T.marks.sink && k.s < T.marks.float)) bad('camera under the road', `${(cam.y - p[1]).toFixed(1)} m`);
+    }
+    if (++shown % 20 === 0 && G.screen === 'race' && !k.done && document.querySelector('#place b')) { late = +document.querySelector('#place b').textContent === k.pos ? 0 : late + 1; if (late === 6) bad('wrong place on the display', `shows ${document.querySelector('#place b').textContent}, is ${k.pos}`); }
+    return out;
+  };
+  const frame = () => { requestAnimationFrame(frame); const R = G.race; if (!R) return; if (G.screen === 'pause') { if (paused?.R === R && paused.t !== R.t) bad('time goes on during a pause', ''); paused = { R, t: R.t }; } else paused = null; };
+  requestAnimationFrame(frame);
 }
 
 // Runs in the page before the game: meters whatever is connected to the speakers.
