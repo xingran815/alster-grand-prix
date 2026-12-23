@@ -16,6 +16,8 @@ import { clamp, damp, lerp, smooth } from './util.js';
 
 const V = new THREE.Vector3(), W = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 const POSE = ['s', 'x', 'h', 'y', 'phi', 'slip'];
+// Weather that changes within a stretch: [mark, second weather, metres before and after the mark over which it changes]
+const GATE = { jan: ['alster', 'alster', 104, 6], jun: ['tunnel', 'elbe', 14, 26], nov: ['shrink', 'wunder', 18, 10] };
 const DRIFT_COL = [0xffc890, 0x4aa8ff, 0xff8a20, 0xd860ff];
 
 export class Game {
@@ -34,12 +36,12 @@ export class Game {
   enter(i, cut) {
     if (i === this.sec) return; this.sec = i; if (this.inWunder) { this.inWunder = false; if (!cut) this.emit('grow'); } this.emit('month', { i }); this.card = -1;
   }
-  // Light, weather and snow at s: they change over around the start of a month (T.blend) and at the gate of the small world.
+  // Light, weather and snow at s: they change over around the start of a month (T.blend) and at the gates.
   air(s) {
     const S = this.T.sections, B = this.T.blend, i = this.T.sectionAt(s), id = (k) => MONTHS[k].id, head = (k) => { const t = this.T.t[S[k].s0 + 20]; return Math.atan2(t[0], t[2]); }, snow = (k) => SCENES[id(k)].road.snow || 0;
     let b = i; if (S[i + 1] && s > S[i + 1].s0 - B.before) b = i + 1; const a = b > i ? i : i && s < S[i].s0 + B.after ? i - 1 : i, w = a < b ? smooth((s - S[b].s0 + B.before) / (B.before + B.after)) : 0;
-    const sn = lerp(snow(a), snow(b), w); setSnow(clamp(sn * 1.8)); PROP.snow.value = clamp(sn * 1.6); U.cover.value = clamp(sn * 1.5); const gate = id(a) === 'nov' ? s - this.T.marks.shrink : -1e3;
-    if (a < b) this.pic.blend(gate > 0 ? 'wunder' : id(a), id(b), w, head(a), head(b)); else this.pic.blend(id(a), gate > -40 ? 'wunder' : id(a), smooth((gate + 18) / 28), head(a)); this.pic.fx.zoom = smooth((gate + 20) / 15) * (1 - smooth((gate + 4) / 30)); /* the world grows around the player */
+    const sn = lerp(snow(a), snow(b), w); setSnow(clamp(sn * 1.8)); PROP.snow.value = clamp(sn * 1.6); U.cover.value = clamp(sn * 1.5); const g = GATE[id(a)], gate = g ? s - this.T.marks[g[0]] : -1e3;
+    if (a < b) this.pic.blend(gate > 0 ? g[1] : id(a), id(b), w, head(a), head(b)); else this.pic.blend(id(a), gate > -100 ? g[1] : id(a), g ? smooth((gate + g[2]) / (g[2] + g[3])) : 0, head(a)); this.pic.fx.zoom = id(a) === 'nov' ? smooth((gate + 20) / 15) * (1 - smooth((gate + 4) / 30)) : 0; /* the world grows around the player */
   }
   emit(type, d = {}) { for (const h of this.hooks) h(type, d); }
   // dt in real seconds. Long frames are cut, never skipped.
@@ -83,7 +85,7 @@ export class Game {
     if (k.star > 0) { p.copy(m.g.position).add(V.set((Math.random() - 0.5) * 1.6, Math.random() * 1.5, (Math.random() - 0.5) * 1.6)); this.parts.add(p, V.set(back.x * v * 0.6, 1, back.z * v * 0.6), 0.6, [0xffe060, 0xff60a0, 0x60d0ff, 0x80ff80][(Math.random() * 4) | 0], 2, 0.24, 0.02, 0, 1); }
     if (k.santa > 0) { p.copy(m.g.position); this.parts.add(p, V.set(back.x * v * 0.7 + (Math.random() - 0.5) * 3, 1, back.z * v * 0.7 + (Math.random() - 0.5) * 3), 0.9, 0xffe0a0, 2, 0.2, 0.02, -2, 1); }
     if (k.big && k.air) { for (const s of [-1, 1]) { p.set(s * 0.85, 0.3, 0.8).applyMatrix4(m.body.matrixWorld); this.parts.add(p, V.set(0, 0, 0), 0.5, 0xbcd8ff, 2, 0.07, 0.01, 0, 0); } }
-    const al = k.air || (f.fl & (F.STICK | F.RAINBOW | F.FLOOD)) ? 0 : k.drift ? 0.5 : dry ? 0 : 0.3; for (const w of [2, 3]) { this.wheel(m, w, p); const a = p.clone(), y = k.y + 0.03; a.y = f.p[1] + f.r[1] * k.x + 0.035; const b = a.clone(); a.x -= f.r[0] * 0.13; a.z -= f.r[2] * 0.13; b.x += f.r[0] * 0.13; b.z += f.r[2] * 0.13; this.tracks.add(k.id * 2 + w, a, b, al, dry ? [0.02, 0.02, 0.02] : [0.012, 0.014, 0.02]); }
+    const al = k.air || (f.fl & (F.STICK | F.RAINBOW | F.FLOOD)) ? 0 : k.drift ? 0.5 : dry ? 0 : 0.3; for (const w of [2, 3]) { this.wheel(m, w, p); const a = p.clone(), y = k.y + 0.03; a.y = f.p[1] + f.r[1] * k.x + 0.035; const b = a.clone(); a.x -= f.r[0] * 0.13; a.z -= f.r[2] * 0.13; b.x += f.r[0] * 0.13; b.z += f.r[2] * 0.13; this.tracks.add(k.id * 2 + w, a, b, f.fl & F.ICE ? al * 0.45 : al, f.fl & F.ICE ? [0.6, 0.7, 0.76] : dry ? [0.02, 0.02, 0.02] : [0.012, 0.014, 0.02]); }
   }
   camera(dt, cut, real) {
     const R = this.race, k = R.me, m = this.karts[0], c = this.cam, T = this.T, cam = this.pic.cam, f = T.at(k.s, {}); if (cut) { poseKart(m, k, T, 0.016, this.t); }

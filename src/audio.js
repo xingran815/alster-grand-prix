@@ -3,13 +3,13 @@ import { clamp, damp, lerp, step01 } from './util.js';
 import { F } from './track.js';
 
 const PAD = 0.15; // loops carry this much of themselves on both sides, see tools/audio/score.py
-const SONGS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'demo'];
-// Background per month, by info card
-const PLACES = [['jan'], ['feb'], ['mar'], ['apr'], ['may', 'harbour', 'pauli', 'vote'], ['jun'], ['jul'], ['aug'], ['sep'], ['oct'], ['nov', 'wunder'], ['demo', 'market']];
+const SONGS = ['jan', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'demo'];
+// Background per stretch of road, by info card. The first one also has the song of February, for the lake.
+const PLACES = [['jan', 'feb'], ['mar'], ['apr'], ['may', 'harbour', 'pauli', 'vote'], ['jun'], ['jul'], ['aug'], ['sep'], ['oct'], ['nov', 'wunder'], ['demo', 'market']];
 // Semitones that bring effects written in D into the key of each song
 const KEY = { jan: 3, feb: 1, mar: -2, apr: -2, jun: 3, jul: 5, aug: 1, sep: 5, oct: 1, nov: 3, wunder: 5, demo: -7 };
 const TONAL = /^(ui|coin|memory|box|ready|roll|trick|drift|use-(star|globe)|rescue)/;
-const JUN = 5, DRY = F.INDOOR | F.STICK | F.RAINBOW;
+const JUN = SONGS.indexOf('jun'), NOV = SONGS.indexOf('nov'), DEC = NOV + 1, DRY = F.INDOOR | F.STICK | F.RAINBOW;
 const REV = [{ name: 'engine-low', f: 38 }, { name: 'engine-mid', f: 84 }, { name: 'engine-high', f: 152 }];
 const GEARS = [0, 11, 21, 31, 43, 70];
 // Race event to [sound, volume, volume for rivals]
@@ -81,7 +81,7 @@ export class GameAudio {
   // Which songs and places a month can need, or only those it opens with
   needs(i, opening = false) {
     if (!SONGS[i]) return [];
-    const extra = opening ? [] : i === 10 ? ['wunder'] : i === 11 ? ['market', 'win', 'lose', 'results'] : [];
+    const extra = opening ? [] : i === 0 ? ['feb'] : i === NOV ? ['wunder'] : i === DEC ? ['market', 'win', 'lose', 'results'] : [];
     const places = opening ? [PLACES[i][0]] : [...PLACES[i], ...(i === JUN ? ['tunnel'] : [])];
     return [...[SONGS[i], ...extra].flatMap((s) => [`music/${s}`, ...(this.songs[s]?.hot ? [`music/${s}-hot`] : [])]), ...places.map((p) => `place/${p}`)];
   }
@@ -206,7 +206,7 @@ export class GameAudio {
   on(type, d = {}) {
     if (type === 'month') { this.month(d.i); return; }
     if (!this.out) return;
-    if (type === 'card') { this.at = PLACES[d.i]?.[d.k] ?? this.at; if (d.i === 11) this.setSong(d.k ? 'market' : 'demo', 2.4, true); }
+    if (type === 'card') { this.at = PLACES[d.i]?.[d.k] ?? this.at; if (d.i === DEC) this.setSong(d.k ? 'market' : 'demo', 2.4, true); else if (!d.i) this.setSong(d.k ? 'feb' : 'jan', 2.4, true); }
     else if (type === 'shrink') { this.shot('shrink'); this.setSong('wunder', 1.6, true); }
     else if (type === 'grow') { this.shot('grow', 0.8); this.setSong('nov', 1.6, true); }
     else if (type === 'thunder') this.shot(Math.random() < 0.5 ? 'thunder-1' : 'thunder-2', 0.9, { delay: 0.25 + Math.random() * 0.6, pan: Math.random() - 0.5, rate: 0.85 + Math.random() * 0.3 });
@@ -298,7 +298,7 @@ export class GameAudio {
 
     // music: the second layer joins in for boosts, stunts and the last stretch
     if (!this.done) this.setSpecial(k.star > 0 ? 'star' : k.santa > 0 ? 'santa' : null);
-    const heat = k.big || k.boost > 0 ? 1 : v > 41 || fl & F.STICK ? 0.8 : this.want === 'market' ? 0.65 : k.draft > 0.5 || (near[0] && near[0][1].dist < 11 && this.sec !== 1) ? 0.25 : 0;
+    const heat = k.big || k.boost > 0 ? 1 : v > 41 || fl & F.STICK ? 0.8 : this.want === 'market' ? 0.65 : k.draft > 0.5 || (near[0] && near[0][1].dist < 11 && this.want !== 'feb') ? 0.25 : 0;
     this.heat = damp(this.heat, heat, heat > this.heat ? 7 : 0.55, dt); if (this.song?.hot) this.glide('hot', this.song.hot.gain.gain, this.heat, 0.05);
     const cut = this.paused ? 700 : lerp(20000, 750, Math.sqrt(slow)); this.glide('musicCut', this.musicCut.frequency, cut); this.glide('placeCut', this.placeCut.frequency, cut);
 

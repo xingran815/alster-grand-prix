@@ -11,10 +11,8 @@ export function shows(T) {
   const out = [], at = Object.fromEntries(T.sections.map((S) => [S.id, { a: S.s0, b: S.s1, L: S.s1 - S.s0 }])), m = T.marks, hw = (s) => T.hw[Math.floor(s)], add = (type, s, x, o = {}) => out.push({ type, s, x, ...o });
   const five = (a, b, sides = [-1, 1], o) => { for (const side of sides) add('five', a, 0, { l: b - a, side, ...o }); }, part = (a, b, o) => add('part', a, 0, { l: b - a, ...o }), cue = (what, s, strength, o) => add('cue', s, 0, { what, strength, ...o });
   const cup = (s, side, kind) => add('cup', s, side * (hw(s) + 0.6), { side, kind }), toss = (s, side, off, n = 4) => { for (let i = 0; i < n; i++) add('coin', s + 14 + i * 5, side * (2.6 - i * 1.7), { toss: { s: s + 2, x: side * (hw(s) + off), at: s - 26 + i * 3 } }); cue('toss', s - 30, 0.6, { side, off, from: s + 2 }); };
-  { // January: travellers between the station and the hotels
-    const { a } = at.jan; part(a + 128, a + 150, { per: 3, gap: 7, calm: 'stroll', loud: ['wave', 'clap', 'idle'], look: 'travel' }); }
-  { // February: children with snowballs above the lake
-    const { a, L } = at.feb; for (const [k, side] of [[0.2, 1], [0.64, -1]]) cue('snow', a + L * k, 0.5, { side, off: 1.5 }); }
+  { // January, February: travellers between the station and the hotels, children with snowballs on the lake, ice that sings
+    const { a } = at.jan, q = m.alster; part(a + 128, a + 150, { per: 3, gap: 7, calm: 'stroll', loud: ['wave', 'clap', 'idle'], look: 'travel' }); cue('snow', q + 12, 0.5, { side: -1, off: 1.6 }); cue('snow', q + 150, 0.5, { side: 1, off: 1.6 }); for (const s of [q + 26, q + 128]) cue('icecrack', s, 1); }
   { // April: spectators of the marathon, water for the runners, and for you
     const { a, L } = at.apr; five(a + 0.36 * L, a + 0.36 * L + 60, [-1], { off: 0.78 }); five(a + 0.8 * L, a + 0.8 * L + 40, [-1], { off: 0.78 }); for (const s of WATER) if (s < L - 40) { for (const q of [-8, 0, 8]) cup(a + s + q, 1, 'water'); cue('cheerwave', a + s - 40, 0.6, { bells: 1 }); } cue('cheerwave', a + 60, 0.7, { bells: 1 }); }
   { // May: joy in one ground, comfort in the other

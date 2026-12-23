@@ -1,5 +1,5 @@
 // Records the sound of an autopilot race, faster than real time, to check the mix by ear or by numbers.
-//   node tools/audio/record.mjs [first month 0-11] [seconds] [out.mp3] [seed]
+//   node tools/audio/record.mjs [first stretch 0-10] [seconds] [out.mp3] [seed]
 // Needs Playwright with Chromium, and ffmpeg.
 import { spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -28,7 +28,7 @@ const { chunks, log } = await page.evaluate(async ([month, secs, seed]) => {
   const { GameAudio } = await import('/src/audio.js'), { Ride } = await import('/dev/ride.js');
   const ctx = new OfflineAudioContext(2, 44100 * secs, 44100), A = new GameAudio('/audio/', ctx), log = [], FPS = 30;
   await A.unlock();
-  for (let i = month; i < 12; i++) await A.preload(i);
+  for (let i = month; i < 11; i++) await A.preload(i);
   await Promise.all(['music/star', 'music/santa'].map((n) => A.fetch(n)));
   A.tidy = () => {}; // rendering outruns downloads, so keep everything in memory
   for (const n of ['setSong', 'setMix', 'setSpecial']) { const f = A[n].bind(A); A[n] = (x, ...o) => { const l = `${n.slice(3)} ${n === 'setMix' ? Object.keys(x).join(' and ') : x}`; if (log.at(-1)?.[1] !== l) log.push([+ctx.currentTime.toFixed(1), l]); return f(x, ...o); }; }

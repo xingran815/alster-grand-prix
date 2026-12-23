@@ -74,7 +74,7 @@ async function serve() {
   const run = {
     key: (code) => s.key(code), tap: (sel) => s.tap(sel), shot: (name) => s.shot(name), state: () => s.state(), report: () => s.report(),
     drive: (actions, sec, shot) => { const odd = actions.filter((a) => !ACTIONS.includes(a)); if (odd.length || !(sec >= 0.05)) throw new Error(`drive takes actions (${ACTIONS.join(', ')}) and at least 0.05 seconds`); return s.drive(actions, sec, shot); },
-    auto: (a) => { if (!/^(\d*\.?\d+|finish|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)$/.test(a.until) || Number(a.until) === 0) throw new Error('auto takes seconds, a month such as may, or finish'); return s.auto(a); },
+    auto: (a) => { if (!/^(\d*\.?\d+|finish|jan|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)$/.test(a.until) || Number(a.until) === 0) throw new Error('auto takes seconds, a month such as may, or finish'); return s.auto(a); },
     listen: (sec, skill) => { if (!(sec >= 2)) throw new Error('listen takes 2 seconds or more'); return s.listen(sec, skill); },
   };
   let queue = Promise.resolve(), idle;

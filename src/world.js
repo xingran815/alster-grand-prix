@@ -102,13 +102,14 @@ class Ctx {
 
 function buildRoad(c, o) {
   const near = (k) => { const n = T.sections[c.i + k], r = n && SCENES[n.id].road; return r && k < 0 && r.end ? { ...r, ...r.end } : r || undefined; };
+  const NO = F.GAP | F.ICE; // the lake is its own surface
   const T = c.T, N = 14, pos = [], nor = [], rd = [], uv = [], bx = [], idx = [], S = c.sec, W = {}; let prev = -1;
   for (let s = S.s0; s <= S.s1; s++) {
-    const si = Math.min(s, T.len - 1); if (T.fl[si] & F.GAP && !(T.fl[Math.max(0, si - 1)] & F.GAP) === false) { prev = -1; continue; }
+    const si = Math.min(s, T.len - 1); if (T.fl[si] & NO && T.fl[Math.max(0, si - 1)] & NO) { prev = -1; continue; }
     T.at(si, W); const row = pos.length / 3; let blue = 0; if (o.blue) { let a = 0; for (let d = -45; d <= 45; d += 15) a += T.k[clamp(Math.floor(s + d), 0, T.len - 1)] || 0; blue = clamp((a / 7) * 330, -5, 5); }
     for (let j = 0; j <= N; j++) { const e = (j / N) * 2 - 1, x = e * (W.hw + 0.25); pos.push(W.p[0] + W.r[0] * x, W.p[1] + W.r[1] * x, W.p[2] + W.r[2] * x); nor.push(...W.u); rd.push(x, s, e); uv.push(x / 4, (s - S.s0) / 4); if (o.blue) bx.push(blue); }
     if (prev >= 0) for (let j = 0; j < N; j++) { const a = prev + j, b = row + j; idx.push(a, a + 1, b + 1, a, b + 1, b); }
-    prev = T.fl[si] & F.GAP ? -1 : row;
+    prev = T.fl[si] & NO ? -1 : row;
   }
   const g = buffers({ position: pos, normal: nor, rd, uv }, idx); if (o.blue) g.setAttribute('bx', new THREE.Float32BufferAttribute(bx, 1));
   const m = new THREE.Mesh(g, roadMaterial({ ...o, ends: [S.s0, S.s1], from: near(-1), to: near(1) })); m.receiveShadow = true; m.name = 'road'; if (o.rainbow) m.renderOrder = -1; m.material.side = THREE.DoubleSide; c.g.add(m); c.road = m;
@@ -149,7 +150,7 @@ export class World {
   }
   // Height of the mirror, what it must not show, and its strength. It fades where only one of two neighbours has one.
   mirror(s) {
-    const [c, n] = this.on.map((i) => this.sec[i]), has = (q) => q && !q.mirrorOff && q.mirrorY !== null, hide = this.on.flatMap((i) => [this.sec[i].waterMesh, this.sec[i].road]); if (n) hide.push(...(n.small ??= n.g.children.filter((o) => o.name === 'crowd' || o.name.includes('.'))));
+    const [c, n] = this.on.map((i) => this.sec[i]), has = (q) => q && !q.mirrorOff && q.mirrorY !== null, hide = this.on.flatMap((i) => [this.sec[i].waterMesh, this.sec[i].road]); if (n && c.mirrorAlone) hide.push(n.g); else if (n) hide.push(...(n.small ??= n.g.children.filter((o) => o.name === 'crowd' || o.name.includes('.'))));
     const left = c.s0 + c.len - s, next = n && n.i > c.i; if (has(c)) return [c.mirrorY, hide, next && !has(n) && !n.mirrorOff ? smooth(left / 90) : 1]; return next && has(n) && left < 150 ? [n.mirrorY, hide, smooth((150 - left) / 60)] : [null, hide, 0];
   }
   update(t, dt, s) { for (const i of this.on) { const c = this.sec[i]; for (const f of c.anims) f(t, dt, s - c.s0); } }

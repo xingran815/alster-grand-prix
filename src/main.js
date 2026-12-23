@@ -5,7 +5,7 @@ import { setAniso } from './textures.js';
 import { buildCourse } from './course.js';
 import { Game } from './game.js';
 import { LEVELS } from './race.js';
-import { MONTHS, DRIVERS } from './content.js';
+import { MONTHS, DRIVERS, CAL } from './content.js';
 import { Input } from './input.js';
 import { Hud } from './hud.js';
 import { GameAudio } from './audio.js';
@@ -31,9 +31,9 @@ function screen(s) { G.screen = s; document.body.dataset.screen = s; input.activ
 function sheet(id) { for (const s of ['help', 'facts']) $(s).classList.toggle('open', s === id); if (id) { $(id).firstElementChild.scrollTop = 0; $(id).querySelector('.close').focus({ preventScroll: true }); } else if (G?.screen === 'results') $('again').focus(); }
 
 function title() {
-  G.start({ month: 11, at: 940, driver: opts.driver, level: opts.level, seed: 3 }); for (const k of G.race.karts) k.v = 0; G.cam.mode = 'orbit'; screen('title'); audio.menu();
+  G.start({ month: MONTHS.length - 1, at: 940, driver: opts.driver, level: opts.level, seed: 3 }); for (const k of G.race.karts) k.v = 0; G.cam.mode = 'orbit'; screen('title'); audio.menu();
   const b = save.best[opts.level]; $('best').textContent = b ? `Best time on this level: ${Math.floor(b / 60)}:${(b % 60).toFixed(1).padStart(4, '0')}` : '';
-  [...$('month').children].forEach((e, i) => e.classList.toggle('star', save.stars.includes(i)));
+  [...$('month').children].forEach((e, i) => e.classList.toggle('star', save.stars.includes(CAL[i]) || (!i && save.stars.includes(1)))); // an old star of February counts for the winter
 }
 function race(cruise = false) {
   how = { cruise }; const full = !month && !at; G.start({ month, at: full ? undefined : at ?? 14, driver: opts.driver, level: opts.level, cruise, seed: +H.get('seed') || (Math.random() * 1e6) | 0 }); if (full) G.race.clock = -6.6;
@@ -53,7 +53,7 @@ function choice(id, list, now, set) {
   const all = [...box.querySelectorAll('button')], mark = (n) => all.forEach((b, i) => b.setAttribute('aria-checked', i === n)); mark(now);
 }
 function menus() {
-  const lv = Object.keys(LEVELS); choice('driver', DRIVERS.map((d) => [d.name, d.body]), opts.driver, (i) => { opts.driver = i; store(); title(); }); choice('level', lv.map((l) => [LEVELS[l].name]), lv.indexOf(opts.level), (i) => { opts.level = lv[i]; store(); title(); }); choice('month', MONTHS.map((m) => [m.name.slice(0, 3)]), month, (i) => { month = i; at = undefined; });
+  const lv = Object.keys(LEVELS); choice('driver', DRIVERS.map((d) => [d.name, d.body]), opts.driver, (i) => { opts.driver = i; store(); title(); }); choice('level', lv.map((l) => [LEVELS[l].name]), lv.indexOf(opts.level), (i) => { opts.level = lv[i]; store(); title(); }); choice('month', MONTHS.map((m) => [m.short || m.name.slice(0, 3)]), month, (i) => { month = i; at = undefined; });
   const on = (id, fn) => $(id).addEventListener('click', () => { audio.ui('select'); fn(); });
   on('start', () => race()); on('cruise', () => race(true)); on('sound', mute); on('sound2', mute); on('show-help', () => sheet('help')); for (const id of ['show-year', 'res-year']) on(id, () => sheet('facts')); on('reload', () => location.reload()); addEventListener('karting-lost', () => { pause(); $('lost').classList.add('open'); $('reload').focus(); }); on('resume', resume); on('restart', () => race(how.cruise)); on('again', () => race(how.cruise)); on('quit', title); on('menu', title); for (const b of document.querySelectorAll('.close')) b.addEventListener('click', () => sheet(null));
   addEventListener('keydown', (e) => { if (e.code === 'Enter' && !e.repeat && G.screen === 'title' && document.activeElement === document.body && !document.querySelector('.sheet.open')) { audio.ui('select'); e.stopImmediatePropagation(); race(); } });
@@ -86,10 +86,10 @@ async function start() {
   const text = $('load-text'), bar = (p, t) => { $('load').style.setProperty('--p', `${p}%`); if (t) text.textContent = t; return new Promise((r) => setTimeout(r)); };
   const small = matchMedia('(pointer: coarse)').matches; Q.level = H.has('q') ? pick(H.get('q'), 2) : small ? 0 : 2; Q.crowd = [0.45, 0.75, 1][Q.level]; Q.tex = Q.level ? 1024 : 512;
   document.body.classList.toggle('low', innerHeight < 460); pic = new Picture($('view')); setAniso(Q.level ? 8 : 2); initMaterials(); await Game.files((p) => bar(p * 45, 'Opening the calendar')); pic.init();
-  G = new Game(pic, buildCourse()); G.hooks.push((type, d) => { if (type === 'ev') { hud.event(d); if (d.type === 'memory' && d.id === 0 && !save.stars.includes(d.month)) { save.stars.push(d.month); store(); } } if (G.screen !== 'title') audio.on(type, d); });
+  G = new Game(pic, buildCourse()); G.hooks.push((type, d) => { if (type === 'ev') { hud.event(d); if (d.type === 'memory' && d.id === 0 && !save.stars.includes(CAL[d.month])) { save.stars.push(CAL[d.month]); store(); } } if (G.screen !== 'title') audio.on(type, d); });
   await G.load((p, name) => bar(45 + p * 45, name)); hud = new Hud(); menus(); sound();
   // Compile every month's shaders now, so that no month makes the race stutter.
-  for (let i = 0; i < 12; i++) { G.world.show(G.T.sections[i].s0 + 200); pic.r.compile(pic.scene, pic.cam); await bar(90 + i * 0.9, 'Lighting the lamps'); }
+  for (let i = 0; i < MONTHS.length; i++) { G.world.show(G.T.sections[i].s0 + 200); pic.r.compile(pic.scene, pic.cam); await bar(90 + i, 'Lighting the lamps'); }
   addEventListener('resize', () => { document.body.classList.toggle('low', innerHeight < 460); pic.resize(); if (G.screen === 'pause') G.render(); }); window.G = G; title(); if (H.has('go')) race(H.has('cruise')); window.ready = 1; requestAnimationFrame(loop);
 }
 start().catch((e) => { console.error(e); $('load-text').textContent = 'The game could not start. It needs a current browser: Chrome, Edge, Firefox, or Safari from iOS 16.4 or macOS 13.3. If yours is current, check your connection and load the page again.'; });

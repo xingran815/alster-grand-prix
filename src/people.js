@@ -170,7 +170,7 @@ function setRow(a, o, r) { // r: x y z yaw scale rate cast coat hat amp calm lou
 export class Crowd {
   constructor() { this.p = []; this.G = new Float32Array(GROUPS * 4); } // G: how far each group is with what it does, see MOVE
   /** Put a person at a matrix (facing +z). amp 0 stands and talks, about 1 claps and cheers with U.cheer, 1.4 and more dances.
-   *  opts: kind 'idle' | 'talk' | 'mug' | 'lantern' | 'cup' | 'bell' | 'bag' | 'walk' | 'run', travel (metres walked to and fro along +z, default 10), cast (index), summer (bare arms, no coat or scarf); calm, loud (names of movements), mode, group, way (see MOVE). */
+   *  opts: kind 'idle' | 'talk' | 'mug' | 'lantern' | 'cup' | 'bell' | 'bag' | 'walk' | 'run', travel (metres walked to and fro along +z, default 10), cast (index), summer (bare arms, no coat or scarf); calm, loud (names of movements), low (sits or lies: no flat picture far away), mode, group, way (see MOVE). */
   add(mx, coat, hat, amp = 1, sign = -1, opts = {}) { const e = mx.elements, k = this.p.length; this.p.push({ x: e[12], y: e[13], z: e[14], yaw: Math.atan2(e[8], e[10]), scale: Math.hypot(e[0], e[1], e[2]), coat: new THREE.Color(coat), hat: new THREE.Color(hat), amp, sign, o: opts, phase: (k * 0.618034) % 1, seed: 0.05 + 0.9 * H(k + 1) }); }
   build(group, atlas) {
     if (!this.p.length) return;
@@ -178,7 +178,7 @@ export class Crowd {
     this.p.forEach((q, i) => {
       const c = q.o.cast ?? (q.o.summer ? SUMMER[Math.floor(H(i + 77) * SUMMER.length)] : (i * 7 + Math.floor(H(i + 77) * 3)) % n), w = S.cast[c], m = w.sex === 'm', kind = q.o.kind || (q.sign >= 0 ? 'sign' : ''), pick = (l) => l[Math.floor(H(i * 3 + 5) * l.length)], r = { ...q, cast: c, key: w.sex, rate: 0.9 + 0.2 * H(i + 9) }; if (w.run) r.cast = m ? 9 : 3; if (q.o.summer) r.phase = 10 + c + r.phase * 0.98;
       r.mode = q.o.mode || (kind === 'lantern' ? 3 : 0); r.group = q.o.group ?? -1; r.way = q.o.way; r.pace = 0;
-      if (q.o.calm) { r.calm = q.o.calm; r.loud = q.o.loud; r.amp = 0; if (q.o.calm === 'march') r.pace = S.J.anims[w.sex].stroll[3] * r.scale; } // told by show.js what to do
+      if (q.o.calm) { r.calm = q.o.calm; r.loud = q.o.loud; r.amp = 0; if (q.o.calm === 'march') r.pace = S.J.anims[w.sex].stroll[3] * r.scale; if (q.o.travel) r.travel = q.o.travel; } // told by show.js what to do
       else if (kind === 'sign' || kind === 'lantern') { r.calm = 'sign'; r.loud = 'lift'; r.amp = 0; } else if (kind === 'mug') { r.calm = H(i + 21) < 0.35 ? 'drink' : 'mug'; r.loud = 'toast'; r.amp = 0; } else if (kind === 'walk') { r.calm = r.loud = H(i + 3) < 0.5 ? 'walk' : 'stroll'; r.amp = 0; r.travel = q.o.travel ?? 10; } else if (kind === 'run') { r.calm = r.loud = 'run'; r.amp = 0; r.travel = q.o.travel ?? 30; }
       else if (kind === 'idle' || kind === 'talk') { r.calm = kind === 'talk' ? pick(['talk', 'listen', 'talk']) : pick(['idle', 'idle2']); r.loud = pick(HELLO); r.amp = 0; } else if (q.amp >= 1.4) { r.calm = pick(['clap', 'dance']); r.loud = pick(ACT.dance); } else if (q.amp < 0.2) { r.calm = pick(ACT.still); r.loud = pick(HELLO); r.amp = 0; } else { r.calm = pick(ACT.calm); r.loud = pick(ACT.loud); }
       q.c = c; q.kind = kind; by[c].push(i); if (hold[kind]) hold[kind][m ? 0 : 1].push(i); if (kind !== 'sign') r.sign = -1; setRow(T.image.data, ((i / ROWW | 0) * ROWW + i % ROWW) * TX * 4, r);
@@ -197,7 +197,7 @@ export class Crowd {
     for (let i = 0; i < n; i++) { const o = this.p[i], dx = o.x - p.x, dy = o.y - p.y, dz = o.z - p.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz); D[i] = d > 5 && dx * fx + dz * fz < d * 0.18 ? -d : d; if (D[i] > 0 && d < 64) hist[d | 0]++; }
     let k = 1; for (let t = 0; t < 12; t++) { let tri = 0; for (let d = 0; d < 64; d++) tri += hist[d] * (d < R[0] * k ? 4200 : d < R[1] * k ? 1450 : d < R[2] * k ? 450 : 2); if (tri < TRIS[q]) break; k *= 0.9; }
     const a = R[0] * k, b = R[1] * k, c = R[2] * k, put = (o, i) => { const g = o.geometry; g.attributes.aId.array[g.instanceCount++] = i; }; const all = [this.far, this.foot]; for (const l of this.L) if (l) all.push(...l); for (const h of this.H) all.push(h.me); for (const o of all) o.geometry.instanceCount = 0;
-    for (let i = 0; i < n; i++) { const d = D[i], o = this.p[i]; if (d <= 0) continue; if (d < c) { if (o.kind !== 'walk' && o.kind !== 'run') put(this.foot, i); put(this.L[o.c][d < a ? 0 : d < b ? 1 : 2], i); } else if (d < R[3]) put(this.far, i); }
+    for (let i = 0; i < n; i++) { const d = D[i], o = this.p[i]; if (d <= 0) continue; if (d < (o.o.low ? c * 2 : c)) { if (o.kind !== 'walk' && o.kind !== 'run') put(this.foot, i); put(this.L[o.c][d < a ? 0 : d < b ? 1 : 2], i); } else if (d < R[3] && !o.o.low) put(this.far, i); }
     for (const l of this.L) if (l) { const g = l[2].geometry; g.userData.main = g.userData.all = g.instanceCount; }
     if (q > 0) for (let j = 0; j < n; j++) { const d = Math.abs(D[j]); if (d < b && (D[j] > 0 || d < 26)) { const g = this.L[this.p[j].c][2].geometry; g.attributes.aId.array[g.userData.all++] = j; } } // the simplest bodies cast the shadows of the near ones
     for (const h of this.H) { const far = h.k === 'sign' ? R[3] * 0.6 : c; for (const i of h.ids) if (D[i] > 0 && D[i] < far) put(h.me, i); }

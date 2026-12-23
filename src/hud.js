@@ -10,14 +10,14 @@ const again = (e, cls = 'hit') => { e.classList.remove(cls); void e.offsetWidth;
 const HELP = [
   ['Keyboard', [['Up or W', 'Gas. Hold it from "1" for a rocket start'], ['Down or S', 'Brake and reverse'], ['Left, Right or A, D', 'Steer'], ['Space or Shift', 'Hold in a bend to drift, let go for a boost. Press in the air for a trick'], ['E or Enter', 'Use the item. Hold Down to throw it backwards'], ['C', 'Look back'], ['P or Esc, M', 'Pause, sound']]],
   ['Phone', [['Left thumb', 'Slide to steer. The gas is always on'], ['Drift', 'Hold in a bend, let go for a boost. Tap in the air for a trick'], ['Item', 'Tap to use it. Swipe down to throw it backwards']]],
-  ['On the road', [['Red boxes', 'Hold an item'], ['Coins', 'Up to ten make you faster'], ['Glowing pads', 'Give a boost'], ['Golden stars', 'One in each month, on the road or high above a jump. Can you find all twelve?']]],
+  ['On the road', [['Red boxes', 'Hold an item'], ['Coins', 'Up to ten make you faster'], ['Glowing pads', 'Give a boost'], ['Golden stars', 'One on each stretch of the year, on the road or high above a jump. Can you find all eleven?']]],
 ];
 
 export class Hud {
   constructor() {
     this.year = $('year'); this.marks = []; this.last = {};
     for (const [h, list] of HELP) { const d = document.createElement('dl'); for (const [a, b] of list) d.append(el('dt', a), el('dd', b)); $('help-body').append(el('h3', h), d); }
-    for (const m of MONTHS) { const s = document.createElement('section'), a = el('a', 'Source'); a.href = m.src; a.target = '_blank'; a.rel = 'noopener noreferrer'; s.append(el('h3', m.name)); for (const c of m.cards) s.append(el('p', `${c.date}: ${c.title}. ${c.text}`)); s.append(a); $('facts-body').append(s); }
+    for (const m of MONTHS) { const s = document.createElement('section'), link = (src) => { const a = el('a', 'Source'); a.href = src; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; }; s.append(el('h3', m.name)); for (const c of m.cards) { s.append(el('p', `${c.date}: ${c.title}. ${c.text}`)); if (c.src) s.append(link(c.src)); } if (m.src) s.append(link(m.src)); $('facts-body').append(s); }
   }
   // Writes to the page only when something changed.
   set(id, v, how = (e, x) => { e.textContent = x; }) { if (this.last[id] === v) return false; this.last[id] = v; how($(id), v); return true; }
@@ -29,7 +29,7 @@ export class Hud {
   toast(t) { const e = $('toast'); e.textContent = t; again(e); }
   event(e) {
     if (e.id !== 0) return;
-    if (e.type === 'memory') { this.got.add(e.month); this.toast(`Golden star ${this.got.size} of 12`); const t = el('b'); t.style.left = this.along(e.s); this.year.append(t); this.marks.push(t); }
+    if (e.type === 'memory') { this.got.add(e.month); this.toast(`Golden star ${this.got.size} of ${MONTHS.length}`); const t = el('b'); t.style.left = this.along(e.s); this.year.append(t); this.marks.push(t); }
     else if (e.type === 'highfive') { this.set('hands', e.n, (d, n) => { d.children[1].textContent = n; }); again($('hands')); $('hands').classList.add('on'); }
     else if (e.type === 'land' && e.air > 1.6) this.toast(`${e.air.toFixed(1)} s in the air`);
     else if (e.type === 'boost' && e.why === 'start') this.toast('Rocket start');
@@ -48,8 +48,8 @@ export class Hud {
     const c = R.state === 'grid' ? Math.ceil(-R.clock) : 0; if (c < this.count && c < 4) { this.count = c; const e = $('count'); if (c || R.clock < 1) { e.textContent = c || 'Go!'; again(e); if (c) countSound(); } }
   }
   results(G, best) {
-    const R = G.race, me = R.me, i = me.finishPos; $('res-head').textContent = R.cruise ? 'That was 2026' : i === 1 ? 'You won the year' : `You finished ${i}${TH[i] || 'th'}`; $('res-sub').textContent = `${time(me.time)}${best ? ', your best time on this level' : ''}. ${me.coins} coins, ${this.got.size} of 12 stars.`;
-    $('res-stars').replaceChildren(...MONTHS.map((m, k) => el('span', `${m.name.slice(0, 3)} ${this.got.has(k) ? '★' : '☆'}`, this.got.has(k) ? 'got' : ''))); this.table(G);
+    const R = G.race, me = R.me, i = me.finishPos; $('res-head').textContent = R.cruise ? 'That was 2026' : i === 1 ? 'You won the year' : `You finished ${i}${TH[i] || 'th'}`; $('res-sub').textContent = `${time(me.time)}${best ? ', your best time on this level' : ''}. ${me.coins} coins, ${this.got.size} of ${MONTHS.length} stars.`;
+    $('res-stars').replaceChildren(...MONTHS.map((m, k) => el('span', `${m.short || m.name.slice(0, 3)} ${this.got.has(k) ? '★' : '☆'}`, this.got.has(k) ? 'got' : ''))); this.table(G);
   }
   table(G) { $('res-list').replaceChildren(...(G.race.cruise ? [] : G.race.order.map((k, n) => { const li = el('li', '', k.human ? 'me' : ''); li.append(el('b', n + 1), el('span', k.human ? `${DRIVERS[G.order[k.id]].name} (you)` : DRIVERS[G.order[k.id]].name), el('span', k.done ? time(k.time) : 'driving')); return li; }))); }
 }

@@ -1,5 +1,5 @@
-// The course: twelve months, each a stretch of road plus the things that live on it.
-// Positions in entity lists are metres from the start of the month.
+// The course: the year in eleven stretches of road plus the things that live on them; January and February share the first.
+// Positions in entity lists are metres from the start of the stretch.
 import { Track, F } from './track.js';
 import { rng } from './util.js';
 import { shows } from './events.js';
@@ -36,37 +36,25 @@ export function buildCourse() {
     T.road(sw, -th * side, 0, flat); T.road(sw, th * side, 0, { bank: 0 }); T.road(tun, 0, 0, { w: 8 }); mark(name + '1', T.len - base);
   };
 
-  // ---- JAN: storm Elli at the Hauptbahnhof
+  // ---- JAN, FEB: storm Elli at the Hauptbahnhof, then down onto the frozen Alster
   month('jan', () => {
     T.w = 8.5;
-    T.road(230, 0, 0);
-    T.road(80, 58, 1);
-    T.road(40, 0, 3);
-    T.road(75, -46, 0, { f: ICE });
-    T.road(65, 50, -1, { f: ICE });
-    T.road(95, 0, -3);
-    T.road(85, -64, 0, { w: 8 });
-    T.road(50, 0, 0);
-    coins(110, -4, -4, 5); coins(110, 4, 4, 5);
-    boxes(205); pad(318, 0);
-    mover(340, 3, 7, 'plough', { r: 2, len: 6 });
-    kicker(492, 3.6, 5.5, 13, 2.6); coins(509, 3.6, 3.6, 4, 7); star(514, 3.6, 4.4);
-    boxes(576); pad(684, -3);
-    zone(300, 330, 'gust');
-  });
-  // ---- FEB: the frozen Alster, calm; hardly banked, so that the ice stays below the shore
-  month('feb', () => {
-    T.road(90, 0, -1, { w: 8 });
-    T.road(130, -42, 0, { bank: 0.5 });
-    T.road(85, 20, 0, { bank: 0.5 });
-    T.road(120, -48, 0, { bank: 0.5 });
-    mark('bridge', 425);
-    T.road(85, 0, 4.5, { f: BRIDGE });
-    T.road(80, 0, -4.5, { f: BRIDGE });
-    T.road(75, 34, 0, { bank: 0.5 });
-    T.road(40, 0, 0);
-    coins(60, 0, -5, 7); coins(150, -5, 4, 9, 7); boxes(250); coins(300, 5, -4, 8, 7);
-    coins(425, 0, 0, 6); star(472, -6.4); boxes(585); pad(670, 0);
+    T.road(195, 0, 0);
+    T.road(80, 52, 2.6);
+    T.road(35, 0, 0.4);
+    T.road(56, 0, -5, { w: 9 });
+    const ice = { f: ICE, bank: 0 }, q = T.len - base; mark('alster', q);
+    T.road(74, -18, 0, { ...ice, w: 11 });
+    T.road(112, 92, 0, ice);
+    T.road(48, 0, 0, ice);
+    T.road(45, 0, 1, { w: 9 });
+    T.road(20, 0, 0);
+    coins(108, -4, -4, 5); coins(108, 4, 4, 5);
+    mover(128, 3.4, 7, 'plough', { r: 2, len: 6, range: 100 });
+    boxes(190); pad(258, 0, 5); coins(300, 0, 0, 7, 9); pad(q + 2, 0, 7);
+    coins(q + 40, 0, -5, 5, 8); boxes(q + 96, [-6, -2, 2, 6]); coins(q + 118, 5.5, 5.5, 8, 7);
+    kicker(q + 188, -3.6, 6, 13, 2.6); coins(q + 205, -3.6, -3.6, 4, 7); star(q + 210, -3.6, 4.4); pad(q + 268, 0, 5);
+    zone(40, 250, 'gust');
   });
   // ---- MAR: time jump on the Reeperbahn
   month('mar', () => {
@@ -125,10 +113,12 @@ export function buildCourse() {
   });
   // ---- JUN: heatwave, then the Old Elbe Tunnel
   month('jun', () => {
-    T.road(85, 0, 0, { w: 8 });
-    T.road(85, -62, 0);
-    T.road(65, 44, 0);
-    T.road(100, 0, -14, { w: 7 });
+    T.road(90, 0, 0, { w: 8.5 });
+    T.road(75, -56, 0);
+    T.road(95, 0, 0);
+    T.road(70, 42, 0);
+    T.road(96, 0, -14, { w: 7 });
+    const q = T.len - base; mark('tunnel', q);
     T.road(50, 0, 0, { f: INDOOR, w: 6 });
     T.tube(140, 1, 8, 1);
     T.road(25, 0, 0, { f: INDOOR });
@@ -137,9 +127,12 @@ export function buildCourse() {
     T.road(95, 0, 14, { w: 8 });
     T.road(55, 38, 0);
     T.road(35, 0, 0);
-    coins(60, 3, -5, 7); boxes(165); pad(306, 0, 5); pad(368, 0, 5);
-    coins(408, 0, 0, 7, 12); star(462, 0); pad(539, 0, 5); coins(578, 0, 0, 7, 11); boxes(792);
-    zone(40, 200, 'heat');
+    // Water over half the road, now left, now right: it cools whoever drives through. Soft tar is slow and slippery.
+    for (const [s, x, w] of [[66, 3.6, 3.4], [134, -3.4, 3.4], [203, 3.6, 3.4], [262, -3.6, 3.4], [322, 3.2, 3.2]]) add('spray', s, x, { w });
+    for (const [s, x, w, l] of [[92, 3.2, 3.6, 13], [172, 3.6, 3.4, 15], [228, -3, 3.8, 15]]) add('tar', s, x, { w, l });
+    coins(40, -4, 3, 4); coins(106, -2, -3.4, 4); boxes(158); coins(240, 3, 0, 4); pad(q - 24, 0, 5); pad(q + 42, 0, 5);
+    coins(q + 82, 0, 0, 7, 12); star(q + 136, 0); pad(q + 213, 0, 5); coins(q + 252, 0, 0, 7, 11); boxes(q + 466);
+    zone(8, q - 14, 'heat');
   });
   // ---- JUL: Schlagermove in the rain, truck hopping
   month('jul', () => {
