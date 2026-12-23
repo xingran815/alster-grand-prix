@@ -452,11 +452,11 @@ export class Houses {
     const p = [], c = [], a = []; for (const h of this.list) { for (const [x, y, z, size, col, kk, tw, grp] of model(h.kind, 0).lights) { if (grp === 2 && !(h.fl & 2) || grp === 1 && !(h.fl & 1)) continue; SV.set(x, y, z).applyMatrix4(h.m); p.push(SV.x, SV.y, SV.z); COL.set(col); c.push(COL.r * kk, COL.g * kk, COL.b * kk); a.push(size, tw < 0 ? -1 : (tw + h.a[3]) % 1); } } this.group.add(points(p, c, a)); group.add(this.group);
   }
   // Call when the camera has moved. Houses outside the view (and too far to throw a shadow into it) are skipped.
-  lod(camera) {
+  lod(camera, reach = Infinity) {
     const q = Q.level ?? 2; camera.updateMatrixWorld(); PM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); FRU.setFromProjectionMatrix(PM);
-    const n = {}; for (const k in this.sets) n[k] = [0, 0, 0]; this.group.updateWorldMatrix(true, false); const inv = PM.copy(this.group.matrixWorld);
-    for (const h of this.list) { SP.center.copy(h.p).applyMatrix4(inv); const d = SP.center.distanceTo(camera.position); SP.center.y += 11; SP.radius = 18; const s = 1 + (h.lod === 0 ? 0.08 : 0); if (d > 45 && !FRU.intersectsSphere(SP)) { h.lod = -1; continue; } const l = d < DIST[1][q] * s ? 0 : d < DIST[2][q] ? 1 : 2; h.lod = l; const m = this.sets[h.kind][l], i = n[h.kind][l]++; m.setMatrixAt(i, h.m); m.geometry.attributes.iA.array.set(h.a, i * 4); m.geometry.attributes.iB.array.set(h.b, i * 4); }
-    for (const k in this.sets) this.sets[k].forEach((m, l) => { m.count = n[k][l]; m.visible = m.count > 0; if (m.visible) { m.instanceMatrix.needsUpdate = true; m.geometry.attributes.iA.needsUpdate = true; m.geometry.attributes.iB.needsUpdate = true; } });
+    const n = {}, close = {}; for (const k in this.sets) { n[k] = [0, 0, 0]; close[k] = [0, 0, 0]; } this.group.updateWorldMatrix(true, false); const inv = PM.copy(this.group.matrixWorld);
+    for (const h of this.list) { SP.center.copy(h.p).applyMatrix4(inv); const d = SP.center.distanceTo(camera.position); SP.center.y += 11; SP.radius = 18; const s = 1 + (h.lod === 0 ? 0.08 : 0); if (d > reach || (d > 45 && !FRU.intersectsSphere(SP))) { h.lod = -1; continue; } const l = d < DIST[1][q] * s ? 0 : d < DIST[2][q] ? 1 : 2; h.lod = l; const m = this.sets[h.kind][l], i = n[h.kind][l]++; if (d < 130) close[h.kind][l] = 1; m.setMatrixAt(i, h.m); m.geometry.attributes.iA.array.set(h.a, i * 4); m.geometry.attributes.iB.array.set(h.b, i * 4); }
+    for (const k in this.sets) this.sets[k].forEach((m, l) => { m.count = n[k][l]; m.visible = m.count > 0; m.castShadow = l < 2 && !!close[k][l]; if (m.visible) { m.instanceMatrix.needsUpdate = true; m.geometry.attributes.iA.needsUpdate = true; m.geometry.attributes.iB.needsUpdate = true; } });
   }
 }
 
