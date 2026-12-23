@@ -115,12 +115,13 @@ function makeDriver(d, mat, lod, swaps) {
   const uaD = S0.map((s, i) => E0[i].clone().sub(s).normalize()), faD = E0.map((e, i) => W0[i].clone().sub(e).normalize()), hub = new THREE.Vector3(0, 0.345, -0.38), axis = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(1, 0, 0), -0.86);
   const D = { dr, cheer: 0,
     // o: steer angle of the wheel, lean, yaw and pitch of the head, cheer 0..1, wind 0..1, t seconds
-    pose({ steer = 0, lean = 0, yaw = 0, nod = 0, cheer = 0, wind = 0, t = 0, brace = 0 } = {}) {
+    pose({ steer = 0, lean = 0, yaw = 0, nod = 0, cheer = 0, wind = 0, t = 0, brace = 0, reach = 0 } = {}) {
       const T = B[1]; T.rotation.set(-0.05 * brace, clamp(yaw * 0.32, -0.45, 0.45), lean, 'YXZ'); T.updateMatrix(); const inv = MI.copy(T.matrix).invert();
       B[2].rotation.set(nod, clamp(yaw * 0.72, -1.15, 1.15), -lean * 0.7, 'YXZ'); B[9].rotation.set(wind * (0.75 + 0.22 * Math.sin(t * 13)) , Math.sin(t * 7.3) * 0.25 * wind, Math.sin(t * 9.1) * 0.18 * wind);
       for (let i = 0; i < 2; i++) {
         const s = i ? 1 : -1, c = cheer * (i ? 1 : 0.86); Q1.setFromAxisAngle(axis, steer); const g = V1.copy(G0[i]).sub(hub).applyQuaternion(Q1).add(hub), w = V2.copy(W0[i]).sub(G0[i]).applyQuaternion(Q1).add(g); w.applyMatrix4(inv); // wrist on the wheel
         if (c > 0.001) { V3.set(s * (0.30 + 0.03 * Math.sin(t * 12 + i)), 0.80 + 0.035 * Math.sin(t * 12 + i * 2), -0.06); w.lerp(V3, c); Q2.setFromEuler(EH.set(-1.9, 0, s * 0.25)); Q1.slerp(Q2, c); }
+        if (reach * s > 0.01) { w.lerp(V3.set(s * 0.68, 0.5, -0.12), Math.abs(reach)); Q1.slerp(Q2.setFromEuler(EH.set(-1.2, 0, -s * 1.3)), Math.abs(reach)); } // a hand held out to the people
         const a = S0[i], dv = V3.copy(w).sub(a); let L = dv.length(); dv.divideScalar(L); const m = rest.ua + rest.fa - 0.003; if (L > m) { L = m; w.copy(a).addScaledVector(dv, L); } const k = (rest.ua * rest.ua - rest.fa * rest.fa + L * L) / (2 * L), h = Math.sqrt(Math.max(rest.ua * rest.ua - k * k, 0)); const p = V4.set(s * (0.75 + c), -1 + c * 0.6, 0.15 + c * 0.4); p.addScaledVector(dv, -p.dot(dv)).normalize(); const e = p.multiplyScalar(h).addScaledVector(dv, k).add(a);
         const U1 = B[3 + i], F1 = B[5 + i], H1 = B[7 + i]; U1.quaternion.setFromUnitVectors(uaD[i], V1.copy(e).sub(a).normalize()); F1.position.copy(e); F1.quaternion.setFromUnitVectors(faD[i], V1.copy(w).sub(e).normalize()); H1.position.copy(w); H1.quaternion.copy(Q1);
       }
@@ -143,7 +144,7 @@ export function poseKart(m, k, track, dt, t) {
   m.globe.visible = !!k.shield; m.ice.visible = k.ice > 0; if (k.shield) m.globe.rotation.y = t;
   const D = m.D, want = k.trick > 0 || k.done ? 1 : 0; D.cheer = damp(D.cheer, want, want ? 9 : 6, dt); const st = (D.st = damp(D.st || 0, k.steer, 14, dt)); m.sw.rotation.z = -st * 1.05;
   const yaw = -clamp(k.steer * 0.5 + (f.k || 0) * 16, -0.75, 0.75) + (m.glance || 0); D.yaw = damp(D.yaw || 0, yaw, 7, dt);
-  D.pose({ steer: -st * 1.05, lean: -clamp(k.yawV * v * 0.0055, -0.24, 0.24), yaw: D.yaw, nod: (k.air && !k.hop ? -0.2 : 0) + Math.sin(t * 31 + k.id) * 0.006 * Math.min(1, v / 20), cheer: D.cheer, wind: clamp(v / 32), t: t + k.id, brace: k.boost > 0 ? 1 : 0 });
+  D.reach = damp(D.reach || 0, k.reach > 0 ? k.side : 0, 14, dt); D.pose({ reach: D.reach, steer: -st * 1.05, lean: -clamp(k.yawV * v * 0.0055, -0.24, 0.24), yaw: D.yaw, nod: (k.air && !k.hop ? -0.2 : 0) + Math.sin(t * 31 + k.id) * 0.006 * Math.min(1, v / 20), cheer: D.cheer, wind: clamp(v / 32), t: t + k.id, brace: k.boost > 0 ? 1 : 0 });
 }
 
 // ---- Street props ------------------------------------------------------------------
