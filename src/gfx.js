@@ -6,7 +6,7 @@ import { G as GR } from './light.js';
 export const U = { time: { value: 0 }, noise: { value: null }, mirror: { value: null }, mirrorMat: { value: new THREE.Matrix4() }, cheer: { value: 0.4 }, night: { value: 0 }, cover: { value: 0.5 }, px: { value: 900 }, hasMirror: { value: 0 } };
 export const M = {};
 // near: how far full detail reaches; less on a slow device
-export const Q = { tex: 1024, mirror: true, crowd: 1, near: 1 };
+export const Q = { mirror: true, crowd: 1, near: 1, get big() { return this.level > 0 && !this.phone; }, get tex() { return this.big ? 1024 : 512; } }; // big: room for the largest pictures
 
 // Painted fronts for far houses, ships and towers.
 export const FRONTS = ['brick', 'old', 'glass', 'kontor'];
@@ -168,7 +168,13 @@ function pack(o, ids, uv) {
   for (let t = 0, v = 0; t < nt; t++) for (let q = (ids ? ids[t] : t) * 3, e = q + 3; q < e; q++, v++) {
     for (let c = 0; c < 3; c++) { P[v * 3 + c] = o.p[q * 3 + c]; N[v * 4 + c] = Math.round(o.n[q * 3 + c] * 127); C[v * 4 + c] = hf(o.c[q * 3 + c]); } C[v * 4 + 3] = one; if (T) { T[v * 2] = o.t[q * 2]; T[v * 2 + 1] = o.t[q * 2 + 1]; }
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('color', new THREE.Float16BufferAttribute(C, 4)); if (T) g.setAttribute('uv', new THREE.BufferAttribute(T, 2)); return g;
+  let m = 0; const I = new Uint32Array(n); // corners that repeat one of the last few are stored once
+  for (let v = 0; v < n; v++) {
+    let j = m - 1; const same = (a, w) => { for (let c = 0; c < w; c++) if (a[v * w + c] !== a[j * w + c]) return false; return true; }, end = Math.max(0, m - 8);
+    while (j >= end && !(same(P, 3) && same(N, 4) && same(C, 4) && (!T || same(T, 2)))) j--;
+    if (j < end) { j = m++; if (j !== v) { P.copyWithin(j * 3, v * 3, v * 3 + 3); N.copyWithin(j * 4, v * 4, v * 4 + 4); C.copyWithin(j * 4, v * 4, v * 4 + 4); if (T) T.copyWithin(j * 2, v * 2, v * 2 + 2); } } I[v] = j;
+  }
+  const g = new THREE.BufferGeometry(); g.setIndex(new THREE.BufferAttribute(m < 65536 ? new Uint16Array(I) : I, 1)); g.setAttribute('position', new THREE.BufferAttribute(P.slice(0, m * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(N.slice(0, m * 4), 4, true)); g.setAttribute('color', new THREE.Float16BufferAttribute(C.slice(0, m * 4), 4)); if (T) g.setAttribute('uv', new THREE.BufferAttribute(T.slice(0, m * 2), 2)); return g;
 }
 function freed() { this.array = null; } // once the graphics card has a shape, the copy in memory only costs space
 export class Batch {
@@ -217,7 +223,7 @@ export class Batch {
   build(group, shadow = true) {
     for (const k in this.b) {
       const o = this.b[k]; if (!o.p.length) continue;
-      for (const ids of cellsOf(o)) { const q = pack(o, ids, UVS.has(k)); q.computeBoundingSphere(); for (const a of Object.values(q.attributes)) a.onUpload(freed); const m = new THREE.Mesh(q, M[k]); m.name = k; m.userData.cell = true; m.castShadow = shadow && k !== 'glow'; m.receiveShadow = k !== 'glow'; group.add(m); }
+      for (const ids of cellsOf(o)) { const q = pack(o, ids, UVS.has(k)); q.computeBoundingSphere(); for (const a of [q.index, ...Object.values(q.attributes)]) a.onUpload(freed); const m = new THREE.Mesh(q, M[k]); m.name = k; m.userData.cell = true; m.castShadow = shadow && k !== 'glow'; m.receiveShadow = k !== 'glow'; group.add(m); }
     }
     if (this.pts.p.length) group.add(points(this.pts.p, this.pts.c, this.pts.a));
     this.b = {}; this.pts = { p: [], c: [], a: [] }; return group;

@@ -1,7 +1,7 @@
 // People: crowds beside the road and runners on it. Scanned bodies in winter clothes, moved on the GPU.
 // Every person is a row in a small data texture; a mesh per body and level of detail only lists who to draw.
 import { bytes, clamp } from './util.js';
-import { pen } from './textures.js';
+import { pen, once } from './textures.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { U, Q, buffers } from './gfx.js';
 import { moves, held, pivot, PIVOTS } from './moves.js';
@@ -14,7 +14,7 @@ async function image(url, half, srgb) {
   let t; try {
     const b = await (await fetch(url)).blob(), o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'flipY' }; let im = await createImageBitmap(b, o);
     if (half) { const s = await createImageBitmap(im, { ...o, imageOrientation: 'none', resizeWidth: im.width / 2, resizeHeight: im.height / 2, resizeQuality: 'high' }); im.close(); im = s; }
-    t = new THREE.Texture(im); t.flipY = false;
+    t = once(new THREE.Texture(im)); t.flipY = false;
   } catch (e) { t = await new THREE.TextureLoader().loadAsync(url); }
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
@@ -23,7 +23,7 @@ let loading;
 export const PLAYER = { p: { value: new THREE.Vector4(0, -1e4, 0, 0) }, d: { value: new THREE.Vector4(0, 1, 0, 0) } };
 export function loadPeople(base = 'assets/people/') { return loading || (loading = load(base)); }
 async function load(base) {
-  const q0 = Q.level === 0, [J, bin, photo, photoN, cloth, far, farN] = await Promise.all([fetch(base + 'people.json').then((r) => r.json()), bytes(base + 'people.bin').then((b) => b.buffer), image(base + 'photo.webp', q0, true), image(base + 'photo_n.jpg', q0), image(base + 'cloth.jpg', q0), image(base + 'far.webp', q0, true), image(base + 'far_n.jpg', q0)]);
+  const q0 = !Q.big, [J, bin, photo, photoN, cloth, far, farN] = await Promise.all([fetch(base + 'people.json').then((r) => r.json()), bytes(base + 'people.bin').then((b) => b.buffer), image(base + 'photo.webp', q0, true), image(base + 'photo_n.jpg', q0), image(base + 'cloth.jpg', q0), image(base + 'far.webp', q0, true), image(base + 'far_n.jpg', q0)]);
   const b = J.bin, n = b.verts, dv = new DataView(bin), pos = new Int16Array(n * 4), nor = new Int8Array(n * 4), uv = new Uint16Array(n * 2), jo = new Uint8Array(n * 4), we = new Uint8Array(n * 4), mi = new Uint8Array(n * 4), u8 = new Uint8Array(bin);
   for (let i = 0, o = 0; i < n; i++, o += b.stride) { for (let k = 0; k < 3; k++) { pos[i * 4 + k] = dv.getInt16(o + k * 2, true); nor[i * 4 + k] = dv.getInt8(o + 8 + k); } uv[i * 2] = dv.getUint16(o + 12, true); uv[i * 2 + 1] = dv.getUint16(o + 14, true); for (let k = 0; k < 4; k++) { jo[i * 4 + k] = u8[o + 16 + k]; we[i * 4 + k] = u8[o + 20 + k]; mi[i * 4 + k] = u8[o + 24 + k]; } }
   const index = new Uint16Array(bin, b.index, b.nindex);

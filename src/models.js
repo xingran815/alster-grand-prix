@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
 import { U, Q, points } from './gfx.js';
-import { pen, image } from './textures.js';
+import { pen, image, once, free } from './textures.js';
 import { bytes, clamp, damp, TAU } from './util.js';
 
 const lib = {}, tex = {}; // model name -> {groups, lights}, shared textures
@@ -14,7 +14,7 @@ const LAYERS = 16;
 function detailArray(im, S) {
   const g = pen(S, S, { willReadFrequently: true }), s = im.width / 4, out = new Uint8Array(S * S * 4 * LAYERS);
   for (let l = 0; l < LAYERS; l++) for (let p = 0; p < 3; p++) { g.drawImage(im, (l % 4) * s, (p * 4 + (l >> 2)) * s, s, s, 0, 0, S, S); const d = g.getImageData(0, 0, S, S).data, o = l * S * S * 4; for (let i = 0; i < S * S; i++) { out[o + i * 4 + p] = d[i * 4]; out[o + i * 4 + 3] = 255; } }
-  const t = new THREE.DataArrayTexture(out, S, S, LAYERS); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; }; return t;
+  free(g.canvas); const t = new THREE.DataArrayTexture(out, S, S, LAYERS); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; }; return t;
 }
 async function loadPack(url) {
   const buf = await new Response(new Blob([await bytes(url)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(buf).getUint32(0, true), ix = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = 4 + n; await MeshoptDecoder.ready;
@@ -205,7 +205,7 @@ export function model(name, { lod = 0, snow = true, lights = true } = {}) {
 }
 
 let _p; export function loadModels(base = 'assets/props/') {
-  return _p || (_p = (async () => { const [det, hd, cd] = await Promise.all([image(base + 'detail.webp'), image(base + 'heads.webp'), image(base + 'cards.webp'), ...['kart.bin', 'drivers.bin', 'street.bin'].map((f) => loadPack(base + f))]); tex.detail = detailArray(det, (Q.level ?? 1) > 0 ? 512 : 256); det.close();
-    const pic = (im) => { const h = new THREE.Texture(im); h.flipY = false; h.anisotropy = 4; h.generateMipmaps = true; h.minFilter = THREE.LinearMipmapLinearFilter; h.needsUpdate = true; return h; }; tex.heads = pic(hd); tex.cards = pic(cd);
+  return _p || (_p = (async () => { const [det, hd, cd] = await Promise.all([image(base + 'detail.webp'), image(base + 'heads.webp'), image(base + 'cards.webp'), ...['kart.bin', 'drivers.bin', 'street.bin'].map((f) => loadPack(base + f))]); tex.detail = detailArray(det, Q.big ? 512 : 256); det.close();
+    const pic = (im) => { const h = once(new THREE.Texture(im)); h.flipY = false; h.anisotropy = 4; h.generateMipmaps = true; h.minFilter = THREE.LinearMipmapLinearFilter; h.needsUpdate = true; return h; }; tex.heads = pic(hd); tex.cards = pic(cd);
   })());
 }

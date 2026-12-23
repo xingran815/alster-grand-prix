@@ -23,15 +23,18 @@ const DRIFT_COL = [0xffc890, 0x4aa8ff, 0xff8a20, 0xd860ff];
 
 export class Game {
   constructor(pic, course) { this.pic = pic; this.course = course; this.T = course.track; this.world = new World(course, pic.scene); this.karts = []; this.t = 0; this.acc = 0; this.hooks = []; this.cam = { yaw: 0, dist: 5.4, shake: 0, roll: 0, fov: 66, p: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), mode: 'chase' }; this.light = new THREE.Color(1, 1, 1); this.slow = 0; this.shake = 1; }
-  async load(step) {
+  async load(step, begin) {
     this.parts = new Particles(this.pic.scene); this.tracks = new Tracks(this.pic.scene); this.things = new Things(this.pic.scene, this.course); this.show = new Show(this.pic.scene, this.course, this.parts); const n = this.T.sections.length;
     const bl = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false, alphaMap: blob(), polygonOffset: true, polygonOffsetFactor: -5 })); this.blob = bl; bl.visible = false;
-    for (let i = 0; i < n; i++) { this.world.build(i); await step((i + 1) / n, MONTHS[i].name); }
+    // December first, because the title stands there. begin() has to start a race on it.
+    for (const i of [n - 1, ...Array(n - 1).keys()]) {
+      await step((i + 1) % n / n, MONTHS[i].name); this.world.build(i); if (i === n - 1) { begin(); for (let s = 0; s < this.T.len; s += 9) this.air(s); } this.warm(i);
+    }
   }
-  // Shows everything once, very small, so that no month makes the race stutter. Call it after the first start().
-  async warm(step) {
-    const S = this.T.sections, W = this.world, rest = this.pic.scene.children.filter((o) => !W.sec.some((c) => c.g === o)); for (let s = 0; s < this.T.len; s += 9) this.air(s);
-    for (let i = 0; i < S.length; i++) { const m = S[i].s0 + 200; W.show(m); this.air(m); this.pic.shadowAt(V.set(...this.T.p[m])); this.pic.warm(W.sec[i].g, ...(i ? [] : rest)); await step((i + 1) / S.length); }
+  // Shows a month once, very small: it moves to the graphics card, leaves memory, and does not make the race stutter later.
+  warm(i) {
+    const W = this.world, m = this.T.sections[i].s0 + 200, rest = this.warmed ? [] : this.pic.scene.children.filter((o) => !W.sec.some((c) => c?.g === o)); this.warmed = true;
+    W.show(m); this.air(m); this.pic.shadowAt(V.set(...this.T.p[m])); this.pic.warm(W.sec[i].g, ...rest);
   }
   // Files that every month needs. Call it once, before load().
   static files(step = () => {}) { let n = 0; const all = [loadGround(), loadBuildings(), loadPeople(), loadModels()]; return Promise.all(all.map((p) => p.then(() => step(++n / all.length)))); }

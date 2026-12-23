@@ -3,6 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { RGBELoader } from '../vendor/RGBELoader.js';
 import { Q } from './gfx.js';
+import { free } from './textures.js';
 import { bytes, clamp } from './util.js';
 
 const N = 1024, blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); blank.needsUpdate = true;
@@ -33,7 +34,7 @@ export const HDR = {};
 // Draws the lamps of a month into the map. list: {p, color, size} with colours in linear light.
 export function lampMap(list) {
   if (!list.length) return null; let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const { p } of list) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
-  x0 -= 40; z0 -= 40; x1 += 40; z1 += 40; const n = Q.level ? N : N / 2, sx = (x1 - x0) / n, sz = (z1 - z0) / n, A = new Float32Array(n * n * 3), H = new Float32Array(n * n * 2);
+  x0 -= 40; z0 -= 40; x1 += 40; z1 += 40; const n = Q.big ? N : N / 2, sx = (x1 - x0) / n, sz = (z1 - z0) / n, A = new Float32Array(n * n * 3), H = new Float32Array(n * n * 2);
   for (const { p, color, r = 7 } of list) {
     const R = r * 3.2, i0 = Math.max(0, Math.floor((p.x - R - x0) / sx)), i1 = Math.min(n - 1, Math.ceil((p.x + R - x0) / sx)), j0 = Math.max(0, Math.floor((p.z - R - z0) / sz)), j1 = Math.min(n - 1, Math.ceil((p.z + R - z0) / sz));
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const dx = x0 + (i + 0.5) * sx - p.x, dz = z0 + (j + 0.5) * sz - p.z, d = (dx * dx + dz * dz) / (r * r); if (d > 10) continue; const w = (1 - d / 10) ** 2 / (1 + d) ** 1.5, k = j * n + i, l = w * (color.r + color.g + color.b); A[k * 3] += w * color.r; A[k * 3 + 1] += w * color.g; A[k * 3 + 2] += w * color.b; H[k * 2] += l * p.y; H[k * 2 + 1] += l; }
@@ -46,8 +47,8 @@ export function useLamps(a, b) { L.uLampT.value = a ? a.t : blank; if (a) L.uLam
 
 // ---- Files --------------------------------------------------------------------
 async function layers(url, srgb) {
-  const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); const im = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), n = im.height / im.width, S = Q.level ? im.width : im.width / 2;
-  const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d', { willReadFrequently: true }), d = new Uint8Array(S * S * 4 * n); for (let i = 0; i < n; i++) { g.drawImage(im, 0, i * im.width, im.width, im.width, 0, 0, S, S); d.set(g.getImageData(0, 0, S, S).data, i * S * S * 4); } im.close();
+  const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); const im = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), n = im.height / im.width, S = Q.big ? im.width : im.width / 2;
+  const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d', { willReadFrequently: true }), d = new Uint8Array(S * S * 4 * n); for (let i = 0; i < n; i++) { g.drawImage(im, 0, i * im.width, im.width, im.width, 0, 0, S, S); d.set(g.getImageData(0, 0, S, S).data, i * S * S * 4); } im.close(); free(c);
   const t = new THREE.DataArrayTexture(d, S, S, n); t.format = THREE.RGBAFormat; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = Q.level ? 8 : 2; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; return t;
 }
 export async function loadGround(base = 'assets/ground/') {

@@ -57,7 +57,7 @@ function choice(id, list, now, set) {
 function menus() {
   const lv = Object.keys(LEVELS); choice('driver', DRIVERS.map((d) => [d.name, d.body]), opts.driver, (i) => { opts.driver = i; store(); title(); }); choice('level', lv.map((l) => [LEVELS[l].name]), lv.indexOf(opts.level), (i) => { opts.level = lv[i]; store(); title(); }); choice('month', MONTHS.map((m) => [m.short || m.name.slice(0, 3)]), month, (i) => { month = i; at = undefined; });
   const on = (id, fn) => $(id).addEventListener('click', () => { audio.ui('select'); fn(); });
-  on('start', () => race()); on('cruise', () => race(true)); on('sound', mute); on('sound2', mute); on('check-on', () => { check.on = !check.on; $('check-on').textContent = `Performance check ${check.on ? 'on' : 'off'}`; $('check-on').setAttribute('aria-pressed', check.on); document.body.classList.toggle('checking', check.on); }); for (const id of ['check-now', 'check-end']) on(id, report); on('show-help', () => sheet('help')); for (const id of ['show-year', 'res-year']) on(id, () => sheet('facts')); on('reload', () => location.reload()); addEventListener('karting-lost', () => { pause(); $('lost').classList.add('open'); $('reload').focus(); }); on('resume', resume); on('restart', () => race(how.cruise)); on('again', () => race(how.cruise)); on('quit', title); on('menu', title); for (const b of document.querySelectorAll('.close')) b.addEventListener('click', () => sheet(null));
+  on('start', () => race()); on('cruise', () => race(true)); on('sound', mute); on('sound2', mute); on('check-on', () => { check.on = !check.on; $('check-on').textContent = `Performance check ${check.on ? 'on' : 'off'}`; $('check-on').setAttribute('aria-pressed', check.on); document.body.classList.toggle('checking', check.on); }); for (const id of ['check-now', 'check-end']) on(id, report); on('show-help', () => sheet('help')); for (const id of ['show-year', 'res-year']) on(id, () => sheet('facts')); on('reload', () => location.reload()); on('resume', resume); on('restart', () => race(how.cruise)); on('again', () => race(how.cruise)); on('quit', title); on('menu', title); for (const b of document.querySelectorAll('.close')) b.addEventListener('click', () => sheet(null));
   addEventListener('keydown', (e) => { if (e.code === 'Enter' && !e.repeat && G.screen === 'title' && document.activeElement === document.body && !document.querySelector('.sheet.open')) { audio.ui('select'); e.stopImmediatePropagation(); race(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 }
@@ -67,7 +67,7 @@ function menus() {
 // then the first size comes back.
 const pace = { n: 0, t: 0, cuts: 0, from: 0, limit: 19, good: 0, top: 1, first: 1, late: 0 };
 function ease(dt) {
-  const p = pace; p.late = dt > 0.12 ? p.late + 1 : 0; if (p.late === 1 || p.late === 2 || H.has('q')) return; /* a single hitch says nothing */ p.n++; p.t += Math.min(dt, 0.3); if (p.t < 1.5) return;
+  const p = pace; if (G.screen !== 'race') { p.n = p.t = p.late = 0; return; } p.late = dt > 0.12 ? p.late + 1 : 0; if (p.late === 1 || p.late === 2 || H.has('q')) return; /* a single hitch says nothing */ p.n++; p.t += Math.min(dt, 0.3); if (p.t < 1.5) return;
   const ms = (p.t / p.n) * 1000, low = Q.phone ? 0.45 : 0.6, size = (v) => { if (Math.abs(v - pic.scale) > 0.01) { pic.scale = v; pic.resize(); } Q.near = clamp(v / 0.8, 0.6, 1) * (Q.phone ? 0.9 : 1); }; p.n = p.t = 0;
   if (ms > p.limit) {
     if (p.good < 0) p.top = pic.scale * 0.94; p.good = 0; p.cuts++; const same = Math.abs(ms / p.from - 1) < 0.05; p.from = ms;
@@ -86,13 +86,20 @@ function loop(now) {
   }
   audio.frame(G, real); G.render(); if (G.screen === 'race' && !G.race.me.done) check.add(G.sec, dt * 1000, performance.now() - now, pic.W, pic.H); ease(dt);
 }
+// For this visit only: whether a load is under way, and whether to take the light version because the last load ran out of memory.
+const note = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); } catch { return null; } };
+function lost() {
+  const again = note('light'); note('light', '1'); if (window.ready) { pause(); $('lost').classList.add('open'); $('reload').focus(); return; }
+  if (!again && note('light')) location.reload(); else { lost.now = true; $('load-text').textContent = 'Your device ran out of graphics memory. Close other tabs and apps, then load the page again.'; }
+}
 async function start() {
+  addEventListener('karting-lost', lost); addEventListener('pagehide', () => note('loading', '')); if (note('loading')) note('light', '1'); note('loading', '1'); const light = note('light');
   if (!window.DecompressionStream) throw new Error('no DecompressionStream');
   const text = $('load-text'), bar = (p, t) => { $('load').style.setProperty('--p', `${p}%`); if (t) text.textContent = t; return new Promise((r) => setTimeout(r)); };
-  const small = matchMedia('(pointer: coarse)').matches; Q.level = H.has('q') ? pick(H.get('q'), 2) : small ? 0 : 2; Q.phone = small; Q.crowd = [0.45, 0.75, 1][Q.level]; Q.tex = Q.level ? 1024 : 512;
+  const small = matchMedia('(pointer: coarse)').matches; Q.level = H.has('q') ? pick(H.get('q'), 2) : (small ? 1 : 2) - (light ? 1 : 0); Q.phone = small; Q.crowd = [0.45, 0.75, 1][Q.level];
   document.body.classList.toggle('low', innerHeight < 460); pic = new Picture($('view')); if (small) { pic.scale = pace.first = Q.level ? 0.8 : 1; Q.near = 0.9; } setAniso(small ? 4 : Q.level ? 8 : 2); initMaterials(); await Game.files((p) => bar(p * 45, 'Opening the calendar')); pic.init();
   G = new Game(pic, buildCourse()); G.hooks.push((type, d) => { if (type === 'ev') { hud.event(d); if (d.type === 'memory' && d.id === 0 && !save.stars.includes(CAL[d.month])) { save.stars.push(CAL[d.month]); store(); } } if (G.screen !== 'title') audio.on(type, d); });
-  await G.load((p, name) => bar(45 + p * 45, name)); hud = new Hud(); menus(); sound();
-  addEventListener('resize', () => { document.body.classList.toggle('low', innerHeight < 460); pic.resize(); if (G.screen === 'pause') G.render(); }); window.G = G; title(); screen('load'); await G.warm((p) => bar(90 + p * 10, 'Lighting the lamps')); screen('title'); if (H.has('go')) race(H.has('cruise')); window.ready = 1; requestAnimationFrame(loop);
+  hud = new Hud(); menus(); sound(); window.G = G; await G.load((p, name) => bar(45 + p * 55, name), () => { title(); screen('load'); });
+  addEventListener('resize', () => { document.body.classList.toggle('low', innerHeight < 460); pic.resize(); if (G.screen === 'pause') G.render(); }); title(); if (H.has('go')) race(H.has('cruise')); window.ready = 1; note('loading', ''); requestAnimationFrame(loop);
 }
-start().catch((e) => { console.error(e); $('load-text').textContent = 'The game could not start. It needs a current browser: Chrome, Edge, Firefox, or Safari from iOS 16.4 or macOS 13.3. If yours is current, check your connection and load the page again.'; });
+start().catch((e) => { console.error(e); note('loading', ''); if (lost.now || pic?.r.getContext().isContextLost()) return; $('load-text').textContent = 'The game could not start. It needs a current browser: Chrome, Edge, Firefox, or Safari from iOS 16.4 or macOS 13.3. If yours is current, check your connection and load the page again.'; });
