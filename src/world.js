@@ -73,12 +73,12 @@ export class Ctx {
     const r = this.r; let s = a, last = ''; const row = [];
     while (s < b) {
       let kind; do kind = r.pick(o.kinds); while (kind === last && o.kinds.length > 1); last = kind; const K = HOUSE[kind], w = K.width * r.range(0.93, 1.08); if (s + w > b + 6) break;
-      const l = o.ends ? w / clamp(1 - side * this.T.k[clamp(Math.floor(this.s0 + s + w / 2), 0, this.T.len - 1)] * (this.hw(s) + off + 1), 0.6, 1.8) : w; // metres of road the house takes up in a bend
+      const l = w / clamp(1 - side * this.T.k[clamp(Math.floor(this.s0 + s + w / 2), 0, this.T.len - 1)] * (this.hw(s) + off + 1), 0.6, 1.8); // metres of road the house takes up in a bend
       const m = this.mat(s + l / 2, side * (this.hw(s + l / 2) + off + K.depth / 2 + r() * (o.jit ?? 0.25)), o.y || 0, side > 0 ? -Math.PI / 2 : Math.PI / 2), h = { width: w, seed: r(), ...(o.xmas === false ? { xmas: false } : {}) }; this.houses.add(kind, m, h); row.push([kind, m.clone(), h, K]);
       if (!K.free) for (const q of [-0.28, 0.28]) this.glow(s + l * (0.5 + q), side * (this.hw(s + l / 2) + off - 1.2), 2.6 + (o.y || 0), 0xffb878, 1.5, 4.5); s += l + (o.gap || 0);
     }
-    // o.ends: the open sides of the row get a shallow front of their own, like a corner house
-    if (o.ends && row.length) for (const [q, sg] of [[row[0], side], [row.at(-1), -side]]) { const [kind, m, h, K] = q; this.houses.add(kind, m.multiply(new THREE.Matrix4().makeRotationY(sg * Math.PI / 2).setPosition(sg * (h.width / 2 - 0.45), 0, 0)).scale(V.set(1, 1, 0.12)), { ...h, width: K.depth }); }
+    // The open sides of the row get a shallow front of their own, like a corner house
+    if (row.length) for (const [q, sg] of [[row[0], side], [row.at(-1), -side]]) { const [kind, m, h, K] = q; this.houses.add(kind, m.multiply(new THREE.Matrix4().makeRotationY(sg * Math.PI / 2).setPosition(sg * (h.width / 2 - 0.45), 0, 0)).scale(V.set(1, 1, 0.12)), { ...h, width: K.depth }); }
   }
   // Adds light to the map of lamps: p from the road, k strength, r reach in metres.
   glow(s, x, y, col, k = 1, r = 7) { const e = this.mat(s, x, y).elements; this.lampList.push({ p: new THREE.Vector3(e[12], e[13], e[14]), color: new THREE.Color(col).multiplyScalar(k), r }); }

@@ -192,7 +192,7 @@ export class Race {
     else if (!k.drift && human && Math.abs(st) < 0.1) k.phi = damp(k.phi, 0, this.assist * 2.4, dt);
     k.phi = clamp(k.phi, -1.15, 1.15);
     k.slip = damp(k.slip, k.drift ? k.drift * (0.42 + 0.2 * k.steer * k.drift) : k.yawV * (slick ? 0.35 : 0.1), 9, dt);
-    k.calm = false;
+    k.calm = false; k.gust = 0;
     for (const z of this.zones) {
       if (z.kind === 'demo' && k.s > z.s && k.s < z.s + z.l) k.calm = true; // nobody throws anything at the march
       if (z.kind === 'gust' && k.s > z.s && k.s < z.s + z.l && !stick && !gap) {
@@ -329,7 +329,7 @@ export class Race {
   }
   // --- getting hit and hitting
   hit(k, why, by = -1) {
-    if (k.inv > 0 || k.star > 0 || k.santa > 0 || k.done || k.calm) { this.emit('blocked', k); return false; }
+    if (k.inv > 0 || k.star > 0 || k.santa > 0 || k.done || k.calm || k.big) { if (!(k.blockT > this.t)) { k.blockT = this.t + 0.6; this.emit('blocked', k); } return false; } // nobody is thrown out of a big leap
     if (k.shield) { k.shield = false; k.inv = 0.8; this.emit('shieldPop', k); return false; }
     if (why === 'ice') { k.ice = clamp(1.1 + k.pos * -0.06 + 0.8, 1, 1.9); k.inv = k.ice + 1; this.emit('frozen', k); }
     else {
