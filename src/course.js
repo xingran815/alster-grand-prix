@@ -38,7 +38,7 @@ export function buildCourse() {
     T.road(110, 0, 1);
     coins(110, -4, -4, 5); coins(110, 4, 4, 5);
     boxes(205); pad(345, 0);
-    mover(420, 3, 7, 'plough', { r: 2, len: 4 });
+    mover(420, 3, 7, 'plough', { r: 2, len: 6 });
     kicker(600, 3.6, 5.5, 13, 2.6); coins(617, 3.6, 3.6, 4, 7); star(622, 3.6, 4.4);
     boxes(705); pad(842, -3);
     zone(330, 420, 'gust');
@@ -144,9 +144,9 @@ export function buildCourse() {
     boxes(95);
     pad(262, -4); kicker(290, -4, 5, 14, 4.2, 'truck'); coins(312, -4, 3, 5, 9);
     kicker(368, 3.8, 5, 14, 4.2, 'truck'); star(396, 3.8, 6);
-    mover(150, 4, 7, 'float', { r: 2, len: 5 }); mover(430, -3, 7, 'float', { r: 2, len: 5 });
+    mover(150, 4, 7, 'float', { r: 1.9, len: 12 }); mover(430, -3, 7, 'float', { r: 1.9, len: 12 });
     pad(596, 3.8); kicker(624, 3.8, 5, 14, 4.4, 'truck'); kicker(700, -4, 5, 14, 4.4, 'truck');
-    coins(650, 3.8, -4, 6, 9); boxes(800); mover(690, 3, 7, 'float', { r: 2, len: 5 });
+    coins(650, 3.8, -4, 6, 9); boxes(800); mover(690, 3, 7, 'float', { r: 1.9, len: 12 });
     T.flags = 0;
   });
   // ---- AUG: the rainbow over the Binnenalster

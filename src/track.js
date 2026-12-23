@@ -9,7 +9,7 @@ export class Track {
     this.p = []; this.u = []; this.hw = []; this.fl = []; this.k = []; this.g = []; this.vmin = [];
     this.pos = [0, 0, 0]; this.psi = 0; this.slope = 0; this.w = 7.5; this.flags = 0;
     this.sections = []; this.gaps = [];
-    this.blend = { before: 120, after: 60 }; // metres around a month's start in which light, weather and ground change over
+    this.blend = { before: 180, after: 100 }; // metres around a month's start in which light, weather and ground change over
   }
   get len() { return this.p.length; }
   begin(id) { this.sections.push({ id, s0: this.p.length, s1: 0 }); }

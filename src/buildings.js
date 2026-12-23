@@ -477,7 +477,6 @@ function fischhalle(len = 156, place) {
   const g = new THREE.Group(), n = Math.max(1, Math.round(len / 13)), at = (o, z, turn) => { o.matrixAutoUpdate = false; if (place) o.matrix.copy(place(z)); else o.matrix.makeTranslation(0, 0, z); if (turn) o.matrix.multiply(MX.makeRotationY(Math.PI)); g.add(o); }; g.name = 'fischhalle';
   for (let i = 0; i < n; i++) at(landmark('fischbay'), (i - (n - 1) / 2) * 13); at(landmark('fischfront'), n * 6.5); at(landmark('fischfront'), -n * 6.5, true); return g;
 }
-export const NAMES = () => [...Object.keys(HOUSE), ...Object.keys(LAND)];
 const STONE = [ASHLAR, 0xf2d8a8], STONE2 = [ASHLAR, 0xfcebc8], GRANITE = [ASHLAR, 0xb4aca4], BRONZE = [METAL, 0x5c5440], GOLD = [METAL, 0xd8a83a], VERD = [COPPER, 0xf2fbdc];
 const finial = (g, x, y, z, h, m = VERD) => { g.mat(...m); g.lathe(x, y, z, [[0.5, 0], [0.38, 0.2], [0.5, 0.5], [0.36, 0.9], [0.05, h]].map(([a, b]) => [a * h * 0.16, b === h ? h : b * h * 0.25]), 6, false); g.mat(...GOLD); g.lathe(x, y + h, z, [[0, 0], [0.16, 0.16], [0, 0.32]], 6); };
 const pinnacle = (g, x, y, z, w, h, m = STONE) => { g.mat(...m); g.box(x - w / 2, y, z - w / 2, x + w / 2, y + h * 0.45, z + w / 2, 'D'); if (g.lod < 2) g.box(x - w * 0.62, y + h * 0.42, z - w * 0.62, x + w * 0.62, y + h * 0.5, z + w * 0.62); g.lathe(x, y + h * 0.5, z, [[w * 0.62, 0], [w * 0.2, h * 0.32], [w * 0.05, h * 0.42]], 4, false, Math.PI / 4); g.lathe(x, y + h * 0.9, z, [[w * 0.05, 0], [w * 0.2, h * 0.04], [0, h * 0.1]], 6); };

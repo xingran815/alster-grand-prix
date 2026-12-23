@@ -2,7 +2,7 @@
 // standard material reads, plus photographed ground surfaces and surroundings for reflections.
 import * as THREE from '../vendor/three.module.min.js';
 import { RGBELoader } from '../vendor/RGBELoader.js';
-import { U, Q } from './gfx.js';
+import { Q } from './gfx.js';
 import { bytes, clamp } from './util.js';
 
 const N = 1024, blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); blank.needsUpdate = true;

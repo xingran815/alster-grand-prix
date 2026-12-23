@@ -19,7 +19,7 @@ try { // take over only what makes sense, so that a damaged save cannot block th
     if (s.opts) save.opts = { driver: s.opts.driver, level: s.opts.level, sound: s.opts.sound !== false };
   } } catch { /* storage is off or damaged: start fresh */ }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private window: nothing is kept */ } };
-const opts = save.opts; if (H.has('driver')) opts.driver = H.get('driver'); opts.driver = pick(opts.driver, 7); if (LEVELS[H.get('level')]) opts.level = H.get('level'); if (!LEVELS[opts.level]) opts.level = 'normal';
+const opts = save.opts; if (H.has('driver')) opts.driver = H.get('driver'); opts.driver = pick(opts.driver, 7); if (Object.hasOwn(LEVELS, H.get('level'))) opts.level = H.get('level'); if (!Object.hasOwn(LEVELS, opts.level)) opts.level = 'normal';
 let month = Math.max(0, MONTHS.findIndex((m) => m.id === H.get('month'))), at = H.has('at') ? pick(H.get('at'), 3000) : undefined, G, pic, hud, how = {}, last = 0, wait = 0;
 
 const audio = new GameAudio('audio/'), sound = () => { audio.set(opts.sound ? { music: 1, sfx: 1 } : { music: 0, sfx: 0 }); for (const id of ['sound', 'sound2']) { $(id).textContent = opts.sound ? 'Sound on' : 'Sound off'; $(id).setAttribute('aria-pressed', opts.sound); } };

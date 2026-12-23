@@ -1,6 +1,6 @@
 // Ties simulation, picture and sound together for one race.
 import * as THREE from '../vendor/three.module.min.js';
-import { U, M, Q } from './gfx.js';
+import { U, Q } from './gfx.js';
 import { World } from './world.js';
 import { SCENES } from './scenes.js';
 import { MONTHS, DRIVERS } from './content.js';
@@ -11,14 +11,14 @@ import { loadGround } from './light.js';
 import { Particles, Tracks, Things, Flame } from './fx.js';
 import { Race, DT } from './race.js';
 import { F } from './track.js';
-import { clamp, damp, lerp, smooth, step01, sign } from './util.js';
+import { clamp, damp, lerp, smooth } from './util.js';
 
 const V = new THREE.Vector3(), W = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 const POSE = ['s', 'x', 'h', 'y', 'phi', 'slip'];
 const DRIFT_COL = [0xffc890, 0x4aa8ff, 0xff8a20, 0xd860ff];
 
 export class Game {
-  constructor(pic, course, audio) { this.pic = pic; this.course = course; this.T = course.track; this.audio = audio; this.world = new World(course, pic.scene); this.karts = []; this.t = 0; this.acc = 0; this.hooks = []; this.cam = { yaw: 0, dist: 5.4, shake: 0, roll: 0, fov: 66, p: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), mode: 'chase' }; this.light = new THREE.Color(1, 1, 1); this.slow = 0; this.shake = 1; }
+  constructor(pic, course) { this.pic = pic; this.course = course; this.T = course.track; this.world = new World(course, pic.scene); this.karts = []; this.t = 0; this.acc = 0; this.hooks = []; this.cam = { yaw: 0, dist: 5.4, shake: 0, roll: 0, fov: 66, p: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), mode: 'chase' }; this.light = new THREE.Color(1, 1, 1); this.slow = 0; this.shake = 1; }
   async load(step) {
     this.parts = new Particles(this.pic.scene); this.tracks = new Tracks(this.pic.scene); this.things = new Things(this.pic.scene, this.course); const n = this.T.sections.length;
     const bl = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false, alphaMap: blob(), polygonOffset: true, polygonOffsetFactor: -5 })); this.blob = bl; bl.visible = false;
@@ -61,7 +61,7 @@ export class Game {
     R.karts.forEach((k, n) => { this.detail(k, n); const m = this.karts[n]; const vis = Math.abs(k.s - me.s) < 320 && this.world.on.includes(T.sectionAt(Math.min(k.s, T.len - 1))); m.g.visible = vis; m.shadow.visible = vis; if (!vis) return; if (n && Math.abs(k.s - me.s) < 14) m.glance = damp(m.glance || 0, clamp((k.x - me.x) * 0.2, -0.7, 0.7) * (Math.sin(this.t * 0.7 + n) > 0.3 ? 1 : 0), 4, dt); poseKart(m, k, T, dt, this.t); m.flame.set(k.boost > 0 || k.santa > 0 ? 1 : 0, dt); this.under(k, m); this.trail(k, m, dt); });
     this.things.sync(R, this.pic.cam, this.t, dt); U.cheer.value = 0.45 + 0.25 * Math.sin(this.t * 0.5) + (this.finished ? 0.8 : 0);
     if (this.pic.env.storm && Math.random() < dt * 0.22) { this.pic.flash = 1; this.emit('thunder'); }
-    this.camera(dt, false, real); const fx = this.pic.fx; fx.speed = damp(fx.speed, (me.boost > 0 ? 0.75 : 0) + clamp((me.v - 40) / 30) * 0.5 + (me.big ? 0.25 : 0), 6, real || dt); fx.white = damp(fx.white, 0, 3.4, real || dt); fx.slow = this.slow; this.pic.tick(dt, this.camV || V.set(0, 0, 0), Math.sin(this.t * 0.9) * this.pic.env.wind); this.pic.shadowAt(this.karts[0].g.position); this.pic.headlight(this.karts[0]); this.world.lod(this.pic.cam.position, this.pic.cam, me.s);
+    this.camera(dt, false, real); const fx = this.pic.fx; fx.speed = damp(fx.speed, (me.boost > 0 ? 0.75 : 0) + clamp((me.v - 40) / 30) * 0.5 + (me.big ? 0.25 : 0), 6, real || dt); fx.slow = this.slow; this.pic.tick(dt, this.camV || V.set(0, 0, 0), Math.sin(this.t * 0.9) * this.pic.env.wind); this.pic.shadowAt(this.karts[0].g.position); this.pic.headlight(this.karts[0]); this.world.lod(this.pic.cam.position, this.pic.cam, me.s);
   }
   render() { const [y, hide, k] = this.world.mirror(this.race.me.s); this.pic.render(y, [...hide, this.tracks.mesh], k);
     if (this.old) { for (const k of this.old) k.g.traverse((o) => { if (o.skeleton) o.skeleton.dispose(); if (o.material?.type === 'MeshStandardMaterial') o.material.dispose(); }); this.old = null; } // the last race's bones and paint, once the new karts have taken over their shaders
@@ -90,7 +90,10 @@ export class Game {
     // ride behind the direction of travel, not the nose, so drifts show the side of the kart
     c.yaw = cut ? k.phi : damp(c.yaw, k.phi * 0.72 + k.slip * 0.22 + (this.lookBack ? Math.PI : 0), this.lookBack ? 30 : 7, dt); const boost = clamp(k.boost > 0 ? 1 : 0), vk = clamp(k.v / 50); c.bk = cut ? 0 : damp(c.bk || 0, boost, 5, dt); const dist = (land ? 5.1 : 5.9) + c.bk * 0.9 + big * 3.4 + (k.air && !k.hop ? 0.8 : 0), hgt = (land ? 2.05 : 2.5) + big * 0.9 + (k.air && !k.hop && !k.big ? 0.4 : 0); c.dist = cut ? dist : damp(c.dist, dist, 4, dt); c.h = cut ? hgt : damp(c.h, hgt, 4, dt);
     const base = T.at(k.s, c.fr || (c.fr = {})), up = W.set(...base.u); if (!stick) up.lerp(UP, 0.72).normalize(); c.up.lerp(up, cut ? 1 : 1 - Math.exp(-(stick ? 16 : 5) * dt)).normalize(); const fw = new THREE.Vector3(...base.t).multiplyScalar(Math.cos(c.yaw)).addScaledVector(V.set(...base.r), Math.sin(c.yaw)); if (!stick) { const sl = k.big ? clamp(k.vy / Math.max(20, k.v), -0.42, 0.3) * 0.7 : fw.y * 0.85; c.py = cut ? sl : damp(c.py || 0, sl, 4, dt); fw.y = c.py; } else c.py = fw.y; fw.normalize();
-    const o = m.g.position; const want = V.copy(o).addScaledVector(fw, -c.dist).addScaledVector(c.up, c.h); c.p.copy(want); const q = R.state === 'grid' ? smooth((-3.1 - R.clock) / 3.4) : 0; if (q) c.p.copy(o).addScaledVector(fw, -c.dist * Math.cos(q * 2.7) * (1 + q * 0.7)).addScaledVector(V.set(...base.r), Math.sin(q * 2.7) * 5.5).addScaledVector(c.up, c.h - q * 0.9); /* swing round from the front of the grid */ if (!stick && !(f.fl & F.GAP)) c.p.y = Math.max(c.p.y, T.at(k.s - c.dist, c.fb || (c.fb = {})).p[1] + 0.8);
+    const o = m.g.position; const want = V.copy(o).addScaledVector(fw, -c.dist).addScaledVector(c.up, c.h); c.p.copy(want); const q = R.state === 'grid' ? smooth((-3.1 - R.clock) / 3.4) : 0; if (q) c.p.copy(o).addScaledVector(fw, -c.dist * Math.cos(q * 2.7) * (1 + q * 0.7)).addScaledVector(V.set(...base.r), Math.sin(q * 2.7) * 5.5).addScaledVector(c.up, c.h - q * 0.9); /* swing round from the front of the grid */ if (!stick && !(f.fl & F.GAP)) {
+      const b = T.at(k.s - c.dist, c.fb || (c.fb = {})), x = (c.p.x - b.p[0]) * b.r[0] + (c.p.z - b.p[2]) * b.r[2], over = x - clamp(x, -b.hw, b.hw); c.p.y = Math.max(c.p.y, b.p[1] + 0.8);
+      if (!q) { c.p.x -= b.r[0] * over; c.p.z -= b.r[2] * over; } // stays over the road: a snowbank or a crowd must not hide the kart
+    }
     c.shake = Math.max(0, c.shake - dt * 2.6); const sh = (c.shake * c.shake * 0.42 + (k.boost > 0 ? 0.018 : 0) + (k.off ? 0.03 : 0) + (k.s > 0 && !k.air ? vk * 0.004 : 0)) * this.shake, t = this.t * 38; const prev = cam.position.clone(); cam.position.copy(c.p); cam.position.x += Math.sin(t * 1.1) * sh; cam.position.y += Math.sin(t * 1.37 + 1) * sh; cam.position.z += Math.sin(t * 0.93 + 2) * sh; if (dt > 0 && !cut) this.camV = (this.camV || new THREE.Vector3()).copy(cam.position).sub(prev).divideScalar(dt).clampLength(0, 80);
     const look = o.clone().addScaledVector(fw, 5.5 + vk * 4).addScaledVector(c.up, 1.05 - big * 0.8); look.addScaledVector(new THREE.Vector3(...base.r), clamp(base.k * 170 + k.yawV * 0.9, -2.6, 2.6)); if (q) look.lerp(V.copy(o).addScaledVector(c.up, 0.9), smooth(q * 2)); cam.up.copy(c.up); cam.lookAt(look); c.roll = cut ? 0 : damp(c.roll, clamp(-k.yawV * k.v * 0.0016, -0.07, 0.07), 4, dt); cam.rotateZ(c.roll);
     const fov = (land ? 63 : 80) + vk * 9 + c.bk * 13 + big * 7; cam.fov = cut ? fov : damp(cam.fov, fov, 5, dt); cam.updateProjectionMatrix();

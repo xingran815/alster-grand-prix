@@ -9,7 +9,7 @@ const names = B.KINDS.map((k) => k.name), street = new B.Houses(), r = rng(5); f
 const only = new THREE.Group(); scene.add(only); const cam = pic.cam; const HM = { day: 'apr', dusk: 'may', night: 'dec', snow: 'jan', gold: 'feb' };
 const tri = () => { let t = 0, d = 0; scene.traverseVisible((o) => { if (o.isMesh && o.geometry.index && o.name.startsWith('house')) { t += o.geometry.index.count / 3 * (o.count ?? 1); d++; } }); return [Math.round(t), d]; };
 window.shot = (o) => {
-  const e = HM[o.env] || o.env || 'dec'; pic.setEnv(e, 1, Math.PI); B.setWindows(pic.env.win); U.time.value = 3; pic.fx.white = 0; B.setSnow(o.snow ?? { jan: 0.9, dec: 0.75, feb: 0.6 }[e] ?? (['apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct'].includes(e) ? 0 : 0.6));
+  const e = HM[o.env] || o.env || 'dec'; pic.setEnv(e, 1, Math.PI); B.setWindows(pic.env.win); U.time.value = 3; B.setSnow(o.snow ?? { jan: 0.9, dec: 0.75, feb: 0.6 }[e] ?? (['apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct'].includes(e) ? 0 : 0.6));
   only.clear(); road.visible = street.group.visible = !o.kind && !o.land; if (o.ground) road.visible = true;
   let shown = street; if (o.kind) { const H = new B.Houses(); o.kind.forEach((k, i) => { H.add(k, new THREE.Matrix4().makeTranslation((i - (o.kind.length - 1) / 2) * 24, 0, 0), { seed: o.seed ?? 0.3 + i * 0.13, shop: o.shop ?? i % 8 }); }); H.build(only); shown = H; }
   if (o.land) only.add(B.landmark(o.land, o.len, o.h, { tower: 1 }));

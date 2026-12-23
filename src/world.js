@@ -147,7 +147,7 @@ export class World {
   // Height of the mirror, what it must not show, and its strength. It fades where only one of two neighbours has one.
   mirror(s) {
     const [c, n] = this.on.map((i) => this.sec[i]), has = (q) => q && !q.mirrorOff && q.mirrorY !== null, hide = this.on.flatMap((i) => [this.sec[i].waterMesh, this.sec[i].road]); if (n) hide.push(...(n.small ??= n.g.children.filter((o) => o.name === 'crowd' || o.name.includes('.'))));
-    const left = c.s0 + c.len - s, next = n && n.i > c.i; if (has(c)) return [c.mirrorY, hide, next && !has(n) && !n.mirrorOff ? smooth(left / 45) : 1]; return next && has(n) && left < 150 ? [n.mirrorY, hide, smooth((150 - left) / 60)] : [null, hide, 0];
+    const left = c.s0 + c.len - s, next = n && n.i > c.i; if (has(c)) return [c.mirrorY, hide, next && !has(n) && !n.mirrorOff ? smooth(left / 90) : 1]; return next && has(n) && left < 150 ? [n.mirrorY, hide, smooth((150 - left) / 60)] : [null, hide, 0];
   }
   update(t, dt, s) { for (const i of this.on) { const c = this.sec[i]; for (const f of c.anims) f(t, dt, s - c.s0); } }
 }

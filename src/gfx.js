@@ -95,7 +95,7 @@ export function roadMaterial(o) {
       precision highp sampler2DArray; uniform sampler2DArray uGC,uGN; varying vec3 vRd,vW; varying vec4 vM; uniform sampler2D uSn,uNoise,uMir; uniform float uTime,uSnow,uWet,uCobA,uRain,uLine,uBlue,uRefl,uHasM; uniform vec3 uTint,uT0,uT1; uniform vec2 uEnds; uniform vec4 uE0,uE1; float gSnow,gWet,gTr,uCob; vec3 gN;
       vec3 hue(float h){ return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.); }`)
       .replace('#include <map_fragment>', `
-      vec2 q=vRd.xy; vec2 de=vec2(q.y-uEnds.x,uEnds.y-q.y); vec2 we=.5*(1.-smoothstep(vec2(0.),vec2(45.),de)); vec4 kk=mix(mix(vec4(uSnow,uWet,uRefl,uLine),uE0,we.x),uE1,we.y); float kSnow=kk.x,kWet=kk.y,kRefl=kk.z,kLine=kk.w; vec3 kTint=mix(mix(uTint,uT0,we.x),uT1,we.y);
+      vec2 q=vRd.xy; vec2 de=vec2(q.y-uEnds.x,uEnds.y-q.y); vec2 we=.5*(1.-smoothstep(vec2(0.),vec2(90.),de)); vec4 kk=mix(mix(vec4(uSnow,uWet,uRefl,uLine),uE0,we.x),uE1,we.y); float kSnow=kk.x,kWet=kk.y,kRefl=kk.z,kLine=kk.w; vec3 kTint=mix(mix(uTint,uT0,we.x),uT1,we.y);
       float kRain=uRain*step(fract(sin(dot(floor(q/vec2(2.7,4.)),vec2(12.9,78.2)))*437.5)*34.,min(de.x,de.y)-2.); // glass panes appear one by one
       float ax=abs(vRd.z); vec4 nA=texture2D(uNoise,q*vec2(.045,.021)), nB=texture2D(uNoise,q*.23), nC=texture2D(uNoise,q*vec2(.35,.012));
       uCob=step(uCobA+(nC.r-.5)*3.,de.x); vec2 gu=uCob>.5?q*.45:q*.27; gN=texture(uGN,vec3(gu,uCob)).rgb; vec3 base=texture(uGC,vec3(gu,uCob)).rgb; if(uCob<.5) base=mix(base,texture(uGC,vec3(q.yx*.21+.37,0.)).rgb,.45); base*=kTint*mix(.6,1.15,smoothstep(.3,.7,nA.g));

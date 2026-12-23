@@ -88,6 +88,7 @@ function propMaterial({ tint = [0xffffff, 0xffffff, 0xffffff], dirt = 0, snow = 
 
 // ---- Karts ---------------------------------------------------------------------
 const geoOf = (name, group, l) => { const a = lib[name].groups[group]; return a[Math.min(l, a.length - 1)]; };
+const GLOBE = [new THREE.SphereGeometry(1.55, 32, 20), new THREE.MeshPhysicalMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.2, roughness: 0.03, metalness: 0, emissive: 0x3a70a0, emissiveIntensity: 0.35, depthWrite: false })], ICE = [new THREE.IcosahedronGeometry(1.35, 1), new THREE.MeshPhysicalMaterial({ color: 0x9fd6ff, transparent: true, opacity: 0.55, roughness: 0.08, flatShading: true, emissive: 0x2a6aa0, emissiveIntensity: 0.4 })]; // all karts share these
 export function makeKart(d, lod = 0) {
   const g = new THREE.Group(), body = new THREE.Group(), sw = new THREE.Group(), swaps = []; g.add(body);
   const mat = propMaterial({ tint: [d.body, d.trim, d.coat], dirt: 0.75, snow: { value: 0 } });
@@ -96,8 +97,8 @@ export function makeKart(d, lod = 0) {
   sw.position.set(0, 0.6, -0.1); sw.rotation.x = -0.86; add(sw, 'kart', 'sw'); body.add(sw);
   const wheels = [[-0.68, 0.27, -0.78], [0.68, 0.27, -0.78], [-0.68, 0.29, 0.74], [0.68, 0.29, 0.74]].map(([x, y, z], i) => { const h = new THREE.Group(), w = new THREE.Group(); h.position.set(x, y, z); w.position.y = i > 1 ? -0.05 : -0.055; h.add(w); add(w, 'kart', i > 1 ? 'wr' : 'wf', x < 0 ? -1 : 1); body.add(h); return { h, w }; });
   const D = makeDriver(d, mat, lod, swaps); body.add(D.dr);
-  const globe = new THREE.Mesh(new THREE.SphereGeometry(1.55, 32, 20), new THREE.MeshPhysicalMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.2, roughness: 0.03, metalness: 0, emissive: 0x3a70a0, emissiveIntensity: 0.35, depthWrite: false })); globe.position.y = 0.6; globe.visible = false; g.add(globe);
-  const ice = new THREE.Mesh(new THREE.IcosahedronGeometry(1.35, 1), new THREE.MeshPhysicalMaterial({ color: 0x9fd6ff, transparent: true, opacity: 0.55, roughness: 0.08, flatShading: true, emissive: 0x2a6aa0, emissiveIntensity: 0.4 })); ice.position.y = 0.55; ice.scale.set(1, 0.85, 1.25); ice.visible = false; g.add(ice);
+  const globe = new THREE.Mesh(...GLOBE); globe.position.y = 0.6; globe.visible = false; g.add(globe);
+  const ice = new THREE.Mesh(...ICE); ice.position.y = 0.55; ice.scale.set(1, 0.85, 1.25); ice.visible = false; g.add(ice);
   // Near rivals borrow the fine meshes; the switch follows the camera that drew the kart last.
   let cur = lod ? 1 : 0; const near = lod ? 5.5 : 16, p = new THREE.Vector3();
   const setLod = (l) => { if (l === cur) return; cur = l; for (const [m, n, k] of swaps) m.geometry = geoOf(n, k, l); };

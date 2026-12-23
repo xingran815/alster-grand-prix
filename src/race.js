@@ -32,7 +32,7 @@ export const LEVELS = {
   hard: { name: 'Storm', top: 0.995, band: 0.05, items: 1 },
 };
 const VMAX = 36, BOOST_V = 51, G = 24, KART_W = 0.95;
-export const DRIFT_T = [0.75, 1.75, 3.1];
+const DRIFT_T = [0.75, 1.75, 3.1];
 const DRIFT_BOOST = [0, 0.75, 1.35, 2.2];
 
 const ATTACK = new Set(['snowball', 'fisch', 'gull', 'horn', 'ice']);
@@ -294,7 +294,7 @@ export class Race {
     return clamp((a / 7) * 330, -5, 5);
   }
   touch(k, dt, human) {
-    const list = this.cells.get(Math.floor(k.s / 10)); if (!list) return;
+    const list = this.cells.get(Math.floor(k.s / 10)) || [];
     for (const e of list) {
       const ds = k.s - e.s, dx = Math.abs(k.x - e.x);
       if (e.type === 'pad') {
@@ -319,12 +319,12 @@ export class Race {
       d.dead = true; this.hit(k, 'fisch', d.by);
     }
     for (const m of this.movers) {
-      if (!m.on || Math.abs(k.s - m.s) > m.len / 2 + 1 || Math.abs(k.x - m.x) > m.r + 0.7 || k.h > 3 || m.gone) continue;
+      if (!m.on || Math.abs(k.s - m.s) > m.len / 2 + 0.9 || Math.abs(k.x - m.x) > m.r + 0.7 || k.h > 3 || m.gone) continue;
       if (m.soft) { if (m.hit <= 0) { m.hit = 1; m.x0 = m.x += sign(m.x - k.x || 1) * 0.5; this.emit('cheer', k); } k.x += sign(k.x - m.x) * 6 * dt; continue; }
       if (k.star > 0 || k.santa > 0) { if (m.r < 1.5) m.gone = true; this.emit('smash', k, { s: m.s, x: m.x }); if (m.r < 1.5) continue; }
-      const rear = Math.abs(k.x - m.x) < m.r * 0.7;
-      if (m.hit <= 0) { m.hit = 0.5; this.emit('wall', k, { hard: 9, side: sign(m.x - k.x), thing: m.kind }); k.v = rear ? Math.min(k.v, m.v * 0.7) : k.v * 0.8; }
-      k.x += sign(k.x - m.x) * 9 * dt; if (rear) k.s = Math.min(k.s, m.s - m.len / 2 - 0.9);
+      const side = sign(k.x - m.x || 1), rear = k.s - m.s + m.len / 2 < 0.4 && Math.abs(k.x - m.x) < m.r; // ran into its back, or along its side
+      if (m.hit <= 0) { m.hit = 0.5; this.emit('wall', k, { hard: 9, side: -side, thing: m.kind }); k.v = rear ? Math.min(k.v, m.v * 0.7) : k.v * 0.8; }
+      if (rear) { k.s = Math.min(k.s, m.s - m.len / 2 - 0.9); k.x += side * 9 * dt; } else { k.x = m.x + side * (m.r + 0.7); if (k.phi * side < 0) k.phi *= -0.2; }
     }
   }
   // --- getting hit and hitting
@@ -433,8 +433,8 @@ export class Race {
       const want = e.type === 'pad' ? 0 : e.type === 'box' && !k.item && e.taken < this.t ? 4 : e.type === 'kicker' && (k.id % 2 || k.auto) ? 6 : e.type === 'star' && k.auto && !e.dead ? 1 : e.type === 'coin' && !e.dead && k.auto ? 14 : -1;
       if (want >= 0 && ds + want * 3 + Math.abs(e.x - k.x) * 3 < best) { best = ds + want * 3 + Math.abs(e.x - k.x) * 3; tx = e.x + (e.type === 'pad' || e.type === 'kicker' ? clamp(k.lane, -1, 1) * 0.6 : 0); }
     }
-    const avoid = (s, x, r) => { const ds = s - k.s; if (ds > 0 && ds < 14 + k.v * 0.7 && Math.abs(x - tx) < r + 1.5) tx = x + (r + 2) * (Math.abs(x + (r + 2)) < hw + 1 && (k.x > x || x < -hw + r + 1) ? 1 : -1); };
-    if (k.star <= 0) { for (const m of this.movers) if (m.on && !m.gone) avoid(m.s, m.x, m.r); for (const d of this.drops) avoid(d.s, d.x, 0.7); }
+    const avoid = (s, x, r, l = 0) => { const ds = s - k.s; if (ds > -l && ds < l + 14 + k.v * 0.7 && Math.abs(x - tx) < r + 1.5) tx = x + (r + 2) * (Math.abs(x + (r + 2)) < hw + 1 && (k.x > x || x < -hw + r + 1) ? 1 : -1); };
+    if (k.star <= 0) { for (const m of this.movers) if (m.on && !m.gone) avoid(m.s, m.x, m.r, m.len / 2); for (const d of this.drops) avoid(d.s, d.x, 0.7); }
     // Rivals keep a kart's width from each other and stay out of the space right behind the player, where the camera is.
     if (!k.human) for (const q of this.karts) { const ds = q.s - k.s; if (q === k || ds < -3 || ds > (q.human ? 13 : 8) || Math.abs(q.x - tx) > 2.9) continue; const a = q.x + 3 * sign(k.x - q.x), b = q.x - 3 * sign(k.x - q.x); tx = Math.abs(a) < hw + 0.6 ? a : b; }
     tx = clamp(tx, -hw - 0.4, hw + 0.4);

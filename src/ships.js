@@ -1,7 +1,7 @@
 // Ships and boats of the harbour, lofted from their lines. In local space the bow points to -z and y = 0 is the waterline.
 import * as THREE from '../vendor/three.module.min.js';
 import { M, U, buffers } from './gfx.js';
-import { TAU, clamp, lerp } from './util.js';
+import { clamp, lerp } from './util.js';
 
 const FAIRY = [0xffd28a, 0xffb050, 0xffe2b0], WHITE = 0xeceeec, RED = 0x8e2a20, DARK = 0x16191d, RUBBER = 0x0d0e10, BUFF = 0xd9b06a, WARM = 0xffb45c;
 const V = new THREE.Vector3(), W = new THREE.Vector3(), C = new THREE.Color(), H = (n) => { const x = Math.sin(n * 91.7 + 47.1) * 43758.5453; return x - Math.floor(x); };
