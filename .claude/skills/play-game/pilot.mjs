@@ -19,7 +19,7 @@ export function pilot(skill) {
   for (const e of R.ents) {
     const ds = e.s - k.s, dx = Math.abs(e.x - k.x);
     if (ds < 4 || ds > 50 || dx > ds * 0.25 + 1 || e.dead || e.taken > R.t) continue;
-    const cost = { pad: 0, star: 2, box: k.item ? NaN : 5, kicker: 8, coin: 14 }[e.type] * 3 + ds + dx * 3;
+    const cost = { pad: 0, star: 2, box: k.item ? NaN : 5, kicker: 8, coin: 14, spray: 3 }[e.type] * 3 + ds + dx * 3;
     if (cost < best) { best = cost; x = e.x; }
   }
   if (good) {

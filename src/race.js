@@ -74,7 +74,7 @@ export class Race {
       spin: 0, ice: 0, star: 0, shield: false, santa: 0, inv: 0, squash: 0, trick: 0, trickDir: 0, trickOk: false,
       draft: 0, stuck: 0, pos: 1, done: false, time: 0, off: false, bump: 0, prevDrift: false, prevItem: false,
       skill: 0.965 + (id * 0.61803 % 1) * 0.06, lane: 0, laneT: 0, useT: 0, stars: new Set(), driftN: 0, big: 0, hits: 0, top: 0,
-      launch: 0, bub: 0, fallT: 0, hands: 0, handS: -99, handT: -9, side: 0, sideT: -9, rim: 0, sure: 0, reach: 0,
+      launch: 0, bub: 0, fallT: 0, hands: 0, handS: -99, handT: -9, side: 0, sideT: -9, rim: 0, sure: 0, reach: 0, hot: 0, wet: 0, tarT: -9,
     };
   }
   emit(type, k, d = {}) { this.events.push({ type, id: k ? k.id : -1, s: k ? k.s : d.s, x: k ? k.x : d.x, ...d }); }
@@ -125,7 +125,7 @@ export class Race {
   stepKart(k, inp, dt, human) {
     const T = this.track, o = T.at(k.s, k.f || (k.f = {}));
     let st = clamp(inp.steer || 0, -1, 1), gas = clamp(inp.gas ?? 1), brake = clamp(inp.brake || 0);
-    for (const c of ['boost', 'star', 'ice', 'inv', 'santa', 'squash', 'bump', 'spin', 'draft2', 'sure', 'reach']) if (k[c] > 0) k[c] = Math.max(0, k[c] - dt);
+    for (const c of ['boost', 'star', 'ice', 'inv', 'santa', 'squash', 'bump', 'spin', 'draft2', 'sure', 'reach', 'wet']) if (k[c] > 0) k[c] = Math.max(0, k[c] - dt);
     if (this.state === 'grid') {
       if (gas > 0.5 && this.clock > -1.6) k.launch += dt; else if (gas < 0.5) k.launch = 0;
       k.y = o.p[1]; k.rev = gas; return;
@@ -146,6 +146,7 @@ export class Race {
     if (k.off && k.star <= 0 && k.santa <= 0) vmax *= 0.8;
     if (flood && k.star <= 0) vmax *= 0.955;
     if (o.fl & F.TURF && k.star <= 0) vmax *= 0.86; // grass is slow, so that hairpins can be driven without a drift
+    if (k.star <= 0) { if (k.hot > 0.6) vmax *= 1 - 0.22 * (k.hot - 0.35); if (this.t < k.tarT) vmax *= 0.92; } // an overheated engine and soft tar
     if (k.draft > 0.8) vmax *= 1.07;
     let acc = 19 * gas * Math.max(0, 1 - k.v / vmax) + (gas ? 2.2 : 0);
     if (k.boost > 0) { vmax = Math.max(vmax, BOOST_V * k.boostK * (k.cls || 1)); acc = 62 * clamp((vmax - k.v) / 9); }
@@ -186,7 +187,7 @@ export class Race {
     if (k.drift) yaw = k.drift * (0.62 + 0.62 * k.steer * k.drift) * 1.16 * (0.75 + 0.25 * (36 / Math.max(28, vv)));
     else yaw = k.steer * bite * lerp(1.7, 0.86, clamp((vv - 8) / 30)) * (vv > 42 ? 42 / vv : 1);
     if (k.v < 0) yaw = -k.steer * 0.9;
-    const grip = k.air ? 2.2 : slick ? 3.4 : flood ? 5 : 11;
+    const grip = k.air ? 2.2 : slick ? 3.4 : flood ? 5 : this.t < k.tarT ? 5.5 : 11;
     if (k.air) yaw *= 0.35;
     k.yawV = damp(k.yawV, yaw, grip, dt);
     // Path following help: straight ahead means "along the road" in proportion to the assist.
@@ -197,14 +198,16 @@ export class Race {
     else if (!k.drift && human && Math.abs(st) < 0.1) k.phi = damp(k.phi, 0, this.assist * 2.4, dt);
     k.phi = clamp(k.phi, -1.15, 1.15);
     k.slip = damp(k.slip, k.drift ? k.drift * (0.42 + 0.2 * k.steer * k.drift) : k.yawV * (slick ? 0.35 : 0.1), 9, dt);
-    k.calm = false; k.gust = 0;
+    k.calm = false; k.gust = 0; let warm = false;
     for (const z of this.zones) {
       if (z.kind === 'demo' && k.s > z.s && k.s < z.s + z.l) k.calm = true; // nobody throws anything at the march
       if (z.kind === 'gust' && k.s > z.s && k.s < z.s + z.l && !stick && !gap) {
         const g = Math.sin(this.t * 0.9 + z.seed * 9); k.gust = g * Math.abs(g); k.x += k.gust * (k.air ? 2.6 : 1.5) * dt;
       }
+      if (z.kind === 'heat' && k.s > z.s && k.s < z.s + z.l) warm = true;
       if (z.kind === 'blueline' && k.s > z.s && k.s < z.s + z.l) this.blueLine(k, dt);
     }
+    this.heat(k, warm, dt);
     k.s += sdot * dt * (k.air && !stick ? this.airMap(k, o) : 1);
     k.x += k.v * Math.sin(k.phi) * dt;
 
@@ -287,6 +290,12 @@ export class Race {
       }
     }
   }
+  // The heatwave: an engine boils over after about 3 s without water. Any spray cools it, and so does the tunnel.
+  heat(k, warm, dt) {
+    const was = k.hot; if (warm) { if (k.wet <= 0) k.hot = Math.min(1, was + dt / 4.6); if (was < 0.6 && k.hot >= 0.6) this.emit('overheat', k, { strength: 0.7 }); }
+    else if (was > 0) { if (was > 0.25 && k.warm) this.emit('cool', k, { why: 'shade', strength: was }); k.hot = Math.max(0, was - dt); }
+    k.warm = warm;
+  }
   blueLine(k, dt) {
     const on = Math.abs(k.x - this.blueX(k.s)) < 1.15 && !k.air;
     k.blue = clamp((k.blue || 0) + (on ? dt / 1.7 : -dt * 0.8));
@@ -312,6 +321,10 @@ export class Race {
       } else if (e.type === 'cup') {
         if (e.dead || Math.abs(ds) > 1.6 || dx > 2.6 || k.h > 1.2) continue; e.dead = true; this.emit('cup', k, { i: e.i, kind: e.kind, strength: 0.7 });
         if (e.kind === 'sandbag') k.sure = 9; else this.boost(k, 0.6, 0.95, 'cup'); // the weight holds the kart on its line in the water
+      } else if (e.type === 'spray') {
+        if (Math.abs(ds) > 1.6 || dx > e.w || k.h > 2.5 || k.wet > 1) continue; const h = k.hot; k.hot = 0; k.wet = 1.6; this.emit('cool', k, { i: e.i, why: 'water', strength: clamp(0.4 + h * 0.8) }); this.boost(k, 0.45 + h * 0.5, 0.94, 'cool');
+      } else if (e.type === 'tar') {
+        if (ds > 0 && ds < e.l && dx < e.w && !k.air) k.tarT = this.t + 0.06;
       } else if (e.type === 'star') {
         if (k.human && !e.dead && Math.abs(ds) < 2 && dx < 1.8 && k.h > e.h - 3.6) { e.dead = true; k.stars.add(this.track.sectionAt(e.s)); this.emit('memory', k, { i: e.i, month: this.track.sectionAt(e.s) }); this.boost(k, 0.7, 1, 'star'); }
       } else if (e.type === 'box') {
@@ -469,8 +482,8 @@ export class Race {
     let best = 1e9;
     for (let c = Math.floor(k.s / 10); c < Math.floor((k.s + 55) / 10); c++) for (const e of this.cells.get(c) || []) {
       const ds = e.s - k.s; if (ds < 3 || Math.abs(e.x - k.x) > ds * 0.3 + 1) continue;
-      const want = e.type === 'pad' ? 0 : e.type === 'box' && !k.item && e.taken < this.t ? 4 : e.type === 'kicker' && (k.id % 2 || k.auto) ? 6 : e.type === 'star' && k.auto && !e.dead ? 1 : e.type === 'coin' && !e.dead && k.auto ? 14 : -1;
-      if (want >= 0 && ds + want * 3 + Math.abs(e.x - k.x) * 3 < best) { best = ds + want * 3 + Math.abs(e.x - k.x) * 3; tx = e.x + (e.type === 'pad' || e.type === 'kicker' ? clamp(k.lane, -1, 1) * 0.6 : 0); }
+      const want = e.type === 'pad' ? 0 : e.type === 'box' && !k.item && e.taken < this.t ? 4 : e.type === 'kicker' && (k.id % 2 || k.auto) ? 6 : e.type === 'star' && k.auto && !e.dead ? 1 : e.type === 'coin' && !e.dead && k.auto ? 14 : e.type === 'spray' && k.hot > 0.15 ? 2 : -1;
+      if (want >= 0 && ds + want * 3 + Math.abs(e.x - k.x) * 3 < best) { best = ds + want * 3 + Math.abs(e.x - k.x) * 3; tx = e.x + (e.type === 'pad' || e.type === 'kicker' ? clamp(k.lane, -1, 1) * 0.6 : e.type === 'spray' ? clamp(k.lane, -2, 2) * 0.8 : 0); }
     }
     const avoid = (s, x, r, l = 0) => { const ds = s - k.s; if (ds > -l && ds < l + 14 + k.v * 0.7 && Math.abs(x - tx) < r + 1.5) tx = x + (r + 2) * (Math.abs(x + (r + 2)) < hw + 1 && (k.x > x || x < -hw + r + 1) ? 1 : -1); };
     if (k.star <= 0) { for (const m of this.movers) if (m.on && !m.gone) avoid(m.s, m.x, m.r, m.len / 2); for (const d of this.drops) avoid(d.s, d.x, 0.7); }

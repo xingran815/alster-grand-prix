@@ -9,6 +9,7 @@ import { loadPeople } from './people.js';
 import { loadBuildings, setSnow } from './buildings.js';
 import { loadGround } from './light.js';
 import { Show } from './show.js';
+import { sweat, hiss, boil } from './heat.js';
 import { Particles, Tracks, Things, Flame } from './fx.js';
 import { Race, DT } from './race.js';
 import { F } from './track.js';
@@ -64,7 +65,7 @@ export class Game {
     R.karts.forEach((k, n) => { this.detail(k, n); const m = this.karts[n]; const vis = Math.abs(k.s - me.s) < 320 && this.world.on.includes(T.sectionAt(Math.min(k.s, T.len - 1))); m.g.visible = vis; m.shadow.visible = vis; if (!vis) return; if (n && Math.abs(k.s - me.s) < 14) m.glance = damp(m.glance || 0, clamp((k.x - me.x) * 0.2, -0.7, 0.7) * (Math.sin(this.t * 0.7 + n) > 0.3 ? 1 : 0), 4, dt); poseKart(m, k, T, dt, this.t); m.flame.set(k.boost > 0 || k.santa > 0 ? 1 : 0, dt); this.under(k, m); this.trail(k, m, dt); });
     this.show.update(this, dt); this.things.sync(R, this.pic.cam, this.t, dt); U.cheer.value = 0.45 + 0.25 * Math.sin(this.t * 0.5) + (this.finished ? 0.8 : 0);
     if (this.pic.env.storm && Math.random() < dt * 0.22) { this.pic.flash = 1; this.emit('thunder'); }
-    this.camera(dt, false, real); const fx = this.pic.fx; fx.speed = damp(fx.speed, (me.boost > 0 ? 0.75 : 0) + clamp((me.v - 40) / 30) * 0.5 + (me.big ? 0.25 : 0), 6, real || dt); fx.slow = this.slow; this.pic.tick(dt, this.camV || V.set(0, 0, 0), Math.sin(this.t * 0.9) * this.pic.env.wind); this.pic.shadowAt(this.karts[0].g.position); this.pic.headlight(this.karts[0]); this.world.lod(this.pic.cam.position, this.pic.cam, me.s);
+    this.camera(dt, false, real); const fx = this.pic.fx; fx.speed = damp(fx.speed, (me.boost > 0 ? 0.75 : 0) + clamp((me.v - 40) / 30) * 0.5 + (me.big ? 0.25 : 0), 6, real || dt); fx.slow = this.slow; fx.drops = Math.max(0, (fx.drops || 0) - dt * 0.5); this.pic.tick(dt, this.camV || V.set(0, 0, 0), Math.sin(this.t * 0.9) * this.pic.env.wind); this.pic.shadowAt(this.karts[0].g.position); this.pic.headlight(this.karts[0]); this.world.lod(this.pic.cam.position, this.pic.cam, me.s);
   }
   render() { const [y, hide, k] = this.world.mirror(this.race.me.s); this.pic.render(y, [...hide, this.tracks.mesh], k);
     if (this.old) { for (const k of this.old) k.g.traverse((o) => { if (o.skeleton) o.skeleton.dispose(); if (o.material?.type === 'MeshStandardMaterial') o.material.dispose(); }); this.old = null; } // the last race's bones and paint, once the new karts have taken over their shaders
@@ -79,13 +80,14 @@ export class Game {
   trail(k, m, dt) {
     const near = Math.abs(k.s - this.race.me.s) < 60, f = m.f, me = k.human; if (!near) return; m.g.updateMatrixWorld(true); const v = Math.max(0, k.v), id = MONTHS[this.sec].id, dry = id === 'jun' || (f.fl & (F.INDOOR | F.STICK | F.RAINBOW)), wet = f.fl & (F.WET | F.FLOOD), back = W.set(f.t[0], f.t[1], f.t[2]).clone(), rate = (me ? 1 : 0.4) * [0.5, 0.8, 1][this.pic.q];
     m.em = (m.em || 0) + dt; const tick = m.em > 0.024; if (tick) m.em = 0; if (!tick) return; const p = new THREE.Vector3();
-    if (!k.air && v > 9) for (const w of [2, 3]) { this.wheel(m, w, p); p.y -= 0.2; if (Math.random() > rate * (k.drift ? 1.6 : 0.62) * clamp(v / 26)) continue; const side = k.drift ? -k.drift : 0, r = Math.random; V.set(back.x * v * 0.42 + f.r[0] * (side * 4 + (r() - 0.5) * 3), 1.4 + r() * (f.fl & F.FLOOD ? 5 : 2.2) + (k.drift ? 0.8 : 0), back.z * v * 0.42 + f.r[2] * (side * 4 + (r() - 0.5) * 3)); if (f.fl & F.FLOOD || (wet && r() < 0.6)) this.parts.add(p, V, 0.55, 0xa8c4d4, 0, 0.16, 0.95, -9, 0.8); else if (!dry) this.parts.add(p, V, 0.62, 0xe8f0ff, 0, 0.12, k.drift ? 1.5 : 1.15, -2.5, 1.6); else if (k.drift) this.parts.add(p, V, 0.6, id === 'jun' ? 0xc8b890 : 0xb8bcc8, 0, 0.2, 1, 0.4, 2); }
+    if (!k.air && v > 9) for (const w of [2, 3]) { this.wheel(m, w, p); p.y -= 0.2; if (Math.random() > rate * (k.drift ? 1.6 : 0.62) * clamp(v / 26)) continue; const side = k.drift ? -k.drift : 0, r = Math.random; V.set(back.x * v * 0.42 + f.r[0] * (side * 4 + (r() - 0.5) * 3), 1.4 + r() * (f.fl & F.FLOOD ? 5 : 2.2) + (k.drift ? 0.8 : 0), back.z * v * 0.42 + f.r[2] * (side * 4 + (r() - 0.5) * 3)); if (f.fl & F.FLOOD || (wet && r() < 0.6)) this.parts.add(p, V, 0.55, 0xa8c4d4, 0, 0.16, 0.95, -9, 0.8); else if (!dry) this.parts.add(p, V, 0.62, 0xe8f0ff, 0, 0.12, k.drift ? 1.5 : 1.15, -2.5, 1.6); else if (k.drift || (id === 'jun' && k.warm)) this.parts.add(p, V, 0.6, id === 'jun' ? 0xd8c090 : 0xb8bcc8, 0, 0.2, 1, 0.4, 2); }
     if (k.drift && !k.air) { const c = DRIFT_COL[k.driftLv]; for (const w of [2, 3]) { this.wheel(m, w, p); p.y -= 0.22; for (let q = 0; q < (k.driftLv ? 2 : 1); q++) { V.set(back.x * v * 0.55 + (Math.random() - 0.5) * 6, 1 + Math.random() * 3.6, back.z * v * 0.55 + (Math.random() - 0.5) * 6); this.parts.add(p, V, 0.24 + Math.random() * 0.18, c, 1, k.driftLv ? 0.035 : 0.022, 0.008, -16, 0.6); } if (k.driftLv) this.parts.add(p, V.set(back.x * v, 0, back.z * v), 0.07, c, 2, 0.34 + k.driftLv * 0.08, 0.2, 0, 0); } }
+    if (k.hot > 0.35 || k.wet > 0) sweat(this.parts, k, m, back, v);
     if (k.boost > 0 && Math.random() < 0.7) { p.set((Math.random() - 0.5) * 0.6, 0.45, 1.4).applyMatrix4(m.body.matrixWorld); V.set(back.x * v * 0.5 + (Math.random() - 0.5) * 3, Math.random() * 2.5, back.z * v * 0.5 + (Math.random() - 0.5) * 3); this.parts.add(p, V, 0.3, 0xffa040, 1, 0.018, 0.006, -6, 0.6); }
     if (k.star > 0) { p.copy(m.g.position).add(V.set((Math.random() - 0.5) * 1.6, Math.random() * 1.5, (Math.random() - 0.5) * 1.6)); this.parts.add(p, V.set(back.x * v * 0.6, 1, back.z * v * 0.6), 0.6, [0xffe060, 0xff60a0, 0x60d0ff, 0x80ff80][(Math.random() * 4) | 0], 2, 0.24, 0.02, 0, 1); }
     if (k.santa > 0) { p.copy(m.g.position); this.parts.add(p, V.set(back.x * v * 0.7 + (Math.random() - 0.5) * 3, 1, back.z * v * 0.7 + (Math.random() - 0.5) * 3), 0.9, 0xffe0a0, 2, 0.2, 0.02, -2, 1); }
     if (k.big && k.air) { for (const s of [-1, 1]) { p.set(s * 0.85, 0.3, 0.8).applyMatrix4(m.body.matrixWorld); this.parts.add(p, V.set(0, 0, 0), 0.5, 0xbcd8ff, 2, 0.07, 0.01, 0, 0); } }
-    const al = k.air || (f.fl & (F.STICK | F.RAINBOW | F.FLOOD)) ? 0 : k.drift ? 0.5 : dry ? 0 : 0.3; for (const w of [2, 3]) { this.wheel(m, w, p); const a = p.clone(), y = k.y + 0.03; a.y = f.p[1] + f.r[1] * k.x + 0.035; const b = a.clone(); a.x -= f.r[0] * 0.13; a.z -= f.r[2] * 0.13; b.x += f.r[0] * 0.13; b.z += f.r[2] * 0.13; this.tracks.add(k.id * 2 + w, a, b, f.fl & F.ICE ? al * 0.45 : al, f.fl & F.ICE ? [0.6, 0.7, 0.76] : dry ? [0.02, 0.02, 0.02] : [0.012, 0.014, 0.02]); }
+    const tar = this.race.t < k.tarT, al = tar ? 0.9 : k.air || (f.fl & (F.STICK | F.RAINBOW | F.FLOOD)) ? 0 : k.drift ? 0.5 : dry ? 0 : 0.3; for (const w of [2, 3]) { this.wheel(m, w, p); const a = p.clone(), y = k.y + 0.03; a.y = f.p[1] + f.r[1] * k.x + 0.035; const b = a.clone(); a.x -= f.r[0] * 0.13; a.z -= f.r[2] * 0.13; b.x += f.r[0] * 0.13; b.z += f.r[2] * 0.13; this.tracks.add(k.id * 2 + w, a, b, f.fl & F.ICE ? al * 0.45 : al, f.fl & F.ICE ? [0.6, 0.7, 0.76] : dry ? [0.02, 0.02, 0.02] : [0.012, 0.014, 0.02]); }
   }
   camera(dt, cut, real) {
     const R = this.race, k = R.me, m = this.karts[0], c = this.cam, T = this.T, cam = this.pic.cam, f = T.at(k.s, {}); if (cut) { poseKart(m, k, T, 0.016, this.t); }
@@ -111,6 +113,8 @@ export class Game {
       case 'wall': this.parts.burst(p, 14, 7, 0.5, [0xffd080, 0xffffff], 1, 0.03, 0.01, -12); if (me) c.shake = Math.max(c.shake, 0.55); break;
       case 'kartBump': this.parts.burst(p, 8, 5, 0.3, [0xffe0a0], 1, 0.025, 0.01, -9); if (me) c.shake = Math.max(c.shake, 0.3); break;
       case 'hit': this.parts.burst(p, 26, 9, 0.8, [0xffffff, 0xffe080], 0, 0.3, 1.4, -3); if (me) c.shake = 0.95; break;
+      case 'cool': hiss(this.parts, p, e); if (me && e.why === 'water') { this.pic.fx.drops = 1; c.shake = Math.max(c.shake, 0.2); } break;
+      case 'overheat': boil(this.parts, p); if (me) c.shake = Math.max(c.shake, 0.4); break;
       case 'splat': this.parts.burst(p, 40, 10, 0.9, [0xffffff], 0, 0.3, 1.1, -9); break;
       case 'frozen': this.parts.burst(p, 30, 7, 0.8, [0xa0d8ff, 0xffffff], 1, 0.04, 0.01, -4); break;
       case 'shieldPop': this.parts.burst(p, 40, 8, 0.8, [0xd8f0ff, 0xffffff], 1, 0.04, 0.01, -6); break;
