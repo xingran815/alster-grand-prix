@@ -1,0 +1,177 @@
+// People: crowds beside the road and runners on it. Scanned bodies in winter clothes, moved on the GPU.
+// Every person is a row in a small data texture; a mesh per body and level of detail only lists who to draw.
+import * as THREE from '../vendor/three.module.min.js';
+import { U, Q } from './gfx.js';
+
+const S = { ready: false }, V = new THREE.Vector3(), C = new THREE.Color(), H = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const ROWW = 128, TX = 6; // people per row of the data texture, texels per person
+const REACH = [[0, 9, 24, 140], [7, 18, 36, 260], [9.5, 24, 44, 420]], TRIS = [70e3, 220e3, 380e3]; // per quality: how far each level of detail goes, and the most triangles
+
+async function image(url, half, srgb) {
+  let t; try {
+    const b = await (await fetch(url)).blob(), o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'flipY' }; let im = await createImageBitmap(b, o);
+    if (half) { const s = await createImageBitmap(im, { ...o, imageOrientation: 'none', resizeWidth: im.width / 2, resizeHeight: im.height / 2, resizeQuality: 'high' }); im.close(); im = s; }
+    t = new THREE.Texture(im); t.flipY = false;
+  } catch (e) { t = await new THREE.TextureLoader().loadAsync(url); }
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+let loading; export function loadPeople(base = 'assets/people/') { return loading || (loading = load(base)); }
+async function load(base) {
+  const q0 = Q.level === 0, [J, bin, photo, photoN, cloth, far, farN] = await Promise.all([fetch(base + 'people.json').then((r) => r.json()), fetch(base + 'people.bin').then((r) => r.arrayBuffer()), image(base + 'photo.webp', q0, true), image(base + 'photo_n.jpg', q0), image(base + 'cloth.jpg', q0), image(base + 'far.webp', q0, true), image(base + 'far_n.jpg', q0)]);
+  const b = J.bin, n = b.verts, dv = new DataView(bin), pos = new Int16Array(n * 4), nor = new Int8Array(n * 4), uv = new Uint16Array(n * 2), jo = new Uint8Array(n * 4), we = new Uint8Array(n * 4), mi = new Uint8Array(n * 4), u8 = new Uint8Array(bin);
+  for (let i = 0, o = 0; i < n; i++, o += b.stride) { for (let k = 0; k < 3; k++) { pos[i * 4 + k] = dv.getInt16(o + k * 2, true); nor[i * 4 + k] = dv.getInt8(o + 8 + k); } uv[i * 2] = dv.getUint16(o + 12, true); uv[i * 2 + 1] = dv.getUint16(o + 14, true); for (let k = 0; k < 4; k++) { jo[i * 4 + k] = u8[o + 16 + k]; we[i * 4 + k] = u8[o + 20 + k]; mi[i * 4 + k] = u8[o + 24 + k]; } }
+  const index = new Uint16Array(bin, b.index, b.nindex);
+  S.geo = ([v0, vn, i0, ni]) => { const g = new THREE.BufferGeometry(), at = (name, a, w, norm) => g.setAttribute(name, new THREE.BufferAttribute(a.slice(v0 * w, (v0 + vn) * w), w, norm)); at('position', pos, 4, false); at('normal', nor, 4, true); at('uv', uv, 2, true); at('aJ', jo, 4, false); at('aW', we, 4, true); at('aM', mi, 4, false); g.setIndex(new THREE.BufferAttribute(index.slice(i0, i0 + ni), 1)); g.userData.tris = ni / 3; return g; };
+  const an = new THREE.DataTexture(new Int16Array(bin, b.anim, b.frames * J.bones * 8), J.bones * 2, b.frames, THREE.RGBAIntegerFormat, THREE.ShortType); an.internalFormat = 'RGBA16I'; an.minFilter = an.magFilter = THREE.NearestFilter; an.needsUpdate = true;
+  S.u = { pAnim: { value: an }, pPhoto: { value: photo }, pPhotoN: { value: photoN }, pCloth: { value: cloth }, pFar: { value: far }, pFarN: { value: farN }, pDigits: { value: digits() }, uTime: U.time, uCheer: U.cheer, uNight: U.night };
+  S.J = J; S.cast = J.cast.map((c, i) => ({ ...c, i, geo: c.lod.map((l) => S.geo(l)) })); S.stand = S.cast.filter((c) => !c.run); S.runners = S.cast.filter((c) => c.run); S.props = {}; for (const k in J.props) S.props[k] = S.geo(J.props[k]); S.ready = true; return S;
+}
+function digits() { const c = document.createElement('canvas'); c.width = 512; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 512, 64); g.fillStyle = '#15171c'; g.font = '700 62px Arial, Helvetica, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let i = 0; i < 10; i++) g.fillText(i, i * 51.2 + 25.6, 35); const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; }
+
+// ---- Shaders
+const ROW = `vec4 pRow(int k){ int i=int(aId+.5); return texelFetch(pData,ivec2((i%${ROWW})*${TX}+k,i/${ROWW}),0); }`;
+const VERT_PARS = (w) => `
+attribute vec4 aJ,aW,aM; attribute float aId; uniform sampler2D pData; uniform highp isampler2D pAnim; uniform float uTime,uCheer;
+varying vec2 vU; varying vec3 vRest; flat varying vec4 vCo,vHa; flat varying vec3 vFw; varying vec3 vM; flat varying float vPart;
+#ifdef PROP
+flat varying vec2 pCell; uniform vec2 pGrid;
+#endif
+${ROW}
+vec3 qr(vec4 q,vec3 v){ return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v); }
+void pose(vec3 cl,float t,vec3 P,vec3 N,out vec3 oP,out vec3 oN){ // cl: first frame, frames, frames a second
+  float f=mod(t*cl.z,cl.y); int a=int(f), b=a+1>=int(cl.y+.5)?0:a+1; float k=f-float(a); int f0=int(cl.x+.5); a+=f0; b+=f0; oP=vec3(0.); oN=vec3(0.); float s=0.;
+  for(int i=0;i<${w};i++){ float w=aW[i]; if(w<=0.) continue; int j=int(aJ[i]+.5)*2; vec4 q=vec4(texelFetch(pAnim,ivec2(j,a),0)), r=vec4(texelFetch(pAnim,ivec2(j,b),0)); if(dot(q,r)<0.) r=-r; q=normalize(mix(q,r,k)); vec3 p=mix(vec3(texelFetch(pAnim,ivec2(j+1,a),0).xyz),vec3(texelFetch(pAnim,ivec2(j+1,b),0).xyz),k)/8191.; oP+=w*(qr(q,P)+p); oN+=w*qr(q,N); s+=w; }
+  oP/=s; oN=normalize(oN); }
+void person(out vec3 oP,out vec3 oN){
+  vec4 A=pRow(0),B=pRow(1),D=pRow(4),E=pRow(5); vCo=pRow(2); vHa=pRow(3); vPart=floor(aM.z+.5); vU=uv; vM=vec3(aM.xy/255.,0.);
+  vec3 P=position/12000., N=normal; vRest=P; float seed=vHa.w;
+  // nobody is quite like the next: face, build
+  vec3 h=fract(seed*vec3(13.7,29.3,47.9))-.5; float hd=aJ.x==5.?aW.x:0.; if(vPart<9.5){ vec3 c=vec3(0.,1.60,.03); P=c+(P-c)*(1.+hd*h*vec3(.13,.10,.10)); P+=N*(1.-hd)*(vPart==1.?h.x*.016+.002:0.); }
+  float t=uTime+vCo.w*97., e=B.w*(.35+uCheer)*(.62+.38*sin(uTime*.45+vCo.w*50.)), k=smoothstep(.42,.60,e); if(B.w<-1.5) k=1.; else if(B.w<0.) k=smoothstep(.55,.75,sin(uTime*.23+vCo.w*60.));
+  float ts=B.w<-2.5?-3.-B.w:t*B.z; vec3 cE=vec3(E.xy,D.w);
+  if(k<=.001) pose(D.xyz,ts,P,N,oP,oN); else if(k>=.999) pose(cE,ts,P,N,oP,oN); else { vec3 p2,n2; pose(D.xyz,ts,P,N,oP,oN); pose(cE,ts,P,N,p2,n2); oP=mix(oP,p2,k); oN=normalize(mix(oN,n2,k)); }
+  float yaw=B.x, go=0.; if(E.w>0.){ float L=max(E.z,.5), s=mod(t*B.z*E.w,2.*L); go=s<L?s:2.*L-s; yaw+=3.14159*(s<.5?1.-(.5+s):s<L-.5?0.:s<L+.5?(s-L+.5):s<2.*L-.5?1.:1.-(s-2.*L+.5)); }
+  float c=cos(yaw), s=sin(yaw), c0=cos(B.x), s0=sin(B.x); mat3 R=mat3(c,0.,-s,0.,1.,0.,s,0.,c); oP=R*oP*B.y+A.xyz+vec3(s0,0.,c0)*go; oN=R*oN; vFw=vec3(s,0.,c); vM.z=position.y/12000.;
+#ifdef PROP
+  float si=max(0.,-E.w-1.); pCell=vec2(mod(si,pGrid.x)/pGrid.x,1.-(floor(si/pGrid.x)+1.)/pGrid.y);
+#endif
+}`;
+const FRAG_PARS = `
+varying vec2 vU; varying vec3 vRest; flat varying vec4 vCo,vHa; flat varying vec3 vFw; varying vec3 vM; flat varying float vPart; uniform sampler2D pPhoto,pPhotoN,pCloth,pDigits; uniform float uNight; float pRough,pSkin,pSheen; vec3 pN;
+mat3 pTan(vec3 e,vec3 n,vec2 u){ vec3 q0=dFdx(e),q1=dFdy(e); vec2 s0=dFdx(u),s1=dFdy(u); vec3 a=cross(q1,n),b=cross(n,q0); vec3 T=a*s0.x+b*s1.x,B=a*s0.y+b*s1.y; float d=max(dot(T,T),dot(B,B)); float k=d==0.?0.:inversesqrt(d); return mat3(T*k,B*k,n); }`;
+const ALBEDO = `
+  vec2 gx=dFdx(vU), gy=dFdy(vU); float pt=floor(vPart+.5); pSkin=0.; pSheen=0.; pRough=.85; pN=vec3(0.,0.,1.); vec3 al; float seed=vHa.w;
+  if(pt==0.||pt==4.||pt==5.||pt==6.||pt==7.||pt==9.){ vec4 c=textureGrad(pPhoto,vU,gx,gy), n=textureGrad(pPhotoN,vU,gx,gy); al=c.rgb; pN=vec3(n.xy*2.-1.,0.); float lu=dot(al,vec3(.3,.6,.1));
+    if(pt==0.){ pSkin=1.; al*=mix(vec3(.90,.86,.84),vec3(1.06,1.03,1.02),fract(seed*7.3)); al=mix(al,al*vec3(1.10,.90,.88),.5*fract(seed*3.1)); pRough=.62-n.b*.34; }
+    else if(pt==5.){ if(c.a<.42) discard; al*=mix(.55,1.15,fract(seed*5.7)); pRough=.55; }
+    else if(pt==7.){ pRough=.12; al*=.9; }
+    else if(pt==6.){ al=(fract(seed*17.)<.6?vec3(.018,.019,.022):vHa.rgb*.6)*clamp(lu*2.6,.35,1.4); pRough=.9; pN*=.6; pSheen=.5; }
+    else if(pt==9.){ float l=clamp(lu*3.2+.55,.45,1.25); l=mix(1.,l,.6); if(vM.y>.5){ al=vCo.rgb*l; } else al=vec3(.016,.017,.022)*l*1.2; pRough=.6; pSheen=.25; pN*=.8;
+      vec2 b=(vRest.xy-vec2(0.,1.27))/vec2(.115,.085); if(vM.y>.5&&vRest.z>.02&&abs(b.x)<1.&&abs(b.y)<1.&&vFw.y<.5){ al=vec3(.82); pRough=.5; if(b.y>.62) al=vHa.rgb; vec2 q=vec2((b.x*.5+.5)*1.12-.06,(b.y*.5+.5)/.62-.12); float k=floor(q.x*4.); if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){ float d=floor(fract(seed*pow(10.,k)*3.17)*10.); al*=texture2D(pDigits,vec2((d+fract(q.x*4.)*.8+.1)/10.,q.y)).rgb; } } }
+    else { al*=mix(vec3(.55,.56,.60),vec3(1.05),fract(seed*11.)); pRough=.88; pSheen=.15; }
+  } else { vec4 c=textureGrad(pCloth,vU,gx,gy); vec2 n=c.xy*2.-1.; float l=c.b*2.; pN=vec3(n,0.); l=mix(l,l*l,.35);
+    if(pt==1.){ al=vCo.rgb*(.82+.36*fract(seed*23.))*l*mix(.12,1.,vM.y); if(vU.y>.75){ pRough=.46; pSheen=.12; } else if(vU.y>.5){ pRough=.95; pSheen=.7; } else { pRough=.74; pSheen=.2; } }
+    else if(pt==2.){ al=vHa.rgb*l; pRough=.95; pSheen=.8; }
+    else if(pt==3.){ vec3 k=fract(seed*31.)<.45?vHa.rgb:fract(seed*31.)<.75?mix(vCo.rgb,vec3(.55,.5,.42),.7):vec3(.09,.09,.10); if(fract(seed*41.)<.35) k=mix(k,vec3(.62,.6,.54),step(.5,fract(vU.y*48.))); al=k*l; pRough=.95; pSheen=.8; }
+    else { al=vM.y<.5?vec3(.02,.019,.018)*l:mix(vec3(.30,.22,.15),vec3(.42,.38,.33),fract(seed*9.))*l; pRough=vM.y<.5?.35:.95; pSheen=vM.y<.5?0.:.8; } }
+  #ifdef PROP
+  pN=vec3(0.,0.,1.); pSheen=0.; if(pt==10.){ al=vec3(.42,.29,.17)*(.8+.3*sin(vRest.y*160.+sin(vRest.x*300.))); pRough=.8; }
+  else if(pt==12.){ al=mix(vec3(.45,.03,.03),vec3(.03,.07,.20),step(.5,fract(seed*3.))); float r=fract(vU.x*6.); al=mix(al,vec3(.8,.76,.66),step(abs(vU.y-.55),.10)*step(.3,r)); pRough=.22; }
+  else if(pt==13.){ al=vec3(.10,.015,.012); pRough=.1; }
+  else if(pt==14.){ float r=floor(vU.x*10.); al=mix(vec3(.9,.55,.12),mix(vHa.rgb,vec3(.9,.8,.5),.3),step(.5,fract(r*.5))); pRough=.8; }
+  else if(pt==11.){ al=vM.y>.5?texture2D(pSigns,(vU*.985+.0075)/pGrid+pCell).rgb:vec3(.44,.33,.21); pRough=.85; }
+  #endif
+  float ao=vM.x*vM.x; diffuseColor.rgb=al*mix(.62,1.,ao);`;
+function person(o) { // o: weights, prop, signs
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.9, side: o.lod === 0 || o.prop ? THREE.DoubleSide : THREE.FrontSide }), def = (o.prop ? '#define PROP\n' : '') + (o.near ? '#define NEAR\n' : '');
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, S.u, o.u);
+    s.vertexShader = def + s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT_PARS(o.w)).replace('#include <beginnormal_vertex>', 'vec3 pP,pNo; person(pP,pNo); vec3 objectNormal=pNo;').replace('#include <begin_vertex>', 'vec3 transformed=pP;');
+    let f = s.fragmentShader.replace('#include <common>', def + '#include <common>\n' + FRAG_PARS + (o.prop ? '\nflat varying vec2 pCell; uniform vec2 pGrid; uniform sampler2D pSigns;' : '')).replace('#include <map_fragment>', ALBEDO).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=pRough;')
+      .replace('#include <normal_fragment_maps>', `if(pt<9.5&&(pN.x!=0.||pN.y!=0.)){ vec2 q=pN.xy*${o.w > 2 ? '1.15' : '.9'}; normal=normalize(pTan(-vViewPosition,normal,vU)*vec3(q,sqrt(max(.05,1.-dot(q,q))))); }`);
+    s.fragmentShader = light(f, o.prop ? 'if(pt==14.) totalEmissiveRadiance+=al*vec3(1.6,1.05,.5)*(.25+1.6*uNight); if(pt==11.&&vM.y>.5) totalEmissiveRadiance+=al*(.10+.22*uNight);' : '');
+  }; m.customProgramCacheKey = () => 'person' + o.w + (o.prop || '') + (o.near ? 'n' : ''); return m;
+}
+// Light on people, near and far alike: skin lets light bleed round the edge, wool glows at grazing angles, street lamps shine down from the road.
+const light = (f, extra) => f.replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'float rNL=dot(geometryNormal,directLight.direction); vec3 irradiance=mix(vec3(dotNL),clamp((rNL+vec3(.42,.16,.10))/(1.+vec3(.42,.16,.10)),0.,1.),pSkin)*directLight.color;'))
+  .replace('#include <emissivemap_fragment>', `{ vec3 wn=inverseTransformDirection(normal,viewMatrix); vec3 lw=normalize(vFw*.75+vec3(.25,.95,.1)); float d=clamp(dot(wn,lw)*.62+.38,0.,1.); float hy=smoothstep(-.2,1.3,vM.z); totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.70,.42)*uNight*ao*mix(.45,1.,hy)*(.05+.62*d*d)*mix(vec3(1.),vec3(1.12,.94,.86),pSkin); ${extra} }`)
+  .replace('#include <aomap_fragment>', '{ float hy=mix(.55,1.,smoothstep(-.1,1.2,vM.z)), a=ao*hy; reflectedLight.indirectDiffuse*=a; reflectedLight.indirectSpecular*=a; float fz=pow(1.-saturate(dot(geometryNormal,geometryViewDir)),3.); reflectedLight.indirectDiffuse+=reflectedLight.indirectDiffuse*fz*pSheen*1.6; reflectedLight.directDiffuse*=1.+fz*pSheen*.8; }');
+function shadowMat() { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, S.u, m.userData.u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT_PARS(2)).replace('#include <begin_vertex>', 'vec3 pP,pNo; person(pP,pNo); vec3 transformed=pP;'); }; m.customProgramCacheKey = () => 'personshadow'; return m; }
+// Far away: flat pictures taken from eight sides, still lit by their stored normals.
+function farMat(u) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.9 }); m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, S.u, u);
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float aId; uniform sampler2D pData; uniform float uTime,uCheer; varying vec2 vU; flat varying vec4 vCo,vHa; flat varying vec3 vFw,vR,vT; varying vec3 vM;\n${ROW}`)
+      .replace('#include <beginnormal_vertex>', `vec4 A=pRow(0),B=pRow(1); vCo=pRow(2); vHa=pRow(3); vec4 E=pRow(5); vec3 to=cameraPosition-(modelMatrix*vec4(A.xyz,1.)).xyz; to.y=0.; to=normalize(to); vec3 rt=vec3(to.z,0.,-to.x); vR=rt; vT=to; vFw=vec3(sin(B.x),0.,cos(B.x)); float an=atan(to.x,to.z)-B.x; float dir=mod(floor(an/.785398+.5),8.);
+        float e=B.w*(.35+uCheer)*(.62+.38*sin(uTime*.45+vCo.w*50.)); float ps=E.w<-.5?3.:((e>.5||B.w<-1.5)?1.+step(0.,sin(uTime*2.4+vCo.w*70.)):0.); float hop=ps>0.&&ps<3.?abs(sin(uTime*3.+vCo.w*30.))*.05:0.; vec3 objectNormal=vec3(0.,1.,0.);`)
+      .replace('#include <begin_vertex>', 'vec3 transformed=A.xyz+(rt*position.x*1.2+vec3(0.,position.y*2.4-.05+hop,0.))*B.y; float cl=A.w*32.+ps*8.+dir; vU=(vec2(mod(cl,32.),15.-floor(cl/32.))+vec2(position.x+.5,position.y))/vec2(32.,16.); vM=vec3(1.,1.,position.y*2.4);');
+    s.fragmentShader = light(s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vU; flat varying vec4 vCo,vHa; flat varying vec3 vFw,vR,vT; varying vec3 vM; uniform sampler2D pFar,pFarN; uniform float uNight; float pSkin,pSheen;')
+      .replace('#include <map_fragment>', 'vec4 c=texture2D(pFar,vU); if(c.a<.4) discard; vec4 n=texture2D(pFarN,vU); float cm=clamp(n.b*2.-1.,0.,1.), hm=clamp(1.-n.b*2.,0.,1.), ao=1.; pSkin=0.; pSheen=.3; float seed=vHa.w; vec3 al=c.rgb; al=mix(al,vCo.rgb*(.82+.36*fract(seed*23.))*c.g*2.,cm); al=mix(al,vHa.rgb*c.g*2.,hm); diffuseColor.rgb=al;')
+      .replace('#include <normal_fragment_maps>', 'vec2 q=n.xy*2.-1.; normal=normalize((viewMatrix*vec4(vR*q.x+vec3(0.,1.,0.)*q.y+vT*sqrt(max(.03,1.-dot(q,q))),0.)).xyz);'), '');
+  }; m.customProgramCacheKey = () => 'personfar'; return m;
+}
+function footMat(u) { return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: u, vertexShader: `attribute float aId; uniform sampler2D pData; varying vec2 v; varying float vF; ${ROW} void main(){ vec4 A=pRow(0),B=pRow(1); v=position.xz*2.; float c=cos(B.x),s=sin(B.x); vec3 p=vec3(position.x*.95,0.,position.z*.75)*B.y; p=vec3(c*p.x+s*p.z,.025,-s*p.x+c*p.z)+A.xyz; vec4 e=modelViewMatrix*vec4(p,1.); vF=smoothstep(34.,16.,-e.z); gl_Position=projectionMatrix*e; }`, fragmentShader: 'varying vec2 v; varying float vF; void main(){ float r=length(v); float f=max(smoothstep(.62,.05,length((v-vec2(.26,.1))*vec2(1.5,1.))),smoothstep(.62,.05,length((v+vec2(.26,-.1))*vec2(1.5,1.)))); gl_FragColor=vec4(0.,0.,0.,(smoothstep(1.,.1,r)*.34+f*.36)*vF); }' }); }
+const listGeo = (g, cap) => { const o = new THREE.InstancedBufferGeometry(); o.index = g.index; for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); const a = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1); a.setUsage(THREE.DynamicDrawUsage); o.setAttribute('aId', a); o.instanceCount = 0; o.userData.tris = g.userData.tris; return o; };
+const dataTex = (rows) => { const t = new THREE.DataTexture(new Float32Array(ROWW * TX * rows * 4), ROWW * TX, rows, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; };
+const quad = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.userData.tris = 2; return g; };
+const flat = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0.5, 0.5, 0, 0.5, 0.5, 0, -0.5, -0.5, 0, -0.5], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.userData.tris = 2; return g; };
+const add = (group, g, m, name) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.name = name; o.receiveShadow = true; group.add(o); return o; };
+
+const ACT = { still: ['idle', 'idle2', 'idle', 'talk', 'listen', 'talk'], calm: ['clap', 'idle', 'clap', 'idle2', 'clap2', 'talk'], loud: ['cheer', 'clap2', 'fist', 'wave', 'cheer', 'clap'], dance: ['dance', 'dance2', 'cheer', 'dance'] };
+function setRow(a, o, r) { // r: x y z yaw scale rate cast coat hat amp calm loud phase seed travel sign
+  const cl = (n) => S.J.anims[r.key][n] || S.J.anims[r.key].idle, p = cl(r.calm), q = cl(r.loud); a.set([r.x, r.y, r.z, r.cast, r.yaw, r.scale, r.rate, r.amp, r.coat.r, r.coat.g, r.coat.b, r.phase, r.hat.r, r.hat.g, r.hat.b, r.seed, p[0], p[1], p[2], q[2], q[0], q[1], r.travel || 0, r.sign >= 0 ? -1 - r.sign : r.travel > 0 ? p[3] * r.scale : 0], o);
+}
+export class Crowd {
+  constructor() { this.p = []; this.cells = []; }
+  /** Put a person at a matrix (facing +z). amp 0 stands and talks, about 1 claps and cheers with U.cheer, 1.4 and more dances.
+   *  opts: kind 'idle' | 'talk' | 'mug' | 'lantern' | 'walk' | 'run', travel (metres walked to and fro along +z, default 10), cast (index). */
+  add(mx, coat, hat, amp = 1, sign = -1, opts = {}) { const e = mx.elements, k = this.p.length; this.p.push({ x: e[12], y: e[13], z: e[14], yaw: Math.atan2(e[8], e[10]), scale: Math.hypot(e[0], e[1], e[2]), coat: new THREE.Color(coat), hat: new THREE.Color(hat), amp, sign, o: opts, phase: (k * 0.618034) % 1, seed: 0.05 + 0.9 * H(k + 1) }); return k; }
+  build(group, atlas) {
+    if (!this.p.length) return; if (!S.ready) { console.warn('people.js: call loadPeople() before building a crowd'); return; }
+    const N = this.p.length, T = this.data = dataTex(Math.ceil(N / ROWW)), u = this.u = { pData: { value: T } }, by = S.stand.map(() => []), n = S.stand.length, hold = { sign: [[], []], mug: [[], []], lantern: [[], []] }; group = this.g = group.add(new THREE.Group()).children.at(-1); group.name = 'crowd';
+    this.p.forEach((q, i) => {
+      const c = q.o.cast ?? (i * 7 + Math.floor(H(i + 77) * 3)) % n, w = S.stand[c], m = w.sex === 'm', kind = q.o.kind || (q.sign >= 0 ? 'sign' : ''), pick = (l) => l[Math.floor(H(i * 3 + 5) * l.length)], r = { ...q, cast: c, key: w.sex, rate: 0.9 + 0.2 * H(i + 9), rows: 0 };
+      if (kind === 'sign' || kind === 'lantern') { r.calm = r.loud = 'sign'; r.amp = 0; } else if (kind === 'mug') { r.calm = 'mug'; r.loud = 'drink'; r.amp = -1; } else if (kind === 'walk') { r.calm = r.loud = H(i + 3) < 0.5 ? 'walk' : 'stroll'; r.amp = 0; r.travel = q.o.travel ?? 10; } else if (kind === 'run') { r.calm = r.loud = 'run'; r.amp = 0; r.travel = q.o.travel ?? 30; }
+      else if (kind === 'idle' || kind === 'talk') { r.calm = r.loud = kind === 'talk' ? pick(['talk', 'listen', 'talk']) : pick(['idle', 'idle2']); r.amp = 0; } else if (q.amp >= 1.4) { r.calm = pick(['clap', 'dance']); r.loud = pick(ACT.dance); } else if (q.amp < 0.2) { r.calm = r.loud = pick(ACT.still); r.amp = 0; } else { r.calm = pick(ACT.calm); r.loud = pick(ACT.loud); }
+      q.c = c; q.m = m ? 0 : 1; q.kind = kind; by[c].push(i); if (hold[kind]) hold[kind][q.m].push(i); if (kind !== 'sign') r.sign = -1; setRow(T.image.data, ((i / ROWW | 0) * ROWW + i % ROWW) * TX * 4, r);
+    });
+    const near = person({ w: 4, near: 1, lod: 0, u }), mid = person({ w: 2, lod: 1, u }), dep = shadowMat(); dep.userData.u = u; this.mats = [near, mid, dep]; this.own = [];
+    this.L = by.map((ids, c) => { if (!ids.length) return null; return S.stand[c].geo.map((g, l) => { const G = listGeo(g, ids.length), o = add(group, G, l ? mid : near, 'crowd'); this.own.push(G); if (l === 2) { o.castShadow = true; o.customDepthMaterial = dep; o.onBeforeShadow = () => { G.instanceCount = G.userData.all || 0; }; o.onAfterShadow = () => { G.instanceCount = G.userData.main || 0; }; } return o; }); });
+    this.far = add(group, listGeo(quad(), N), farMat(u), 'crowdfar'); this.foot = add(group, listGeo(flat(), N), footMat(u), 'crowdfoot'); this.foot.renderOrder = 1; this.foot.receiveShadow = false; this.mats.push(this.far.material, this.foot.material);
+    const pu = { ...u, pSigns: { value: atlas ? atlas.t : S.u.pDigits.value }, pGrid: { value: new THREE.Vector2(atlas ? atlas.cols : 1, atlas ? atlas.rows : 1) } }, pm = person({ w: 1, prop: 'prop', u: pu }); this.mats.push(pm); this.H = [];
+    for (const k in hold) hold[k].forEach((ids, s) => { if (ids.length && (k !== 'sign' || atlas)) this.H.push({ ids, k, me: add(group, listGeo(S.props[k + '_' + 'mf'[s]], ids.length), pm, 'crowd' + k) }); });
+    const box = new THREE.Box3(); for (const q of this.p) box.expandByPoint(V.set(q.x, q.y, q.z)); this.cells = [{ c: box.getCenter(new THREE.Vector3()), l: [group] }]; this.at = null; this.pv = new THREE.Vector3();
+  }
+  /** Sort people by distance. Give the camera too and those behind it cost nothing. */
+  lod(p, cam) {
+    if (!this.L) return; if (cam) { cam.getWorldDirection(V); p = cam.position; } else V.set(0, 0, 0); if (this.at && this.at.distanceToSquared(p) < 0.36 && this.pv.distanceToSquared(V) < 0.002) return; (this.at || (this.at = new THREE.Vector3())).copy(p); this.pv.copy(V);
+    const q = Q.level ?? 1, R = REACH[q], n = this.p.length, D = this.D || (this.D = new Float32Array(n)), hist = new Uint16Array(64), cut = cam ? 0.18 : -2, fx = V.x, fz = V.z;
+    for (let i = 0; i < n; i++) { const o = this.p[i], dx = o.x - p.x, dy = o.y - p.y, dz = o.z - p.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz); D[i] = cam && d > 5 && dx * fx + dz * fz < d * cut ? -d : d; if (D[i] > 0 && d < 64) hist[d | 0]++; }
+    let k = 1; for (let t = 0; t < 12; t++) { let tri = 0; for (let d = 0; d < 64; d++) tri += hist[d] * (d < R[0] * k ? 4200 : d < R[1] * k ? 1450 : d < R[2] * k ? 450 : 2); if (tri < TRIS[q]) break; k *= 0.9; }
+    const a = R[0] * k, b = R[1] * k, c = R[2] * k, put = (o, i) => { const g = o.geometry; g.attributes.aId.array[g.instanceCount++] = i; }; const all = [this.far, this.foot]; for (const l of this.L) if (l) all.push(...l); for (const h of this.H) all.push(h.me); for (const o of all) o.geometry.instanceCount = 0;
+    for (let i = 0; i < n; i++) { const d = D[i], o = this.p[i]; if (d <= 0) continue; if (d < c) { put(this.foot, i); put(this.L[o.c][d < a ? 0 : d < b ? 1 : 2], i); } else if (d < R[3]) put(this.far, i); }
+    const sh = q > 0 ? Math.min(b, 26) : 0; for (const l of this.L) if (l) { const g = l[2].geometry; g.userData.main = g.instanceCount; if (sh) for (let j = 0; j < n; j++) { const d = Math.abs(D[j]); if (this.p[j].c === this.L.indexOf(l) && (d < b && (D[j] > 0 || d < sh))) g.attributes.aId.array[g.userData.main + (g.userData.x = (g.userData.x || 0) + 1) - 1] = j; } g.userData.all = g.userData.main + (g.userData.x || 0); g.userData.x = 0; }
+    for (const h of this.H) { const far = h.k === 'sign' ? R[3] * 0.6 : c; for (const i of h.ids) if (D[i] > 0 && D[i] < far) put(h.me, i); }
+    for (const o of all) { o.geometry.attributes.aId.needsUpdate = true; o.visible = o.geometry.instanceCount > 0 || (o.geometry.userData.all || 0) > 0; }
+  }
+  /** What is drawn now, for tests. */
+  stats() { let tris = 0, draws = 0, near = 0; if (this.L) for (const o of this.g.children) { const g = o.geometry; if (o.visible && g.instanceCount) { tris += g.instanceCount * g.userData.tris; draws++; } } if (this.L) for (const l of this.L) if (l) near += l[0].geometry.instanceCount + l[1].geometry.instanceCount; return { people: this.p.length, near, tris, draws }; }
+  dispose() { if (!this.g) return; this.g.removeFromParent(); for (const o of this.g.children) o.geometry.dispose(); for (const m of this.mats) m.dispose(); this.data.dispose(); }
+}
+
+// ---- A runner on the road: one body, three levels of detail, its own row of data. Move and turn `g`; update() moves the legs to the speed.
+let pool; const RUNC = [0xd8362a, 0x1f6fb8, 0xf0c22a, 0x2a9a5a, 0xe8e8e4, 0xe0641e, 0x7a2a8a, 0x1a1c22];
+export function makeRunner(seed = 1) {
+  const g = new THREE.Group(); g.name = 'runner'; if (!S.ready) return { g, update() {} };
+  if (!pool) { const T = dataTex(2), u = { pData: { value: T } }, dep = shadowMat(); dep.userData.u = u; pool = { T, u, n: 0, near: person({ w: 4, near: 1, lod: 0, u }), mid: person({ w: 2, lod: 1, u }), dep, foot: footMat(u) }; }
+  const id = pool.n++ % (ROWW * 2), c = S.runners[Math.floor(H(seed * 3 + 1) * S.runners.length)], r = { x: 0, y: 0, z: 0, yaw: 0, scale: 0.94 + 0.1 * H(seed + 4), rate: 0, cast: 0, coat: C.set(RUNC[Math.floor(H(seed + 2) * RUNC.length)]).clone(), hat: C.set(RUNC[Math.floor(H(seed + 8) * RUNC.length)]).clone(), amp: 0, calm: 'run', loud: 'run', phase: 0, seed: 0.05 + 0.9 * H(seed + 5), key: c.sex + 'r', sign: -1 }, o = id * TX * 4, a = pool.T.image.data, clips = S.J.anims[r.key];
+  const mk = (geo, m, l) => { const G = listGeo(geo, 1); G.attributes.aId.array[0] = id; G.instanceCount = 1; const x = new THREE.Mesh(G, m); x.frustumCulled = false; x.receiveShadow = true; x.name = 'runner'; if (l < 2) { x.castShadow = true; x.customDepthMaterial = pool.dep; } return x; };
+  const L = new THREE.LOD(); L.addLevel(mk(c.geo[0], pool.near, 0), 0); L.addLevel(mk(c.geo[1], pool.mid, 1), 10); L.addLevel(mk(c.geo[2], pool.mid, 2), 24); L.addLevel(new THREE.Object3D(), 220); const f = mk(flat(), pool.foot, 3); f.receiveShadow = false; g.add(L, f);
+  let t = H(seed + 6) * 3;
+  const update = (dt, speed = 3.2) => {   // the row holds a plain frame number here instead of a clock
+    const n = clips[speed > 2 ? 'runf' : 'run']; r.calm = r.loud = speed > 2 ? 'runf' : 'run'; t += dt * clamp(speed / (n[3] * r.scale), 0.7, 1.4); setRow(a, o, r); a[o + 7] = -3 - ((t * n[2]) % n[1]); a[o + 18] = a[o + 19] = 1; a[o + 23] = 0; pool.T.needsUpdate = true;
+  };
+  update(0); return { g, update };
+}
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+export const _build = { S, person, setRow, dataTex, listGeo }; // for the tool that draws the far pictures (dev/people.html?bake=1)

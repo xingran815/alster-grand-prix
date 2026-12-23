@@ -1,0 +1,9 @@
+// node shot.mjs out-prefix 'query' '[{...shoot options}]' [w h]   or   node shot.mjs dir bake
+import { createRequire } from 'module'; const require = createRequire('/opt/node-tools/node_modules/'); const { chromium } = require('playwright'); import http from 'http'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'), mime = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.webp': 'image/webp', '.jpg': 'image/jpeg' };
+const srv = http.createServer((q, r) => { const p = path.join(root, decodeURIComponent(q.url.split('?')[0])); fs.readFile(p, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': mime[path.extname(p)] || 'application/octet-stream' }); r.end(d); }); }).listen(0);
+const [, , out, query, shots = '[{}]', w = 1280, h = 720] = process.argv, b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), pg = await b.newPage({ viewport: { width: +w, height: +h } }); let n = 0;
+pg.on('console', (m) => { if (n++ < 14) console.log(m.type(), m.text().slice(0, 1800)); }); pg.on('pageerror', (e) => console.log('ERR', e.stack.slice(0, 600)));
+await pg.goto(`http://localhost:${srv.address().port}/dev/people.html?${query === 'bake' ? 'bake=1' : query}`); await pg.waitForFunction('window.ready', { timeout: 110000 }); const save = (f, u) => fs.writeFileSync(f, Buffer.from(u.split(',')[1], 'base64'));
+if (query === 'bake') { const o = await pg.evaluate(() => window.bake()); for (const k in o) save(`${out}/far_${k}.png`, o[k]); } else { let i = 0; for (const s of JSON.parse(shots)) { const t = Date.now(), d = await pg.evaluate((s) => window.shoot(s), s); save(`${out}${i++}.jpg`, d.url); delete d.url; console.log(JSON.stringify(d), Date.now() - t, 'ms'); } }
+await b.close(); srv.close();
