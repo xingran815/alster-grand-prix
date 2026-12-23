@@ -27,7 +27,7 @@ export const MONTHS = [
 // Calendar month (0 to 11) of each stretch, the number under which its star is saved
 export const CAL = MONTHS.map((m, i) => (i ? i + 1 : 0));
 export const DEMO_SIGNS = [
-  ['#ffffff', '#111111', 'RECHTS-', 'EXTREMISMUS', 'STOPPEN'], ['#f4c81a', '#111111', 'DEMOKRATIE', 'VERTEIDIGEN'], ['#d8322a', '#ffffff', 'ZEIT ZUM', 'HANDELN'], ['#1f6f4a', '#ffffff', 'VIELFALT', 'STATT', 'EINFALT'],
+  ['#ffffff', '#111111', 'WÜRDE', 'FÜR ALLE'], ['#f4c81a', '#111111', 'DEMOKRATIE', 'VERTEIDIGEN'], ['#d8322a', '#ffffff', 'ZEIT ZUM', 'HANDELN'], ['#1f6f4a', '#ffffff', 'VIELFALT', 'STATT', 'EINFALT'],
   ['#ffffff', '#c2201c', 'HAMBURG', 'STEHT', 'ZUSAMMEN'], ['#2a4fa0', '#ffffff', 'NIE WIEDER', 'IST JETZT'], ['#e8e2d2', '#1a1a1a', 'KEIN', 'FUSSBREIT'], ['#6b2a7a', '#ffffff', 'MENSCHEN-', 'RECHTE FÜR', 'ALLE'],
 ];
 export const PRIDE_SIGNS = [['#ffffff', '#111111', 'HALTUNG', 'ZEIGEN'], ['rainbow'], ['#ffd21a', '#111111', 'SOLIDARISCH', 'QUEER'], ['trans'], ['rainbow'], ['#e0218a', '#ffffff', 'LIEBE', 'IST LIEBE'], ['rainbow'], ['#ffffff', '#2a3f9a', 'EINE ZUKUNFT', 'OHNE ANGST']];

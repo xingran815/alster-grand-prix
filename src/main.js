@@ -64,23 +64,23 @@ function menus() {
   const lv = Object.keys(LEVELS); choice('driver', DRIVERS.map((d) => [d.name, d.body]), opts.driver, (i) => { opts.driver = i; store(); title(); }); choice('level', lv.map((l) => [LEVELS[l].name]), lv.indexOf(opts.level), (i) => { opts.level = lv[i]; store(); title(); }); choice('month', MONTHS.map((m) => [m.short || m.name.slice(0, 3)]), month, (i) => { month = i; at = undefined; });
   const on = (id, fn) => $(id).addEventListener('click', () => { audio.ui('select'); fn(); });
   on('start', () => race()); on('cruise', () => race(true)); on('sound', mute); on('sound2', mute); on('check-on', () => { check.on = !check.on; $('check-on').textContent = `Performance check ${check.on ? 'on' : 'off'}`; $('check-on').setAttribute('aria-pressed', check.on); document.body.classList.toggle('checking', check.on); }); for (const id of ['check-now', 'check-end']) on(id, report); on('show-help', () => sheet('help')); for (const id of ['show-year', 'res-year']) on(id, () => sheet('facts')); on('reload', () => location.reload()); on('resume', resume); on('restart', () => race(how.cruise)); on('again', () => race(how.cruise)); on('quit', title); on('menu', title); for (const b of document.querySelectorAll('.close')) b.addEventListener('click', () => sheet(null));
-  addEventListener('keydown', (e) => { if (e.code === 'Enter' && !e.repeat && G.screen === 'title' && document.activeElement === document.body && !document.querySelector('.sheet.open')) { audio.ui('select'); e.stopImmediatePropagation(); race(); } });
+  addEventListener('keydown', (e) => { if (e.code === 'Enter' && !e.repeat && G.screen === 'title' && (document.activeElement === document.body || document.activeElement.matches('[role=radio]')) && !document.querySelector('.sheet.open')) { audio.ui('select'); e.stopImmediatePropagation(); race(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 }
 
 // The number of pixels follows the pace: fewer at once when pictures come late, more again when it has been calm. The sharp picture itself
 // goes only when fewer pixels are not enough, and comes back later. When the browser holds the pace at 30 pictures a second (low power mode)
 // or at 50, fewer pixels change nothing: then the first size comes back.
-const pace = { n: 0, t: 0, cuts: 0, limit: 19, good: 0, top: 1, first: 1, late: 0, slow: 0, best: 0, rest: 10, calm: 0, wait: 4, fast: false };
+const pace = { n: 0, t: 0, cuts: 0, limit: 19, good: 0, top: 1, first: 1, late: 0, slow: 0, best: 0, rest: 10, calm: 0, wait: 8, fast: false, slip: 0 };
 function ease(dt) {
   if (G.screen !== 'race' || H.has('q')) { pace.n = pace.t = pace.late = 0; return; } const p = pace; if (dt > 0.05 && ++p.late < 3) return; if (dt <= 0.05) p.late = 0; /* a single hitch says nothing */ p.n++; p.t += Math.min(dt, 0.3); if (p.t < 1) return;
   const ms = (p.t / p.n) * 1000, low = Q.phone ? 0.5 : 0.6, size = (v) => { if (Math.abs(v - pic.scale) > 0.01) { pic.scale = v; pic.resize(); } Q.near = clamp(v / 0.8, 0.6, 1) * (Q.phone ? 0.9 : 1); }; p.n = p.t = 0;
   if (ms > p.limit) {
-    if (p.good < 0) { p.top = Math.max(low, pic.scale * 0.94); p.wait = Math.min(60, p.wait * 2); } p.good = 0; p.cuts++; const held = !p.fast && (Math.abs(ms / 33.4 - 1) < 0.04 || Math.abs(ms / 20 - 1) < 0.03);
+    if (p.good < 0) { p.top = Math.max(low, pic.scale * 0.94); p.wait *= 4; } p.good = 0; if (ms < 23 && !p.slip++) return; /* a new size costs a pause itself: not for one uneven second */ p.slip = 0; p.cuts++; const held = !p.fast && (Math.abs(ms / 33.4 - 1) < 0.04 || Math.abs(ms / 20 - 1) < 0.03);
     if (p.cuts > 2 && held) { p.limit = ms * 1.15; p.cuts = p.slow = 0; size(p.first); } // two cuts changed nothing
-    else if (pic.scale > low) size(Math.max(low, pic.scale * clamp(Math.sqrt(16 / ms), 0.72, 0.95))); else if (pic.q && ms > (Q.phone ? 32 : 28) && ++p.slow > 3) { p.calm = 0; pic.quality(pic.q - 1); size(p.first); p.cuts = p.slow = 0; }
+    else if (pic.scale > low) size(Math.max(low, pic.scale * clamp(Math.sqrt(16 / ms), 0.72, 0.9))); else if (pic.q && ms > (Q.phone ? 32 : 28) && ++p.slow > 3) { p.calm = 0; pic.quality(pic.q - 1); size(p.first); p.cuts = p.slow = 0; }
   } else {
-    p.cuts = p.slow = 0; if (ms > 17.4) return; p.limit = 19; p.fast = true; p.good++; p.calm++; p.top = Math.min(1, p.top + 0.012);
+    p.cuts = p.slow = p.slip = 0; if (ms > 17.4) return; p.limit = 19; p.fast = true; p.good++; p.calm++; p.top = Math.min(1, p.top + 0.012);
     if (pic.q < p.best && p.calm > p.rest) { p.good = p.calm = 0; p.rest *= 2; pic.quality(p.best); size(low); } else if (p.good > p.wait && pic.scale < p.top - 0.02) { p.good = -2; size(Math.min(p.top, pic.scale * 1.1)); }
   }
 }

@@ -88,7 +88,7 @@ export function buildCourse() {
     zone(20, 585, 'blueline');
     // The runners have a lane of their own behind the barrier; those at its edge hold out a hand.
     for (let i = 0; i < 9; i++) mover(74 + i * 52, 10.5, 5.2, 'runner', { r: 0.7, len: 0.8 });
-    sight(40, 330, -1);
+    sight(70, 260, -1);
     boxes(130); boxes(385); coins(240, -3, 3, 7); star(335, 7.2); pad(560, 0, 5);
   });
   // ---- MAY: round the Volksparkstadion, harbour birthday, the big leap over the Elbe, round the Millerntor-Stadion
@@ -214,7 +214,7 @@ export function buildCourse() {
     T.road(95, 46, 0);
     T.road(50, 0, 8.2);
     mark('float', T.len - base);
-    const deep = T.p.flatMap((p, s) => (s >= base + q && p[1] < y - 3.1 ? [s] : [])); T.marks.dive = deep[0] + 6; T.marks.rise = deep.at(-1) + 7; T.level = y + 0.12;
+    T.level = y + 0.12; const deep = T.p.flatMap((p, s) => (s >= base + q && p[1] < T.level - (s < base + q + 100 ? 2 : 1.3) ? [s] : [])); T.marks.dive = deep[0]; T.marks.rise = deep.at(-1);
     T.road(55, -30, 0);
     T.flags = WET;
     T.road(80, 0, 5);
@@ -266,7 +266,7 @@ export function buildCourse() {
 
   T.finish();
   T.pace = new Float32Array(T.len).fill(1); T.side = new Float32Array(T.len);
-  for (const [a, b, side] of views) for (let s = Math.max(0, a - 45); s < b + 45; s++) { const k = smooth(Math.min(s - a, b - s) / 45 + 1); T.pace[s] = Math.min(T.pace[s], 1 - 0.35 * k); T.side[s] = side * k || T.side[s]; }
+  for (const [a, b, side] of views) for (let s = Math.max(0, a - 80); s < b + 60; s++) { const k = smooth(Math.min((s - a) / 80, (b - s) / 60) + 1); T.pace[s] = Math.min(T.pace[s], 1 - 0.28 * k); T.side[s] = side * k || T.side[s]; }
   T.finishS = T.marks.finish;
   ents.push(...shows(T)); ents.sort((a, b) => a.s - b.s);
   const r = rng(7);

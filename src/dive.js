@@ -4,11 +4,11 @@ import { U, buffers } from './gfx.js';
 import * as P from './props.js';
 import { TAU, clamp } from './util.js';
 
-const glow = (o) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: U.time, uNoise: U.noise, uPx: U.px, ...o.uniforms }, ...o, });
+const glow = (o) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: U.time, uNoise: U.noise, uPx: U.px }, ...o });
 const FOG = 'float far(float d){ return exp(-d*d*.0007); }';
 /** a..b: metres of the month that dip under the water level Y. river: the harbour's own water, lower than the street that dives. */
 export function dive(c, a, b, Y, { river, scatter, fronds, frondMat }) {
-  const r = c.r, g = new THREE.Group(), hw = c.hw(a), y0 = (s) => c.T.p[Math.floor(c.s0 + s)][1], ground = (s, x) => c.mat(s, x, 0).elements; c.g.add(g);
+  const r = c.r, g = new THREE.Group(), hw = c.hw(a), ground = (s, x) => c.mat(s, x, 0).elements; c.g.add(g);
   // a sheet over the road, x0 to x1 beside its middle, at height h(s, y of the road)
   const sheet = (x0, x1, n, h, mat, name) => { const p = [], ix = [], q = []; for (let s = a, j = 0; s <= b; s += 3, j++) for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, e = ground(s, x); p.push(e[12], h(e[13]), e[14]); q.push(Y - e[13], i / n); if (j && i < n) { const k = j * (n + 1) + i; ix.push(k - n - 1, k - n, k, k - n, k + 1, k); } } const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(q, 2)); G.setIndex(ix); const m = new THREE.Mesh(G, mat); m.frustumCulled = false; m.name = name; g.add(m); return m; };
   const VS = 'varying vec3 w; varying vec2 v; varying float d; void main(){ v=uv; w=position; vec4 e=modelViewMatrix*vec4(position,1.); d=length(e.xyz); gl_Position=projectionMatrix*e; }';
@@ -30,9 +30,9 @@ export function dive(c, a, b, Y, { river, scatter, fronds, frondMat }) {
   }
   // the ground beside the sunken street, weed that sways on it, a wreck, an anchor and lamps that still burn
   c.both('plain', a - 4, b + 4, [[0.02, -0.04], [3, 0.12], [9, 0], [15.5, 0.4]], 0x55604c, { bump: 0.3, step: 3 });
-  const weed = []; for (let i = 0; i < 260; i++) { const s = r.range(a + 22, b - 22), sd = r() < 0.5 ? -1 : 1, e = ground(s, sd * (c.hw(s) + r.range(0.7, 11))), k = r.range(0.6, 1.5); weed.push([new THREE.Matrix4().makeRotationY(r() * TAU).scale(new THREE.Vector3(k, k * 1.3, k)).setPosition(e[12], e[13], e[14]), r.pick([0x9ac86a, 0x6aa85a, 0xb8a850])]); } scatter(c, [[fronds({ n: 7, l: 1.7, up: 1.4, droop: 0.35, w: 0.3, u: 0.5, col: 0x4f8a45 }), frondMat()]], weed, false);
+  const weed = []; for (let i = 0; i < 260; i++) { const s = r.range(a + 36, b - 34), sd = r() < 0.5 ? -1 : 1, e = ground(s, sd * (c.hw(s) + r.range(0.7, 11))), k = r.range(0.6, 1.5); weed.push([new THREE.Matrix4().makeRotationY(r() * TAU).scale(new THREE.Vector3(k, k * 1.3, k)).setPosition(e[12], e[13], e[14]), r.pick([0x9ac86a, 0x6aa85a, 0xb8a850])]); } scatter(c, [[fronds({ n: 7, l: 1.7, up: 1.4, droop: 0.35, w: 0.3, u: 0.5, col: 0x4f8a45 }), frondMat()]], weed, false);
   { const s = a + 74, m = c.mat(s, -(c.hw(s) + 7), 0.5, 0.5).clone().multiply(new THREE.Matrix4().makeRotationZ(0.5)); P.launch(c.b.at(m), 17, 4.6, 0x24405a); c.b.at(m); for (const z of [-4, 0, 4]) c.b.light(1.6, 2.2, z, 1.3, 0xffc070, 1.8); }
   { const s = a + 122, q = c.at(s, c.hw(s) + 5, 0.2, 0.6); q.cyl('metal', 0, 0, 0, 0.17, 0.13, 4.2, 0x5a4a3c, 10, 1, 0.45); q.torus('metal', 0, 0.35, 0.1, 1.25, 0.18, 0x5a4a3c); q.box('metal', 0, 3.2, 1.6, 2.6, 0.2, 0.2, 0x5a4a3c); q.torus('metal', 0, 4.1, 2, 0.35, 0.08, 0x5a4a3c); }
   for (const [s, x] of [[a + 62, 8.2], [a + 108, -8.4], [a + 150, 8.4]]) { const m = c.mat(s, Math.sign(x) * (c.hw(s) + 3.4), 0, 0.7 * Math.sign(x)).clone(); m.elements[13] = Y - 0.42; P.rib(c.b.at(m)); }
-  c.anims.push((t, dt, s) => { const under = s > a + 5 && s < b + 2; g.visible = s > a - 60 && s < b + 30; river.visible = !under; c.mirrorOff = under; c.road.material.userData.u.uSnow.value = under ? -1 : c.snowy ??= c.road.material.userData.u.uSnow.value; });
+  c.anims.push((t, dt, s) => { const under = s > c.mark('dive') && s < c.mark('rise'); g.visible = s > a - 60 && s < b + 30; river.visible = !under; c.mirrorOff = under; c.road.material.userData.u.uSnow.value = under ? -1 : c.snowy ??= c.road.material.userData.u.uSnow.value; });
 }

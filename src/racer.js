@@ -31,9 +31,11 @@ class Shape {
   // Turned round the wheel's axle: profile [x, radius].
   turn(prof, n, look) { return this.loft(prof.map(([x, r]) => Array.from({ length: n }, (_, i) => [x, Math.cos((i / n) * TAU) * r, Math.sin((i / n) * TAU) * r])), (i, j) => look(i, j), 0); }
   done() {
-    const g = new THREE.BufferGeometry(), f = (a, n) => new THREE.BufferAttribute(a, n); g.setAttribute('position', f(new Float32Array(this.p), 3)); g.setIndex(this.ix); g.computeVertexNormals(); g.setAttribute('uv', f(new Float32Array(this.p.length / 3 * 2), 2)); g.setAttribute('aCol', new THREE.BufferAttribute(new Uint8Array(this.c), 4, true)); g.setAttribute('aMat', f(new Uint8Array(this.m), 4)); g.computeBoundingSphere();
+    const g = new THREE.BufferGeometry(), f = (a, n) => new THREE.BufferAttribute(a, n); g.setAttribute('position', f(new Float32Array(this.p), 3)); g.setIndex(this.ix); g.computeVertexNormals(); g.setAttribute('aCol', new THREE.BufferAttribute(new Uint8Array(this.c), 4, true)); g.setAttribute('aMat', f(new Uint8Array(this.m), 4)); g.computeBoundingSphere();
     // the first and last point of a ring share a place: one smooth normal for both, no seam along the hull
     const N = g.attributes.normal, seen = new Map(); for (let i = 0; i < N.count; i++) { const k = [0, 1, 2].map((q) => Math.round(this.p[i * 3 + q] * 1e4)).join() + ',' + Math.round(this.m[i * 4]), o = seen.get(k); if (o === undefined) seen.set(k, i); else { const a = new THREE.Vector3().fromBufferAttribute(N, o), b = new THREE.Vector3().fromBufferAttribute(N, i); if (a.dot(b) > 0.5) { a.add(b).normalize(); N.setXYZ(o, a.x, a.y, a.z); N.setXYZ(i, a.x, a.y, a.z); } } }
+    // the number formats of the modelled karts, so that both are drawn by the same programs
+    const q = new Int16Array(N.count * 4); for (let i = 0; i < N.count; i++) for (let k = 0; k < 3; k++) q[i * 4 + k] = Math.round(N.array[i * 3 + k] * 32767); g.setAttribute('normal', new THREE.BufferAttribute(q, 4, true)); g.setAttribute('uv', new THREE.Float16BufferAttribute(new Uint16Array(N.count * 2), 2));
     return g;
   }
 }

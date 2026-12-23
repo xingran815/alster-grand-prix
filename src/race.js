@@ -441,7 +441,7 @@ export class Race {
       for (let j = 0; j < K.length; j++) {
         if (i === j) continue; const b = K[j], ds = b.s - a.s;
         if (ds > 3 && ds < 17 && Math.abs(b.x - a.x) < 1.5 && a.v > 26 && b.v > 22 && !a.air) a.drafting = true;
-        if (j <= i || Math.abs(ds) > 2.1 || Math.abs(a.h - b.h) > 1.4) continue;
+        if (j <= i || Math.abs(ds) > (a.s > this.track.marks.shrink && a.s < this.track.sections.at(-1).s0 ? 3.4 : 2.1) || /* racing cars are longer */ Math.abs(a.h - b.h) > 1.4) continue;
         const dx = b.x - a.x; if (Math.abs(dx) > KART_W * 2 - 0.25) continue;
         if (a.star > 0 && b.star <= 0) { this.hit(b, 'star', a.id); continue; }
         if (b.star > 0 && a.star <= 0) { this.hit(a, 'star', b.id); continue; }
