@@ -20,7 +20,7 @@ export const HDR = {};
       if(lu.x>0.&&lu.y>0.&&lu.x<1.&&lu.y<1.){ vec2 le=vec2(1.6)*uLampB.zw; vec4 l0=texture2D(uLampT,lu); vec3 lx=texture2D(uLampT,lu+vec2(le.x,0.)).rgb, ly=texture2D(uLampT,lu+vec2(0.,le.y)).rgb; const vec3 lq=vec3(.5,.4,.1);
         float li=dot(l0.rgb,lq); if(li>.004){ float hy=l0.a*160.-30.-lw.y; vec2 lg=vec2(dot(lx,lq)-li,dot(ly,lq)-li)/(li*1.6);
           vec3 ld=vec3(lg.x*7.,clamp(hy*.22,-.8,1.1)+.12,lg.y*7.); float ll=length(ld); ld/=max(ll,.2); vec3 lc=l0.rgb*l0.rgb*4.*uLampK/(1.+pow(max(0.,-hy)/7.,2.))*(1.-smoothstep(10.,26.,-hy))*1./(1.+max(0.,hy-8.)*.06);
-          directLight.color=lc*2.4; directLight.direction=normalize((viewMatrix*vec4(ld,0.)).xyz); directLight.visible=true; float mr=material.roughness; material.roughness=max(mr,.34); RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight); material.roughness=mr;
+          directLight.color=lc*2.4; directLight.direction=normalize((viewMatrix*vec4(ld,0.)).xyz); directLight.visible=true; float mr=material.roughness; material.roughness=max(mr,.6); RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight); material.roughness=mr;
           reflectedLight.indirectDiffuse+=lc*.55*BRDF_Lambert(material.diffuseColor); } } }
   #endif
   ` + C.lights_fragment_end;
@@ -36,7 +36,7 @@ export function lampMap(list) {
     const R = r * 3.2, i0 = Math.max(0, Math.floor((p.x - R - x0) / sx)), i1 = Math.min(n - 1, Math.ceil((p.x + R - x0) / sx)), j0 = Math.max(0, Math.floor((p.z - R - z0) / sz)), j1 = Math.min(n - 1, Math.ceil((p.z + R - z0) / sz));
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const dx = x0 + (i + 0.5) * sx - p.x, dz = z0 + (j + 0.5) * sz - p.z, d = (dx * dx + dz * dz) / (r * r); if (d > 10) continue; const w = (1 - d / 10) ** 2 / (1 + d) ** 1.5, k = j * n + i, l = w * (color.r + color.g + color.b); A[k * 3] += w * color.r; A[k * 3 + 1] += w * color.g; A[k * 3 + 2] += w * color.b; H[k * 2] += l * p.y; H[k * 2 + 1] += l; }
   }
-  const o = new Uint8Array(n * n * 4); for (let k = 0; k < n * n; k++) { for (let c = 0; c < 3; c++) o[k * 4 + c] = Math.min(255, Math.sqrt(A[k * 3 + c] / 4) * 255); const y = H[k * 2 + 1] > 1e-7 ? H[k * 2] / H[k * 2 + 1] : 5; o[k * 4 + 3] = clamp((y + 30) / 160, 0, 1) * 255; }
+  const o = new Uint8Array(n * n * 4); for (let k = 0; k < n * n; k++) { for (let c = 0; c < 3; c++) { const a = A[k * 3 + c]; o[k * 4 + c] = Math.min(255, Math.sqrt(a / (1 + a * 0.55) / 4) * 255); } const y = H[k * 2 + 1] > 1e-7 ? H[k * 2] / H[k * 2 + 1] : 5; o[k * 4 + 3] = clamp((y + 30) / 160, 0, 1) * 255; }
   const t = new THREE.DataTexture(o, n, n); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return { t, b: new THREE.Vector4(x0, z0, 1 / (x1 - x0), 1 / (z1 - z0)) };
 }
 export function useLamps(m) { L.uLampT.value = m ? m.t : blank; if (m) L.uLampB.value.copy(m.b); }

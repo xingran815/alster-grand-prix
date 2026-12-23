@@ -57,7 +57,7 @@ export function initMaterials() {
 
 export function roadMaterial(o) {
   const u = { uSnow: { value: o.snow ?? 0.5 }, uWet: { value: o.wet ?? 0.2 }, uCobA: { value: o.cobble ? -1 : o.cobbleFrom ?? 1e6 }, uRain: { value: o.rainbow ? 1 : 0 }, uLine: { value: o.lines ?? 1 }, uBlue: { value: o.blue ? 1 : 0 }, uTint: { value: new THREE.Color(o.tint ?? 0xffffff) }, uRefl: { value: o.reflect ?? 0 }, uWood: { value: o.wood ? 1 : 0 } };
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.9, map: M.dot, normalMap: M.dot });
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.9, map: M.dot, normalMap: M.dot, envMapIntensity: o.reflect ? 0.25 : 0.6 });
   m.userData.u = u; if (o.offset) { m.polygonOffset = true; m.polygonOffsetFactor = -1; }
   return patch(m, (s) => {
     Object.assign(s.uniforms, u, GR, { uSn: { value: M.sn }, uMir: U.mirror, uMirM: U.mirrorMat, uHasM: U.hasMirror });
