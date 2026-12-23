@@ -56,7 +56,7 @@ export function propMaterial({ tint = [0xffffff, 0xffffff, 0xffffff], dirt = 0, 
       .replace('#include <color_fragment>', '')
       .replace('#include <map_fragment>', `
       float lay=mod(vMat.z,32.), ti=floor(vMat.z/32.+.001); vec3 base=pow(vCol.rgb,vec3(2.2)); gR=vMat.x/255.;
-      ${skin ? 'if(ti>6.5){ vec4 sk=texture2D(uSkin,vDuv+.5); if(sk.a<.42) discard; base*=pow(sk.rgb,vec3(2.2)); lay=0.; ti=0.; }' : ''}
+      ${skin ? 'if(ti>6.5){ vec4 sk=texture2D(uSkin,vDuv+.5); vec2 tx=vec2(textureSize(uSkin,0)); vec2 e0=dFdx(vDuv)*tx,e1=dFdy(vDuv)*tx; float ml=max(0.,.5*log2(max(dot(e0,e0),dot(e1,e1)))); if(sk.a*(1.+ml*.16)<.42) discard; /* small twigs keep their coverage far away */ base*=pow(sk.rgb,vec3(2.2)); lay=0.; ti=0.; }' : ''}
       gD=texture(uDet,vec3(vDuv,lay)).rgb*2.; if(lay<.5) gD=vec3(1.004); base*=gD.r;
       if(ti>.5&&ti<3.5){ vec3 tc=ti<1.5?uTint[0]:ti<2.5?uTint[1]:uTint[2];
       #ifdef USE_COLOR // three defines this in the fragment stage when instances have colours
@@ -160,7 +160,7 @@ export class Props {
   // opts: color (paint of cars and bicycles), snow (default true), lights (default true)
   add(name, matrix, opts = {}) { const n = pick(name, matrix); if (!lib[n]) throw new Error(`no prop ${name}`); (this.items[n] || (this.items[n] = [])).push({ m: matrix.clone(), p: new THREE.Vector3().setFromMatrixPosition(matrix), o: { ...opts, color: paint(n, matrix, opts) } }); this.count++; return this; }
   build(group) {
-    this.sets = []; const mat = shared(), P = [], C = [], A = [];
+    this.sets = []; this.lamps = []; /* the stronger lights, for whoever lights the ground */ const mat = shared(), P = [], C = [], A = [];
     for (const n in this.items) {
       const L = lib[n], list = this.items[n], far = FAR[n.replace(/\d$/, '')] || FAR.default, set = { list, far, mesh: [] };
       for (const g in L.groups) L.groups[g].forEach((geo, l) => {
@@ -168,7 +168,7 @@ export class Props {
         group.add(me); set.mesh.push({ me, g, l });
       });
       set.max = Math.max(...Object.values(L.groups).map((x) => x.length)) - 1; this.sets.push(set);
-      for (const i of list) if (i.o.lights !== false) for (const q of L.lights || []) { LV.set(q[0], q[1], q[2]).applyMatrix4(i.m); P.push(LV.x, LV.y, LV.z); LC.setRGB(q[4], q[5], q[6], THREE.SRGBColorSpace); C.push(LC.r * q[7], LC.g * q[7], LC.b * q[7]); A.push(q[3], q[3] < 0.4 ? Math.random() : -1); }
+      for (const i of list) if (i.o.lights !== false) for (const q of L.lights || []) { LV.set(q[0], q[1], q[2]).applyMatrix4(i.m); P.push(LV.x, LV.y, LV.z); LC.setRGB(q[4], q[5], q[6], THREE.SRGBColorSpace); C.push(LC.r * q[7], LC.g * q[7], LC.b * q[7]); A.push(q[3], q[3] < 0.4 ? Math.random() : -1); if (q[3] >= 0.5 && q[7] > 0) this.lamps.push({ p: LV.clone(), color: LC.clone(), size: q[3] }); }
     }
     if (P.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('aux', new THREE.Float32BufferAttribute(A, 2)); this.points = new THREE.Points(g, M.lights); this.points.name = 'lights'; group.add(this.points); }
     this.last = null; return this.lod(new THREE.Vector3());

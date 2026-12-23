@@ -78,13 +78,13 @@ def car(name, kind, paint=None, snowy=True, extra=None, out=True):
         # lamps wrap round the corners
         for z0, z1, y0, y1, col, gl, b_ in ((-h + .10, -h + .42, .62, .735, 0xe9f1f8, 1.6, 0), (h - .33, h - .09, .72, .88, 0xc01410, 1.8, 1)):
             if kind != 'sedan' and b_: y1 += .10
-            q = [(z0, y0), (z1, y0 + .035), (z1 - .02, y1 + .015), (z0, y1)] if not b_ else [(z0, y0 + .03), (z1, y0), (z1, y1), (z0 + .03, y1)]; m.add(K.quad(q, ax, .004, 6, 4, 1), col, .1, glow=gl if b_ else 0, coat=1, noao=True)
+            q = [(z0, y0), (z1, y0 + .035), (z1 - .02, y1 + .015), (z0, y1)] if not b_ else [(z0, y0 + .03), (z1, y0), (z1, y1), (z0 + .03, y1)]; m.add(K.quad(q, ax, .009, 6, 4, 1), col, .1, glow=gl if b_ else 0, coat=1, noao=True, lod=1, keep=True)
     # front: lamps, grille, plate; rear: lamps, plate, screen
     for s in (-1, 1):
         x0, x1 = s * .42, s * W0 * .86; m.add(K.quad([(x0, .655), (x1, .635), (x1, .735), (x0, .715)], 'f', .005, 8, 4, 1), 0x20262b, .1, coat=1, noao=True); 
         for i in range(2): xx = s * (.52 + i * .13); m.add(ball(.038, 12).map(lambda p: p * [1, 1, .4]).at(*(K.pt(xx, .682, 'f', .004))), 0xfff4e0, .08, glow=2.5, lod=0, coat=1)
         m.add(K.quad([(x0, .715), (x1, .735), (x1, .745), (x0, .725)], 'f', .007, 8, 2), 0xffffff, .1, glow=3.5, lod=1); m.add(K.quad([(s * .60, .30), (s * W0 * .84, .32), (s * W0 * .84, .42), (s * .62, .40)], 'f', .004, 5, 4, 1), 0x0c0d0e, .6, noao=True, lod=1); m.light(*K.pt(s * .60, .682, 'f', .05), .22, 0xfff0d8, .0)
-        yy = .80 if kind == 'sedan' else .86; m.add(K.quad([(s * .46, yy - .06), (s * W0 * .88, yy - .10), (s * W0 * .88, yy + .06), (s * .46, yy + .03)], 'b', .005, 7, 4, 1), 0xb01210, .12, glow=1.3, coat=1, noao=True)
+        yy = .80 if kind == 'sedan' else .86; m.add(K.quad([(s * .46, yy - .06), (s * W0 * .88, yy - .10), (s * W0 * .88, yy + .06), (s * .46, yy + .03)], 'b', .010, 7, 4, 1), 0xb01210, .12, glow=1.3, coat=1, noao=True, lod=1, keep=True)
     m.add(K.quad([(-.40, .655), (.40, .655), (.40, .715), (-.40, .715)], 'f', .004, 9, 3), 0x0b0c0d, .35, noao=True, coat=.5); [m.add(K.line([(-.38, y), (.38, y)], 'f', .008, .009), **{**CHROME, 'lod': 0}) for y in (.67, .70)]
     m.add(K.quad([(-.52, .27), (.52, .27), (.56, .43), (-.56, .43)], 'f', .004, 9, 4, 1), 0x0c0d0e, .6, noao=True); [m.add(K.line([(-.5, y), (.5, y)], 'f', .012, .010), **{**BLK, 'lod': 0}) for y in (.31, .35, .39)]
     pl = card('plate', .52, .115); a, b, c1, d = CR['plate']; 
@@ -108,8 +108,8 @@ def car(name, kind, paint=None, snowy=True, extra=None, out=True):
 def beacon(m, x, y, z, r=.07, col=0x2050ff, g=5): m.add(cyl(r * 1.15, .03, 14, .004).at(x, y, z), **BLK); m.add(lathe([(r, 0), (r * .98, r * 1.2), (r * .8, r * 1.6), (0, r * 1.75)], 16).at(x, y + .03, z), col, .1, glow=g, coat=1); m.light(x, y + .1, z, .6, col, 1.)
 def police():
     def ex(m, K, c):
-        B = dict(col=0x0a3f9a, rough=.25, coat=1, noao=True)
-        for ax, s in (('r', 1), ('l', -1)): m.add(K.quad([(-c['L'] / 2 + .5, .52), (1.0, .56), (1.0, .80), (-c['L'] / 2 + .5, .74)], ax, .0022, 26, 5), **B); m.add(K.quad([(1.0, .56), (2.0, .60), (2.02, .72), (1.0, .80)], ax, .0022, 10, 5), **B); t = text('POLIZEI', .17, 0, res=2).at(0, 0, 0, 0, 0); t = t.map(lambda p: p * [-s * 1.1, 1, 1] + [.06, .67, 0]); m.add(t if False else K.wrap(t, ax, .0045), 0xf2f4f6, .3, coat=.8, noao=True, lod=1, keep=True, ang=80)
+        B = dict(col=0x0a3f9a, rough=.25, coat=1, noao=True, lod=1, keep=True)
+        for ax, s in (('r', 1), ('l', -1)): m.add(K.quad([(-c['L'] / 2 + .5, .52), (1.0, .56), (1.0, .80), (-c['L'] / 2 + .5, .74)], ax, .009, 26, 4), **B); m.add(K.quad([(1.0, .56), (2.0, .60), (2.02, .72), (1.0, .80)], ax, .009, 10, 4), **B); t = text('POLIZEI', .17, 0, res=2).at(0, 0, 0, 0, 0); t = t.map(lambda p: p * [-s * 1.1, 1, 1] + [.06, .67, 0]); m.add(t if False else K.wrap(t, ax, .013), 0xf2f4f6, .3, coat=.8, noao=True, lod=1, keep=True, ang=80)
         m.add(K.quad([(-.66, -1.95), (.66, -1.95), (.70, -1.25), (-.70, -1.25)], 't', .003, 10, 6), **B); y = 1.56; m.add(box(1.16, .035, .24, .012, 2).at(0, y - .03, .05), **BLK)
         for s in (-1, 1): m.add(box(.40, .085, .22, .03, 2).at(s * .36, y, .05), 0x1a48ff, .1, glow=4.5, coat=1); m.light(s * .4, y + .08, .05, .75, 0x2858ff, 1.1)
         m.add(box(.30, .075, .20, .015, 2).at(0, y, .05), 0xd8dce0, .3); g = text('POLIZEI', .06, 0, res=1); m.add(g.at(0, 0, 0, 0, math.pi).at(0, y + .04, -.052), 0x101218, .4, noao=True, lod=0)

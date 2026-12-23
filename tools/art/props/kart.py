@@ -123,6 +123,7 @@ def kart():
     m.add(rear.mesh(), **BODY); m.add(rear.patch(.07, .93, 5.35, 5.62, .002, 60, 4), **TRIM); m.add(rear.patch(.13, .87, 6.08, 6.42, .0012, 50, 6), **BLACKP)
     for s in (-1, 1):
         b0 = (s * .39, .235, 1.158); m.add(box(.23, .05, .02, .009, 3, True).at(*b0, 0, s * .14), col=0x2a0604, rough=.12, coat=1)
+        m.add(box(.20, .024, .004, 0, 1, True).at(b0[0], b0[1], b0[2] + .0075, 0, s * .14), 0xff2412, .2, glow=3.4, keep=True, noao=True)
         for i in range(8): m.add(box(.021, .026, .006, .003, 1, True).at(b0[0] + (i - 3.5) * .026 , b0[1], b0[2] + .0095 - s * (i - 3.5) * .026 * .14, 0, s * .14), col=0xff2412 if (i if s > 0 else 7 - i) < 6 else 0xff8a12, glow=3.4, rough=.2)
         m.add(tube(bend([(s * .3, .135, .96), (s * .3, .15, 1.05), (s * .3, .22, 1.1)], .04, 4), .012, 8), **STEEL)
         m.add(tube([(s * .6, .3, 1.02), (s * .64, .4, .95), (s * .64, .42, .72)], .008, 8), **{**STEEL, 'lod': 1})

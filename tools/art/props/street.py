@@ -143,7 +143,7 @@ def fir(k, h=7.):
     m = Model('fir%d' % k); rng = np.random.default_rng(70 + k); m.add(tube([(0, -.05, 0), (.02, h * .4, 0), (0, h * .97, 0)], [h * .02, h * .013, h * .002], 9), 0x5a4a3c, .92, layer='bark', scale=1.6, lod=2); G0 = {0: [], 1: [], 2: []}; NS = []; SP = {}; limb = []; pts_l = []
     n = 15; y = .055 * h; lev = 0; sh = [1., .9, 1.08][k]
     while y < h * .965:
-        t = (y - .05 * h) / (.95 * h); R = h * .27 * sh * (1 - t) ** .95 + .05; nb = max(5, int(11 - 6 * t)); a0 = rng.random() * TAU
+        t = (y - .05 * h) / (.95 * h); R = h * .32 * sh * (1 - t) ** .95 + .05; nb = max(5, int(11 - 6 * t)); a0 = rng.random() * TAU
         for i in range(nb):
             a = a0 + (i + rng.uniform(-.2, .2)) / nb * TAU; r = R * rng.uniform(.82, 1.1); up = -.30 + .75 * t + rng.uniform(-.08, .08); d = np.array([math.sin(a), up, math.cos(a)]); d /= np.linalg.norm(d); o = np.array([0, y, 0]); limb.append(tube([o, o + d * r * .55, o + d * r * .8 + [0, .03, 0]], [.018 * (1.3 - t), .009, .003], 3, caps=False)); side = np.cross(d, [0, 1, 0]); side /= np.linalg.norm(side)
             L_ = r * .62; items = [(d, .46, 1.0, 0)]
@@ -154,10 +154,10 @@ def fir(k, h=7.):
                 if j != 6 and (j == 0 or rng.random() < .62): NS.append((LV, spray(l * .97, l * .5, 0, dr, 2 if lv == 0 else 1, 'firs').t(M_).at(0, .012 + .012 * l, 0)))
             pts_l.append(o + d * r * rng.uniform(.75, 1.0) + [0, .05, 0])
         y += h * (.050 - .022 * t); lev += 1
-    core = lathe([(.02, h * .93)] + [(h * .27 * sh * (1 - t) ** .95 * (.26 if i % 2 else .36), (.05 + .95 * t) * h) for i, t in enumerate(np.linspace(.9, .03, 15))] + [(.05, h * .09)], 9); m.add(core.map(lambda q: q + np.stack([vnoise(q, 3, 1), 0 * q[:, 0], vnoise(q, 3, 2)], -1) * .12), 0x14261a, .95, lod=2, noao=True, layer='fur', scale=2)
+    core = lathe([(.02, h * .93)] + [(h * .32 * sh * (1 - t) ** .95 * (.26 if i % 2 else .36), (.05 + .95 * t) * h) for i, t in enumerate(np.linspace(.9, .03, 15))] + [(.05, h * .09)], 9); m.add(core.map(lambda q: q + np.stack([vnoise(q, 3, 1), 0 * q[:, 0], vnoise(q, 3, 2)], -1) * .12), 0x14261a, .95, lod=2, noao=True, layer='fur', scale=2)
     for i in range(4): a = i / 4 * TAU; x = np.array([math.sin(a) * .13, 1, math.cos(a) * .13]); x /= np.linalg.norm(x); z = np.cross(x, [math.cos(a), 0, -math.sin(a)]); M_ = np.eye(4); z = np.array([math.cos(a), 0, -math.sin(a)]); M_[:3, 0], M_[:3, 1], M_[:3, 2] = x, np.cross(z, x), z; M_[:3, 3] = (0, h * .90, 0); G0[2].append(spray(h * .11, h * .028, i, 0, 1).t(M_))
     m.add(join(limb), 0x4a3c30, .9, lod=0, noao=True)
-    def shade(P, N): r = np.hypot(P[:, 0], P[:, 2]); t = np.clip(P[:, 1] / h, 0, 1); R = h * .27 * sh * (1 - t) ** .95 + .05; return (.42 + .95 * np.clip(r / R, 0, 1) ** 1.3)[:, None] * [1, 1, 1.]
+    def shade(P, N): r = np.hypot(P[:, 0], P[:, 2]); t = np.clip(P[:, 1] / h, 0, 1); R = h * .32 * sh * (1 - t) ** .95 + .05; return (.60 + 1.15 * np.clip(r / R, 0, 1) ** 1.3)[:, None] * [1, 1, 1.]
     def soft(g): c = g.v[g.f]; n0 = c - np.stack([0 * c[..., 0], c[..., 1] * .92 + .0, 0 * c[..., 0]], -1); n0 = n0 / np.maximum(np.linalg.norm(n0, axis=2, keepdims=True), 1e-6) + [0, .55, 0]; return n0 / np.linalg.norm(n0, axis=2, keepdims=True)
     for lv in (2, 1, 0): g = join(G0[lv]); g = two(g); m.add(g, **{**CARD, 'rough': .7}, lod=lv, keep=True, noao=True, nrm=soft(g), vcol=shade)
     for lv in (2, 1, 0):
@@ -194,6 +194,8 @@ def stall(k):
     snow(m, roofs, .1, .16, up=.3, gap=.3, edge=.2, lod=2)
     # inside: lit back wall, shelves, lamps
     m.add(box(.02, 1.45, w - .16, 0, 1).at(d / 2 - .06, 1.0, 0), 0xb07a48, .8, glow=.55, layer='planks', scale=.55, lod=2, noao=True)
+    for s in (-1, 1): m.add(box(d - .16, 1.45, .012, 0, 1).at(0, 1.0, s * (w / 2 - .04)), 0xa06c40, .8, glow=.42, layer='planks', scale=.55, lod=1, noao=True)
+    m.add(box(d - .16, .012, w - .16, 0, 1).at(0, .985, 0), 0x7a4c2a, .8, glow=.3, lod=1, noao=True)
     for y in (1.3, 1.72, 2.12): m.add(box(.3, .03, w - .2, .004, 1).at(d / 2 - .22, y, 0), **{**BM, 'col': 0x9a6a3c, 'lod': 1})
     for z in (-1.6, 0, 1.6): m.add(lathe([(0, .0), (.02, 0), (.035, .02), (.16, -.09), (.165, -.10)][::-1], 16).at(-.35, 2.32, z), 0x9c1a18, .4, coat=.5, lod=1); m.add(ball(.05, 10).at(-.35, 2.2, z), 0xffd9a0, glow=8, lod=1); m.add(tube([(-.35, 2.32, z), (-.35, 2.95, z)], .006, 4), 0x111111, .6, lod=0); m.light(-.35, 2.18, z, .55, 0xffc070, .8)
     front = -d / 2 - .24
@@ -233,7 +235,12 @@ def stall(k):
     for i in range(1, n, 2): e = g[i] + [-.07, -.05, 0]; m.add(ball(.017, 6).at(*e), 0xffd28a, glow=7, lod=0); m.light(*e, .16, FAIRY[i % 3], 1.5)
     for i in range(6): e = g[3 + i * 7] + [-.05, -.1, 0]; m.add(ball(.05, 10).at(*e), [0xb3201c, 0xd8a33a][i % 2], .1, .4, coat=1, lod=0)
     for s in (-1, 1): wreath(m, np.array([-d / 2 - .1, 1.75, s * (w / 2 - .02)]) * [1, 1, 1], .22, -math.pi / 2, lod=0, lights=6)
-    m.meta['size'] = [d + 1.5, h + rh, w + .7]; m.dump(ground=0, dist=.9, rays=40)
+    m.meta['size'] = [d + 1.5, h + rh, w + .7]
+    for p in m.parts:  # the lamps inside light the goods, the counter and the lining; painted in as a faint own light
+        if p['group'] == 'body' and not p['glow'] and p['metal'] < .5:
+            c = p['g'].v.mean(0); e = np.ptp(p['g'].v, axis=0)
+            if c[0] > -d / 2 - .45 and .98 < c[1] < 2.45 and e[1] < 1.2 and abs(c[2]) < w / 2 + .05: p['glow'] = .6 if c[0] > 0 else .42; p['coat'] = 0
+    m.dump(ground=0, dist=.9, rays=40)
 
 def sleep_(): pass
 if __name__ == '__main__':
