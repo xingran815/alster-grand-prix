@@ -105,6 +105,21 @@ export function waterMaterial(o) {
 const V = new THREE.Vector3(), N3 = new THREE.Matrix3(), C = new THREE.Color(), TMP = new THREE.Matrix4(), EU = new THREE.Euler();
 const cache = new Map();
 const geo = (key, make) => { if (!cache.has(key)) { let g = make(); if (g.index) g = g.toNonIndexed(); cache.set(key, g); } return cache.get(key); };
+const UVS = new Set(['f_brick', 'f_old', 'f_plain', 'f_glass', 'f_kontor', 'shop']), CELL = 150;
+// Long streets are cut into squares, so that what is behind the player costs nothing.
+function cellsOf(o) {
+  const n = o.p.length / 9; if (n < 6000) return [null]; const m = new Map();
+  for (let t = 0; t < n; t++) { const k = Math.floor(o.p[t * 9] / CELL) + ',' + Math.floor(o.p[t * 9 + 2] / CELL); (m.get(k) || m.set(k, []).get(k)).push(t); }
+  return m.values();
+}
+// Small number formats: a phone has to hold a whole year.
+function pack(o, ids, uv) {
+  const nt = ids ? ids.length : o.p.length / 9, n = nt * 3, P = new Float32Array(n * 3), N = new Int8Array(n * 4), C = new Uint16Array(n * 4), T = uv && new Float32Array(n * 2), hf = THREE.DataUtils.toHalfFloat, one = hf(1);
+  for (let t = 0, v = 0; t < nt; t++) for (let q = (ids ? ids[t] : t) * 3, e = q + 3; q < e; q++, v++) {
+    for (let c = 0; c < 3; c++) { P[v * 3 + c] = o.p[q * 3 + c]; N[v * 4 + c] = Math.round(o.n[q * 3 + c] * 127); C[v * 4 + c] = hf(o.c[q * 3 + c]); } C[v * 4 + 3] = one; if (T) { T[v * 2] = o.t[q * 2]; T[v * 2 + 1] = o.t[q * 2 + 1]; }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('color', new THREE.Float16BufferAttribute(C, 4)); if (T) g.setAttribute('uv', new THREE.BufferAttribute(T, 2)); return g;
+}
 export class Batch {
   constructor() { this.b = {}; this.m = new THREE.Matrix4(); this.pts = { p: [], c: [], a: [] }; }
   at(m) { this.m.copy(m); return this; }
@@ -151,9 +166,8 @@ export class Batch {
   string(a, b, n = 14, sag = 1, cols = [0xffd28a], size = 0.22, k = 1.6) { for (let i = 0; i <= n; i++) { const t = i / n; this.light(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t, size, cols[i % cols.length], k, Math.random()); } return this; }
   build(group, { shadow = true } = {}) {
     for (const k in this.b) {
-      const o = this.b[k], g = new THREE.BufferGeometry(); if (!o.p.length) continue;
-      g.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(o.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(o.c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(o.t, 2));
-      const m = new THREE.Mesh(g, M[k]); m.name = k; m.castShadow = shadow && k !== 'glow'; m.receiveShadow = k !== 'glow'; group.add(m);
+      const o = this.b[k]; if (!o.p.length) continue;
+      for (const ids of cellsOf(o)) { const m = new THREE.Mesh(pack(o, ids, UVS.has(k)), M[k]); m.name = k; m.castShadow = shadow && k !== 'glow'; m.receiveShadow = k !== 'glow'; group.add(m); }
     }
     if (this.pts.p.length) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.pts.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.pts.c, 3)); g.setAttribute('aux', new THREE.Float32BufferAttribute(this.pts.a, 2));
