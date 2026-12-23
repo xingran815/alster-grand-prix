@@ -54,29 +54,6 @@ export function noiseTexture() {
   const n = 256, a = noiseField(n, 4, 5, 1), b = noiseField(n, 16, 4, 9), c = noiseField(n, 8, 3, 5);
   return tex(paint(n, (x, y, i) => [a[i] * 255, b[i] * 255, c[i] * 255]), { srgb: false });
 }
-export function asphalt() {
-  const n = 512, a = noiseField(n, 6, 5, 3), r = rng(4);
-  const speck = new Float32Array(n * n); for (let i = 0; i < speck.length; i++) speck[i] = r();
-  const col = paint(n, (x, y, i) => { const v = 52 + a[i] * 34 + (speck[i] > 0.93 ? 34 : speck[i] < 0.1 ? -16 : 0); return [v, v * 1.0, v * 1.04]; });
-  const g = col.getContext('2d'); g.strokeStyle = 'rgba(12,12,14,.75)'; g.lineWidth = 1.6;
-  for (let k = 0; k < 7; k++) { let x = r() * n, y = r() * n; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 12; j++) { x += (r() - 0.5) * 50; y += (r() - 0.3) * 30; g.lineTo(x, y); } g.stroke(); }
-  const hgt = paint(n, (x, y, i) => { const v = 110 + a[i] * 60 + speck[i] * 66; return [v, v, v]; });
-  return { map: tex(col), normal: tex(normalFrom(hgt, 1.5), { srgb: false }) };
-}
-export function cobble() {
-  const n = 512, c = canvas(n), h = canvas(n), g = c.getContext('2d'), k = h.getContext('2d'), r = rng(11);
-  g.fillStyle = '#23211f'; g.fillRect(0, 0, n, n); k.fillStyle = '#000'; k.fillRect(0, 0, n, n);
-  const N = 12, s = n / N;
-  for (let y = 0; y < N; y++) for (let x = -1; x <= N; x++) {
-    const px = x * s + (y % 2) * s * 0.5 + (r() - 0.5) * 3, py = y * s + (r() - 0.5) * 3, v = 74 + r() * 44, w = s - 5 - r() * 3, hh = s - 5 - r() * 3;
-    for (const ox of [0, x < 0 ? n : 0]) {
-      g.fillStyle = `rgb(${v},${v * 0.95},${v * 0.9})`; g.beginPath(); g.roundRect(px + 2 + ox, py + 2, w, hh, 9); g.fill();
-      const gr = k.createRadialGradient(px + s / 2 + ox, py + s / 2, 2, px + s / 2 + ox, py + s / 2, s * 0.66); gr.addColorStop(0, '#fff'); gr.addColorStop(0.6, '#c8c8c8'); gr.addColorStop(1, '#333');
-      k.fillStyle = gr; k.beginPath(); k.roundRect(px + 2 + ox, py + 2, w, hh, 9); k.fill();
-    }
-  }
-  return { map: tex(c), normal: tex(normalFrom(h, 3), { srgb: false }) };
-}
 export function snowNormal() {
   const n = 256, a = noiseField(n, 5, 6, 21), h = paint(n, (x, y, i) => { const v = a[i] * 255; return [v, v, v]; });
   return tex(normalFrom(h, 4), { srgb: false });

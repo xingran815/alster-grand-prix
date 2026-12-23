@@ -2,10 +2,13 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { U, M, Q } from './gfx.js';
 import { World } from './world.js';
-import { ENV } from './scenes.js';
+import { SCENES } from './scenes.js';
 import { MONTHS, DRIVERS } from './content.js';
-import { makeKart, poseKart } from './kart.js';
-import { Particles, Tracks, Things } from './fx.js';
+import { makeKart, poseKart, loadModels, S as PROP } from './models.js';
+import { loadPeople } from './people.js';
+import { loadBuildings, setSnow } from './buildings.js';
+import { loadGround } from './light.js';
+import { Particles, Tracks, Things, Flame } from './fx.js';
 import { Race, DT } from './race.js';
 import { F } from './track.js';
 import { clamp, damp, lerp, smooth, step01, sign } from './util.js';
@@ -20,12 +23,14 @@ export class Game {
     const bl = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false, alphaMap: blob(), polygonOffset: true, polygonOffsetFactor: -5 })); this.blob = bl; bl.visible = false;
     for (let i = 0; i < n; i++) { this.world.build(i); await step((i + 1) / n, MONTHS[i].name); }
   }
+  // Files that every month needs. Call it once, before load().
+  static files(step = () => {}) { let n = 0; const all = [loadGround(), loadBuildings(), loadPeople(), loadModels()]; return Promise.all(all.map((p) => p.then(() => step(++n / all.length)))); }
   start(o) {
-    this.opt = o; for (const k of this.karts) { this.pic.scene.remove(k.g); this.pic.scene.remove(k.shadow); } this.things.clear(); this.race = new Race(this.course, o); const order = [o.driver || 0]; for (let i = 0; i < 8; i++) if (i !== order[0]) order.push(i); this.karts = this.race.karts.map((k, i) => { const m = makeKart(DRIVERS[order[i]]); k.name = DRIVERS[order[i]].name; k.def = order[i]; m.shadow = this.blob.clone(); m.shadow.visible = true; this.pic.scene.add(m.g, m.shadow); return m; });
+    this.opt = o; for (const k of this.karts) this.pic.scene.remove(k.g, k.shadow, ...(k.far ? [k.far.g] : []), ...(k.near ? [k.near.g] : [])); this.things.clear(); this.race = new Race(this.course, o); const order = [o.driver || 0]; for (let i = 0; i < 8; i++) if (i !== order[0]) order.push(i); this.karts = this.race.karts.map((k, i) => { const mk = (lod) => { const q = makeKart(DRIVERS[order[i]], lod); q.g.visible = false; q.flame = new Flame(q.body); this.pic.scene.add(q.g); return q; }, m = mk(i ? 1 : 0); m.near = i && Q.level ? mk(0) : null; k.name = DRIVERS[order[i]].name; k.def = order[i]; m.shadow = this.blob.clone(); m.shadow.visible = true; this.pic.scene.add(m.shadow); return m; });
     if (o.month || o.at) { this.race.warp(this.T.sections[o.month || 0].s0 + (o.at ?? 14)); this.race.state = 'race'; this.race.clock = 0; this.race.me.time = 0; } this.sec = -1; this.acc = 0; this.t = 0; this.card = -1; this.enter(this.T.sectionAt(this.race.me.s), true); this.cam.mode = 'chase'; this.camera(0, true); this.slow = 0; this.finished = 0;
   }
   enter(i, cut) {
-    if (i === this.sec) return; const first = this.sec < 0; this.sec = i; this.world.show(i); const id = MONTHS[i].id, s = this.T.sections[i].s0, t = this.T.t[s + 20]; this.heading = Math.atan2(t[0], t[2]); this.pic.setEnv(id, 1, this.heading); this.inWunder = false; if (!first) { this.pic.fx.white = 0.95; this.emit('door', { i }); } this.emit('month', { i }); this.card = -1;
+    if (i === this.sec) return; const first = this.sec < 0; this.sec = i; this.world.show(i); const id = MONTHS[i].id, s = this.T.sections[i].s0, t = this.T.t[s + 20]; this.heading = Math.atan2(t[0], t[2]); this.pic.setEnv(id, 1, this.heading); this.inWunder = false; if (!first) { this.pic.fx.white = 0.95; this.emit('door', { i }); } this.emit('month', { i }); this.card = -1; const sn = SCENES[id].road.snow || 0; setSnow(clamp(sn * 1.8)); PROP.snow.value = clamp(sn * 1.6); U.cover.value = clamp(sn * 1.5);
   }
   emit(type, d = {}) { for (const h of this.hooks) h(type, d); }
   // dt in real seconds. Long frames are cut, never skipped.
@@ -39,12 +44,17 @@ export class Game {
     if (MONTHS[i].id === 'nov') { const inn = ls > c.mark('shrink') - 4; if (inn !== this.inWunder) { this.inWunder = inn; this.pic.setEnv(inn ? 'wunder' : 'nov', 1, this.heading); this.pic.fx.white = 0.7; this.emit(inn ? 'shrink' : 'grow'); } }
     const cards = MONTHS[i].cards; let ci = 0; cards.forEach((q, k) => { if (ls >= q.at) ci = k; }); if (ci !== this.card) { this.card = ci; this.emit('card', { i, k: ci }); }
     this.world.update(this.t, dt, me.s); this.light.copy(this.pic.env.hs).multiplyScalar(0.45 * this.pic.env.hemi).add(new THREE.Color(0.35, 0.35, 0.36).multiplyScalar(0.6 + Math.min(2, this.pic.env.sunI) * 0.35)); this.parts.tick(this.t, this.light);
-    R.karts.forEach((k, n) => { const m = this.karts[n]; const vis = T.sectionAt(Math.min(k.s, T.len - 1)) === i && Math.abs(k.s - me.s) < 320; m.g.visible = vis; m.shadow.visible = vis; if (!vis) return; if (n && Math.abs(k.s - me.s) < 14) m.glance = damp(m.glance || 0, clamp((k.x - me.x) * 0.2, -0.7, 0.7) * (Math.sin(this.t * 0.7 + n) > 0.3 ? 1 : 0), 4, dt); poseKart(m, k, T, dt, this.t); this.under(k, m); this.trail(k, m, dt); });
+    R.karts.forEach((k, n) => { this.detail(k, n); const m = this.karts[n]; const vis = T.sectionAt(Math.min(k.s, T.len - 1)) === i && Math.abs(k.s - me.s) < 320; m.g.visible = vis; m.shadow.visible = vis; if (!vis) return; if (n && Math.abs(k.s - me.s) < 14) m.glance = damp(m.glance || 0, clamp((k.x - me.x) * 0.2, -0.7, 0.7) * (Math.sin(this.t * 0.7 + n) > 0.3 ? 1 : 0), 4, dt); poseKart(m, k, T, dt, this.t); m.flame.set(k.boost > 0 || k.santa > 0 ? 1 : 0, dt); this.under(k, m); this.trail(k, m, dt); });
     this.things.sync(R, this.pic.cam, this.t, dt); U.cheer.value = 0.45 + 0.25 * Math.sin(this.t * 0.5) + (this.finished ? 0.8 : 0);
     if (this.pic.env.storm && Math.random() < dt * 0.22) { this.pic.flash = 1; this.emit('thunder'); }
-    this.camera(dt, false, real); const fx = this.pic.fx; fx.speed = damp(fx.speed, (me.boost > 0 ? 0.75 : 0) + clamp((me.v - 40) / 30) * 0.5 + (me.big ? 0.25 : 0), 6, real || dt); fx.white = damp(fx.white, 0, 3.4, real || dt); fx.slow = this.slow; this.pic.tick(dt, this.camV || V.set(0, 0, 0), Math.sin(this.t * 0.9) * this.pic.env.wind); this.pic.shadowAt(this.karts[0].g.position); this.pic.headlight(this.karts[0]); c.crowd.lod(this.karts[0].g.position);
+    this.camera(dt, false, real); const fx = this.pic.fx; fx.speed = damp(fx.speed, (me.boost > 0 ? 0.75 : 0) + clamp((me.v - 40) / 30) * 0.5 + (me.big ? 0.25 : 0), 6, real || dt); fx.white = damp(fx.white, 0, 3.4, real || dt); fx.slow = this.slow; this.pic.tick(dt, this.camV || V.set(0, 0, 0), Math.sin(this.t * 0.9) * this.pic.env.wind); this.pic.shadowAt(this.karts[0].g.position); this.pic.headlight(this.karts[0]); this.world.lod(this.pic.cam.position, this.pic.cam);
   }
   render() { const c = this.world.sec[this.sec]; this.pic.render(c.mirrorOff ? null : c.mirrorY, [c.waterMesh, c.road, this.tracks.mesh]); }
+  // Rivals next to the player get the full model.
+  detail(k, n) {
+    const m = this.karts[n], q = m.near || m.far; if (!q) return; const d = k.s - this.race.me.s, close = d > -9 && d < (m.far ? 14 : 12); if (close === !!m.far) return;
+    q.shadow = m.shadow; q.near = m.far ? m : null; q.far = m.far ? null : m; q.glance = m.glance; m.near = m.far = null; m.g.visible = false; this.karts[n] = q;
+  }
   under(k, m) { const f = m.f; if (f.fl & F.GAP) { m.shadow.visible = false; return; } const g = this.race.ground(k.s, k.x), h = Math.max(0, k.h - (g ? g.h : 0)); m.shadow.position.set(f.p[0] + f.r[0] * k.x + f.u[0] * 0.05, f.p[1] + f.r[1] * k.x + f.u[1] * 0.05 + (g ? g.h : 0), f.p[2] + f.r[2] * k.x + f.u[2] * 0.05); m.shadow.quaternion.copy(m.g.quaternion); const s = 1 + h * 0.14; m.shadow.scale.set(s, 1, s); m.shadow.material.opacity = 0.42; m.shadow.visible = h < 7; }
   wheel(m, i, o) { return m.wheels[i].h.getWorldPosition(o); }
   trail(k, m, dt) {
@@ -52,7 +62,7 @@ export class Game {
     m.em = (m.em || 0) + dt; const tick = m.em > 0.024; if (tick) m.em = 0; if (!tick) return; const p = new THREE.Vector3();
     if (!k.air && v > 9) for (const w of [2, 3]) { this.wheel(m, w, p); p.y -= 0.2; if (Math.random() > rate * (k.drift ? 1.6 : 0.62) * clamp(v / 26)) continue; const side = k.drift ? -k.drift : 0, r = Math.random; V.set(back.x * v * 0.42 + f.r[0] * (side * 4 + (r() - 0.5) * 3), 1.4 + r() * (f.fl & F.FLOOD ? 5 : 2.2) + (k.drift ? 0.8 : 0), back.z * v * 0.42 + f.r[2] * (side * 4 + (r() - 0.5) * 3)); if (f.fl & F.FLOOD || (wet && r() < 0.6)) this.parts.add(p, V, 0.55, 0xa8c4d4, 0, 0.16, 0.95, -9, 0.8); else if (!dry) this.parts.add(p, V, 0.62, 0xe8f0ff, 0, 0.12, k.drift ? 1.5 : 1.15, -2.5, 1.6); else if (k.drift) this.parts.add(p, V, 0.6, id === 'jun' ? 0xc8b890 : 0xb8bcc8, 0, 0.2, 1, 0.4, 2); }
     if (k.drift && !k.air) { const c = DRIFT_COL[k.driftLv]; for (const w of [2, 3]) { this.wheel(m, w, p); p.y -= 0.22; for (let q = 0; q < (k.driftLv ? 2 : 1); q++) { V.set(back.x * v * 0.55 + (Math.random() - 0.5) * 6, 1 + Math.random() * 3.6, back.z * v * 0.55 + (Math.random() - 0.5) * 6); this.parts.add(p, V, 0.24 + Math.random() * 0.18, c, 1, k.driftLv ? 0.035 : 0.022, 0.008, -16, 0.6); } if (k.driftLv) this.parts.add(p, V.set(back.x * v, 0, back.z * v), 0.07, c, 2, 0.34 + k.driftLv * 0.08, 0.2, 0, 0); } }
-    if (k.boost > 0 || k.santa > 0) for (const s of [-1, 1]) { p.set(s * 0.24, 0.52, 1.32).applyMatrix4(m.body.matrixWorld); V.set(back.x * v * 0.8, 0.3, back.z * v * 0.8); this.parts.add(p, V, 0.12, 0xfff0b0, 2, 0.24, 0.05, 0, 0.5); V.set(back.x * v * 0.62 + (Math.random() - 0.5), Math.random(), back.z * v * 0.62 + (Math.random() - 0.5)); this.parts.add(p, V, 0.2, 0xff7a20, 2, 0.3, 0.06, 0, 0.5); }
+    if (k.boost > 0 && Math.random() < 0.7) { p.set((Math.random() - 0.5) * 0.6, 0.45, 1.4).applyMatrix4(m.body.matrixWorld); V.set(back.x * v * 0.5 + (Math.random() - 0.5) * 3, Math.random() * 2.5, back.z * v * 0.5 + (Math.random() - 0.5) * 3); this.parts.add(p, V, 0.3, 0xffa040, 1, 0.018, 0.006, -6, 0.6); }
     if (k.star > 0) { p.copy(m.g.position).add(V.set((Math.random() - 0.5) * 1.6, Math.random() * 1.5, (Math.random() - 0.5) * 1.6)); this.parts.add(p, V.set(back.x * v * 0.6, 1, back.z * v * 0.6), 0.6, [0xffe060, 0xff60a0, 0x60d0ff, 0x80ff80][(Math.random() * 4) | 0], 2, 0.24, 0.02, 0, 1); }
     if (k.santa > 0) { p.copy(m.g.position); this.parts.add(p, V.set(back.x * v * 0.7 + (Math.random() - 0.5) * 3, 1, back.z * v * 0.7 + (Math.random() - 0.5) * 3), 0.9, 0xffe0a0, 2, 0.2, 0.02, -2, 1); }
     if (k.big && k.air) { for (const s of [-1, 1]) { p.set(s * 0.85, 0.3, 0.8).applyMatrix4(m.body.matrixWorld); this.parts.add(p, V.set(0, 0, 0), 0.5, 0xbcd8ff, 2, 0.07, 0.01, 0, 0); } }

@@ -1,8 +1,9 @@
 // Shared materials, the geometry batcher and the small shader patches that make the snow, road and water.
 import * as THREE from '../vendor/three.module.min.js';
 import * as TX from './textures.js';
+import { G as GR } from './light.js';
 
-export const U = { time: { value: 0 }, noise: { value: null }, mirror: { value: null }, mirrorMat: { value: new THREE.Matrix4() }, cheer: { value: 0.4 }, night: { value: 0 }, wind: { value: new THREE.Vector3(1, 0, 0) }, px: { value: 900 }, hasMirror: { value: 0 } };
+export const U = { time: { value: 0 }, noise: { value: null }, mirror: { value: null }, mirrorMat: { value: new THREE.Matrix4() }, cheer: { value: 0.4 }, night: { value: 0 }, cover: { value: 0.5 }, wind: { value: new THREE.Vector3(1, 0, 0) }, px: { value: 900 }, hasMirror: { value: 0 } };
 export const M = {};
 export const Q = { tex: 1024, mirror: true, crowd: 1, shadows: true };
 
@@ -27,13 +28,23 @@ export function initMaterials() {
   // Snow: soft normals, blue shade in the hollows, tiny glints that depend on the view.
   const sn = TX.snowNormal(); sn.repeat.set(1, 1);
   M.snow = patch(std({ color: 0xf2f6ff, roughness: 0.78, vertexColors: true }), (s) => {
-    s.uniforms.uSn = { value: sn }; WPOS_V(s);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform sampler2D uSn, uNoise; uniform float uTime;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\n vec4 nA=texture2D(uNoise,vW.xz*.021), nB=texture2D(uNoise,vW.xz*.17); diffuseColor.rgb*=mix(vec3(.80,.87,.98),vec3(1.0),smoothstep(.3,.62,nA.r*.6+nB.g*.4));')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n { vec3 a=texture2D(uSn,vW.xz*.11).xyz*2.-1., b=texture2D(uSn,vW.xz*.6+.3).xyz*2.-1.; vec3 w=normalize(vec3((a.xy*.55+b.xy*.3),1.)); vec3 tw=normalize(vec3(w.x,1.6,w.y)); vec3 wn=inverseTransformDirection(normal,viewMatrix); wn=normalize(mix(wn,normalize(wn+vec3(tw.x,0.,tw.z)*.75),.8)); normal=normalize((viewMatrix*vec4(wn,0.)).xyz); }')
+    s.uniforms.uSn = { value: sn }; Object.assign(s.uniforms, GR); WPOS_V(s);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nprecision highp sampler2DArray; uniform sampler2DArray uGC,uGN; varying vec3 vW; uniform sampler2D uSn, uNoise; uniform float uTime; vec2 gT;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n vec4 nA=texture2D(uNoise,vW.xz*.021), nB=texture2D(uNoise,vW.xz*.17); diffuseColor.rgb*=mix(vec3(.80,.87,.98),vec3(1.0),smoothstep(.3,.62,nA.r*.6+nB.g*.4)); { float tr=smoothstep(.52,.68,nA.g)*.6; vec3 c4=texture(uGC,vec3(vW.xz*.17,4.)).rgb, c3=texture(uGC,vec3(vW.xz*.3,3.)).rgb; diffuseColor.rgb*=mix(c4,c3,tr)*1.16; gT=mix(texture(uGN,vec3(vW.xz*.17,4.)).xy,texture(uGN,vec3(vW.xz*.3,3.)).xy,tr)*2.-1.; }')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n { vec3 a=texture2D(uSn,vW.xz*.11).xyz*2.-1., b=texture2D(uSn,vW.xz*.6+.3).xyz*2.-1.; vec3 w=normalize(vec3((a.xy*.55+b.xy*.3),1.)); vec3 tw=normalize(vec3(w.x,1.6,w.y)); vec3 wn=inverseTransformDirection(normal,viewMatrix); wn=normalize(mix(wn,normalize(wn+vec3(tw.x+gT.x*.9,0.,tw.z-gT.y*.9)*.75),.8)); normal=normalize((viewMatrix*vec4(wn,0.)).xyz); }')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { vec2 c=floor(vW.xz*34.); float h=fract(sin(dot(c,vec2(12.9,78.2)))*43758.5); vec3 vd=normalize(vViewPosition); float g=step(.992,h)*pow(max(0.,sin(h*900.+dot(vd,vec3(31.,47.,23.)))),24.); totalEmissiveRadiance+=vec3(.9,.95,1.)*g*1.1*smoothstep(38.,6.,length(vViewPosition)); }');
   }, 'snow');
-  M.asph = TX.asphalt(); M.cob = TX.cobble(); M.sn = sn;
+  M.sn = sn; M.dot = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); M.dot.needsUpdate = true;
+  // Pavement: stone slabs with trodden snow on them.
+  M.walk = patch(std({ color: 0xffffff, roughness: 0.8, vertexColors: true }), (s) => {
+    Object.assign(s.uniforms, GR, { uCov: U.cover, uNight: U.night }); WPOS_V(s);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nprecision highp sampler2DArray; varying vec3 vW; uniform sampler2DArray uGC,uGN; uniform sampler2D uNoise; uniform float uTime,uCov; float gS,gW; vec2 gT;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        { vec2 p=vW.xz; vec4 nA=texture2D(uNoise,p*.031), nB=texture2D(uNoise,p*.19); vec3 a=texture(uGN,vec3(p*.33,2.)).rgb, t=texture(uGN,vec3(p*.36,3.)).rgb; float c=uCov*1.5-.25+(nA.r-.5)*1.5+(nB.g-.5)*.5; gS=smoothstep(.36,.62,c+(.5-a.z)*.5+(t.z-.5)*.35); gW=(1.-gS)*smoothstep(.45,.7,nA.b+uCov*.2);
+          vec3 st=texture(uGC,vec3(p*.33,2.)).rgb*mix(.62,.95,nB.r)*mix(1.,.55,gW); vec3 sw=mix(texture(uGC,vec3(p*.36,3.)).rgb,texture(uGC,vec3(p*.21,4.)).rgb,smoothstep(.5,.75,nA.g)); sw*=mix(.66,1.,smoothstep(.2,.9,gS)); diffuseColor.rgb*=mix(st,sw,gS); gT=mix(a.xy,t.xy,gS)*2.-1.; }`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.8,.16,gW),.7,gS);')
+      .replace('#include <normal_fragment_maps>', '{ vec3 wn=inverseTransformDirection(normal,viewMatrix); normal=normalize((viewMatrix*vec4(normalize(wn+vec3(gT.x,0.,-gT.y)*.8*(1.-gW*.8)),0.)).xyz); }');
+  }, 'walk');
 
   // Point lights that exist only as sprites: fairy lights, windows far away, lanterns, drones.
   M.lights = new THREE.ShaderMaterial({
@@ -45,29 +56,29 @@ export function initMaterials() {
 }
 
 export function roadMaterial(o) {
-  const u = { uSnow: { value: o.snow ?? 0.5 }, uWet: { value: o.wet ?? 0.2 }, uCob: { value: o.cobble ? 1 : 0 }, uRain: { value: o.rainbow ? 1 : 0 }, uLine: { value: o.lines ?? 1 }, uBlue: { value: o.blue ? 1 : 0 }, uTint: { value: new THREE.Color(o.tint ?? 0xffffff) }, uRefl: { value: o.reflect ?? 0 }, uWood: { value: o.wood ? 1 : 0 } };
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.9, map: o.cobble ? M.cob.map : M.asph.map, normalMap: o.cobble ? M.cob.normal : M.asph.normal });
+  const u = { uSnow: { value: o.snow ?? 0.5 }, uWet: { value: o.wet ?? 0.2 }, uCobA: { value: o.cobble ? -1 : o.cobbleFrom ?? 1e6 }, uRain: { value: o.rainbow ? 1 : 0 }, uLine: { value: o.lines ?? 1 }, uBlue: { value: o.blue ? 1 : 0 }, uTint: { value: new THREE.Color(o.tint ?? 0xffffff) }, uRefl: { value: o.reflect ?? 0 }, uWood: { value: o.wood ? 1 : 0 } };
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.9, map: M.dot, normalMap: M.dot });
   m.userData.u = u; if (o.offset) { m.polygonOffset = true; m.polygonOffsetFactor = -1; }
   return patch(m, (s) => {
-    Object.assign(s.uniforms, u, { uSn: { value: M.sn }, uMir: U.mirror, uMirM: U.mirrorMat, uHasM: U.hasMirror });
+    Object.assign(s.uniforms, u, GR, { uSn: { value: M.sn }, uMir: U.mirror, uMirM: U.mirrorMat, uHasM: U.hasMirror });
     WPOS_V(s);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 rd; varying vec3 vRd; varying vec4 vM; uniform mat4 uMirM;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vRd=rd; vM=uMirM*modelMatrix*vec4(position,1.);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vRd,vW; varying vec4 vM; uniform sampler2D uSn,uNoise,uMir; uniform float uTime,uSnow,uWet,uCob,uRain,uLine,uBlue,uRefl,uHasM,uWood; uniform vec3 uTint; float gSnow,gWet; 
+      precision highp sampler2DArray; uniform sampler2DArray uGC,uGN; varying vec3 vRd,vW; varying vec4 vM; uniform sampler2D uSn,uNoise,uMir; uniform float uTime,uSnow,uWet,uCobA,uRain,uLine,uBlue,uRefl,uHasM,uWood; uniform vec3 uTint; float gSnow,gWet,gTr,uCob; vec3 gN;
       vec3 hue(float h){ return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.); }`)
       .replace('#include <map_fragment>', `
       vec2 q=vRd.xy; float ax=abs(vRd.z); vec4 nA=texture2D(uNoise,q*vec2(.045,.021)), nB=texture2D(uNoise,q*.23), nC=texture2D(uNoise,q*vec2(.35,.012));
-      vec3 base=texture2D(map,vMapUv).rgb*uTint;
+      uCob=step(uCobA+(nC.r-.5)*3.,q.y); vec2 gu=uCob>.5?q*.45:q*.27; gN=texture(uGN,vec3(gu,uCob)).rgb; vec3 base=texture(uGC,vec3(gu,uCob)).rgb; if(uCob<.5) base=mix(base,texture(uGC,vec3(q.yx*.21+.37,0.)).rgb,.45); base*=uTint*mix(.6,1.15,smoothstep(.3,.7,nA.g));
       if(uWood>.5){ float pl=floor(q.y*3.2); vec3 wd=mix(vec3(.20,.13,.08),vec3(.34,.23,.14),texture2D(uNoise,vec2(q.x*.05,pl*.37)).r); base=wd*(.75+.5*texture2D(uNoise,vec2(q.x*.9,q.y*.08)).g)*smoothstep(0.,.08,fract(q.y*3.2)); }
       // packed snow at the edges, melted tyre tracks in the middle
       float lane=min(abs(abs(q.x)-2.6),abs(abs(q.x)-5.4)); float track=smoothstep(1.25,.25,lane+(nC.b-.5)*1.4);
-      gSnow=clamp(smoothstep(.95-uSnow*.9,1.12-uSnow*.42,ax*.72+nA.r*.62+nB.g*.18)-track*(.95-uSnow*.55)*step(ax,.93),0.,1.); gSnow=mix(gSnow,1.,smoothstep(.93,1.,ax)*step(.02,uSnow)); gSnow*=1.-uRain;
+      gSnow=clamp(smoothstep(.95-uSnow*.9,1.12-uSnow*.42,ax*.72+nA.r*.62+nB.g*.18+(.5-gN.z)*mix(.16,.42,uCob))-track*(.95-uSnow*.55)*step(ax,.93),0.,1.); gSnow=mix(gSnow,1.,smoothstep(.93,1.,ax)*step(.02,uSnow)); gSnow*=1.-uRain;
       gWet=clamp(uWet*1.5*smoothstep(.62-uWet*.42,.75,nA.r*.7+nA.b*.35)+uWet*.35,0.,1.)*(1.-gSnow);
       // paint
       float worn=smoothstep(.32,.5,nB.r); float dash=step(fract(q.y/9.),.45)*smoothstep(.11,.07,abs(q.x)); float edge=smoothstep(.1,.06,abs(ax*1.0-.875)*8.*.5);
       base=mix(base,vec3(.82),uLine*worn*max(dash,edge*.8)*(1.-uCob));
       base*=mix(1.,.55,gWet);
-      vec3 snowc=mix(vec3(.66,.73,.84),vec3(.93,.96,1.),nB.g*.6+nA.r*.5); snowc*=mix(1.,.8,track);
+      gTr=clamp(track+smoothstep(.45,.65,nB.r)*.7,0.,1.); vec3 snowc=mix(texture(uGC,vec3(q*.17,4.)).rgb,texture(uGC,vec3(q*vec2(.33,.3),3.)).rgb*.93,gTr)*mix(vec3(.80,.86,.95),vec3(1.06),nB.g*.6+nA.r*.5); snowc*=mix(vec3(.5,.49,.48),vec3(1.),smoothstep(.15,.85,gSnow)); // grey slush where it melts
       base=mix(base,snowc,gSnow);
       if(uBlue>.5){ float bl=smoothstep(.30,.24,min(abs(q.x-vMapUv.x*0.-vBx),1.)); base=mix(base,vec3(.02,.20,.85),bl*(.6+.4*worn)); }
       vec3 rb=vec3(0.);
@@ -75,7 +86,7 @@ export function roadMaterial(o) {
       diffuseColor.rgb=base;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.86,.10,gWet),.74,gSnow); roughnessFactor=mix(roughnessFactor,.16,uRain);')
       .replace('#include <normal_fragment_maps>', `
-      vec3 mapN=texture2D(normalMap,vNormalMapUv).xyz*2.-1.; mapN.xy*=normalScale*mix(1.,.12,max(gWet,gSnow*.8)); vec3 sN=texture2D(uSn,q*.16).xyz*2.-1.+texture2D(uSn,q*.7).xyz*2.-1.; mapN.xy+=sN.xy*.42*gSnow; mapN=normalize(mapN);
+      vec3 mapN=vec3(gN.xy*2.-1.,1.); mapN.xy*=normalScale*mix(1.,.12,max(gWet,gSnow*.8)); vec3 sN=texture2D(uSn,q*.16).xyz*2.-1.+texture2D(uSn,q*.7).xyz*2.-1.; mapN.xy+=sN.xy*.42*gSnow; { vec2 s4=texture(uGN,vec3(q*.17,4.)).xy, s3=texture(uGN,vec3(q*vec2(.33,.3),3.)).xy; mapN.xy+=(mix(s4,s3,gTr)*2.-1.)*gSnow*1.1; } mapN=normalize(mapN);
       normal=normalize(tbn*mix(mapN,vec3(0.,0.,1.),uRain));`)
       .replace('#include <emissivemap_fragment>', `
       totalEmissiveRadiance+=rb;
