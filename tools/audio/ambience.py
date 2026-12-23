@@ -23,6 +23,7 @@ BEDS = {  # name: seconds, loudness, then layers of (recording, start second, le
     'aug': (30, -21, ('pride', 980, 0, 0.6), ('marathon', 8, -5, 0.6)),
     'sep': (30, -19, ('club', 36, 0, 0.6), ('cheers', 120, -2, 0.5), ('hafengeburtstag', 1, -8, 0.4)),
     'oct': (30, -20, ('harbour-storm', 5, 0, 0.6), ('storm', 90, -2, 0.4)),
+    'under': (12, -19, ('under', 40, 0, 0.6), ('scuba', 56, 1, 0.3)),
     'nov': (30, -22, ('funfair', 87, 0, 0.6)),
     'wunder': (30, -26, ('rainforest', 40, 0, 0.6)),
     'demo': (40, -20, ('demo', 54, 0, 0.6)),

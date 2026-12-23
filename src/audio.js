@@ -6,7 +6,7 @@ import { MONTHS } from './content.js';
 const PAD = 0.15; // loops carry this much of themselves on both sides, see tools/audio/score.py
 // Songs a month can need, the opening one first, and its background sounds by info card; anything not listed has the name of the month
 const SONGS = { jan: ['jan', 'feb'], nov: ['nov', 'wunder'], dec: ['demo', 'market', 'win', 'lose', 'results'] };
-const PLACES = { jan: ['jan', 'feb'], may: ['may', 'harbour', 'pauli', 'vote'], jun: ['jun', 'tunnel'], nov: ['nov', 'wunder'], dec: ['demo', 'market'] };
+const PLACES = { jan: ['jan', 'feb'], may: ['may', 'harbour', 'pauli', 'vote'], jun: ['jun', 'tunnel'], oct: ['oct', 'under'], nov: ['nov', 'wunder'], dec: ['demo', 'market'] };
 const songs = (id) => SONGS[id] ?? [id], places = (id) => PLACES[id] ?? [id];
 // Which crowd answers in a rolling cheer
 const WAVES = { may: 'wave-stadium', apr: 'wave-run' };
@@ -33,7 +33,7 @@ export class GameAudio {
   constructor(base = 'audio/', context = null) {
     this.base = base; this.ctx = context; this.vol = { music: 0.8, sfx: 0.9 };
     this.files = new Map(); this.last = {}; this.voices = 0; this.take = 1; this.loops = {}; this.rivals = [];
-    this.song = null; this.want = null; this.beds = new Map(); this.mix = {}; this.at = null; this.special = null;
+    this.song = null; this.want = null; this.under = this.racer = false; this.crossed = -9; this.beds = new Map(); this.mix = {}; this.at = null; this.special = null;
     this.heat = 0; this.lead = 1; this.push = 1; this.rev = 34; this.v = 0; this.paused = false; this.sec = 0;
     this.info = Promise.all(['music', 'sfx', 'place'].map((n) => fetch(`${base}${n}.json`).then((r) => r.json()).catch(() => ({}))))
       .then(([music, sfx, place]) => { this.songs = music; this.sfx = sfx; this.places = place; });
@@ -72,10 +72,11 @@ export class GameAudio {
     this.musicVol = gain(this.vol.music, this.out); this.sfxVol = gain(this.vol.sfx, gain(0.72, this.out));
     this.stage = gain(1, this.musicVol); this.duck = gain(1, this.stage); this.musicCut = low(this.duck); this.musicBus = gain(1, this.musicCut); this.specialBus = gain(1, this.duck);
     this.world = gain(1, this.sfxVol); // everything that falls silent in the pause menu
-    this.placeCut = low(this.world); this.placeBus = gain(0.75, this.placeCut);
-    this.shots = gain(1, this.world); this.ui_ = gain(1, this.sfxVol);
-    this.motor = low(this.world); this.tyres = gain(1, this.world);
-    const verb = c.createConvolver(); verb.buffer = impulse(c); this.echo = gain(0, verb); verb.connect(this.world);
+    this.air = low(this.world); // everything that sounds dull under water
+    this.placeCut = low(this.air); this.placeBus = gain(0.75, this.placeCut);
+    this.shots = gain(1, this.air); this.ui_ = gain(1, this.sfxVol);
+    this.motor = low(this.air); this.tyres = gain(1, this.air);
+    const verb = c.createConvolver(); verb.buffer = impulse(c); this.echo = gain(0, verb); verb.connect(this.air);
     for (const n of [this.shots, this.motor, this.tyres, this.placeCut]) n.connect(this.echo);
   }
 
@@ -104,7 +105,7 @@ export class GameAudio {
   // --- music
   menu() {
     this.race = false; this.pause(false); this.hush(); this.stopSpecial();
-    if (this.out) { for (const n in this.loops) this.set_(n, 0); this.glide('echo', this.echo.gain, 0); for (const n of ['musicCut', 'placeCut']) this.glide(n, this[n].frequency, 20000); this.lead = 1; this.glide('stage', this.stage.gain, 1, 0.3); this.glide('place', this.placeBus.gain, 0.75, 0.3); }
+    if (this.out) { for (const n in this.loops) this.set_(n, 0); this.glide('echo', this.echo.gain, 0); for (const n of ['musicCut', 'placeCut', 'air']) this.glide(n, this[n].frequency, 20000); this.lead = 1; this.glide('stage', this.stage.gain, 1, 0.3); this.glide('place', this.placeBus.gain, 0.75, 0.3); }
      this.setPlace('menu'); this.setSong('menu', 1.2); if (this.songs && this.out) this.tidy(-1);
   }
   month(i) {
@@ -153,15 +154,15 @@ export class GameAudio {
     this.mix = mix; if (!this.out || !this.places) return;
     for (const n in mix) if (mix[n] > 0 && !this.beds.has(n)) this.addBed(n);
     for (const [n, bed] of this.beds) {
-      if (!bed) continue; const w = mix[n] || 0;
-      if (w > 0) this.glide(bed, bed.base.gain.gain, Math.sqrt(w), 0.7); else { this.release(bed, 4); this.beds.delete(n); this.now.delete(bed); }
+      if (!bed) continue; const w = mix[n] || 0, quick = this.ctx.currentTime - this.crossed < 2;
+      if (w > 0) this.glide(bed, bed.base.gain.gain, Math.sqrt(w), quick ? 0.08 : 0.7); else { this.release(bed, quick ? 0.6 : 4); this.beds.delete(n); this.now.delete(bed); }
     }
   }
   async addBed(n) {
     this.beds.set(n, null); const b = await this.fetch(`place/${n}`); if (this.beds.get(n)) return;
     if (!b) { setTimeout(() => this.beds.get(n) || this.beds.delete(n), 5000); return; } // ask again later, not every frame
     this.beds.delete(n); if (!this.mix[n]) return;
-    this.beds.set(n, { base: this.loop(b, this.placeBus, this.places[n] ?? b.duration - 2 * PAD) }); this.setMix(this.mix);
+    this.beds.set(n, { base: this.loop(b, n === 'under' ? this.world : this.placeBus, this.places[n] ?? b.duration - 2 * PAD) }); this.setMix(this.mix);
   }
   // What to hear at this point of the track: the place itself, blended with the neighbouring month near a boundary
   places_(T, s) {
@@ -192,8 +193,13 @@ export class GameAudio {
     if (b) { const s = this.ctx.createBufferSource(); s.buffer = b; s.connect(this.specialBus); s.start(0, PAD, b.duration - 2 * PAD); this.fanfare = s; }
     clearTimeout(this.after); this.after = setTimeout(() => { if (this.done) this.setSong('results', 1); }, b ? b.duration * 800 : 0);
   }
+  // The camera goes below the water or comes back up: all that belongs to the air turns dull at once
+  water(under) {
+    if (under === this.under) return; this.under = under; this.crossed = this.ctx.currentTime;
+    this.shot(under ? 'dive' : 'surface', 1, { to: this.world }); if (!under) this.lead = 1;
+  }
   hush() { // cut the finish music short when a new race or the menu opens
-    this.done = false; clearTimeout(this.after); try { this.fanfare?.stop(); } catch { /* already over */ } this.fanfare = null;
+    this.done = this.under = this.racer = false; clearTimeout(this.after); try { this.fanfare?.stop(); } catch { /* already over */ } this.fanfare = null;
   }
   dip(depth, hold) { // make room in the music for a big moment
     const g = this.duck.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(depth, t, 0.03); g.setTargetAtTime(1, t + hold, 0.35);
@@ -222,8 +228,10 @@ export class GameAudio {
     if (type === 'month') { this.month(d.i); return; }
     if (!this.out) return;
     if (type === 'card') { this.at = places(this.id)[d.k] ?? this.at; if (this.id === 'dec') this.setSong(d.k ? 'market' : 'demo', 2.4, true); }
-    else if (type === 'shrink') { this.shot('shrink'); this.setSong('wunder', 1.6, true); }
-    else if (type === 'grow') { this.shot('grow', 0.8); this.setSong('nov', 1.6, true); }
+    else if (type === 'dive' || type === 'surface') this.water(type === 'dive');
+    else if (type === 'shoal') this.shot('shoal', 0.9, { to: this.world });
+    else if (type === 'shrink') { this.racer = true; this.shot('shrink'); this.setSong('wunder', 1.6, true); }
+    else if (type === 'grow') { this.racer = false; this.shot('grow', 0.8); this.setSong('nov', 1.6, true); }
     else if (type === 'thunder') this.shot(Math.random() < 0.5 ? 'thunder-1' : 'thunder-2', 0.9, { delay: 0.25 + Math.random() * 0.6, pan: Math.random() - 0.5, rate: 0.85 + Math.random() * 0.3 });
     else if (type === 'ev') this.event(d);
   }
@@ -268,9 +276,9 @@ export class GameAudio {
     const add = (name, to, key = name) => { const s = this.sfx[name]; if (s) this.loops[key] = this.loop(this.bank, to, s[1], undefined, s[0] + this.offset); };
     for (const r of REV) add(r.name, this.motor);
     for (const n of ['tyre', 'slide', 'road', 'snow', 'wet', 'flood', 'wood', 'jet', 'sparks', 'sleighbells', 'shimmer']) add(n, this.tyres);
-    add('wind', this.world);
+    add('wind', this.air);
     for (let i = 0; i < 3; i++) {
-      const pan = this.ctx.createStereoPanner(); pan.connect(this.world); add('engine-mid', pan, `rival${i}`); this.rivals.push(pan);
+      const pan = this.ctx.createStereoPanner(); pan.connect(this.air); add('engine-mid', pan, `rival${i}`); this.rivals.push(pan);
     }
   }
   set_(name, gain, rate, tau = 0.05) {
@@ -299,22 +307,22 @@ export class GameAudio {
     let gear = 1; while (v > GEARS[gear] && gear < GEARS.length - 1) gear++;
     const span = (v - GEARS[gear - 1]) / (GEARS[gear] - GEARS[gear - 1]);
     let f = R.state === 'grid' ? 36 + 90 * (k.rev || 0) : lerp(50 + gear * 14, 92 + gear * 19, clamp(span)); if (v < 1 && R.state !== 'grid') f = 36;
-    if (air) f *= 1.14; if (k.boost > 0) f *= 1.1; if (k.ice > 0) f = 30;
+    if (air) f *= 1.14; if (k.boost > 0) f *= 1.1; if (k.ice > 0) f = 30; if (this.racer) f *= 1.8; // small open racing cars scream
     this.rev = damp(this.rev, f * (1 - slow * 0.3), 9, dt);
     const load = clamp(0.55 + (v - this.v) / dt / 22 + (k.boost > 0 ? 0.4 : 0) + (R.state === 'grid' ? (k.rev || 0) * 0.4 : 0), 0.15, 1); this.v = v; this.load = damp(this.load || 0.5, load, 6, dt);
     const busy = k.drift || k.boost > 0 || air || this.load > 0.75 || R.state === 'grid'; this.push = damp(this.push, busy ? 1 : 0.4, busy ? 5 : 0.5, dt); // cruising, the engine sinks into the background
-    REV.forEach((r, i) => { const d = Math.log2(this.rev / r.f), w = (i === 0 && d < 0) || (i === 2 && d > 0) ? 1 : Math.cos(clamp(Math.abs(d)) * Math.PI / 2); this.set_(r.name, w * lerp(0.24, 0.42, this.load) * this.push * (k.ice > 0 ? 0.3 : 1), clamp(this.rev / r.f, 0.4, 2.5)); });
+    REV.forEach((r, i) => { const d = Math.log2(this.rev / r.f), w = (i === 0 && d < 0) || (i === 2 && d > 0) ? 1 : Math.cos(clamp(Math.abs(d)) * Math.PI / 2); this.set_(r.name, w * lerp(0.24, 0.42, this.load) * this.push * (k.ice > 0 ? 0.3 : 1), clamp(this.rev / r.f, 0.4, this.racer ? 3 : 2.5)); });
     this.glide('motor', this.motor.frequency, lerp(20000, 1000, slow) * lerp(0.12, 1, this.load ** 2), 0.06);
 
     // tyres and surface
-    const sp = clamp(v / 36), dry = this.id === 'jun' || fl & DRY, water = fl & F.FLOOD, wet = fl & F.WET, on = down ? sp : 0, sl = clamp(Math.abs(k.slip) * 1.6 + (k.spin > 0 ? 0.8 : 0)) * on * (k.drift || k.spin > 0 ? 1 : 0.35);
+    const sp = clamp(v / 36), dry = this.id === 'jun' || fl & DRY, water = fl & F.FLOOD, wet = fl & F.WET, on = down && !this.under ? sp : 0, sl = clamp(Math.abs(k.slip) * 1.6 + (k.spin > 0 ? 0.8 : 0)) * on * (k.drift || k.spin > 0 ? 1 : 0.35);
     const roll = water ? 'flood' : wet ? 'wet' : dry ? 'road' : 'snow';
     for (const n of ['road', 'snow', 'wet', 'flood']) this.set_(n, (n === roll ? on * 0.38 : 0) + (n === 'snow' && k.off && !dry ? on * 0.35 : 0), 0.75 + sp * 0.5);
     this.set_('tyre', dry ? sl * 0.6 : 0, 0.9 + sp * 0.2); this.set_('slide', dry ? 0 : sl * 0.75, 0.8 + sp * 0.35);
     this.set_('wood', fl & F.BRIDGE && !(fl & F.RAINBOW) ? on * 0.3 : 0, clamp(v / 24, 0.3, 2));
     this.set_('sparks', k.drift && k.driftLv && down ? 0.12 + k.driftLv * 0.1 : 0, 0.85 + (k.driftLv || 0) * 0.15);
     this.set_('jet', k.boost > 0 || k.santa > 0 ? 0.5 : 0, k.santa > 0 ? 1.15 : 1, k.boost > 0 ? 0.04 : 0.2);
-    this.set_('wind', clamp((v / 52) ** 2 * 0.5 + (air ? 0.18 : 0) + (k.big ? 0.3 : 0) + Math.abs(k.gust || 0) * 0.25), 0.7 + (v / 50) * 0.6 - slow * 0.25);
+    this.set_('wind', this.under ? 0 : clamp((v / 52) ** 2 * 0.5 + (air ? 0.18 : 0) + (k.big ? 0.3 : 0) + Math.abs(k.gust || 0) * 0.25), 0.7 + (v / 50) * 0.6 - slow * 0.25);
     this.set_('sleighbells', k.santa > 0 ? 0.7 : 0, 1.05); this.set_('shimmer', k.star > 0 ? 0.6 : k.shield ? 0.25 : 0, k.shield && !k.star ? 0.75 : 1);
 
     // the three nearest rivals, with Doppler shift as they pass
@@ -322,7 +330,7 @@ export class GameAudio {
     this.rivals.forEach((p, i) => {
       const [q, h] = near[i] || []; if (!q) { this.set_(`rival${i}`, 0); return; }
       const closing = (q.v - v) * (q.s > k.s ? -1 : 1);
-      this.set_(`rival${i}`, 0.5 * h.vol, clamp(((70 + q.v * 2.3 + q.id * 3) / 84) * (340 / (340 - clamp(closing, -60, 60))) * (1 - slow * 0.3), 0.4, 2.4)); this.glide(p, p.pan, h.pan, 0.05);
+      this.set_(`rival${i}`, 0.5 * h.vol, clamp(((70 + q.v * 2.3 + q.id * 3) / 84) * (this.racer ? 1.6 : 1) * (340 / (340 - clamp(closing, -60, 60))) * (1 - slow * 0.3), 0.4, 3)); this.glide(p, p.pan, h.pan, 0.05);
     });
 
     // item roulette
@@ -335,12 +343,12 @@ export class GameAudio {
     // a new song arrives in front, then steps back and leaves room; stunts bring it all the way forward again, a boost halfway
     const calm = CALM[this.tunnel ? 'tunnel' : this.at] || 0, now = this.ctx.currentTime, came = this.song && Math.max(this.song.at, this.began || 0), fresh = this.song && now >= came ? clamp(2 - (now - came) / 5) * (1 - calm * 0.4) : 0;
     const lead = Math.max(this.special || k.big || fl & F.STICK ? 1 : k.boost > 0 ? 0.4 : 0, fresh); this.lead = damp(this.lead, lead, lead > this.lead ? 2.5 : 0.6, dt);
-    this.glide('stage', this.stage.gain, this.done ? 1 : lerp(lerp(0.6, 0.38, calm), 1, this.lead), 0.2); this.glide('place', this.placeBus.gain, 0.75 * lerp(lerp(1.15, 1.7, calm), 0.7, this.lead), 0.2);
-    const cut = this.paused ? 700 : lerp(20000, 750, Math.sqrt(slow)); this.glide('musicCut', this.musicCut.frequency, cut); this.glide('placeCut', this.placeCut.frequency, cut);
+    this.glide('stage', this.stage.gain, this.done ? 1 : lerp(lerp(0.6, 0.38, calm), 1, this.lead) * (this.under ? 0.7 : 1), 0.2); this.glide('place', this.placeBus.gain, 0.75 * lerp(lerp(1.15, 1.7, calm), 0.7, this.lead), 0.2);
+    const cut = this.paused ? 700 : lerp(20000, 750, Math.sqrt(slow)); this.glide('musicCut', this.musicCut.frequency, this.under ? Math.min(cut, 420) : cut); this.glide('air', this.air.frequency, this.under ? 480 : 20000, this.under ? 0.05 : 0.12); this.glide('placeCut', this.placeCut.frequency, cut);
 
     // tunnels and halls ring
-    const inside = !!(fl & F.INDOOR) || (this.id === 'jun' && !!(fl & F.STICK)); this.glide('echo', this.echo.gain, inside ? (this.want === 'wunder' ? 0.12 : 0.4) : 0, 0.15);
-    this.tunnel = this.id === 'jun' && inside; const ice = this.id === 'jan' && k.s > G.T.marks.alster - (this.ice ? 30 : 0); if (ice !== this.ice) { this.ice = ice; this.at = ice ? 'feb' : 'jan'; if (!this.done) this.setSong(ice ? 'feb' : 'jan', 2.4, true); } if (!this.done) this.setMix(this.places_(G.T, k.s));
+    const m = G.T.marks, bore = k.s > m.gp0 && k.s < m.gp1, inside = !!(fl & F.INDOOR) || (this.id === 'jun' && !!(fl & F.STICK)); this.glide('echo', this.echo.gain, inside ? (this.want === 'wunder' && !bore ? 0.12 : 0.4) : 0, 0.15);
+    this.tunnel = this.id === 'jun' && inside; const ice = this.id === 'jan' && k.s > G.T.marks.alster - (this.ice ? 30 : 0); if (ice !== this.ice) { this.ice = ice; this.at = ice ? 'feb' : 'jan'; if (!this.done) this.setSong(ice ? 'feb' : 'jan', 2.4, true); } if (!this.done) this.setMix(this.under ? { under: 1 } : this.places_(G.T, k.s));
   }
   pause(on) {
     this.paused = !!on; if (!this.out) return; const t = this.ctx.currentTime;
