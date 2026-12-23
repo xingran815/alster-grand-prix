@@ -178,7 +178,7 @@ function pack(o, ids, uv) {
 }
 // Sends only the first n entries of a list that changes while driving.
 export const send = (a, n) => { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; };
-function freed() { this.array = null; } // once the graphics card has a shape, the copy in memory only costs space
+export function freed() { this.array = null; } // once the graphics card has a shape, the copy in memory only costs space
 export class Batch {
   constructor() { this.b = {}; this.m = new THREE.Matrix4(); this.pts = { p: [], c: [], a: [] }; }
   at(m) { this.m.copy(m); return this; }

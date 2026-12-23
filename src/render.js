@@ -1,6 +1,6 @@
 // Sky, weather, reflections and the final picture: bloom, tone mapping, speed blur, grading.
 import * as THREE from '../vendor/three.module.min.js';
-import { M, U, Q, FRONTS } from './gfx.js';
+import { M, U, Q, FRONTS, freed } from './gfx.js';
 import { skyline } from './textures.js';
 import { lerp } from './util.js';
 import { ENV } from './scenes.js';
@@ -30,7 +30,7 @@ const leanShadows = () => { const C = THREE.ShaderChunk, from = 'shadow = textur
 export class Picture {
   constructor(canvas) {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false }); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = Q.phone ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap; if (Q.phone) leanShadows(); r.info.autoReset = false;
-    const gl = r.getContext(); this.held = ['Texture', 'Buffer', 'Renderbuffer'].map((kind) => { const all = new Set(), make = gl['create' + kind], drop = gl['delete' + kind]; gl['create' + kind] = () => { const o = make.call(gl); all.add(o); return o; }; gl['delete' + kind] = (o) => { all.delete(o); drop.call(gl, o); }; return [kind, all]; });
+    const gl = r.getContext(); this.held = ['VertexArray', 'Framebuffer', 'Program', 'Texture', 'Buffer', 'Renderbuffer'].map((kind) => { const all = new Set(), make = gl['create' + kind], drop = gl['delete' + kind]; gl['create' + kind] = () => { const o = make.call(gl); all.add(o); return o; }; gl['delete' + kind] = (o) => { all.delete(o); drop.call(gl, o); }; return [kind, all]; });
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(66, 1, 0.12, 2600); this.scene.fog = new THREE.FogExp2(0x8899aa, 0.004);
     this.sun = new THREE.DirectionalLight(0xffffff, 1); this.sun.castShadow = true; this.sun.shadow.bias = Q.phone ? -0.0014 : -0.0006; this.sun.shadow.normalBias = Q.phone ? 0.6 : 0.35; this.scene.add(this.sun, this.sun.target); this.hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 1); this.scene.add(this.hemi); this.spot = new THREE.SpotLight(0xffe6c0, 0, 70, 0.5, 0.85, 1.25); this.scene.add(this.spot, this.spot.target); this.fill = new THREE.PointLight(0xffdcb8, 0, 16, 1.6); this.scene.add(this.fill);
     this.env = parse(ENV.jan); this.flash = 0; this.fx = { speed: 0, slow: 0, zoom: 0, drops: 0 }; this.sunDir = new THREE.Vector3(0, 1, 0); this.scale = 1;
@@ -90,17 +90,18 @@ export class Picture {
     return this.tiny;
   }
   warm(...groups) {
+    for (const g of groups) g.traverse((o) => { const q = o.isMesh && !o.isSkinnedMesh && o.geometry; if (!q) return; for (const a of [q.index, ...Object.values(q.attributes)]) if (a?.array?.byteLength > 6e4 && !a.isInstancedBufferAttribute && a.usage === THREE.StaticDrawUsage) a.onUpload(freed); }); // large shapes leave memory once they are on the graphics card
     const back = [], set = (o, k, v) => { if (o[k] !== v) { const w = o[k]; back.push(() => { o[k] = w; }); o[k] = v; } };
     for (const g of groups) g.traverse((o) => { if (o.isLight || !(o.isMesh || o.isPoints || o.isLine || o.isGroup || o.isLOD)) return; set(o, 'visible', true); set(o, 'frustumCulled', false); if (o.isLOD) set(o, 'autoUpdate', false); if (o.isInstancedMesh && !o.count) set(o, 'count', 1); if (o.geometry?.isInstancedBufferGeometry && !o.geometry.instanceCount) set(o.geometry, 'instanceCount', 1); });
     this.r.setRenderTarget(this.small()); this.r.render(this.scene, this.cam); this.r.setRenderTarget(null); for (const f of back.reverse()) f();
   }
   // Hands the shaders and painted pictures of a group to the graphics card without waiting for either.
   early(...groups) {
-    this.r.setRenderTarget(this.small());
+    this.r.setRenderTarget(this.small()); for (const g of groups) g.traverse((o) => { if (o.isMesh && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); }); // while the shapes are still in memory
     for (const g of groups) { this.r.compile(g, this.cam, this.scene); g.traverse((o) => { for (const m of [o.material ?? []].flat()) for (const k of ['map', 'alphaMap', 'emissiveMap', 'normalMap', 'roughnessMap']) if (m[k]?.isTexture && m[k].image) this.r.initTexture(m[k]); }); }
     this.r.setRenderTarget(null);
   }
-  // Gives back everything the graphics card holds.
+  // Gives back everything the graphics card holds. Vertex arrays and framebuffers first: they keep deleted buffers and pictures alive.
   free() { for (const [kind, all] of this.held) for (const o of all) this.r.getContext()['delete' + kind](o); this.r.setSize(1, 1, false); }
   shadowAt(p) { if (!this.q) { this.sun.target.position.copy(p); this.sun.position.copy(p).add(this.sunDir); this.sun.target.updateMatrixWorld(); return; } const S = this.sun.shadow, R = this.reach, c = S.camera; if (c.right !== R) { c.left = -R; c.right = R; c.top = R; c.bottom = -R; c.near = 1; c.far = 360; c.updateProjectionMatrix(); } const t = (2 * R) / S.mapSize.x; this.sun.target.position.set(Math.round(p.x / t) * t, Math.round(p.y / t) * t, Math.round(p.z / t) * t); this.sun.position.copy(this.sun.target.position).addScaledVector(this.sunDir, 170); this.sun.target.updateMatrixWorld(); }
   // The player's headlights, on in the dark months.

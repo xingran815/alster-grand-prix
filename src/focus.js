@@ -20,7 +20,7 @@ export const BLUR_FS = `uniform highp sampler2D t; uniform vec2 px; uniform floa
 
 const L = new THREE.Vector3(), B = new THREE.Box3(), S = new THREE.Sphere();
 // Hamburg's landmarks stay sharp however far away they are.
-const towers = (c) => (c.towers ??= c.landmarks.map((g) => { g.updateWorldMatrix(true, true); B.setFromObject(g).getBoundingSphere(S); return { p: S.center.clone(), r: S.radius }; }));
+export const towers = (c) => (c.towers ??= c.landmarks.map((g) => { g.updateWorldMatrix(true, true); B.setFromObject(g).getBoundingSphere(S); return { p: S.center.clone(), r: S.radius }; }));
 // Fills in the road ahead, the landmarks in view and the nearest stars. s: metres on the road, secs: the months that are drawn.
 export function aim(u, T, s, secs, eye) {
   const cam = eye.position, look = eye.getWorldDirection(new THREE.Vector3());

@@ -40,7 +40,7 @@ export function lampMap(list) {
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const dx = x0 + (i + 0.5) * sx - p.x, dz = z0 + (j + 0.5) * sz - p.z, d = (dx * dx + dz * dz) / (r * r); if (d > 10) continue; const w = (1 - d / 10) ** 2 / (1 + d) ** 1.5, k = j * n + i, l = w * (color.r + color.g + color.b); A[k * 3] += w * color.r; A[k * 3 + 1] += w * color.g; A[k * 3 + 2] += w * color.b; H[k * 2] += l * p.y; H[k * 2 + 1] += l; }
   }
   const o = new Uint8Array(n * n * 4); for (let k = 0; k < n * n; k++) { for (let c = 0; c < 3; c++) { const a = A[k * 3 + c]; o[k * 4 + c] = Math.min(255, Math.sqrt(a / (1 + a * 0.55) / 4) * 255); } const y = H[k * 2 + 1] > 1e-7 ? H[k * 2] / H[k * 2 + 1] : 5; o[k * 4 + 3] = clamp((y + 30) / 160, 0, 1) * 255; }
-  const t = new THREE.DataTexture(o, n, n); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return { t, b: new THREE.Vector4(x0, z0, 1 / (x1 - x0), 1 / (z1 - z0)) };
+  const t = new THREE.DataTexture(o, n, n); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; }; return { t, b: new THREE.Vector4(x0, z0, 1 / (x1 - x0), 1 / (z1 - z0)) };
 }
 // The maps of the month and, near its border, of the neighbour.
 export function useLamps(a, b) { L.uLampT.value = a ? a.t : blank; if (a) L.uLampB.value.copy(a.b); L.uLampT2.value = b ? b.t : blank; if (b) L.uLampB2.value.copy(b.b); else L.uLampB2.value.set(0, 0, 0, 0); }

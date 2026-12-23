@@ -107,7 +107,7 @@ async function start() {
   // The next page needs the memory at once: hand it back instead of waiting for the browser to tidy up.
   addEventListener('pagehide', (e) => { note('loading', ''); if (e.persisted && !Q.phone) return; note('left', String(Date.now())); lost.now = true; audio.ctx?.close().catch(() => {}); audio.files.clear(); if (pic) { pic.free(); pic.r.getContext().getExtension('WEBGL_lose_context')?.loseContext(); } });
   addEventListener('pageshow', (e) => { if (e.persisted && lost.now) location.reload(); });
-  if (Q.phone = matchMedia('(pointer: coarse)').matches) { const ago = Date.now() - note('left'); if (ago >= 0 && ago < 15000) await new Promise((r) => setTimeout(r, 2500)); } // loaded again: give a phone the time to clear the old page
+  if (Q.phone = matchMedia('(pointer: coarse)').matches) { const ago = Date.now() - note('left'); const hold = (H.has('wait') ? pick(H.get('wait'), 60) : 6) * 1000; if (ago >= 0 && ago < hold) await new Promise((r) => setTimeout(r, hold - ago)); } // loaded again: give a phone the time to clear the old page
   if (note('loading')) note('light', '1'); note('loading', '1'); const light = note('light');
   if (!window.DecompressionStream) throw new Error('no DecompressionStream');
   const text = $('load-text'), bar = (p, t) => { $('load').style.setProperty('--p', `${p}%`); if (t) text.textContent = t; return new Promise((r) => { if (!lost.now) setTimeout(r); }); }; // without its picture the load stops here
