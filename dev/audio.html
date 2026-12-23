@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Karting City sound check</title>
+<meta name="claude:search" content="Listening page for the music and sound of a Christmas karting game set in Hamburg. An advent calendar with twelve doors starts an audio-only race in that month; below it every song, place sound and effect can be played alone. Red, snow white and fir green. Also known as a jukebox, soundboard or sound test.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light;--red:#a8141b;--deep:#7d0d14;--snow:#fff8f0;--fir:#12402f;--gold:#ffd27a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--red);color:var(--snow);font:16px/1.5 system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Georgia,serif;font-weight:600;line-height:1.05;margin:0}h1{font-size:clamp(36px,6vw,52px)}h2{font-size:34px}
+p{margin:.4em 0 0;max-width:62ch}
+section,header{padding:clamp(24px,4vw,52px) max(5vw,16px)}section>*,header>*{max-width:1180px;margin-inline:auto}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;border-radius:4px}button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#cal{position:relative;margin-top:24px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:clamp(12px,2.5vw,28px);background:linear-gradient(#17335c,#8fa9c9 84%,var(--snow) 84.2%);border-radius:6px;overflow:hidden}
+#cal svg{position:absolute;inset:0;width:100%;height:100%}
+#cal button{position:relative;aspect-ratio:1.25;text-align:left;padding:10px 12px;background:rgba(112,10,18,.8);border:2px dashed rgba(255,248,240,.75);display:flex;flex-direction:column;justify-content:space-between;line-height:1.15}
+#cal b{font:600 clamp(26px,4.4vw,48px)/1 Georgia,serif}#cal span{font-weight:500;font-size:clamp(14px,1.6vw,17px)}
+#cal button:hover{background:var(--deep)}#cal button.on{background:var(--gold);color:var(--deep);border-style:solid}
+#bar{position:sticky;bottom:0;z-index:2;background:var(--fir);padding:10px max(5vw,16px);display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+#bar button{background:var(--snow);color:var(--fir);font-weight:700;padding:0 20px}#now{flex:1 1 220px}label{display:flex;align-items:center;gap:8px}input[type=range]{width:110px;height:44px;accent-color:var(--gold)}
+.snow{background:var(--snow);color:#2a1414}.fir{background:var(--fir)}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:18px}
+.list button{background:#f1dfd0;text-align:left;padding:8px 14px;line-height:1.25}.list small{display:block;font-size:14px;opacity:.85}.list button.on{background:var(--red);color:var(--snow)}
+.fir .list button{background:#1e5a44}.fir .list button.on{background:var(--gold);color:var(--fir)}.fx{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+@media(max-width:640px){#cal{grid-template-columns:repeat(3,minmax(0,1fr))}#cal button{aspect-ratio:.86;padding:8px}#bar{display:grid;grid-template-columns:auto 1fr 1fr;gap:4px 14px}#now{grid-column:2/4}label{flex-direction:column;gap:0;font-size:14px}input[type=range]{width:100%;height:32px}}
+</style></head><body>
+<header><h1>Karting City sound check</h1><p id="hint">Open a door to hear a race in that month: engine, rivals, tools, crowd and music together. A computer drives, so just listen. Headphones show the most.</p>
+<div id="cal"><svg viewBox="0 0 1000 620" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle cx="830" cy="95" r="46" fill="#fff1cf"/><g fill="#5b7ba6"><path d="M0 400V330h70v-40h50v50h80v-60l30-60 30 60v50h90v-40h60v40h70v-90l12-120 12 120v90h100v-40h80v50h110v-60h60v40h80v-20h66v100z"/></g><g fill="#24456f"><path d="M330 400V285h110v-60h20v-20h12V110l28-70 28 70v95h12v20h20v60h110v115z"/><path d="M60 400V250h36v-90l14-70 14 70v90h36v150zM760 400V300l50-60 50 60v100z"/></g><g fill="#ffd27a"><path d="M352 310h12v24h-12zM378 310h12v24h-12zM404 310h12v24h-12zM584 310h12v24h-12zM610 310h12v24h-12zM636 310h12v24h-12zM470 300h12v34h-12zM494 300h12v34h-12zM518 300h12v34h-12z"/><circle cx="500" cy="160" r="12"/></g></svg></div></header>
+<section class="snow"><h2>Music</h2><p>The slider below adds the second layer that joins in for boosts, jumps and close racing.</p><div class="list" id="songs"></div></section>
+<section class="fir"><h2>Places and events</h2><p>What you hear around the track, without the music.</p><div class="list" id="places"></div></section>
+<section class="snow"><h2>Effects</h2><div class="list fx" id="shots"></div></section>
+<div id="bar"><button id="stop">Stop</button><div id="now" role="status">Nothing playing</div>
+<label>Boost layer <input type="range" id="hot" min="0" max="1" step=".01" value="0"></label><label>Music <input type="range" id="music" min="0" max="1" step=".01" value=".8"></label><label>Effects <input type="range" id="sfx" min="0" max="1" step=".01" value=".9"></label></div>
+<script type="module">
+const root = location.pathname.includes('/dev/') ? '../' : './', at = (p) => new URL(root + p, location.href).href;
+const { GameAudio } = await import(at('src/audio.js')), { Ride } = await import(at('dev/ride.js'));
+const MONTHS = [['January', 'Storm Elli'], ['February', 'The frozen Alster'], ['March', 'Back to the Future'], ['April', 'The marathon'], ['May', 'HSV, harbour birthday, St. Pauli'], ['June', 'Heatwave, Elbe Tunnel'], ['July', 'Schlagermove'], ['August', 'Pride'], ['September', 'Reeperbahn Festival'], ['October', 'Storm surge'], ['November', 'Dom fair, Miniatur Wunderland'], ['December', 'The protest, Christmas market']];
+const SONGS = { menu: ['Title', 'the main theme on a music box'], jan: ['January', 'Carol of the Bells in a blizzard'], feb: ['February', 'Silent Night'], mar: ['March', 'main theme, 1980s synths'], apr: ['April', 'main theme, brass band at running pace'], may: ['May', 'De Hamborger Veermaster'], jun: ['June', 'main theme on steel pans'], jul: ['July', 'Jingle Bells as Schlager'], aug: ['August', 'main theme, piano house'], sep: ['September', 'main theme, loud guitars'], oct: ['October', 'main theme, taikos and low brass'], nov: ['November', 'fairground organ waltz'], wunder: ['Miniatur Wunderland', 'main theme on marimba'], demo: ['The protest', 'Die Gedanken sind frei'], market: ['Christmas market', 'main theme and Joy to the World'], star: ['Christmas star', 'while you are untouchable'], santa: ['Flying Santa', 'Deck the Halls'], win: ['Podium fanfare', ''], lose: ['Other places', ''], results: ['Results', 'main theme, evening jazz'] };
+const PLACES = { menu: 'Quiet winter night', jan: 'Hauptbahnhof in the storm', feb: 'Ice on the Alster', mar: 'Theatre night on the Reeperbahn', apr: 'Marathon crowd', may: 'HSV fans', harbour: 'Harbour birthday', pauli: 'St. Pauli fans', vote: 'Referendum night, drones', jun: 'Heatwave', tunnel: 'Old Elbe Tunnel', jul: 'Schlagermove in the rain', aug: 'Pride parade', sep: 'Clubs on the Kiez', oct: 'Flooded Fischmarkt', nov: 'Winterdom fair', wunder: 'Model rainforest', demo: 'Protest march', market: 'Rathaus Christmas market' };
+const $ = (id) => document.getElementById(id), nice = (s) => (s[0].toUpperCase() + s.slice(1)).replace(/-/g, ' ').replace(/^Use /, 'Tool: ');
+const A = new GameAudio(at('audio/')); let ride = null, timer = 0, lit = null; window.A = A; await A.info;
+const button = (box, title, sub, fn) => { const b = document.createElement('button'), t = document.createElement(sub === undefined ? 'span' : 'b'); t.textContent = title; b.append(t); if (sub) { const s = document.createElement('small'); s.textContent = sub; b.append(s); } b.onclick = () => fn(b); $(box).append(b); return b; };
+const light = (b, text) => { lit?.classList.remove('on'); lit = b; b?.classList.add('on'); $('now').textContent = text; };
+const stop = () => { clearInterval(timer); ride = null; A.menu(); A.setSong(null); A.setPlace(null); light(null, 'Nothing playing'); };
+const start = async () => { $('now').textContent = 'Loading sound'; if (!A.ready) A.ready = A.unlock(); await A.ready; stop(); };
+MONTHS.forEach(([name, what], i) => {
+  const b = button('cal', String(i + 1), undefined, async () => {
+    await start(); light(b, `Loading ${name}`); await A.preload(i); ride = new Ride(A, { month: i, seed: 1 + Math.floor(Math.random() * 99) }); light(b, `${name}: ${what}`);
+    let t = performance.now(); timer = setInterval(() => { const n = performance.now(); ride.step(Math.min(0.05, (n - t) / 1000)); t = n; if (ride.sec !== ride.shown) { ride.shown = ride.sec; light($('cal').querySelectorAll('button')[ride.sec], MONTHS[ride.sec].join(': ')); } }, 16);
+  }); b.firstChild.outerHTML = `<b>${i + 1}</b>`; const s = document.createElement('span'); s.textContent = what; b.append(s); b.setAttribute('aria-label', `${name}: ${what}`);
+});
+for (const [n, [title, sub]] of Object.entries(SONGS)) button('songs', title, sub, async (b) => { await start(); await A.setSong(n, 0.4); light(b, title); hot(); });
+for (const [n, title] of Object.entries(PLACES)) button('places', title, undefined, async (b) => { await start(); await A.setPlace(n); light(b, title); });
+for (const [n, v] of Object.entries(A.sfx)) button('shots', nice(n), undefined, async (b) => {
+  await start(); light(b, nice(n)); if (v[2]) A.set_(n, 0.8, 1); else A.shot(n, 1);
+});
+const hot = () => { if (!ride) A.song?.hot?.gain.gain.setTargetAtTime(+$('hot').value, A.ctx.currentTime, 0.1); };
+$('hot').oninput = hot; $('stop').onclick = () => { if (A.out) stop(); };
+for (const n of ['music', 'sfx']) $(n).oninput = (e) => A.set({ [n]: +e.target.value });
+</script></body></html>

@@ -1,0 +1,346 @@
+"""One-shot effects and vehicle loops, packed into one file: audio/sfx.mp3.
+
+    python3 tools/audio/sfx.py
+
+Tonal effects are written in D. The game shifts them to the key of the music that is playing.
+"""
+import json
+from score import *
+from voice import cheer, say, crowdify
+
+HALL, SMALL, PLATE = room(2.4, 7000, key='sfx-hall'), room(0.7, 8000, key='sfx-small'), room(1.3, 10000, key='sfx-plate', low=400)
+
+
+def inst(prog, notes, bank=0):
+    """Sampled instrument with notes given in seconds: (start, length, 'A5' or midi, velocity)."""
+    s = Song('inst', 60, max(1, int(np.ceil(max(n[0] + n[1] for n in notes)))), 1)
+    x = s.sampled(prog, [(b, d, pitch(m) if isinstance(m, str) else m, v) for b, d, m, v in notes], bank, 0)
+    return x[:n_(s.beats + 3)]
+
+
+def mix(sec, *parts):
+    """parts = (sound, start in seconds, gain[, pan])."""
+    out = np.zeros((n_(sec), 2))
+    for x, at, g, *p in parts:
+        put(out, pan(x, p[0] if p else 0), n_(at) if at else 0, g)
+    return fade(out, 0, min(0.25, sec * 0.2))
+
+
+def wet(x, ir, g=0.3, tail=None):
+    y = reverb(x, ir) * g
+    y[:len(x)] += pan(x)
+    return y if tail is None else y[:n_(len(x) / SR + tail)]
+
+
+def trim(x, floor=-54, r=0.05):
+    """Cut the inaudible end."""
+    a = np.abs(x).max(1) if x.ndim == 2 else np.abs(x)
+    k = np.nonzero(a > a.max() * db(floor))[0][-1]
+    return fade(x[:k + 1], 0.0005, r)
+
+
+def bells(names, gap=0.07, g=1.0, dec=0.7, prog=None):
+    x = np.zeros((n_(len(names) * gap + 2.2), 2))
+    for i, nm in enumerate(names):
+        put(x, pan(fm(pitch(nm), 0.05, 3.5, 1.6, dec, 2.0, 0.09), (-1) ** i * 0.25), n_(i * gap), g * 0.5)
+    return x + mix(len(x) / SR, (inst(prog or 9, [(i * gap, 0.6, nm, 100) for i, nm in enumerate(names)]), 0, 0.9))
+
+
+def whoosh(sec, f0, f1, peak=0.4, q=1.0, key=0):
+    t = np.linspace(0, 1, n_(sec))
+    e = np.where(t < peak, (t / peak) ** 2, ((1 - t) / (1 - peak)) ** 1.6)
+    fc = f0 * (f1 / f0) ** (np.where(t < peak, t / peak, 1 - (t - peak) / (1 - peak) * 0.7))
+    return np.stack([svf(noise(sec, ('wh', key, c)), fc, q, 'band') for c in (0, 1)], 1) * e[:, None]
+
+
+def shatter(n=40, sec=0.6, lo=2500, hi=9500, key=0):
+    g = rng('shatter', key)
+    out = np.zeros((n_(sec + 0.6), 2))
+    for _ in range(n):
+        d = g.uniform(0.02, 0.14)
+        t = t_(d * 5)
+        f = g.uniform(lo, hi)
+        put(out, pan(fade(np.sin(2 * np.pi * f * t) * np.exp(-t / d), 0.0004), g.uniform(-0.8, 0.8)), n_(sec * g.random() ** 2.2), g.uniform(0.1, 0.4))
+    b = filt(noise(0.12, ('shb', key)), 'high', 3000) * np.exp(-t_(0.12) / 0.02)
+    put(out, b, 0, 0.6)
+    return out
+
+
+def snow(sec=0.4, key=0, f=(300, 3500), dec=0.09):
+    """Packed snow bursting: filtered noise broken into grains."""
+    g = rng('snow', key)
+    t = t_(sec)
+    x = filt(noise(sec, ('snw', key)), 'band', f) * np.exp(-t / dec)
+    x *= 0.5 + np.interp(t, np.arange(0, sec + 0.01, 0.006), g.random(len(np.arange(0, sec + 0.01, 0.006))) ** 2 * 1.6)
+    return fade(x + 0.8 * np.sin(2 * np.pi * np.cumsum(60 + 90 * np.exp(-t / 0.03)) / SR) * np.exp(-t / 0.08), 0.001, 0.05)
+
+
+def thump(f=55, sec=0.5, dec=0.14, punch=120):
+    t = t_(sec)
+    return fade(np.tanh(1.8 * np.sin(2 * np.pi * np.cumsum(f + punch * np.exp(-t / 0.025)) / SR) * np.exp(-t / dec)), 0.0008, 0.05)
+
+
+def metal(key=0, sec=0.5, base=420, n=14, dec=0.12):
+    g = rng('metal', key)
+    t = t_(sec)
+    x = sum(np.sin(2 * np.pi * base * r * t + g.random() * 6) * np.exp(-t / (dec * g.uniform(0.4, 1.4))) / (1 + i * 0.12)
+            for i, r in enumerate(np.sort(g.uniform(1, 11, n))))
+    return fade(x / 4, 0.0004, 0.05)
+
+
+def jet(sec=1.0, key=0):
+    """Boost ignition: a thump, a roar and a rising tone."""
+    t = t_(sec)
+    e = np.minimum(1, t / 0.02) * np.exp(-t / (sec * 0.32))
+    roar = np.stack([svf(noise(sec, ('jet', key, c)), 500 + 3800 * np.exp(-t / 0.25), 0.8) for c in (0, 1)], 1)
+    crack = 0.6 + 0.4 * np.sign(np.sin(2 * np.pi * 47 * t)) * np.exp(-t / 0.3)
+    tone = svf(saw(120 + 260 * (1 - np.exp(-t / 0.22)), sec), 1800, 1.2) * np.exp(-t / 0.3)
+    return fade(np.tanh(roar * (e * crack)[:, None] * 1.4 + pan(tone * 0.35)) + pan(thump(48, sec, 0.16) * 0.9), 0.001, 0.08)
+
+
+def gull(key=0):
+    """Herring gull: a run of bent, harmonic-rich cries."""
+    g = rng('gull', key)
+    parts, at = [], 0
+    for i in range(int(g.integers(3, 6))):
+        d = 0.42 - i * 0.04 + g.uniform(-0.03, 0.03)
+        u = np.linspace(0, 1, n_(d))
+        f = (1050 + 450 * np.sin(np.pi * u ** 0.6) - 260 * u) * g.uniform(0.95, 1.05) * (1 + 0.012 * np.sin(2 * np.pi * 38 * u * d))
+        x = svf(np.tanh(saw(f, d) * 1.5), 2900, 2.5, 'band') + 0.5 * svf(saw(f, d, 0.3), 1500, 2, 'band')
+        parts.append((fade(x * np.sin(np.pi * u ** 0.7) ** 0.8, 0.02, 0.05), at, 0.8))
+        at += d * 0.92
+    return wet(mix(at + 0.2, *parts), SMALL, 0.25)
+
+
+def foghorn(f=73.4, sec=1.9):
+    t = t_(sec)
+    e = np.minimum(1, t / 0.07) * np.minimum(1, (sec - t) / 0.25)
+    bend = 1 - 0.05 * np.exp(-t / 0.05)
+    x = sum(saw(f * r * bend, sec, i * 0.3) * a for i, (r, a) in enumerate(((1, 1), (1.004, 0.8), (1.4983, 0.7), (2.003, 0.4), (0.5, 0.6))))
+    x = svf(np.tanh(x * 0.8), 850 * e + 90, 1.0) * e + filt(noise(sec, 'fh'), 'band', (200, 1500)) * e * 0.06
+    return wet(np.tanh(x * 1.3), HALL, 0.45, 1.8)
+
+
+def thunder(key=0):
+    g = rng('th', key)
+    sec = 5.0
+    t = t_(sec)
+    out = np.zeros((len(t), 2))
+    for c in (0, 1):
+        n = noise(sec, ('th', key, c))
+        roll = sum(np.exp(-np.maximum(0, t - a) / g.uniform(0.3, 0.9)) * (t > a) * g.uniform(0.3, 1) for a in np.r_[0.12, g.uniform(0.1, 2.2, 7)])
+        out[:, c] = svf(n, 90 + 900 * np.exp(-t / 0.5), 0.7) * roll * 1.6 + filt(n, 'band', (900, 8000)) * np.exp(-t / 0.09) * 1.1 + filt(n, 'low', 70) * roll * 5
+    return fade(np.tanh(out * 1.1), 0.002, 1.2)
+
+
+def ice_rise(sec=0.9, up=True):
+    n = 26
+    parts = []
+    for i in range(n):
+        u = i / n
+        m = 74 + [0, 2, 4, 7, 9][i % 5] + 12 * (i // 5) * 0.8
+        parts.append((fm(m, 0.03, 2.76, 1.2, 0.18, 0.4, 0.05), (u if up else 1 - u) ** 1.3 * sec, 0.16, np.sin(i * 2.1) * 0.7))
+    return mix(sec + 0.8, *parts, (sweep(sec, 1500, 12000, up), 0, 0.35))
+
+
+# --- vehicle loops: each is a whole number of cycles, so it repeats without a seam
+def engine(f, sec=1.2, rough=0.05, bright=1.0, key=0):
+    """Single-cylinder kart engine at f firings per second: pressure pulses through a tuned exhaust."""
+    n = int(round(sec * f))
+    L = n_(n / f)
+    x = np.zeros(L * 3)
+    t = t_(0.05)
+    for k in range(n * 3):
+        i = k % n
+        a = 1 + rough * _loop(key, i, 0) * 3 + (0.12 if i % 2 else 0)
+        at = int((k + rough * 0.25 * _loop(key, i, 1)) / f * SR)
+        p = np.exp(-t / 0.0022) - np.exp(-t / 0.0005) - 0.35 * np.exp(-((t - 0.0052) / 0.0016) ** 2)
+        put(x, p * a, max(0, at))
+        put(x, rng('en', key, i).standard_normal(len(t)) * np.exp(-t / 0.004) * 0.10 * bright * a, max(0, at))
+    pipes = ((310, 5, 0.9), (640, 6, 0.8), (1150, 5, 0.6 * bright), (2300, 4, 0.4 * bright), (4100, 3, 0.2 * bright))
+    y = filt(x, 'low', 420) * 0.7 + sum(svf(x, fc, q, 'band') * a for fc, q, a in pipes)
+    y = np.tanh(y / np.abs(y).max() * 2.4)
+    y = filt(y, 'high', 45)
+    return y[L:2 * L] * 0.6
+
+
+def _loop(*key):
+    return rng('l', *key).standard_normal()
+
+
+def noise_loop(sec, bands, key=0, mod=None):
+    """Seamless filtered noise. bands = [(low, high, gain)], mod = [(cycles per loop, depth)]."""
+    n = n_(sec)
+    out = np.zeros((n, 2))
+    f = np.fft.rfftfreq(n, 1 / SR)
+    for c in (0, 1):
+        g = rng('nl', key, c)
+        shape = sum(a * np.exp(-0.5 * (np.log2(np.maximum(f, 1) / np.sqrt(lo * hi)) / (np.log2(hi / lo) / 2)) ** 2) / np.sqrt(hi - lo) for lo, hi, a in bands)
+        out[:, c] = np.fft.irfft(shape * np.exp(2j * np.pi * g.random(len(f))), n)
+    u = np.arange(n) / n
+    for i, (k, d) in enumerate(mod or []):
+        out *= (1 + d * np.sin(2 * np.pi * k * u + i * 1.7))[:, None]
+    return out / np.sqrt((out ** 2).mean()) * 0.16
+
+
+def grains(sec, rate, f, dec, key=0):
+    """Seamless crackle: gravel, sparks, packed snow."""
+    g = rng('gr', key)
+    L = n_(sec)
+    x = np.zeros((L + SR, 2))
+    for _ in range(int(sec * rate)):
+        d = g.uniform(0.3, 1.2) * dec
+        b = g.standard_normal(n_(d * 5)) * np.exp(-t_(d * 5) / d)
+        put(x, pan(b, g.uniform(-0.6, 0.6)), int(g.random() * L), g.random() ** 2)
+    x[:SR] += x[L:]
+    return filt(np.concatenate([x[:L]] * 3), 'band', f)[L:2 * L] * 0.5
+
+
+def squeal(sec=1.6, key=0):
+    """Tyres at the limit: a few unstable squeaks over a scrub."""
+    n = n_(sec)
+    u = np.arange(n) / n
+    out = np.zeros((n, 2))
+    for i, f in enumerate((780, 985, 1240, 1630)):
+        c = round(f * sec)
+        ph = 2 * np.pi * c * u + 5 * np.sin(2 * np.pi * (3 + i) * u + i) + 1.4 * np.sin(2 * np.pi * (31 + 4 * i) * u)
+        a = 0.6 + 0.4 * np.sin(2 * np.pi * (2 + i) * u + i * 2)
+        out += pan((np.sin(ph) + 0.4 * np.sin(2 * ph) + 0.2 * np.sin(3 * ph)) * a / (1 + i * 0.4), np.sin(i * 2) * 0.4)
+    return np.tanh(out * 0.6) * 0.3 + noise_loop(sec, [(500, 2600, 1)], key) * 0.4
+
+
+LOOPS = {
+    'engine-low': lambda: engine(38, 1.6, 0.09, 0.7, 1), 'engine-mid': lambda: engine(84, 1.5, 0.05, 1.0, 2), 'engine-high': lambda: engine(152, 1.4, 0.035, 1.25, 3),
+    'tyre': squeal,
+    'slide': lambda: noise_loop(2, [(700, 5000, 1), (120, 400, 0.6)], 'slide', [(3, 0.2), (7, 0.15)]) + grains(2, 160, (900, 6000), 0.008, 'slide') * 0.8,
+    'road': lambda: noise_loop(2, [(60, 320, 1), (500, 1600, 0.35)], 'road', [(5, 0.1)]),
+    'snow': lambda: noise_loop(2, [(200, 1400, 1), (2500, 6000, 0.3)], 'snow', [(4, 0.12)]) * 0.8 + grains(2, 240, (400, 5000), 0.007, 'snowroll') * 0.7,
+    'wet': lambda: noise_loop(2, [(1500, 9000, 1), (200, 800, 0.5)], 'wet', [(3, 0.14), (8, 0.08)]),
+    'flood': lambda: noise_loop(2.4, [(250, 2500, 1), (90, 250, 0.8), (3000, 9000, 0.3)], 'flood', [(5, 0.25), (11, 0.15)]),
+    'wood': lambda: sum(np.roll(np.pad(pan(thump(105, 0.12, 0.03, 60)), ((0, n_(1.0) - n_(0.12)), (0, 0))), int(n_(1.0) * i / 8), 0) * (0.5 if i % 2 else 0.35) for i in range(8)),
+    'wind': lambda: noise_loop(4, [(250, 900, 1), (900, 3500, 0.35)], 'wind', [(2, 0.2), (5, 0.12)]),
+    'jet': lambda: np.tanh(noise_loop(1.5, [(90, 500, 1), (700, 4000, 0.5)], 'jetl', [(70, 0.35)]) * 2.2) * 0.4,
+    'sparks': lambda: grains(1.5, 130, (3000, 13000), 0.005, 'sparks') + noise_loop(1.5, [(3500, 9000, 1)], 'spk', [(45, 0.6)]) * 0.35,
+    'sleighbells': lambda: _bell_loop(),
+    'shimmer': lambda: _shimmer(),
+}
+
+
+def _bell_loop():
+    L = n_(1.6)
+    x = np.zeros((L * 2 + SR, 2))
+    for i in range(16):
+        put(x, sleigh(0.1, i % 8), i * L // 8, 1.0 if i % 2 == 0 else 0.55)
+    return x[L:2 * L] * 1.2
+
+
+def _shimmer():
+    n = n_(2)
+    u = np.arange(n) / n
+    out = np.zeros((n, 2))
+    for i, m in enumerate((86, 90, 93, 98, 102)):
+        c = round(hz(m) * 2)
+        out += pan(np.sin(2 * np.pi * c * u) * (0.5 + 0.5 * np.sin(2 * np.pi * (5 + 2 * i) * u + i)), np.sin(i * 2.4) * 0.8)
+    return out * 0.06
+
+
+def shots():
+    ho = crowdify(say('Ho! Ho! Ho!'), 1, semis=(-7, -7), spread=0, shout=0.3)
+    slip = lambda sec, a, b: svf(saw(np.geomspace(a, b, n_(sec)), sec, 0, 0.3), 2600, 2) * np.sin(np.linspace(0, np.pi, n_(sec))) ** 0.5
+    pop = lambda f, d=0.05: np.sin(2 * np.pi * np.cumsum(np.linspace(f, f * 2.2, n_(d))) / SR) * np.exp(-t_(d) / (d * 0.4))
+    out = {
+        # menus and start
+        'ui-move': mix(0.2, (fm(81, 0.01, 2, 0.8, 0.05, 0.1), 0, 0.5)),
+        'ui-select': bells(['A5', 'D6'], 0.06, 0.9, 0.35), 'ui-back': bells(['D6', 'A5'], 0.06, 0.8, 0.3),
+        'card': wet(mix(0.9, (whoosh(0.3, 800, 5000, 0.6), 0, 0.25), (bells(['D6', 'F#6', 'A6'], 0.07, 0.6, 0.6), 0.12, 0.8)), PLATE, 0.3),
+        'count': wet(mix(0.7, (inst(14, [(0, 0.5, 'D5', 110)]), 0, 0.9), (fm(74, 0.12, 1, 1, 0.25, 0.3), 0, 0.5), (thump(65, 0.4), 0, 0.5)), PLATE, 0.2),
+        'go': wet(mix(1.6, (inst(61, [(0, 0.9, m, 120) for m in ('D5', 'F#5', 'A5', 'D6')]), 0, 1.0), (inst(14, [(0, 1, 'D6', 110)]), 0, 0.7), (crash(0.9), 0, 0.4), (thump(50, 0.6), 0, 0.8), (cheer(1.6, 24, 'go'), 0.05, 0.35)), PLATE, 0.2),
+        'door': wet(mix(3.0, (whoosh(1.0, 300, 7000, 0.35), 0, 0.9), (thump(42, 1.0, 0.3), 0.3, 0.9), (bells(['D6', 'A6', 'F#6', 'D7', 'A6', 'D7'], 0.085, 0.8, 1.1), 0.28, 0.75),
+                        (inst(14, [(0, 2, 'D5', 105), (0.0, 2, 'A5', 90)]), 0.3, 0.8), (sleigh(0.4), 0.3, 0.9), (inst(46, [(i * 0.035, 1.5, m, 90) for i, m in enumerate((50, 57, 62, 66, 69, 74, 78, 81, 86, 90, 93))]), 0.25, 0.6)), HALL, 0.35, 1.5),
+        # driving
+        'hop': mix(0.22, (pop(180, 0.09), 0, 0.5), (whoosh(0.16, 500, 1600, 0.3), 0, 0.35)),
+        'skid': fade(mix(0.4, (squeal(1.6)[:n_(0.4)], 0, 1.3)) * np.linspace(1, 0, n_(0.4))[:, None], 0.01, 0.05),
+        **{f'drift-{i}': wet(mix(0.7, (bells(ns, 0.04, 0.7, 0.35), 0, 0.8), (grains(0.4, 300, (3000, 12000), 0.005, i) * np.linspace(1, 0, n_(0.4))[:, None], 0, 0.8), (jet(0.4, i), 0, 0.15 * i)), SMALL, 0.2)
+           for i, ns in ((1, ['D5', 'A5']), (2, ['F#5', 'D6']), (3, ['A5', 'D6', 'A6']))},
+        'boost': jet(1.1), 'boost-big': mix(1.7, (jet(1.6, 1), 0, 1.0), (whoosh(1.2, 400, 6000, 0.25, key=2), 0, 0.5), (supersaw(62, 0.5, 7, 0.2, 0.01, 0.4, 0.5, 0.7, (400, 5000), 0.3), 0.02, 0.35)),
+        'jump': mix(0.8, (whoosh(0.7, 350, 2600, 0.35, key=3), 0, 0.8), (pop(130, 0.14), 0, 0.5)),
+        'leap': wet(mix(3.0, (whoosh(2.6, 180, 3000, 0.22, key=4), 0, 1.0), (thump(45, 0.8, 0.25), 0, 0.9), (inst(52, [(0, 2.2, m, 100) for m in ('D4', 'A4', 'D5', 'F#5', 'A5')]), 0, 0.8), (inst(46, [(i * 0.03, 1.2, 62 + d, 88) for i, d in enumerate((0, 4, 7, 12, 16, 19, 24, 28, 31, 36))]), 0.1, 0.6)), HALL, 0.35, 1.0),
+        'trick': wet(mix(0.7, (whoosh(0.4, 900, 5000, 0.4, key=5), 0, 0.7), (bells(['D6', 'E6', 'A6'], 0.05, 0.8, 0.4), 0.03, 0.8)), PLATE, 0.2),
+        'land': mix(0.5, (thump(70, 0.35, 0.09), 0, 0.9), (snow(0.35, 1), 0, 0.45), (metal(1, 0.25, 500, 10, 0.05), 0.01, 0.12)),
+        'land-big': wet(mix(1.6, (thump(38, 1.2, 0.35, 160), 0, 1.0), (snow(0.9, 2, (150, 4000), 0.25), 0, 0.8), (metal(2, 0.6, 320, 16, 0.14), 0.01, 0.35), (crash(0.8), 0, 0.35), (drum(50, 0.7), 0, 0.9)), HALL, 0.25, 0.8),
+        'wall': mix(0.6, (thump(85, 0.3, 0.07), 0, 0.8), (metal(3, 0.5, 380), 0, 0.5), (filt(noise(0.2, 'w'), 'band', (400, 5000)) * np.exp(-t_(0.2) / 0.04), 0, 0.5), (grains(0.35, 200, (2500, 11000), 0.005, 'wg') * np.linspace(1, 0, n_(0.35))[:, None], 0.02, 0.8)),
+        'bump': mix(0.3, (thump(120, 0.2, 0.05), 0, 0.7), (metal(4, 0.2, 620, 8, 0.04), 0, 0.3), (pop(300, 0.06), 0, 0.3)),
+        'rescue': wet(mix(1.0, (ice_rise(0.7), 0, 0.9), (whoosh(0.8, 400, 3000, 0.6, key=6), 0, 0.4)), PLATE, 0.3),
+        # collecting
+        'coin': mix(0.7, (bells(['A5', 'E6'], 0.055, 0.8, 0.4), 0, 0.8), (metal(5, 0.12, 2600, 6, 0.03), 0, 0.15)),
+        'coin-max': mix(0.9, (bells(['A5', 'E6', 'A6'], 0.055, 0.8, 0.5), 0, 0.8)),
+        'memory': wet(mix(2.2, (bells(['D5', 'F#5', 'A5', 'D6', 'F#6', 'A6', 'D7'], 0.075, 0.8, 0.8), 0, 0.8), (inst(52, [(0, 1.4, m, 90) for m in ('D5', 'F#5', 'A5')]), 0.15, 0.5), (inst(61, [(0.5, 0.7, m, 105) for m in ('D5', 'A5', 'D6')]), 0, 0.5)), HALL, 0.3, 1.0),
+        'box': mix(0.9, (shatter(34, 0.4, key=1), 0, 0.7), (filt(noise(0.3, 'paper'), 'band', (900, 7000)) * np.exp(-t_(0.3) / 0.07) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 31 * t_(0.3)))), 0, 0.5), (bells(['D6', 'A6'], 0.05, 0.5, 0.4), 0.02, 0.6), (thump(110, 0.2, 0.05), 0, 0.5)),
+        'roll': mix(0.09, (fm(86, 0.005, 2, 0.6, 0.025, 0.06), 0, 0.5)),
+        'ready': wet(mix(0.9, (bells(['A5', 'D6', 'F#6', 'A6'], 0.055), 0, 0.8)), PLATE, 0.2),
+        # tools
+        'use-franz': mix(1.2, (filt(noise(0.16, 'cr'), 'band', (1200, 9000)) * np.exp(-t_(0.16) / 0.03) * (rng('cr').random(n_(0.16)) > 0.6), 0, 0.9), (jet(1.1, 3), 0.05, 0.9)),
+        'use-punsch': mix(1.2, *[(pop(260 + 70 * i, 0.07), i * 0.085, 0.6) for i in range(3)], (jet(0.9, 4), 0.22, 0.85)),
+        'use-snowball': mix(0.6, (snow(0.15, 5), 0, 0.4), (whoosh(0.45, 700, 3800, 0.25, 1.6, 7), 0, 1.0)),
+        'use-fisch': mix(0.6, (slip(0.13, 700, 190), 0, 0.5), (filt(noise(0.2, 'sq'), 'band', (250, 1600)) * np.exp(-t_(0.2) / 0.05), 0.09, 0.8), (pop(140, 0.08), 0.1, 0.6)),
+        'use-globe': wet(mix(1.2, (ice_rise(0.45), 0, 0.8), (bells(['D6', 'A6', 'D7'], 0.09, 0.7, 0.9), 0.15, 0.6)), PLATE, 0.35),
+        'use-horn': mix(3.4, (foghorn(), 0, 1.0), (thump(36, 0.9, 0.3), 0, 0.7)),
+        'use-gull': gull(3),
+        'use-star': wet(mix(1.6, (bells(['D5', 'F#5', 'A5', 'D6', 'F#6', 'A6', 'D7', 'F#7'], 0.045, 0.9, 0.5), 0, 0.8), (inst(61, [(0.36, 0.7, m, 115) for m in ('D5', 'F#5', 'A5', 'D6')]), 0, 0.7), (crash(0.8), 0.36, 0.35)), HALL, 0.25, 0.7),
+        'use-ice': wet(mix(1.8, (ice_rise(1.0, False), 0, 1.0), (whoosh(1.4, 600, 9000, 0.3, 1.8, 8), 0, 0.7), (shatter(50, 0.9, 3000, 11000, 2), 0.3, 0.5)), HALL, 0.35, 0.8),
+        'use-santa': wet(mix(2.2, (sleigh(0.3, 1), 0, 0.9), (sleigh(0.3, 2), 0.35, 0.9), (sleigh(0.3, 3), 0.7, 0.9), (ho, 0.15, 1.1), (whoosh(1.6, 300, 4000, 0.5, key=9), 0, 0.6)), HALL, 0.25, 0.8),
+        # trouble
+        'hit': mix(1.2, (thump(80, 0.3, 0.08), 0, 0.9), (metal(6, 0.4, 340), 0, 0.4), (slip(0.8, 950, 260), 0.05, 0.28), (squeal(1.6)[:n_(0.8)] * np.linspace(1, 0, n_(0.8))[:, None], 0.05, 0.9)),
+        'frozen': wet(mix(1.0, (ice_rise(0.35), 0, 0.7), (shatter(30, 0.25, 3000, 10000, 3), 0.25, 0.6), (thump(90, 0.2), 0.25, 0.5)), PLATE, 0.3),
+        'shield-pop': wet(mix(0.9, (shatter(60, 0.35, 2000, 9000, 4), 0, 1.0), (bells(['A6', 'D6'], 0.06, 0.6, 0.4), 0.02, 0.5)), PLATE, 0.3),
+        'blocked': mix(0.4, (metal(7, 0.35, 1400, 9, 0.09), 0, 0.5), (fm(86, 0.02, 2.4, 1.2, 0.12, 0.2), 0, 0.3)),
+        'splat': mix(0.6, (snow(0.5, 6, (250, 5000), 0.11), 0, 1.1), (thump(95, 0.2, 0.05), 0, 0.5)),
+        'gull-near': gull(5), 'smash': mix(0.8, (snow(0.4, 8, (200, 5000)), 0, 0.5), (metal(8, 0.6, 260, 16, 0.16), 0, 0.6), (thump(60, 0.4, 0.12), 0, 0.9), (grains(0.5, 160, (700, 6000), 0.012, 'sm') * np.linspace(1, 0, n_(0.5))[:, None], 0, 1.0)),
+        'cheer': cheer(1.5, 16, 'c1'), 'applause': cheer(5.5, 60, 'c2', claps=True),
+        'thunder-1': thunder(1), 'thunder-2': thunder(2),
+        'shrink': wet(mix(1.5, (svf(saw(np.geomspace(300, 2400, n_(1.0)), 1.0) * (0.6 + 0.4 * np.sin(2 * np.pi * 13 * t_(1.0))), 3000, 1.5), 0, 0.3), (ice_rise(1.0), 0, 0.8)), PLATE, 0.35),
+        'grow': wet(mix(1.5, (svf(saw(np.geomspace(2000, 180, n_(1.0)), 1.0) * (0.6 + 0.4 * np.sin(2 * np.pi * 11 * t_(1.0))), 2500, 1.5), 0, 0.3), (thump(45, 0.8, 0.25), 0.9, 0.8)), PLATE, 0.35),
+    }
+    return out
+
+
+# Loudness in LUFS over the loudest 0.4 s; anything not listed gets -17
+LOUD = {'ui-move': -26, 'ui-back': -22, 'ui-select': -20, 'roll': -28, 'hop': -23, 'skid': -23, 'card': -21, 'bump': -20, 'coin': -20, 'coin-max': -19, 'blocked': -22, 'land': -18, 'land-big': -12,
+        'leap': -14, 'use-horn': -12, 'door': -14, 'boost-big': -14, 'thunder-1': -14, 'thunder-2': -16, 'memory': -15, 'use-star': -14, 'go': -14, 'applause': -19, 'cheer': -20, 'hit': -15}
+
+
+def peak_loudness(x):
+    n = n_(0.4)
+    x = pan(x) if x.ndim == 1 else x
+    x = np.concatenate([x, np.zeros((n, 2))])
+    return max(loudness(x[i:i + n]) for i in range(0, max(1, len(x) - n), n // 4))
+
+
+def main():
+    """Lay everything end to end. A click at 0.1 s lets the game measure the decoder's own delay."""
+    gap, out, index = np.zeros((n_(0.06), 2)), [np.zeros((n_(0.4), 2))], {}
+    out[0][n_(0.1)] = 0.9
+    at = len(out[0])
+    for name, x in shots().items():
+        x = trim(x)
+        x = limit(x * db(LOUD.get(name, -17) - peak_loudness(x)), -1.5)
+        index[name] = [round(at / SR, 5), round(len(x) / SR, 5)]
+        out += [x, gap]
+        at += len(x) + len(gap)
+    k = n_(0.08)
+    for name, f in LOOPS.items():
+        x = f()
+        x = pan(x) if x.ndim == 1 else x
+        x = x * min(db(-20 - loudness(np.tile(x, (4, 1)))), 0.85 / np.abs(x).max())
+        reps = np.concatenate([x[-k:], x, x[:k]])
+        index[name] = [round((at + k) / SR, 5), round(len(x) / SR, 5), 1]
+        out += [reps, gap]
+        at += len(reps) + len(gap)
+    x = np.concatenate(out)
+    save('sfx', x, q=4)
+    json.dump(index, open(os.path.join(OUT, 'sfx.json'), 'w'), separators=(',', ':'))
+    print(len(index), 'sounds', round(len(x) / SR, 1), 's')
+
+
+if __name__ == '__main__':
+    main()
