@@ -108,8 +108,8 @@ export class Show {
     if (b.on === 2 && dt) this.parts.add(V, W.set(0, 0, 0), 0.35, 0xdfe8ff, 2, 0.5, 0.05, 0, 0);
   }
   follow(me, kp, dt) {
-    let e = null; for (const q of this.stages) if (Math.abs(q.beam[0] - me.s) < 85) e = q; this.near = damp(this.near, e ? 1 : 0, 5, dt); const on = this.near > 0.02; if (e) this.stage = e; for (const m of this.beams) m.visible = on; this.spot.visible = on; if (!on || !this.stage) return; this.hype = Math.max(this.hype, 0.4 * this.near);
-    const [s, side] = this.stage.beam, hw = this.T.hw[Math.floor(s)]; this.beamM.uniforms.k.value = 0.95 * this.near; this.beams.forEach((m, i) => { this.world(s + (i ? 7 : -7), side * (hw + 14.5), 9.4, m.position); const l = m.position.distanceTo(kp); m.lookAt(kp); m.scale.set(1.5, 1.5, l); }); this.spot.position.copy(kp); this.spot.position.y += 0.12; this.spot.scale.setScalar(7.5); this.spot.material.color.setRGB(0.85 * this.near, 0.75 * this.near, 1.15 * this.near);
+    let e = null; for (const q of this.stages) if (Math.abs(q.beam[0] - me.s) < 45) e = q; this.near = damp(this.near, e ? 1 : 0, 5, dt); const on = this.near > 0.02; if (e) this.stage = e; for (const m of this.beams) m.visible = on; this.spot.visible = on; if (!on || !this.stage) return; this.hype = Math.max(this.hype, 0.4 * this.near);
+    const [s, side] = this.stage.beam, hw = this.T.hw[Math.floor(s)]; this.beamM.uniforms.k.value = 0.4 * this.near; this.beams.forEach((m, i) => { this.world(s + (i ? 7 : -7), side * (hw + 14.5), 9.4, m.position); const l = m.position.distanceTo(kp); m.lookAt(kp); m.scale.set(1.2, 1.2, l); }); this.spot.position.copy(kp); this.spot.position.y += 0.12; this.world(me.s, me.x, 1, W).sub(this.world(me.s, me.x, 0, V)); this.spot.quaternion.setFromUnitVectors(V.set(0, 1, 0), W); this.spot.scale.setScalar(7.5); this.spot.material.color.setRGB(0.4 * this.near, 0.32 * this.near, 0.55 * this.near);
   }
   react(e, G) {
     const me = G.race.me, k = e.id >= 0 ? G.race.karts[e.id] : me, own = k === me, p = this.parts; if (!own && Math.abs(k.s - me.s) > 60) return;

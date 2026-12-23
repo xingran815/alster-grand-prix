@@ -6,7 +6,7 @@
 import { F } from './track.js';
 
 export const FLOAT = (i) => ({ s: 58 + i * 86, side: i % 2 ? 1 : -1, off: 7 }); // parade trucks of July, as scenes.js puts them
-const WATER = [190, 430], STAGE = [[108, -1], [318, 1], [505, -1]]; // tables of April and stages of September [metre, side], as scenes.js puts them
+const WATER = [190, 430], STAGE = [[64, -1], [493, 1], [556, -1]]; // tables of April and stages of September [metre, side], as scenes.js puts them
 export function shows(T) {
   const out = [], at = Object.fromEntries(T.sections.map((S) => [S.id, { a: S.s0, b: S.s1, L: S.s1 - S.s0 }])), m = T.marks, hw = (s) => T.hw[Math.floor(s)], add = (type, s, x, o = {}) => out.push({ type, s, x, ...o });
   const five = (a, b, sides = [-1, 1], o) => { for (const side of sides) add('five', a, 0, { l: b - a, side, ...o }); }, part = (a, b, o) => add('part', a, 0, { l: b - a, ...o }), cue = (what, s, strength, o) => add('cue', s, 0, { what, strength, ...o });

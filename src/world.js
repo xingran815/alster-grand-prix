@@ -19,7 +19,7 @@ const V = new THREE.Vector3(), W = new THREE.Vector3(), HOUSE = Object.fromEntri
 class Ctx {
   constructor(track, i, course) {
     this.T = track; this.sec = track.sections[i]; this.i = i; this.id = this.sec.id; this.s0 = this.sec.s0; this.len = this.sec.s1 - this.sec.s0;
-    this.g = new THREE.Group(); this.b = new Batch(); this.r = rng(1000 + i * 77); this.anims = []; this.crowd = new Crowd(); this.houses = new Houses(); this.props = new Props(); this.lampList = []; this.stars = []; this.b.ctx = this; this.course = course; this.mx = new THREE.Matrix4(); this.f = {}; this.base = -1; this.mirrorY = null;
+    this.g = new THREE.Group(); this.b = new Batch(); this.r = rng(1000 + i * 77); this.anims = []; this.crowd = new Crowd(); this.houses = new Houses(); this.unmirrored = []; this.props = new Props(); this.lampList = []; this.stars = []; this.b.ctx = this; this.course = course; this.mx = new THREE.Matrix4(); this.f = {}; this.base = -1; this.mirrorY = null;
   }
   mark(n) { return this.T.marks[n] - this.s0; }
   // Height of the ground beside a banked road: it leans with the road and levels out within 16 m.
@@ -150,7 +150,7 @@ export class World {
   }
   // Height of the mirror, what it must not show, and its strength. It fades where only one of two neighbours has one.
   mirror(s) {
-    const [c, n] = this.on.map((i) => this.sec[i]), has = (q) => q && !q.mirrorOff && q.mirrorY !== null, hide = this.on.flatMap((i) => [this.sec[i].waterMesh, this.sec[i].road]); const small = (q) => (q.small ??= q.g.children.filter((o) => o.name === 'crowd' || o.name.includes('.'))); if (c.mirrorBare) hide.push(...small(c)); if (n && c.mirrorAlone) hide.push(n.g); else if (n) hide.push(...small(n));
+    const [c, n] = this.on.map((i) => this.sec[i]), has = (q) => q && !q.mirrorOff && q.mirrorY !== null, hide = this.on.flatMap((i) => [this.sec[i].waterMesh, this.sec[i].road, ...this.sec[i].unmirrored]); const small = (q) => (q.small ??= q.g.children.filter((o) => o.name === 'crowd' || o.name.includes('.'))); if (c.mirrorBare) hide.push(...small(c)); if (n && c.mirrorAlone) hide.push(n.g); else if (n) hide.push(...small(n));
     const left = c.s0 + c.len - s, next = n && n.i > c.i; if (has(c)) return [c.mirrorY, hide, next && !has(n) && !n.mirrorOff ? smooth(left / 90) : 1]; return next && has(n) && left < 150 ? [n.mirrorY, hide, smooth((150 - left) / 60)] : [null, hide, 0];
   }
   update(t, dt, s) { for (const i of this.on) { const c = this.sec[i]; for (const f of c.anims) f(t, dt, s - c.s0); } }

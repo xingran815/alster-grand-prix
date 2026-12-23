@@ -56,19 +56,21 @@ export function buildCourse() {
     kicker(q + 188, -3.6, 6, 13, 2.6); coins(q + 205, -3.6, -3.6, 4, 7); star(q + 210, -3.6, 4.4); pad(q + 268, 0, 5);
     zone(40, 250, 'gust');
   });
-  // ---- MAR: time jump on the Reeperbahn
+  // ---- MAR: Reeperbahn, time jump over the Kiez, then the narrow Grosse Freiheit
   month('mar', () => {
-    T.road(100, 0, 0, { w: 9 });
-    T.road(90, 40, 0);
-    T.road(90, -40, 0);
+    T.road(92, 0, 0, { w: 9 });
+    T.road(90, 40, 0, { bank: 0.5 });
+    T.road(90, -29, 0, { bank: 0.5 });
     T.road(120, 0, 0);
     T.leap({ ramp: 34, deg: 21, vmin: 46, g: 13, land: 95 });
-    T.road(85, -55, 0);
-    T.road(35, 0, 0);
-    boxes(70); coins(120, 5, -5, 9, 7);
-    pad(308, 0, 6); pad(352, 0, 6); pad(394, 0, 6);
-    coins(460, 0, 0, 6, 9); star(512, 0, 3.2);
-    boxes(662);
+    mark('freiheit', T.len - base);
+    T.road(70, -66, 0, { bank: 0.12, w: 5.9 });
+    T.road(95, 0, 0);
+    const f = T.marks.freiheit - base;
+    boxes(62); coins(112, 5, -5, 9, 7);
+    pad(300, 0, 6); pad(344, 0, 6); pad(386, 0, 6);
+    coins(452, 0, 0, 6, 9); star(504, 0, 3.2);
+    boxes(f + 76, [-3.6, -1.2, 1.2, 3.6]); coins(f + 100, 2.5, -2.5, 6, 8);
   });
   // ---- APR: the marathon, along the blue line
   month('apr', () => {
@@ -170,18 +172,22 @@ export function buildCourse() {
     pad(368, 0, 6); coins(420, 5, 5, 8, 10); pad(553, 0, 7); star(630, 0); pad(761, 0, 7);
     coins(808, 0, 0, 5, 12); boxes(950); coins(992, 4, 4, 6);
   });
-  // ---- SEP: Reeperbahn Festival
+  // ---- SEP: Reeperbahn Festival: Beatles-Platz, Grosse Freiheit, the stage on the Spielbudenplatz
   month('sep', () => {
-    T.road(125, 0, 0, { w: 8.5 });
-    T.road(70, 62, 0);
-    T.road(70, -62, 0);
-    T.road(115, 0, 0);
-    T.road(75, -66, 0);
-    T.road(80, 70, 0);
     T.road(110, 0, 0, { w: 9 });
-    boxes(85); coins(135, 4, 6, 6); coins(210, -4, -6, 5); pad(285, 0);
-    mover(255, 2, 6, 'taxi', { r: 1.2, len: 2.4 }); mover(490, -3, 6, 'taxi', { r: 1.2, len: 2.4 });
-    kicker(478, -4, 5, 12, 2.4, 'stage'); coins(494, -4, -4, 3, 7); star(458, 7.2); boxes(560); pad(610, 0);
+    T.road(70, 62, 0, { bank: 0, w: 5.9 });
+    mark('gasse', T.len - base);
+    T.road(110, 0, 0);
+    T.road(70, -62, 0, { bank: 0.12, w: 9 });
+    mark('platz', T.len - base);
+    T.road(90, 0, 0);
+    T.road(75, -66, 0, { bank: 0.5 });
+    T.road(75, 70, 0, { bank: 0.5 });
+    T.road(85, 0, 0);
+    const g = T.marks.gasse - base, q = T.marks.platz - base;
+    boxes(76); coins(116, 4, 5, 6); pad(g + 14, 0, 4.4); star(g + 62, 4.6); coins(g + 74, -3, 3, 6, 7);
+    mover(24, 2, 6, 'taxi', { r: 1.2, len: 2.4 }); mover(q + 96, -3, 6, 'taxi', { r: 1.2, len: 2.4 });
+    boxes(q + 66); coins(q + 172, -4, -6, 5); pad(q + 230, -4, 4); kicker(q + 258, -4, 5, 12, 2.4, 'stage'); coins(q + 274, -4, -4, 3, 7);
   });
   // ---- OCT: storm surge at the Fischmarkt
   month('oct', () => {
