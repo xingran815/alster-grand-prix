@@ -1,10 +1,9 @@
 // The June heatwave, 39.1 °C: a white sun over the road, mirages, soft tar, a Christmas that melts, and water in arcs across the road.
 import * as THREE from '../vendor/three.module.min.js';
 import { U, Q, buffers, sign } from './gfx.js';
-import * as P from './props.js';
 import * as TX from './textures.js';
 import { TAU, clamp, lerp } from './util.js';
-import { ENV, OLD, SUM, stroll, fountainAt, parasol, tuft } from './scenes.js';
+import { ENV, OLD, SUM, fountainAt, parasol, tuft } from './scenes.js';
 
 const PI = Math.PI, BRIGHT = [0xe8352a, 0x2a86d8, 0xf6c020, 0x28a860, 0xff7aa0, 0xffffff], STRAW = [0xf0e0b0, 0xffffff, 0xe8d088], X = new THREE.Matrix4(), V = new THREE.Vector3();
 
@@ -15,7 +14,7 @@ export function heatwave(c, a, b) {
     c.kerb(u, v, 0, 4.4); c.both('lawn', u, v, [[4.3, 0.18], [5, 0.24], [14, 0.4], [80, 0.6]], 0xe8b878, { clamp: true, bump: 0.35, step: 4, k: 1.45 }); // grass as dry as straw
     for (let i = 0; i < (v - u) * 5; i++) { const s = u + r() * (v - u), sd = r() < 0.5 ? -1 : 1; tuft(c.at(s, sd * (c.hw(s) + 4.6 + r() ** 2 * 12), 0.16, r() * 6), r, [0xc8a850, 0xd8bc6a, 0xb08c3c, 0xe0c880]); }
     for (const sd of [-1, 1]) { c.street(u + 12, v - 8, sd, 21, { kinds: OLD, icicles: false }); c.people(u + 10, v - 10, sd, 5, 11, 0.42, { y: 0.24, amp: 0.25, mix: ['talk', 'idle', ''], turn: 0.5, coats: SUM, summer: true, hats: STRAW }); }
-    c.trees(u + 5, v - 8, 15, 8, { leaf: true, spread: 9 }); c.lamps(u + 14, v - 6, 34); stroll(c, u + 8, v - 8, 1, 1, 0.07, { coats: SUM });
+    c.trees(u + 5, v - 8, 15, 8, { leaf: true, spread: 9 }); c.lamps(u + 14, v - 6, 34); for (let i = 0; i < (v - u) * 0.07 * Q.crowd; i++) { const s = u + 8 + r() * (v - u - 16); c.crowd.add(c.mat(s, c.hw(s) + 1 + r() * 1.2, 0.14, r() < 0.5 ? 0 : PI), r.pick(SUM), r.pick(STRAW), 0, -1, { kind: 'walk', travel: 12, summer: true }); }
   }
   shade(c, a, b); wilted(c, a);
   { const s = a + 75, w = c.hw(s) + 1.5, m = c.at(s, 0, 0); for (let i = 1; i < 34; i++) { const q = (i / 34) * PI, l = r.range(0.4, 1.9), x = Math.cos(q) * (w - 0.15), y = 4.8 + Math.sin(q) * (w - 0.15); m.cone('gloss', x, y, 1.7 + r.range(-0.3, 0.3), 0.14 + l * 0.07, -l, 0xbfe6f8, 7); if (i % 2) m.ball('snow', x * 1.03, y + 0.1, 1.9, r.range(0.35, 0.6), 0xffffff, 1, 0.5, 10); } } // it is winter down there: ice hangs from the arch of the tunnel
@@ -134,7 +133,7 @@ function mirage(c, a) {
   const p = [], uv = [], ix = []; let n = 0; const end = a - 8; for (let s = 0; s <= end; s += 3, n++) for (const x of [-1, 1]) { const e = c.mat(s, x * c.hw(s), 0.05).elements; p.push(e[12], e[13], e[14]); uv.push(x, s); if (x > 0 && n) { const k = n * 2; ix.push(k - 2, k - 1, k + 1, k - 2, k + 1, k); } }
   const sky = { value: new THREE.Color(ENV.jun.hor) }, m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, uniforms: { uT: U.time, uN: U.noise, uMir: U.mirror, uMM: U.mirrorMat, uH: U.hasMirror, sky, up: { value: new THREE.Color(ENV.jun.mid) } },
     vertexShader: 'varying vec2 v; varying vec3 vW; varying vec4 vM; varying float vD; uniform mat4 uMM; void main(){ v=uv; vW=position; vM=uMM*vec4(position,1.); vec4 e=viewMatrix*vec4(position,1.); vD=length(e.xyz); gl_Position=projectionMatrix*e; }',
-    fragmentShader: 'uniform sampler2D uN,uMir; uniform float uT,uH; uniform vec3 sky,up; varying vec2 v; varying vec3 vW; varying vec4 vM; varying float vD; void main(){ float a=texture2D(uN,vec2(v.x*.10,v.y*.021+uT*.006)).r*.65+texture2D(uN,vec2(v.x*.3,v.y*.07-uT*.02)).g*.35; a=(a-.45)*1.8+.5; float f=smoothstep(13.,36.,vD), k=smoothstep(.93-.74*f,.98-.74*f,a)*(1.-smoothstep(.86,1.05,abs(v.x)+a*.2)); if(k<.01) discard; vec2 w=vec2(texture2D(uN,vec2(v.y*.9,uT*.55)).r-.5,texture2D(uN,vec2(v.y*.5+.3,uT*.4)).g-.5); vec3 c=mix(sky,up*up,.8)*1.1; if(uH>0.){ vec3 q=min(texture2D(uMir,vM.xy/vM.w+w*vec2(.030,.07)).rgb,vec3(5.)); c=mix(c,q,.85*uH); } gl_FragColor=vec4(c,k*.88); }' });
+    fragmentShader: 'uniform sampler2D uN,uMir; uniform float uT,uH; uniform vec3 sky,up; varying vec2 v; varying vec3 vW; varying vec4 vM; varying float vD; void main(){ float a=texture2D(uN,vec2(v.x*.10,v.y*.021+uT*.006)).r*.65+texture2D(uN,vec2(v.x*.3,v.y*.07-uT*.02)).g*.35; a=(a-.45)*1.8+.5; float f=smoothstep(13.,36.,vD), k=smoothstep(.93-.74*f,.98-.74*f,a)*(1.-smoothstep(.86,1.05,abs(v.x)+a*.2)); if(k<.01) discard; vec2 w=vec2(texture2D(uN,vec2(v.y*.9,uT*.55)).r-.5,texture2D(uN,vec2(v.y*.5+.3,uT*.4)).g-.5); vec3 c=mix(sky,up*up,.8)*1.1; if(uH>0.){ vec3 q=min(texture2D(uMir,vM.xy/vM.w+w*vec2(.030,.07)).rgb,vec3(5.)); c=mix(c,q,.85*uH); } gl_FragColor=vec4(c,k*mix(.55,.88,uH)); }' });
   const me = new THREE.Mesh(buffers({ position: p, uv }, ix), m); me.frustumCulled = false; me.renderOrder = 2; me.name = 'mirage'; c.g.add(me); c.waterMesh = me; c.mirrorAlone = c.mirrorBare = true; c.mirrorY = c.T.p[c.s0 + 10][1]; const dip = 322; c.anims.push((t, dt, s) => { c.mirrorOff = s > dip - 30; me.visible = s < end; });
 }
 
