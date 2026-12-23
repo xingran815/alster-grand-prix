@@ -456,7 +456,8 @@ export class Race {
       if (k.useT <= 0 && ok && !k.prevItem) { inp.item = true; k.useT = k.item === 'punsch' ? 1.4 : 2; }
       if (k.useT < -12) inp.item = !k.prevItem;
     }
-    if (k.done) { inp.gas = k.v < 12 ? 0.6 : 0; inp.brake = k.v > 16 ? 0.35 : 0; inp.item = false; if (k.s > T.len - 45) { inp.gas = 0; inp.brake = k.v > 1 ? 1 : 0; } }
+    // After the finish: roll out in two rows on the square, between the crowd.
+    if (k.done) { const d = T.finishS + 92 - k.finishPos * 5 - k.s; inp.steer = clamp((Math.atan2((k.finishPos % 2 ? -2.6 : 2.6) - k.x, 14) - k.phi) * 3, -1, 1); inp.drift = false; inp.gas = d > 0 && k.v < Math.min(14, d) ? 0.6 : 0; inp.brake = d < 0 || k.v * k.v > d * 36 ? +(k.v > 0.6) : 0; inp.item = false; }
     return inp;
   }
 }
