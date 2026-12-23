@@ -68,18 +68,21 @@ function menus() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 }
 
-// The number of pixels follows the pace: fewer at once when pictures come late, a few more after a calm while. Simpler effects come
-// only after that. When the browser itself holds the pace at 30 pictures a second (low power mode) or at 50, fewer pixels change nothing:
-// then the first size comes back.
-const pace = { n: 0, t: 0, cuts: 0, from: 0, limit: 19, good: 0, top: 1, first: 1, late: 0 };
+// The number of pixels follows the pace: fewer at once when pictures come late, more again when it has been calm. The sharp picture itself
+// goes only when fewer pixels are not enough, and comes back later. When the browser holds the pace at 30 pictures a second (low power mode)
+// or at 50, fewer pixels change nothing: then the first size comes back.
+const pace = { n: 0, t: 0, cuts: 0, from: 0, limit: 19, good: 0, top: 1, first: 1, late: 0, slow: 0, best: 0, rest: 12 };
 function ease(dt) {
-  const p = pace; if (G.screen !== 'race') { p.n = p.t = p.late = 0; return; } p.late = dt > 0.12 ? p.late + 1 : 0; if (p.late === 1 || p.late === 2 || H.has('q')) return; /* a single hitch says nothing */ p.n++; p.t += Math.min(dt, 0.3); if (p.t < 1.5) return;
-  const ms = (p.t / p.n) * 1000, low = Q.phone ? 0.45 : 0.6, size = (v) => { if (Math.abs(v - pic.scale) > 0.01) { pic.scale = v; pic.resize(); } Q.near = clamp(v / 0.8, 0.6, 1) * (Q.phone ? 0.9 : 1); }; p.n = p.t = 0;
+  if (G.screen !== 'race' || H.has('q')) { pace.n = pace.t = pace.late = 0; return; } const p = pace; p.late = dt > 0.12 ? p.late + 1 : 0; if (p.late === 1 || p.late === 2) return; /* a single hitch says nothing */ p.n++; p.t += Math.min(dt, 0.3); if (p.t < 1) return;
+  const ms = (p.t / p.n) * 1000, low = Q.phone ? 0.5 : 0.6, size = (v) => { if (Math.abs(v - pic.scale) > 0.01) { pic.scale = v; pic.resize(); } Q.near = clamp(v / 0.8, 0.6, 1) * (Q.phone ? 0.9 : 1); }; p.n = p.t = 0;
   if (ms > p.limit) {
-    if (p.good < 0) p.top = pic.scale * 0.94; p.good = 0; p.cuts++; const same = Math.abs(ms / p.from - 1) < 0.05; p.from = ms;
-    if (p.cuts > 2 && ms < 40 && same) { p.limit = ms * 1.15; p.cuts = 0; size(p.first); } // two cuts changed nothing
-    else if (pic.scale > low) size(Math.max(low, pic.scale * clamp(Math.sqrt(16 / ms), 0.72, 0.95))); else if (pic.q && ms > 24) { pic.scale = 1; pic.quality(pic.q - 1); p.cuts = 0; }
-  } else { p.cuts = 0; if (ms < 17.4) p.limit = 19; if (++p.good > 5 && ms < 17.4 && pic.scale < p.top) { p.good = -2; size(Math.min(p.top, pic.scale * 1.1)); } } // calm for 9 s
+    if (p.good < 0) p.top = Math.max(low, pic.scale * 0.94); p.good = 0; p.cuts++; const same = Math.abs(ms / p.from - 1) < 0.05, held = Math.abs(ms / 33.4 - 1) < 0.04 || Math.abs(ms / 20 - 1) < 0.03; p.from = ms;
+    if (p.cuts > 2 && held && same) { p.limit = ms * 1.15; p.cuts = p.slow = 0; size(p.first); } // two cuts changed nothing
+    else if (pic.scale > low) size(Math.max(low, pic.scale * clamp(Math.sqrt(16 / ms), 0.72, 0.95))); else if (pic.q && ms > 28 && ++p.slow > 3) { pic.scale = p.first; pic.quality(pic.q - 1); p.cuts = p.slow = 0; }
+  } else {
+    p.cuts = p.slow = 0; if (ms > 17.4) return; p.limit = 19; p.good++; p.top = Math.min(1, p.top + 0.012);
+    if (pic.q < p.best && p.good > p.rest) { p.good = 0; p.rest *= 2; pic.scale = low; pic.quality(p.best); } else if (p.good > 4 && pic.scale < p.top - 0.02) { p.good = -2; size(Math.min(p.top, pic.scale * 1.1)); }
+  }
 }
 function loop(now) {
   requestAnimationFrame(loop); const dt = last ? Math.max(0, (now - last) / 1000) : 0.016; last = now;
@@ -101,13 +104,14 @@ function lost() {
 async function start() {
   addEventListener('karting-lost', lost);
   // The next page needs the memory at once: hand it back instead of waiting for the browser to tidy up.
-  addEventListener('pagehide', () => { note('loading', ''); removeEventListener('karting-lost', lost); lost.now = true; audio.ctx?.close().catch(() => {}); if (pic) { pic.free(); pic.r.getContext().getExtension('WEBGL_lose_context')?.loseContext(); } });
+  addEventListener('pagehide', () => { note('loading', ''); note('left', String(Date.now())); removeEventListener('karting-lost', lost); lost.now = true; audio.ctx?.close().catch(() => {}); audio.files.clear(); if (pic) { pic.free(); pic.r.getContext().getExtension('WEBGL_lose_context')?.loseContext(); } });
   addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
+  if (Q.phone = matchMedia('(pointer: coarse)').matches) { const ago = Date.now() - note('left'); if (ago >= 0 && ago < 15000) await new Promise((r) => setTimeout(r, 2500)); } // loaded again: give a phone the time to clear the old page
   if (note('loading')) note('light', '1'); note('loading', '1'); const light = note('light');
   if (!window.DecompressionStream) throw new Error('no DecompressionStream');
   const text = $('load-text'), bar = (p, t) => { $('load').style.setProperty('--p', `${p}%`); if (t) text.textContent = t; return new Promise((r) => { if (!lost.now) setTimeout(r); }); }; // without its picture the load stops here
-  const small = matchMedia('(pointer: coarse)').matches; Q.level = H.has('q') ? pick(H.get('q'), 2) : (small ? 1 : 2) - (light ? 1 : 0); Q.phone = small; Q.crowd = [0.45, 0.75, 1][Q.level];
-  document.body.classList.toggle('low', innerHeight < 460); pic = new Picture($('view')); if (small) { pic.scale = pace.first = Q.level ? 0.8 : 1; Q.near = 0.9; } setAniso(small ? 4 : Q.level ? 8 : 2); initMaterials(); await Game.files((p) => bar(p * 45, 'Opening the calendar')); pic.init();
+  const small = Q.phone; Q.level = H.has('q') ? pick(H.get('q'), 2) : (small ? 1 : 2) - (light ? 1 : 0); Q.crowd = [0.45, 0.75, 1][Q.level];
+  document.body.classList.toggle('low', innerHeight < 460); pic = new Picture($('view')); if (small) { pic.scale = pace.first = Q.level ? 0.75 : 1; Q.near = 0.9; } setAniso(small ? 4 : Q.level ? 8 : 2); pace.best = Q.level; initMaterials(); await Game.files((p) => bar(p * 45, 'Opening the calendar')); pic.init();
   G = new Game(pic, buildCourse()); G.hooks.push((type, d) => { if (type === 'ev') { hud.event(d); if (d.type === 'memory' && d.id === 0 && !save.stars.includes(CAL[d.month])) { save.stars.push(CAL[d.month]); store(); } } if (G.screen !== 'title') audio.on(type, d); });
   hud = new Hud(); menus(); sound(); window.G = G; await G.load((p, name) => bar(45 + p * 55, name), () => { title(); screen('load'); });
   const resize = () => { document.body.classList.toggle('low', innerHeight < 460); pic.resize(); if (G.screen === 'pause') G.render(); }; addEventListener('resize', resize); resize(); screen('title'); if (H.has('go')) race(H.has('cruise')); window.ready = 1; note('loading', ''); requestAnimationFrame(loop);
