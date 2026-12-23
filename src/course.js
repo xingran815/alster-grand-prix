@@ -85,24 +85,33 @@ export function buildCourse() {
     for (let i = 0; i < 7; i++) mover(120 + i * 95, i % 2 ? 5.8 : -5.8, 5.2, 'runner', { r: 0.7, len: 0.8, soft: true });
     boxes(180); boxes(560); coins(340, -3, 3, 7); star(470, 7.2); pad(800, 0, 5);
   });
-  // ---- MAY: harbour birthday, the big leap over the Elbe
+  // ---- MAY: through the Volksparkstadion, harbour birthday, the big leap over the Elbe, through the Millerntor-Stadion
   month('may', () => {
-    T.road(150, 0, 0, { w: 8 });
+    T.road(80, 0, 0, { w: 8 });
+    mark('hsv0', 80); // through the length of the Volksparkstadion
+    T.road(200, 0, 0, { w: 9 });
+    mark('hsv1', 280);
+    T.road(30, 0, 0, { w: 8 });
     T.road(100, -46, 0);
-    mark('harbour', 250);
+    mark('harbour', 410);
     T.road(80, 0, 6, { f: BRIDGE });
     T.road(110, 52, 0, { f: BRIDGE });
     T.road(150, 0, -6, { f: BRIDGE });
     T.leap({ ramp: 46, deg: 29, vmin: 50, g: 12.5, land: 120, w: 10 });
-    mark('pauli', 920);
-    T.road(130, 0, 0, { f: BRIDGE });
+    T.road(36, 0, 0, { f: BRIDGE });
+    mark('pauli', 1080);
+    mark('pauli0', 1100); // and of the Millerntor-Stadion
+    T.road(150, 0, 0, { w: 9 });
+    mark('pauli1', 1250);
+    T.road(30, 0, 0);
     T.road(120, -60, 0);
-    mark('vote', 1130);
+    mark('vote', 1376);
     T.road(190, 0, 0, { w: 8 });
-    boxes(150); coins(330, -4, 4, 8);
-    pad(482, 0, 6); pad(536, 0, 7); pad(580, 0, 9);
-    coins(660, 0, 0, 8, 10); star(715, -3, 3.5);
-    boxes(975); coins(1010, 4, -4, 6); pad(1240, 2);
+    coins(96, 4, -4, 5); pad(140, 0, 6); kicker(166, 0, 7, 14, 3); coins(184, 0, 0, 5, 7); boxes(232);
+    coins(490, -4, 4, 8);
+    pad(642, 0, 6); pad(696, 0, 7); pad(740, 0, 9);
+    coins(820, 0, 0, 8, 10); star(875, -3, 3.5);
+    boxes(1128); coins(1160, 3, -3, 8, 8); pad(1486, 2);
   });
   // ---- JUN: heatwave, then the Old Elbe Tunnel
   month('jun', () => {
