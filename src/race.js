@@ -1,6 +1,7 @@
 // Race simulation. Pure logic with no rendering, so it runs the same in the browser and in Node.
 import { clamp, damp, lerp, rng, sign } from './util.js';
 import { F } from './track.js';
+import { lift, nose } from './roofs.js';
 import { gain, drop, surge, egg, stepStyle, moin, near, KEYS, SLIP_V } from './style.js';
 
 export const DT = 1 / 120;
@@ -88,11 +89,10 @@ export class Race {
     const list = this.cells.get(Math.floor(s / 10));
     if (list) for (const e of list) {
       if (s < e.s || s > e.s + e.l || Math.abs(x - e.x) > (e.w / 2)) continue;
-      if (e.type === 'deck') { if (h > e.h - 1.1) { const t = Math.max(0, s - e.s - e.l + 5) / 5; return { h: e.h + 2.5 * e.kick * t * t, sl: e.kick * t, deck: e }; } continue; } // a roof: only from above. Its last metres lift the nose
+      if (e.type === 'deck') { if (h > e.h - 1.1) { return { h: nose(e, s - e.s), sl: e.kick * Math.max(0, s - e.s - e.l + 5) / 5, deck: e }; } continue; } // a roof: only from above. Its last metres lift the nose
       if (e.type !== 'kicker') continue;
-      if (e.flat) { const t = (s - e.s) / e.l; return { h: e.h * t * (1.15 - 0.15 * t * t) , sl: (e.h / e.l) * (1.15 - 0.45 * t * t) }; } // leads up to a roof
       const t = (s - e.s) / e.l;
-      return { h: e.h * t * t * (1.6 - 0.6 * t), sl: (e.h / e.l) * (3.2 * t - 1.8 * t * t) };
+      return { h: lift(e, t), sl: (e.h / e.l) * (e.flat ? 1.15 - 0.45 * t * t : 3.2 * t - 1.8 * t * t) };
     }
     return null;
   }
@@ -174,13 +174,13 @@ export class Race {
 
     // --- steering and drifting
     k.steer = damp(k.steer, st, Math.abs(st) > Math.abs(k.steer) ? 9 : 13, dt);
-    const press = !!inp.drift && !k.prevDrift; k.prevDrift = !!inp.drift;
+    const press = !!inp.drift && !k.prevDrift, own = !!inp.drift || k.prevDrift; k.prevDrift = !!inp.drift;
     if (press && !k.air && !stick && k.spin <= 0 && k.v > 13) { k.vy = 3.4; k.air = true; k.hop = true; k.airT = 0; k.y = this.floorY(k, o); this.emit('hop', k); }
     if (press && k.air && k.airT > 0.12 && !k.hop) { if (!k.trick) this.trick(k, st); else if (k.trickT > 0.45) k.trickQ = true; } // pressed a little early: the next one follows on
     if (k.trick) { k.trickT += dt / (k.big ? 0.62 : 0.5); if (k.trickT >= 1) { k.trick = 0; k.tricks++; gain(this, k, 'trick'); if (k.trickQ) this.trick(k, st); } }
     if (human && this.level.help && k.air && !k.hop && !k.tricks && !k.trick && k.airT > (k.big ? 0.4 : 0.15)) this.trick(k, st); // Easy: one trick for each jump comes by itself
-    // Easy: a long bend turns into a drift without a button.
-    k.bend = human && this.level.help && !stick && Math.abs(st) > 0.5 && Math.abs(o.k) > 0.006 && o.k * st > 0 ? k.bend + dt : 0; const slide = !!inp.drift || k.bend > 0.7 || (k.selfDrift && Math.abs(st) > 0.25); k.selfDrift = slide && !inp.drift;
+    // Easy: a long bend turns into a drift without a button. Whoever uses the button lets go for the boost as usual.
+    if (own) k.selfDrift = false; k.bend = human && !own && this.level.help && !stick && Math.abs(st) > 0.5 && Math.abs(o.k) > 0.006 && o.k * st > 0 ? k.bend + dt : 0; const slide = !!inp.drift || k.bend > 0.7 || (k.selfDrift && Math.abs(st) > 0.25); k.selfDrift = slide && !inp.drift;
     if (slide && !k.drift && !k.air && Math.abs(k.steer) > 0.25 && k.v > 14 && k.spin <= 0) {
       k.drift = sign(k.steer); k.driftT = 0; k.driftLv = 0; this.emit('driftStart', k);
     }
@@ -264,6 +264,7 @@ export class Race {
         k.v = Math.max(k.v, o.vmin * 0.985); k.vy = k.v * Math.sin(Math.atan(o.sl)); k.trickOk = true;
         this.emit('leap', k);
       } else {
+        if (g?.deck && k.deck !== g.deck) k.vyG = 0; // up a ramp and onto the roof: the wheels stay down
         const dropped = k.y + (k.vyG || 0) * dt - 0.5 * G * dt * dt;
         if (dropped > fy + 0.045 && k.v > 8) {
           k.air = true; k.airT = 0; k.hop = false; k.big = 0; k.lsl = o.sl; k.vy = k.vyG || 0; k.trickOk = k.vy > 4.6;
@@ -357,13 +358,13 @@ export class Race {
         if (ds < 0 || ds > e.l || dx > e.w / 2 + 0.75 || k.h > e.h - 1.1) continue;
         const sd = sign(k.x - e.x || 1); if (ds < 1.2 && dx < e.w / 2 && k.v > 0) { k.v *= 0.35; k.s = e.s - 0.4; k.x += sd * 0.4; if (k.bump <= 0) this.emit('wall', k, { hard: 8, side: -sd }); k.bump = 0.35; } else { k.x = e.x + sd * (e.w / 2 + 0.75); if (k.phi * sd < 0) { if (k.bump <= 0) this.emit('wall', k, { hard: 3, side: -sd }); k.bump = 0.35; k.phi *= -0.2; } }
       } else if (e.type === 'toy') {
-        if (e.dead || Math.abs(ds) > 1.5 || dx > (e.w || 1.3) || k.h > 2.6 + (e.h || 0) || k.h < (e.h || 0) - 1) continue; e.dead = true; e.gone = this.t; this.emit('smash', k, { i: e.i, kind: e.kind, side: sign(e.x - k.x), v: k.v }); gain(this, k, 'smash');
-        if (e.egg && k === this.me && ++this.bananas === 3) egg(this, 'bananas', { i: e.i });
+        if (e.dead || Math.abs(ds) > 1.5 || dx > 1.3 || k.h > 2.6 || k.h < -1 || (e.egg && k !== this.me)) continue; e.dead = true; this.emit('smash', k, { i: e.i, kind: e.kind, side: sign(e.x - k.x), v: k.v }); gain(this, k, 'smash');
+        if (e.egg && ++this.bananas === 3) egg(this, 'bananas', { i: e.i });
       } else if (e.type === 'key') {
         if (k !== this.me || e.dead || Math.abs(ds) > 1.4 || dx > e.w / 2 + 0.5 || k.air) continue; e.dead = true; const n = this.keys.push(e.n) - 1; this.emit('note', k, { n: e.n, i: e.i }); gain(this, k, 'key'); if (n === KEYS - 1) { this.emit('melody', k); this.boost(k, 1.2, 1, 'melody'); gain(this, k, 'melody'); egg(this, 'melody'); }
       } else if (e.type === 'camera') { // a speed camera with a sense of history
-        if (k !== this.me || e.dead || ds < 0) continue; e.dead = true; this.shown = Math.round(k.v * 3.6); if (k.v < SLIP_V) { this.emit('measured', k, { i: e.i, kmh: this.shown }); continue; }
-        k.slip60 = 9; this.emit('slip', k, { i: e.i, kmh: this.shown }); this.boost(k, 1, 1, 'slip'); gain(this, k, 'slip'); egg(this, 'slip');
+        if (k !== this.me || e.dead || ds < 0) continue; e.dead = true; const kmh = Math.round(k.v * 3.6); if (k.v < SLIP_V) { this.emit('measured', k, { i: e.i, kmh }); continue; }
+        k.slip60 = 9; this.emit('slip', k, { i: e.i, kmh }); this.boost(k, 1, 1, 'slip'); gain(this, k, 'slip'); egg(this, 'slip');
       } else if (e.type === 'button') {
         if (k !== this.me || e.dead || Math.abs(ds) > 1.5 || dx > 1.7 || k.h > 1) continue; e.dead = true; egg(this, 'button', { i: e.i });
       } else if (e.type === 'box') {
@@ -502,7 +503,7 @@ export class Race {
   rescue(k) {
     const T = this.track; let s = k.s;
     for (const g of T.gaps) if (s >= g.s0 - 5 && s < g.s1 + 4) s = g.s1 + 6;
-    Object.assign(k, { s, x: clamp(k.x, -3, 3), phi: 0, v: 14, vy: 0, vyG: 0, air: false, h: 0, stuck: 0, fallT: 0, spin: 0, inv: 2, big: 0, drift: 0 });
+    Object.assign(k, { s, x: clamp(k.x, -3, 3), phi: 0, v: 14, vy: 0, vyG: 0, air: false, h: 0, stuck: 0, fallT: 0, spin: 0, inv: 2, big: 0, drift: 0, trick: 0, tricks: 0, trickN: 0, trickQ: false, trickOk: false, hop: false });
     k.y = T.at(k.s, {}).p[1]; this.emit('rescue', k);
   }
   warp(s) { // practice and testing: put the whole field at a point on the course

@@ -24,7 +24,7 @@ export function buildCourse() {
   // A second way over roofs: a ramp up to height h, then roofs with gaps between them. at: where each one starts. kick: how
   // steeply the last one throws the kart off its end. find: what a row crossed in one go uncovers.
   const roofs = (s, x, h, w, l, at, skin, o = {}) => {
-    add('kicker', s, x, { w: w + 0.8, l: at[0] - s, h, skin: skin + 'Ramp', flat: true });
+    add('kicker', s, x, { w: w + 0.8, l: at[0] - s, h, skin, flat: true });
     at.forEach((a, i) => { const end = i === at.length - 1; add('deck', a, x, { w, l, h, skin, kick: end ? o.kick || 0.08 : 0.08, last: end ? at.length : 0, find: o.find }); for (let j = 0; j < 3; j++) add('coin', a + 3 + j * 5, x, { on: h }); });
   };
   const toys = (kind, s, xs, o) => xs.forEach((x, i) => add('toy', s + (i % 2) * 1.2, x, { kind, ...o }));
@@ -234,7 +234,7 @@ export function buildCourse() {
     T.road(80, 0, 5);
     T.flags = 0;
     boxes(65); mover(190, -3, 3, 'barrel', { r: 1, len: 1, sway: 3.5 }); mover(235, 3, 2, 'barrel', { r: 1, len: 1, sway: 3 });
-    toys('banana', 268, [-4.6, 0, 4.6], { egg: 1 }); toys('banana', 304, [-2.6, 2.6], { egg: 1 });
+    [-3, 0, 2.4, 0, -3].forEach((x, i) => toys('banana', 262 + i * 13, [x], { egg: 1 }));
     mover(300, 0, 3, 'crate', { r: 1.2, len: 1.2, sway: 4 }); coins(200, 4, -4, 8);
     pad(380, 0, 5); pad(450, 0, 6); coins(530, 0, 0, 6, 11); star(575, 2, 3);
     coins(q + 58, -3, 3, 8, 7); boxes(q + 128); pad(q + 148, 0, 6); mover(q + 216, 0, 2, 'crate', { r: 1.2, len: 1.2, sway: 4.5 }); sight(q + 44, q + 140);

@@ -25,8 +25,8 @@ let month = Math.max(0, MONTHS.findIndex((m) => m.id === H.get('month'))), at = 
 
 // The best moment of a race becomes a picture on the results page.
 const photo = { canvas: Object.assign(document.createElement('canvas'), { width: 640, height: 360 }), best: 0, due: null, text: '' };
-const MOMENT = { leap: [2, 1.1, 'Over the rooftops'], fahrt: [3, 0.7, 'Volle Fahrt'], dive: [4, 1.6, 'Under water at the Fischmarkt'], row: [5, 0.7, 'Three roofs in one go'], goal: [6, 0.5, 'Goal!'], slip: [6, 0.9, 'Hamburg, 1960'], melody: [6, 0.4, 'The street plays along'], porpoise: [8, 1, 'Someone else jumped too'], swanRun: [7, 0.9, 'Her Majesty was not amused'], rat: [7, 0.9, 'A friend in the tunnel'], hossa: [7, 0.5, 'Hossa!'] };
-function moment(type, d) { const name = type === 'dive' ? 'dive' : d?.type === 'egg' ? (d.name === 'swan' ? 'swanRun' : d.name) : d?.type, m = (type === 'dive' || (type === 'ev' && d.id === 0)) && MOMENT[name]; if (m && m[0] > Math.max(photo.best, photo.due?.[0] || 0)) photo.due = [...m]; }
+const MOMENT = { leap: [2, 1.1, 'Over the rooftops'], fahrt: [3, 0.7, 'Volle Fahrt'], dive: [4, 1.6, 'Under water at the Fischmarkt'], row: [5, 0.7, 'Three roofs in one go'], goal: [6, 0.5, 'Goal!'], slip: [6, 0.9, 'Hamburg, 1960'], melody: [6, 0.4, 'The street plays along'], porpoise: [8, 1, 'Someone else jumped too'], swan: [7, 0.9, 'Her Majesty was not amused'], rat: [7, 0.9, 'A friend in the tunnel'], hossa: [7, 0.5, 'Hossa!'] };
+function moment(type, d) { const m = type === 'dive' ? MOMENT.dive : type === 'ev' && d.id === 0 && MOMENT[d.type === 'egg' ? d.name : d.type]; if (m && m[0] > Math.max(photo.best, photo.due?.[0] || 0)) photo.due = [...m]; }
 function snap(dt) {
   const q = photo.due; if (!q || (q[1] -= dt) > 0) return; photo.due = null; photo.best = q[0]; photo.text = q[2]; const v = $('view'), a = 16 / 9, w = Math.min(v.width, v.height * a), h = w / a; photo.canvas.getContext('2d').drawImage(v, (v.width - w) / 2, (v.height - h) / 2, w, h, 0, 0, 640, 360);
 }

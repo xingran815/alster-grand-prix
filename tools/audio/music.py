@@ -485,6 +485,21 @@ def santa():
     return s
 
 
+def slip():
+    """Eight seconds in the sixties: a beat group on the Reeperbahn, heard through an old radio."""
+    s = Song('slip', 168, 8, hall={'sec': 0.5}, lufs=-17)
+    radio = (pb.HighpassFilter(380), pb.HighpassFilter(300), pb.Distortion(9), pb.LowpassFilter(3000), pb.LowpassFilter(3400))
+    ch = chords('D | D | G | D | D | G | A | A')
+    ride = tune('F#5:1 F#5:.5 E5 D5:1 A4 | D5:.5 E5 F#5:1 E5:.5 D5 B4:1 | B4 D5:.5 E5 G5:1 E5 | F#5:1.5 D5:.5 A4:2 | F#5:1 F#5:.5 E5 D5:1 A4 | B4:.5 D5 E5:1 G5 B5 | A5:1.5 G5:.5 E5:1 C#5 | E5:.5 E5 E5:1 C#5 A4')
+    s.sf(27, ride, 0.8, 0, 0.1, chain=radio)
+    s.sf(27, comp(ch, [(1, 0.3, 1), (1.5, 0.3, 0.7), (3, 0.4, 1)], 62), 0.7, 0, 0.1, chain=radio)
+    s.sf(17, pads(ch, 66, 60), 0.3, 0, 0.1, chain=radio)
+    s.sf(33, bassline(ch, [(0, 0.8, 0, 1), (1, 0.8, 4, 0.85), (2, 0.8, 7, 0.95), (3, 0.8, 9, 0.85)], 33), 0.8, 0, 0.05, chain=radio)
+    s.kit(0, {36: 'x.....x.x.......', 38: '....x..x....x...', 46: 'x.x.x.x.x.x.x.x.'}, 0.5, wet=0.05)
+    s.add(norm(cut('crackle', 6, 11.4)).mean(1), 0, 0.12)
+    return s
+
+
 def results():
     s = Song('results', 104, 16, hall={'sec': 1.8}, swing=0.7, lufs=-18)
     a, b = tune(THEME_A, tr=-2), shift(tune(THEME_B, tr=-2), 32)
@@ -529,7 +544,7 @@ def lose():
     return s
 
 
-SONGS = {f.__name__.strip('_'): f for f in (menu, jan, feb, mar, apr, may, jun, jul, aug, sep, oct_, nov, wunder, demo, market, star, santa, results, win, lose)}
+SONGS = {f.__name__.strip('_'): f for f in (menu, jan, feb, mar, apr, may, jun, jul, aug, sep, oct_, nov, wunder, demo, market, star, santa, slip, results, win, lose)}
 
 
 def make(name):

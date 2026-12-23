@@ -7,6 +7,7 @@ import { chainOf } from './style.js';
 const $ = (id) => document.getElementById(id), css = (n) => '#' + n.toString(16).padStart(6, '0');
 export const time = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 const TH = ['', 'st', 'nd', 'rd'], el = (tag, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; e.className = cls; return e; };
+const link = (src, text = 'Source') => { const a = el('a', text); a.href = src; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; };
 const again = (e, cls = 'hit') => { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); };
 const HELP = [
   ['Keyboard', [['Up or W', 'Gas. Hold it from "1" for a rocket start'], ['Down or S', 'Brake and reverse'], ['Left, Right or A, D', 'Steer'], ['Space or Shift', 'Hold in a bend to drift, let go for a boost. Press in the air for a trick, steer to choose which, press again for another'], ['E or Enter', 'Use the item. Hold Down to throw it backwards. Without an item: say Moin'], ['C', 'Look back'], ['P or Esc, M', 'Pause, sound']]],
@@ -19,12 +20,12 @@ export class Hud {
   constructor() {
     this.year = $('year'); this.marks = []; this.last = {};
     for (const [h, list] of HELP) { const d = document.createElement('dl'); for (const [a, b] of list) d.append(el('dt', a), el('dd', b)); $('help-body').append(el('h3', h), d); }
-    this.found = new Set(); this.done = {}; for (const m of MONTHS) { const s = document.createElement('section'), link = (src) => { const a = el('a', 'Source'); a.href = src; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; }; s.append(el('h3', m.name)); for (const c of m.cards) { s.append(el('p', `${c.date}: ${c.title}. ${c.text}`)); if (c.src) s.append(link(c.src)); } if (m.src) s.append(link(m.src)); $('facts-body').append(s); }
+    this.found = new Set(); this.done = {}; for (const m of MONTHS) { const s = document.createElement('section'); s.append(el('h3', m.name)); for (const c of m.cards) { s.append(el('p', `${c.date}: ${c.title}. ${c.text}`)); if (c.src) s.append(link(c.src)); } if (m.src) s.append(link(m.src)); $('facts-body').append(s); }
   }
   // Writes to the page only when something changed.
   set(id, v, how = (e, x) => { e.textContent = x; }) { if (this.last[id] === v) return false; this.last[id] = v; how($(id), v); return true; }
   start(G) {
-    this.last = {}; this.count = 9; $('hands').className = ''; for (const id of ['hint', 'say']) $(id).className = ''; this.tip = null; this.sayT = 0; for (const e of [$('toast'), $('count')]) { e.classList.remove('hit'); e.textContent = ''; }
+    this.last = {}; this.count = 9; $('hands').className = ''; for (const id of ['hint', 'say']) $(id).className = ''; this.tip = null; this.sayT = 0; this.seen = {}; this.reply = null; for (const e of [$('toast'), $('count')]) { e.classList.remove('hit'); e.textContent = ''; }
     this.marks.forEach((d) => d.remove()); this.dots = G.order.map((o, i) => { const d = el('s', '', i ? '' : 'me'); d.style.setProperty('--c', css(DRIVERS[o].body)); return d; }).slice(0, G.race.karts.length); this.marks = [...this.dots]; this.year.append(...this.dots);
     $('place').hidden = G.race.cruise; this.got = new Set(); this.pos = G.race.me.pos; this.len = G.race.finishS;
   }
@@ -63,7 +64,7 @@ export class Hud {
     $('hint').replaceChildren(el('b', a), b); $('hint').className = 'on'; this.tip = { k: want, t: 0 };
   }
   along(s) { return `${Math.min(1, s / this.len) * 100}%`; }
-  frame(G, countSound, dt = 0.016) {
+  frame(G, countSound, dt) {
     const R = G.race, me = R.me; this.words(G, dt); this.hints(G, dt);
     this.set('ring', Math.round(me.swing), (e, v) => { e.style.setProperty('--p', v); }); const mul = chainOf(me.chain), st = me.fahrt > 0 ? 'fahrt' : me.full ? 'full' : ''; if (this.st !== st) { this.st = st; $('ring').className = st; } if (this.mul !== mul) { this.mul = mul; $('ring').lastElementChild.textContent = mul > 1 ? `×${mul}` : ''; if (mul > 1) again($('ring')); }
     if (this.set('place', me.pos, (e, v) => { e.children[0].textContent = v; e.children[1].textContent = TH[v] || 'th'; }) && me.pos < this.pos) again($('place'), 'up'); this.pos = me.pos;
@@ -83,8 +84,8 @@ export class Hud {
     $('shot').hidden = !photo; if (photo) { $('shot').firstElementChild.getContext('2d').drawImage(photo.canvas, 0, 0); $('shot').lastElementChild.textContent = photo.text; }
   }
   finds() {
-    const n = this.found.size; $('finds-sum').textContent = n ? `${n} of ${FINDS.length} found. The rest is still out there.` : `${FINDS.length} things are hidden along the way. Here is where to start.`; if (n === FINDS.length) $('finds-sum').textContent = 'All of them. You know this city better than most.';
-    $('finds-body').replaceChildren(...FINDS.map((f) => { const got = this.found.has(f.id), d = el('div', '', got ? 'got' : ''); d.append(el('b', got ? f.name : '?'), got ? f.text : f.hint); if (got && f.src) { const a = el('a', ' Source'); a.href = f.src; a.target = '_blank'; a.rel = 'noopener noreferrer'; d.append(a); } return d; }));
+    const n = this.found.size; $('finds-sum').textContent = n === FINDS.length ? 'All of them. You know this city better than most.' : n ? `${n} of ${FINDS.length} found. The rest is still out there.` : `${FINDS.length} things are hidden along the way. Here is where to start.`;
+    $('finds-body').replaceChildren(...FINDS.map((f) => { const got = this.found.has(f.id), d = el('div', '', got ? 'got' : ''); d.append(el('b', got ? f.name : '?'), got ? f.text : f.hint); if (got && f.src) d.append(link(f.src, ' Source')); return d; }));
   }
   table(G) { $('res-list').replaceChildren(...(G.race.cruise ? [] : G.race.order.map((k, n) => { const li = el('li', '', k.human ? 'me' : ''); li.append(el('b', n + 1), el('span', k.human ? `${DRIVERS[G.order[k.id]].name} (you)` : DRIVERS[G.order[k.id]].name), el('span', k.done ? time(k.time) : 'driving')); return li; }))); }
 }

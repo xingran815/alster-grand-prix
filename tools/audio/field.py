@@ -41,6 +41,15 @@ TAPES = {  # name: (number on Freesound or address, sha256); recordists and titl
     'splash': ('637823_612689', 'd16b1702b352d61d29853fe78875254dfa884826feebbf1f5a198b72f64ade8e'),
     'under': ('366159_6725579', '76acb8d49b409871de0fb1530690cbf2bd1c1a9cf37681fcd045f38cef536eb6'),
     'scuba': ('634225_13988658', '70aef272981294475fc7311f3cb4e2fcf9ab7de7a6f7d46397c31444fa218735'),
+    'gull': ('479595_2524442', '98b6bc09d122c5e1bc8aa345cb1f328de2fa45bcd23f55efa09041ca1125a5a5'),
+    'swan': ('846652_15895934', '9a315e85f6c19a39513e3124d0bac2998f0fa372928b5b16aec12d709b022a36'),
+    'rats': ('841571_15895934', 'd880db2ed0911b885e67c0ca899dfe21928d382459c0b363f47115dc4664a81e'),
+    'crackle': ('434822_340588', '8321de714b21838685a15c0653c0af15dc1b7b7f0887bbbd3a4ff06ed035e152'),
+    'boxes': ('762533_5117035', '4a9b82580864be807d32db06a0ca130354412101b73f7ffe2f07b946d469460e'),
+    'toyheli': ('567742_2291385', '8a62ccdadddeca2a0b1253167efae296a18f02c0b4abf6c5b5082c39a9aeb44a'),
+    'grumble': ('680092_11924731', '8e5671c31e9ff979369b681a4d90891e1dca0606a6558538f933ea5cc14e9a66'),
+    'blow': ('533985_3554998', 'f7f37d6dae4a32cf77204293850621f7e1720f655cca960f5702bf22092aeda5'),
+    'hey': ('527740_6652872', '702b5a70275146eb75db7fe1ba0b81f247015ef29e5ebebb31a254f2e8d4e2c1'),
     # "Silent Nights" (Gruber, 1818) by the Concert Band of the United States Air Force Band of the Rockies, from "Holiday Brass", 2000
     'silent-nights': ('https://upload.wikimedia.org/wikipedia/commons/7/7e/Silent_Nights_-_Concert_Band_-_United_States_Air_Force_Band_of_the_Rockies.mp3', 'b756ddff568c03260455429de5b63bd350cffe577df4982ab8735eb48f94a49a'),
 }

@@ -87,7 +87,7 @@ export class Game {
     const fx = this.pic.fx; fx.white = Math.max(0, (fx.white || 0) - (real || dt) * 1.6); fx.speed = damp(fx.speed, (me.fahrt > 0 ? 1.1 : me.boost > 0 ? 0.75 : 0) + clamp((me.v - 40) / 30) * 0.5, 6, real || dt) * (1 - this.clear); fx.slow = this.slow; fx.drops = Math.max(0, (fx.drops || 0) - dt * 0.5); this.pic.tick(dt, this.camV || V.set(0, 0, 0), Math.sin(this.t * 0.9) * this.pic.env.wind); this.pic.shadowAt(this.karts[0].g.position); this.pic.headlight(this.karts[0]); this.pic.focus(T, me.s, this.world.on.map((q) => this.world.sec[q]), Math.max(this.cam.mode === 'orbit' ? 0.4 : 0, this.clear)); this.world.lod(this.pic.cam.position, this.pic.cam, me.s);
   }
   render() { const [y, hide, k] = this.world.mirror(this.race.me.s); this.pic.render(y, [...hide, this.tracks.mesh], k);
-    if (this.old) { for (const k of this.old) k.g.traverse((o) => { if (o.skeleton) o.skeleton.dispose(); if (o.material?.type === 'MeshStandardMaterial') o.material.dispose(); }); this.old = null; } // the last race's bones and paint, once the new karts have taken over their shaders
+    if (this.old) { for (const k of this.old) k.g.traverse((o) => { if (o.skeleton) o.skeleton.dispose(); if (o.material?.type === 'MeshStandardMaterial' && !o.material.userData.shared) o.material.dispose(); }); this.old = null; } // the last race's bones and paint, once the new karts have taken over their shaders
   }
   // Inside Miniatur Wunderland everybody drives a racing car.
   model(k, m) {
