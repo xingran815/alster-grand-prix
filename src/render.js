@@ -84,14 +84,18 @@ export class Picture {
     if (this.flash > 0) { this.flash = Math.max(0, this.flash - dt * 3.2); this.apply(); }
   }
   // Draws everything of a group once, very small: shaders, shapes and pictures are then on the graphics card before the race needs them.
+  // iOS prepares every shader once per kind of target, so the small ones are of the same kind as those for the picture and its reflection.
+  small() {
+    return this.tiny ||= [this.rt, this.mrt].map((t) => { const { type, format, internalFormat } = t.texture, o = new THREE.WebGLRenderTarget(16, 16, { type, format, internalFormat, samples: t.samples }); if (t.depthTexture) o.depthTexture = new THREE.DepthTexture(16, 16, t.depthTexture.type); return o; });
+  }
   warm(...groups) {
-    const t = this.tiny ||= new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType }), back = [], set = (o, k, v) => { if (o[k] !== v) { const w = o[k]; back.push(() => { o[k] = w; }); o[k] = v; } };
+    const back = [], set = (o, k, v) => { if (o[k] !== v) { const w = o[k]; back.push(() => { o[k] = w; }); o[k] = v; } };
     for (const g of groups) g.traverse((o) => { if (o.isLight || !(o.isMesh || o.isPoints || o.isLine || o.isGroup || o.isLOD)) return; set(o, 'visible', true); set(o, 'frustumCulled', false); if (o.isLOD) set(o, 'autoUpdate', false); if (o.isInstancedMesh && !o.count) set(o, 'count', 1); if (o.geometry?.isInstancedBufferGeometry && !o.geometry.instanceCount) set(o.geometry, 'instanceCount', 1); });
-    this.r.setRenderTarget(t); this.r.render(this.scene, this.cam); this.r.setRenderTarget(null); for (const f of back.reverse()) f();
+    const S = this.r.shadowMap; for (const t of this.small()) { this.r.setRenderTarget(t); this.r.render(this.scene, this.cam); S.autoUpdate = false; } S.autoUpdate = true; this.r.setRenderTarget(null); for (const f of back.reverse()) f();
   }
   // Hands the shaders and painted pictures of a group to the graphics card without waiting for either.
   early(...groups) {
-    this.r.setRenderTarget(this.tiny ||= new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType }));
+    this.r.setRenderTarget(this.small()[0]);
     for (const g of groups) { this.r.compile(g, this.cam, this.scene); g.traverse((o) => { for (const m of [o.material ?? []].flat()) for (const k of ['map', 'alphaMap', 'emissiveMap', 'normalMap', 'roughnessMap']) if (m[k]?.isTexture && m[k].image) this.r.initTexture(m[k]); }); }
     this.r.setRenderTarget(null);
   }
