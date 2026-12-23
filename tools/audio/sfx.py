@@ -15,7 +15,7 @@ def inst(prog, notes, bank=0):
     """Sampled instrument with notes given in seconds: (start, length, 'A5' or midi, velocity)."""
     s = Song('inst', 60, max(1, int(np.ceil(max(n[0] + n[1] for n in notes)))), 1)
     x = s.sampled(prog, [(b, d, pitch(m) if isinstance(m, str) else m, v) for b, d, m, v in notes], bank, 0)
-    return x[:n_(s.beats + 3)]
+    return x[n_(ROLL):n_(ROLL + s.beats + 3)]
 
 
 def mix(sec, *parts):

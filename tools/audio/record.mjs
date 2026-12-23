@@ -13,8 +13,8 @@ const root = fileURLToPath(new URL('../..', import.meta.url));
 const [month = 0, secs = 60, out = 'race.mp3', seed = 3] = process.argv.slice(2);
 const TYPES = { '.js': 'text/javascript', '.json': 'application/json', '.mp3': 'audio/mpeg' };
 const server = createServer(async (q, r) => {
-  const path = normalize('/' + decodeURIComponent(q.url.split('?')[0]));
   try {
+    const path = normalize('/' + decodeURIComponent(q.url.split('?')[0]));
     const body = path === '/' ? '<!DOCTYPE html>' : await readFile(join(root, path));
     r.writeHead(200, { 'content-type': TYPES[extname(path)] || 'text/html' }); r.end(body);
   } catch { r.writeHead(404); r.end(); }

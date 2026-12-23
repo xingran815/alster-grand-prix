@@ -8,7 +8,7 @@ import numpy as np
 import mido
 import pedalboard as pb
 from dsp import *
-from real import CACHE, note, player, spoken, stroke
+from real import CACHE, STRUCK, fit, note, player, spoken, stroke
 
 FONT = os.environ.get('SOUNDFONT', '/usr/share/sounds/sf2/MuseScore_General_Full.sf2')
 PC = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
@@ -21,7 +21,6 @@ RECORDED = {(48, 0): 'strings', (49, 0): 'strings', (48, 20): 'strings', (48, 25
             (58, 0): 'tuba', (42, 0): 'celli', (43, 0): 'basses', (45, 0): 'plucked', (73, 0): 'flute', (72, 0): 'flute', (71, 0): 'clarinet', (68, 0): 'oboe', (46, 0): 'harp',
             (9, 0): 'glockenspiel', (12, 0): 'marimba', (0, 0): 'piano', (0, 8): 'piano', (1, 0): 'piano', (47, 0): 'timpani'}  # sound font programs we have real recordings for
 DRUM = {36: 'kick', 38: 'snare', 37: 'stick', 42: 'hat', 46: 'open', 44: 'hat', 49: 'crash', 57: 'crash', 51: 'ride', 50: 'tomhi', 47: 'tommid', 45: 'tomlow', 81: 'triangle'}
-PAD = 0.15  # seconds of loop repeated on both sides of the file, so any decoder delay stays inside the music
 
 
 def pitch(s):
@@ -151,6 +150,7 @@ class Song:
         self.ir = room(**{'sec': 2.0, **(hall or {})})
         self.buf = {k: np.zeros((self.n + 8 * SR, 2)) for k in ('base', 'hot', 'base.wet', 'hot.wet', 'base.duck', 'hot.duck')}
         self.kicks, self.lufs, self.hot, self.depth, self.g = [], lufs, hot, 0.0, rng(name)
+        self.melt = 0.0  # seconds the pitch sways, like a warped tape
 
     def at(self, beat):
         """Beat to sample, with swing on the off eighths."""
@@ -182,16 +182,16 @@ class Song:
         self._mix(x * level(x), -n_(ROLL), g, p, wet, stem, duck)
 
     def real(self, inst, notes, g=1.0, p=0.0, wet=0.3, stem='base', tied=None, human=0.007, lead=None, chain=(), duck=False):
-        """Play notes on a recorded instrument. tied: a melody whose touching notes join up. """
+        """Play notes on a recorded instrument. tied: a melody whose touching notes join up."""
         part = np.zeros((self.n + 10 * SR, 2))
-        end, drift = {}, 0.0
+        end, drift, octave = {}, 0.0, fit(inst, [q[2] for q in notes])
         order = sorted(notes, key=lambda q: q[0])
         if tied is None:  # a single line of notes that touch is sung in one breath
-            tied = len({round(q[0], 3) for q in order}) == len(order) and inst not in ('strings', 'plucked')
+            tied = len({round(q[0], 3) for q in order}) == len(order) and inst not in STRUCK | {'strings', 'plucked'}
         if lead is None:  # quick notes need a quick bow
             lead = float(np.clip(0.4 * np.median([q[1] for q in order]) * 60 / self.bpm, 0.05, 0.18))
         for i, (b, d, m, v) in enumerate(order):
-            who, m = player(inst, int(m))
+            who, m = player(inst, int(m) + octave)
             drift = 0.7 * drift + self.g.normal(0, human * 0.7)  # players lean early or late together, not note by note
             s = self.at(b % self.beats) / SR + drift
             sec = max(0.05, self.at(b % self.beats + d) / SR - self.at(b % self.beats) / SR)
@@ -334,6 +334,10 @@ class Song:
             x = self.wrap(self.buf[stem]) + self.wrap(self.buf[stem + '.duck']) * pump + self.wrap(wet) * (0.4 + 0.6 * pump)
             if np.abs(x).max() < 1e-6:
                 continue
+            if self.melt:
+                t = np.arange(self.n)
+                sway = self.melt * SR * np.sin(2 * np.pi * round(self.n / SR * 0.6) * t / self.n)
+                x = np.stack([np.interp(t + sway, t, c, period=self.n) for c in x.T], 1)
             x = np.concatenate([x[-3 * SR:], x])  # let filters and compressors settle before the loop starts
             x = x * db(-18 - loudness(x))
             x = fx(x, pb.HighpassFilter(34), pb.PeakFilter(320, -1.5, 0.8), pb.HighShelfFilter(7000, 2.0),
@@ -344,6 +348,5 @@ class Song:
             x = limit(x, -1.5 if stem == 'base' else -3)[3 * SR:]
             out[stem] = x[:self.n]
         for stem, x in out.items():
-            k = n_(PAD)
-            save(f'music/{self.name}' + ('' if stem == 'base' else '-hot'), np.concatenate([x[-k:], x, x[:k]]), q=5 if stem == 'base' else 6)
+            save_loop(f'music/{self.name}' + ('' if stem == 'base' else '-hot'), x, q=5 if stem == 'base' else 6)
         return {'len': self.n / SR, 'hot': 'hot' in out, 'bar': self.bar * 60 / self.bpm}
