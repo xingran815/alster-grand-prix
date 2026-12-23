@@ -252,11 +252,8 @@ def shots():
         # menus and start
         'ui-move': mix(0.2, (fm(81, 0.01, 2, 0.8, 0.05, 0.1), 0, 0.5)),
         'ui-select': bells(['A5', 'D6'], 0.06, 0.9, 0.35), 'ui-back': bells(['D6', 'A5'], 0.06, 0.8, 0.3),
-        'card': wet(mix(0.9, (whoosh(0.3, 800, 5000, 0.6), 0, 0.25), (bells(['D6', 'F#6', 'A6'], 0.07, 0.6, 0.6), 0.12, 0.8)), PLATE, 0.3),
         'count': wet(mix(0.7, (inst(14, [(0, 0.5, 'D5', 110)]), 0, 0.9), (fm(74, 0.12, 1, 1, 0.25, 0.3), 0, 0.5), (thump(65, 0.4), 0, 0.5)), PLATE, 0.2),
         'go': wet(mix(1.6, (inst(61, [(0, 0.9, m, 120) for m in ('D5', 'F#5', 'A5', 'D6')]), 0, 1.0), (inst(14, [(0, 1, 'D6', 110)]), 0, 0.7), (crash(0.9), 0, 0.4), (thump(50, 0.6), 0, 0.8), (cheer(1.6, 24, 'go'), 0.05, 0.35)), PLATE, 0.2),
-        'door': wet(mix(3.0, (whoosh(1.0, 300, 7000, 0.35), 0, 0.9), (thump(42, 1.0, 0.3), 0.3, 0.9), (bells(['D6', 'A6', 'F#6', 'D7', 'A6', 'D7'], 0.085, 0.8, 1.1), 0.28, 0.75),
-                        (inst(14, [(0, 2, 'D5', 105), (0.0, 2, 'A5', 90)]), 0.3, 0.8), (sleigh(0.4), 0.3, 0.9), (inst(46, [(i * 0.035, 1.5, m, 90) for i, m in enumerate((50, 57, 62, 66, 69, 74, 78, 81, 86, 90, 93))]), 0.25, 0.6)), HALL, 0.35, 1.5),
         # driving
         'hop': mix(0.22, (pop(180, 0.09), 0, 0.5), (whoosh(0.16, 500, 1600, 0.3), 0, 0.35)),
         'skid': fade(mix(0.4, (squeal(1.6)[:n_(0.4)], 0, 1.3)) * np.linspace(1, 0, n_(0.4))[:, None], 0.01, 0.05),
@@ -305,8 +302,8 @@ def shots():
 
 
 # Loudness in LUFS over the loudest 0.4 s; anything not listed gets -17
-LOUD = {'ui-move': -26, 'ui-back': -22, 'ui-select': -20, 'roll': -28, 'hop': -23, 'skid': -23, 'card': -21, 'bump': -20, 'coin': -20, 'coin-max': -19, 'blocked': -22, 'land': -18, 'land-big': -12,
-        'leap': -14, 'use-horn': -12, 'door': -14, 'boost-big': -14, 'thunder-1': -14, 'thunder-2': -16, 'memory': -15, 'use-star': -14, 'go': -14, 'applause': -19, 'cheer': -20, 'hit': -15}
+LOUD = {'ui-move': -26, 'ui-back': -22, 'ui-select': -20, 'roll': -28, 'hop': -23, 'skid': -23, 'bump': -20, 'coin': -20, 'coin-max': -19, 'blocked': -22, 'land': -18, 'land-big': -12,
+        'leap': -14, 'use-horn': -12, 'boost-big': -14, 'thunder-1': -14, 'thunder-2': -16, 'memory': -15, 'use-star': -14, 'go': -14, 'applause': -19, 'cheer': -20, 'hit': -15}
 
 
 def peak_loudness(x):

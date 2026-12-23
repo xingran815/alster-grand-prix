@@ -5,11 +5,10 @@ import { F } from './track.js';
 const PAD = 0.15; // loops carry this much of themselves on both sides, see tools/audio/score.py
 const SONGS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'demo'];
 // Background per month, by info card
-const BLEND = { before: 120, after: 60 }; // metres around a new month in which its place sounds take over; the track's own T.blend wins
 const PLACES = [['jan'], ['feb'], ['mar'], ['apr'], ['may', 'harbour', 'pauli', 'vote'], ['jun'], ['jul'], ['aug'], ['sep'], ['oct'], ['nov', 'wunder'], ['demo', 'market']];
 // Semitones that bring effects written in D into the key of each song
 const KEY = { jan: 3, mar: -2, apr: -2, jun: 3, jul: 5, aug: 1, sep: 5, oct: 1, nov: 3, wunder: 5, demo: -7 };
-const TONAL = /^(ui|card|coin|memory|box|ready|roll|trick|drift|door|use-(star|globe)|rescue)/;
+const TONAL = /^(ui|coin|memory|box|ready|roll|trick|drift|use-(star|globe)|rescue)/;
 const JUN = 5, DRY = F.INDOOR | F.STICK | F.RAINBOW;
 const REV = [{ name: 'engine-low', f: 38 }, { name: 'engine-mid', f: 84 }, { name: 'engine-high', f: 152 }];
 const GEARS = [0, 11, 21, 31, 43, 70];
@@ -116,13 +115,14 @@ export class GameAudio {
   async setSong(name, fade = 0.6, flow = false) {
     if (this.want === name && this.song) return;
     this.want = name; if (!this.out || !this.songs) return;
+    if (!flow) { this.release(this.tail, 0.3); this.tail = null; } // it may still be waiting for its bar line
     const old = flow && name ? this.song : null; if (!old) { this.release(this.song, name ? fade : 1.5); this.song = null; }
     if (!name) return;
     const [base, hot] = await Promise.all([this.fetch(`music/${name}`), this.songs[name]?.hot ? this.fetch(`music/${name}-hot`) : null]);
     if (this.want !== name || this.song !== old || !base) return;
     const at = old ? this.barline(old) : this.ctx.currentTime + 0.03, len = this.songs[name]?.len ?? base.duration - 2 * PAD; // both layers share one clock
     this.now.delete('hot'); // a new layer starts silent
-    if (old) this.release(old, fade, at);
+    if (old) { this.release(old, fade, at); this.tail = old; }
     this.song = { at, bar: this.songs[name]?.bar, base: this.loop(base, this.musicBus, len, at), hot: hot && this.loop(hot, this.musicBus, len, at) };
     this.song.base.gain.gain.setTargetAtTime(1, at, old ? 0.45 : 0.02);
   }
@@ -157,11 +157,10 @@ export class GameAudio {
   }
   // What to hear at this point of the track: the place itself, blended with the neighbouring month near a boundary
   places_(T, s) {
-    const i = this.sec, M = T.marks || {}, within = (a, b) => s >= M[a] && s < M[b], near = T.blend || BLEND, next = T.sections[i + 1]?.s0, start = T.sections[i].s0;
-    const here = within('hsv0', 'hsv1') ? 'may' : within('pauli0', 'pauli1') ? 'pauli' : this.tunnel ? 'tunnel' : this.at;
+    const i = this.sec, near = T.blend, next = T.sections[i + 1]?.s0, start = T.sections[i].s0, here = this.tunnel ? 'tunnel' : this.at;
     const rise = (at) => step01(at - near.before, at + near.after, s);
     if (PLACES[i + 1] && s > next - near.before) { const w = rise(next); return { [here]: 1 - w, [PLACES[i + 1][0]]: w }; }
-    if (this.old && s < start + near.after) { const w = rise(start); return { [this.old]: 1 - w, [here]: w }; }
+    if (this.old && this.old !== here && s < start + near.after) { const w = rise(start); return { [this.old]: 1 - w, [here]: w }; }
     this.old = here; return { [here]: 1 };
   }
   // Star power and the sleigh ride push the song aside while they last.
