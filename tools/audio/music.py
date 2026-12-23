@@ -8,6 +8,8 @@ from functools import partial
 from multiprocessing import Pool
 import pedalboard as pb
 from score import *
+from score import PAD as EDGE
+from field import cut
 
 # The main theme, in D
 THEME_A = '''D5:1.5 A4:.5 D5:1 E5 | F#5:1.5 E5:.5 D5:2 | G5:1.5 F#5:.5 E5:1 D5 | E5:3 A4:1 |
@@ -54,8 +56,7 @@ def menu():
     s.sf(43, bassline(ch, [(0, 3.8, 0, 0.8)], 28), 0.35, 0, 0.2)
     s.sf(48, OCT(b, -12), 0.6, 0.1, 0.4)
     s.sf(60, shift(tune('F#4:4 | F#4 | B4 | C#5 | D5 | D5 | B4:2 A4 | F#4:4'), 32), 0.35, -0.3, 0.45)
-    s.sf(52, pads(later(chords(CH_B), 32), 66, 60), 0.35, 0, 0.6)
-    s.hit([sleigh(key=i) for i in range(4)], 'x.o.x.o.', 0.13, 0.3, 0.3, step=0.5)
+    s.kit(48, {83: 'x...o...x...o...'}, 0.13, wet=0.2)
     s.sf(9, [(b_, 1, m, 70) for b_, _, m, _ in tune('A6:4 | F#6 | D6 | E6 | A6 | F#6 | G6 | D6')], 0.18, 0.4, 0.6)
     return s
 
@@ -70,63 +71,43 @@ def jan():
     s.sf(9, ost[:32] + ost[96:], 0.25, 0.3, 0.4)
     s.sf(14, [(b, 3, m, 95) for b, _, m, _ in tune('D5:6 | A4 | F5 | E5 |' * 5)], 0.3, 0.35, 0.5)
     s.sf(48, comp(ch, [(0, 0.45, 1), (0.5, 0.45, 0.7), (1, 0.45, 0.85), (1.5, 0.45, 0.7), (2, 0.45, 0.85), (2.5, 0.45, 0.7)], 55, 80, bar=3), 0.55, 0.2, 0.2, bank=40)
-    s.play(BASS, bassline(ch, [(0, 0.9, 0, 1), (1, 0.45, 0, 0.8), (1.5, 0.45, 12, 0.7), (2, 0.9, 0, 0.9)], 28, bar=3), 0.6, wet=0.03)
+    s.real('spiccato', bassline(ch, [(0, 0.4, 0, 1), (0.5, 0.4, 12, 0.7), (1, 0.4, 7, 0.8), (1.5, 0.4, 12, 0.7), (2, 0.4, 0, 0.9), (2.5, 0.4, 7, 0.7)], 36, bar=3), 0.7, 0.3, 0.15)
+    s.sf(43, bassline(ch, [(0, 1.8, 0, 1), (2, 0.9, 0, 0.9)], 28, bar=3), 0.5, 0.2, 0.15)
     horn = tune('A4:3 | G4 | F4:2 G4:1 | E4:3 | A4:3 | C5 | D5:2 C5:1 | C#5:3', 24) + tune('D5:2 E5:1 | D5:3 | F5:2 E5:1 | D5:3 | D5:2 E5:1 | F5:2 G5:1 | A5:3 | C#5:3', 48)
     s.sf(60, OCT(horn, -12, 0.9), 0.75, 0.15, 0.35)
     s.sf(61, horn, 0.4, -0.2, 0.25)
     run = 'A5:.5 G5 F5 E5 D5 E5 | F5 G5 A5 G5 F5 E5 | D5 E5 F5 E5 D5 C5 | Bb4 C5 D5 E5 F5 G5 |'
     s.sf(48, tune(run * 2, 72, 88), 0.5, -0.3, 0.3)
-    s.sf(52, pads(ch[-16:], 68, 74), 0.4, 0, 0.5)
-    K, S, H = kick(50, 180, 0.24), [snare(200, 0.15, key=i) for i in range(3)], [hat(0.03, i) for i in range(4)]
-    s.hit(K, 'x.....x.....x.x....x....', 0.52, kick=True)
-    s.hit(S, '........x...........x..o', 0.4, wet=0.12)
-    s.hit(H, 'x.o.x.o.x.o.', 0.12, 0.3)
-    s.hit(crash(1.4), 'X' + '.' * 95, 0.35, 0.2, 0.2)
-    s.hit([sleigh(0.12, i) for i in range(5)], 'x...x...x...', 0.2, -0.3)
-    s.hit([drum(62, 0.5, i) for i in range(3)], 'X.....X.x...X...x.x.x.x.', 0.5, 0.1, 0.25, 'hot')
+    s.drums({'kick': 'x.....x.....x.x....x....', 'bassdrum': 'X...........x...........'}, 0.55, wet=0.2)
+    s.drums({'snare': '........x...........x..o'}, 0.4, wet=0.2)
+    s.drums({'hat': 'x.o.x.o.x.o.'}, 0.12)
+    s.drums({'cymbal': 'X' + '.' * 95}, 0.35, wet=0.3)
+    s.kit(48, {83: 'x...x...x...'}, 0.2, wet=0.2)
+    s.drums({'bassdrum': 'X.....X.x...X...x.x.x.x.'}, 0.5, 'hot', wet=0.3)
     s.sf(61, comp(ch, [(0, 0.6, 1), (1.5, 0.4, 0.9)], 62, 110, bar=3), 0.6, 0.1, 0.25, 'hot')
     s.sf(48, shift(ost, 0, 12), 0.5, -0.3, 0.3, 'hot')
-    s.hit([hat(0.02, i, 1.1) for i in range(5)], 'xoxoxoxoxoxo', 0.12, -0.3, 0.05, 'hot')
+    s.drums({'hat': 'xoxoxoxoxoxo'}, 0.12, 'hot', wet=0.12)
     return s
+
+
+class Live:
+    """A stretch of a live recording that comes back to the same place in the tune, without a hot layer or a steady bar."""
+    def __init__(self, name, tape, start, sec, lufs, blend=0.6):
+        x = cut(tape, start - 4, sec + 4)  # four seconds ahead, for the blend and to let the filters settle
+        k, w = n_(blend), np.sin(np.linspace(0, np.pi / 2, n_(blend)))[:, None]
+        x[-k:] = x[-k:] * w[::-1] + x[n_(4) - k:n_(4)] * w
+        x = fx(x, pb.HighpassFilter(34), pb.Compressor(threshold_db=-20, ratio=1.6, attack_ms=40, release_ms=400))[n_(4):]
+        self.name, self.x = name, limit(x * db(lufs - loudness(x)), -1.5)
+
+    def finish(self):
+        k = n_(EDGE)
+        save('music/' + self.name, np.concatenate([self.x[-k:], self.x, self.x[:k]]), q=4)
+        return {'len': len(self.x) / SR, 'hot': False}
 
 
 def feb():
-    """The frozen Alster: Stille Nacht (Gruber, 1818). First a piano on its own ice, then the orchestra."""
-    s = Song('feb', 132, 26, 6, hall={'sec': 3.4, 'bright': 5000}, lufs=-18.5, hot=-22, rubato=0.11, phrase=2)
-    mel = tune('''G4:1.5 A4:.5 G4:1 E4:3 | G4:1.5 A4:.5 G4:1 E4:3 | D5:2 D5:1 B4:3 | C5:2 C5:1 G4:3 |
-                  A4:2 A4:1 C5:1.5 B4:.5 A4:1 | G4:1.5 A4:.5 G4:1 E4:3 | A4:2 A4:1 C5:1.5 B4:.5 A4:1 | G4:1.5 A4:.5 G4:1 E4:3 |
-                  D5:2! D5:1 F5:1.5! D5:.5 B4:1 | C5:3! E5:3! | C5:1.5 G4:.5 E4:1 G4:1.5 F4:.5 D4:1 | C4:6''', tr=2, vel=70)
-    verse = 'C | C | G | C | F | C | F | C/E | G7 | Am C/E | C/G G7 | C'
-    ch = move(chords(verse + '| F/C | C |' + verse, 6), 2)
-    one, two = [c for c in ch if c[0] < 84], [c for c in ch if c[0] >= 84]
-    third = lambda c: 3 if 3 in c.iv else 4
-    rock = lambda prog, v: [(at + h, d - h, c.low(38) + k, v * g) for at, d, c in prog for h, k, g in
-                            ((0, 0, 1), (1, 7, .7), (2, 12, .75), (3, 12 + third(c), .85), (4, 19, .7), (5, 12, .65)) if h < d and c.bass == c.root] + \
-                           [(at + h, d - h, m, v * g) for at, d, c in prog if c.bass != c.root
-                            for (h, g), m in zip(((0, 1), (1, .7), (2, .75), (3, .85), (4, .7), (5, .65)), [c.low(38)] + c.tones(c.low(38) + 5, 70)) if h < d]
-    s.real('piano', mel + rock(one, 50) + tune('A5:2 F#5:1 D5:3', 78, 44, 0), 0.95, 0, 0.3, human=0.006)
-    s.real('piano', rock(two, 46), 0.45, 0, 0.35)
-    late = shift(mel, 84)
-    soft = pads(ch[2:], 60, 58, 3)
-    s.real('violas', soft, 0.42, 0.15, 0.45)
-    s.real('celli', bassline(ch[2:], [(0, 5.9, 0, 0.62)], 38, bar=6), 0.42, 0.3, 0.4)
-    s.real('basses', bassline(ch[4:], [(0, 5.9, 0, 0.6)], 28, bar=6), 0.3, 0.4, 0.35)
-    s.real('violins', late, 0.75, -0.35, 0.45, tied=True)
-    s.real('celli', shift(late, 0, -12, 0.8), 0.4, 0.3, 0.45, tied=True)
-    s.real('horn', tune('r:12 | B3:3 D4 | E4 C4 | C4:6 | E4:3 C4 | C4 F4 | E4:6 | D4:3 F4 | E4 G4 | E4 D4 | E4:6', 84, 62, -10), 0.4, -0.25, 0.5, tied=True)
-    s.real('oboe', tune('A5:3 F5:2 A5:1 | G5:6', 72, 56, 2), 0.32, -0.1, 0.5, tied=True)
-    s.real('flute', tune('r:3 E6:1 D6 C6 | r:3 G5:1 C6 E6 | r:3 D6:1.5 C6:.5 B5:1 | r:3 E6:1.5 D6:.5 C6:1 | r:6 | r:3 C6:1 D6 E6 | r:6 | r:3 E6:1 D6 C6 | B5:3 D6 | C6:6', 84, 52, 2), 0.3, 0.12, 0.55, tied=True)
-    s.real('clarinet', tune('F4:6 | E4 | F4 | G4 | F4 | E4:3 G4 | G4 F4 | E4:6', 24, 46, 2) + tune('D5:3 F5 | E5 G5', 132, 50, 2), 0.24, 0.2, 0.5, tied=True)
-    roll = lambda prog, v: [(at + i * 0.09, 5, m, v + i * 2) for at, _, c in prog for i, m in enumerate(c.tones(50, 74))]
-    s.real('harp', roll([c for c in ch if c[0] % 12 == 0], 58) + arp(two, 1, 62, 84, 50, 'updown', 3), 0.36, -0.45, 0.45)
-    s.real('glockenspiel', tune('A6:6 | r:6 | D7 | r | F#6 | r | A6 | r | D7', 90, 34), 0.1, 0.35, 0.7)
-    s.sf(14, [(b, 6, 62, 60) for b in (0, 84)], 0.12, 0.5, 0.8)
-    s.real('violins', shift(mel, 0, 0, 1.3) + shift(late, 0, 0, 1.3), 0.6, -0.3, 0.45, 'hot', tied=True)
-    s.real('flute', shift(mel, 0, 12, 1.1) + shift(late, 0, 12, 1.1), 0.35, 0.1, 0.5, 'hot', tied=True)
-    s.real('horn', pads(ch, 52, 80, 3), 0.5, -0.2, 0.45, 'hot')
-    s.real('trombone', pads(ch, 50, 66, 3), 0.35, 0.3, 0.45, 'hot')
-    s.real('harp', arp(ch, 0.5, 62, 93, 66, 'updown', 3), 0.4, -0.4, 0.4, 'hot')
-    return s
+    """The frozen Alster: a concert band plays Stille Nacht, one verse handing over to the next."""
+    return Live('feb', 'silent-nights', 22.3, 58.203, -18.5)
 
 
 def mar():
@@ -176,9 +157,9 @@ def apr():
     s.sf(48, pads(ch, 67, 74), 0.4, 0, 0.3)
     s.sf(57, tune('G4:2 E4:1 G4 | D4:2 G4 | A4:2 E4:1 A4 | C5:4 | G4:2 C5:1 E5 | D5:2 B4 | A4:2 C5 | D5:3 B4:1', 64), 0.6, 0, 0.2)
     s.kit(16, {36: 'x...x...x...x...', 38: '....X..o.o..X..o', 42: 'x.x.x.x.x.x.x.x.'}, 0.85)
-    s.hit(kick(52, 150, 0.2), 'x...x...x...x...', 0.38, kick=True)
-    s.hit([clap(i) for i in range(4)], '....x.......x.x.', 0.3, 0.1, 0.2, bars=range(16, 24))
-    s.hit(crash(), 'X' + '.' * 127, 0.3, 0.2, 0.2)
+    s.drums({'kick': 'x...x...x...x...'}, 0.38, wet=0.12)
+    s.kit(48, {39: '....x.......x.x.'}, 0.3, bars=range(16, 24), wet=0.2)
+    s.drums({'cymbal': 'X' + '.' * 127}, 0.3, wet=0.3)
     s.sf(61, comp(ch, [(0, 0.3, 1), (1.5, 0.3, 0.9), (3, 0.3, 0.95)], 67, 115), 0.6, -0.1, 0.2, 'hot')
     s.kit(56, {38: 'xoxoXoxoxoxoXoxo'}, 0.5, 'hot')
     s.kit(16, {54: 'x.x.X.x.x.x.X.x.', 45: '............x.x.', 47: '..........x.....'}, 0.5, 'hot')
@@ -201,14 +182,13 @@ def may():
     s.sf(24, comp(ch, [(1, 0.4, 0.9), (1.5, 0.3, 0.6), (3, 0.4, 1), (3.5, 0.3, 0.6)], 60, 84), 0.35, -0.45, 0.1)
     s.sf(58, bassline(ch, [(0, 0.9, 0, 1), (2, 0.9, 7, 0.9)], 31), 0.55, 0, 0.08)
     s.sf(32, bassline(ch, [(0, 0.9, 0, 1), (2, 0.9, 7, 0.9), (3.5, 0.4, 12, 0.6)], 28), 0.55, 0, 0.05)
-    s.hit(kick(55, 120, 0.22, 0.6), 'x.......x.......', 0.55, kick=True)
-    s.hit([drum(95, 0.18, i, 1.4) for i in range(3)], 'X.......X.......', 0.35, 0.15, 0.2)  # boots on the deck
-    s.hit([clap(i) for i in range(4)], '....x.......x...', 0.33, -0.1, 0.2)
+    s.drums({'kick': 'x.......x.......'}, 0.55, wet=0.12)
+    s.drums({'tomlow': 'X.......X.......', 'stick': 'X.......X.......'}, 0.4, wet=0.2)  # boots on the deck
+    s.kit(48, {39: '....x.......x...'}, 0.33, wet=0.2)
     s.kit(0, {54: '..x.X.x...x.X.x.', 38: '....x..o....x.o.'}, 0.45)
-    s.sf(53, [(b, d, m - 12, v) for b, d, m, v in mel if b >= 32], 0.4, 0, 0.35)
-    s.hit(crash(), 'X' + '.' * 127, 0.28, 0.2, 0.2)
+    s.drums({'cymbal': 'X' + '.' * 127}, 0.28, wet=0.3)
     s.sf(61, comp(ch, [(0, 0.5, 1), (1, 0.3, 0.8), (2.5, 0.3, 0.9), (3, 0.6, 1)], 66, 112), 0.6, 0.1, 0.2, 'hot')
-    s.hit([drum(68, 0.4, i) for i in range(3)], 'X..x..x.X.x.x.x.', 0.45, 0, 0.2, 'hot')
+    s.drums({'bassdrum': 'X..x..x.X.x.x.x.'}, 0.45, 'hot', wet=0.3)
     s.kit(16, {38: 'x.xxx.xxx.xxX.x.', 42: 'x.x.x.x.x.x.x.x.'}, 0.5, 'hot')
     s.sf(110, arp(ch, 0.25, 74, 90, 96, 'updown'), 0.45, -0.3, 0.2, 'hot')
     return s
@@ -223,19 +203,19 @@ def jun():
     s.sf(114, a + shift(b, 0, 12), 0.8, 0.1, 0.22)
     s.sf(12, arp(ch, 0.5, 60, 79, 82, 'skip'), 0.45, -0.35, 0.15)
     s.sf(24, comp(ch, [(0.75, 0.25, 0.8), (1.5, 0.25, 1), (2.75, 0.25, 0.8), (3.5, 0.3, 1)], 64, 84), 0.42, 0.4, 0.12)
-    s.play(PLUCK, comp(ch, [(0, 0.2, 1), (0.75, 0.2, 0.8), (1.5, 0.2, 1), (2.5, 0.2, 0.9), (3.25, 0.2, 0.8)], 67), 0.4, 0, 0.3, duck=True)
-    s.play(RUB, bassline(ch, [(0, 0.7, 0, 1), (0.75, 0.6, 0, 0.8), (1.5, 0.9, 7, 0.9), (2.5, 0.4, 12, 0.8), (3, 0.9, 7, 0.9)], 29), 0.75, 0, 0.02)
-    s.play(PAD, pads(ch, 60, 70), 0.3, 0, 0.3, duck=True)
+    s.sf(45, comp(ch, [(0, 0.2, 1), (0.75, 0.2, 0.8), (1.5, 0.2, 1), (2.5, 0.2, 0.9), (3.25, 0.2, 0.8)], 67), 0.35, 0, 0.25)
+    s.sf(33, bassline(ch, [(0, 0.7, 0, 1), (0.75, 0.6, 0, 0.8), (1.5, 0.9, 7, 0.9), (2.5, 0.4, 12, 0.8), (3, 0.9, 7, 0.9)], 29), 0.75, 0, 0.02)
+    s.sf(49, pads(ch, 60, 60), 0.28, 0, 0.35)
     s.sf(75, shift(b, 0, 12), 0.4, -0.2, 0.4)
-    s.hit(kick(50, 130, 0.3), 'x...x...x...x...', 0.55, kick=True)
-    s.hit([snare(260, 0.09, 0.7, i) for i in range(2)], '...x..x....x..x.', 0.28, 0.1, 0.2)
-    s.hit([shaker(0.04, i) for i in range(5)], 'xoxoxoxoxoxoxoxo', 0.2, 0.35)
+    s.drums({'kick': 'x...x...x...x...'}, 0.55, wet=0.12)
+    s.drums({'snare': '...x..x....x..x.'}, 0.28, wet=0.12)
+    s.kit(48, {82: 'xoxoxoxoxoxoxoxo'}, 0.2, wet=0.2)
     s.kit(0, {64: 'x..x....x..x....', 63: '......x.......xx', 75: 'x..x..x...x.x...', 70: 'x.o.x.o.x.o.x.o.'}, 0.4, wet=0.15)
-    s.hit(crash(1.1), 'X' + '.' * 127, 0.22, 0.2, 0.3)
+    s.drums({'cymbal': 'X' + '.' * 127}, 0.22, wet=0.3)
     s.sf(61, comp(ch, [(0, 0.25, 1), (0.75, 0.25, 0.9), (1.5, 0.5, 1)], 66, 110), 0.55, -0.1, 0.2, 'hot')
     s.kit(0, {65: '..x...x.x..x..x.', 66: 'x..x......x.....', 45: '............x.xx'}, 0.6, 'hot')
-    s.hit([clap(i) for i in range(3)], '....x.......x...', 0.35, 0, 0.2, 'hot')
-    s.hit([hat(0.12, i) for i in range(3)], '..x...x...x...x.', 0.2, 0.3, 0.05, 'hot')
+    s.kit(48, {39: '....x.......x...'}, 0.35, 'hot', wet=0.2)
+    s.drums({'hat': '..x...x...x...x.'}, 0.2, 'hot', wet=0.12)
     return s
 
 
@@ -253,7 +233,6 @@ def jul():
     s.play(STAB, comp(ch, [(i + 0.5, 0.3, 0.9) for i in range(4)], 67), 0.45, 0, 0.2, duck=True)
     s.play(BASS, bassline(ch, [(i * 0.5, 0.4, 12 * (i % 2), 1 - 0.15 * (i % 2)) for i in range(8)], 31), 0.75, 0, 0.02)
     s.sf(48, pads(ch, 72, 76), 0.35, 0, 0.35)
-    s.sf(53, [(b, d, m - 12, v) for b, d, m, v in mel[25:]], 0.4, 0, 0.4)
     s.hit(kick(50, 180, 0.24), 'x...x...x...x...', 0.6, kick=True)
     s.hit([clap(i) for i in range(4)], '....x.......x...', 0.45, 0, 0.15)
     s.hit([snare(210, 0.13, key=i) for i in range(2)], '....x.......x...', 0.25)
@@ -277,7 +256,7 @@ def aug():
     ch = move(chords('Gmaj9 | Bm7 | Em7 | A | Gmaj9 | F#m7 | Em7 A7 | Bm7') + later(chords('Gmaj9 | D/F# | Em7 | A9 | Gmaj9 | F#m7 | Em7 A7 | D'), 32), 1)
     s.sf(1, OCT(comp(ch, [(0, 0.45, 1), (0.75, 0.4, 0.9), (1.5, 0.45, 1), (2.25, 0.3, 0.8), (2.5, 0.4, 0.9), (3.25, 0.5, 0.95)], 62, 96), -12, 0.7), 0.7, 0, 0.18, duck=True)
     s.play(partial(lead, cut=5000), b, 0.55, 0, 0.3, glide=True)
-    s.sf(52, a + shift(a, 0, -12), 0.6, 0, 0.45)
+    s.sf(48, a + shift(a, 0, -12, 0.8), 0.6, 0, 0.4)
     s.sf(61, a, 0.45, 0.2, 0.25)
     s.sf(48, pads(ch, 74, 80), 0.45, 0, 0.35, duck=True)
     s.sf(48, tune('F#6:.5 E6 D6 B5 A5 B5 D6 E6 | F#6:2 r:2 |' * 4, 32, 84, 1), 0.3, -0.35, 0.35)
@@ -296,37 +275,35 @@ def aug():
     return s
 
 
-AMP = (pb.HighpassFilter(90), pb.Distortion(16), pb.LowpassFilter(5200), pb.PeakFilter(900, 2, 0.8), pb.Gain(-12))
+def amp(drive, bright=4600):
+    """A guitar amplifier: tight low end, one valve stage, and a speaker that hears nothing above `bright`."""
+    return (pb.HighpassFilter(110), pb.PeakFilter(800, 5, 0.7), pb.Distortion(drive), pb.HighpassFilter(80), pb.PeakFilter(400, -4, 0.8), pb.PeakFilter(2400, 4, 0.9),
+            pb.LowpassFilter(bright), pb.LowpassFilter(bright), pb.LowpassFilter(bright * 1.2), pb.Compressor(-20, 3, 5, 120))
 
 
 def sep():
     """Reeperbahn Festival: a loud guitar band in a small club."""
     s = Song('sep', 152, 24, hall={'sec': 0.9, 'bright': 7000}, hot=-19)
-    rh = [(0, 0.45, 1), (0.5, 0.2, 0.8), (1, 0.2, 0.8), (1.5, 0.45, 1), (2, 0.2, 0.8), (2.5, 0.45, 1), (3, 0.2, 0.8), (3.5, 0.45, 0.95)]
+    rh = [(0, 0.95, 1), (1, 0.3, 0.75), (1.5, 0.45, 1), (2, 0.3, 0.75), (2.5, 0.95, 1), (3.5, 0.45, 0.9)]
     v = chords('E5 | E5 | G5 | A5 | E5 | E5 | C5 | D5')
-    ref = move(chords('D5 | B5 | G5 | A5 | D5 | B5 | G5 A5 | D5'), 5)
-    brg = move(chords('G5 | D5 | E5 | A5 | G5 | B5 | E5 A5 | D5'), 5)
+    ref, brg = move(chords('D5 | B5 | G5 | A5 | D5 | B5 | G5 A5 | D5'), 5), move(chords('G5 | D5 | E5 | A5 | G5 | B5 | E5 A5 | D5'), 5)
     ch = v + later(ref, 32) + later(brg, 64)
     a, b = shift(tune(THEME_A, tr=5), 32), shift(tune(THEME_B, tr=-7), 64)
     riff = tune('E4:.5 G4 A4 B4:1 A4:.5 G4 E4 | E4 G4 A4 Bb4 A4 G4 E4:1 | G4:.5 B4 D5 G4:1 D5:.5 B4 G4 | A4 C5 E5 D5:1 C5:.5 A4 G4 |' * 2, vel=100)
     riff[-8:] = tune('F#4:.5 A4 D5 F#5:1 D5:.5 A4 F#4', 28, 100)
-    for side in (-0.75, 0.75):  # double-tracked rhythm guitars
-        s.sf(29 if side > 0 else 30, comp(ch, rh, 48, 104), 0.55, side, 0.08, chain=AMP, width=0, human=0.009)
-    s.sf(29, riff, 0.7, 0.15, 0.15, chain=AMP, width=0)
-    s.sf(30, a, 0.75, -0.1, 0.2, chain=AMP, width=0)
-    s.sf(18, a + shift(b, 0, 12, 0.7), 0.35, 0.3, 0.15)
-    s.sf(30, b, 0.8, 0.1, 0.2, chain=AMP, width=0)
-    s.sf(27, arp(ch, 0.5, 64, 86, 84, 'updown'), 0.3, 0.5, 0.2)
-    s.sf(34, bassline(ch, [(i * 0.5, 0.45, 0, 1 if i in (0, 3, 5) else 0.8) for i in range(8)], 28), 0.8, 0, 0.02, chain=(pb.Distortion(8), pb.LowpassFilter(3000)))
-    s.kit(16, {36: 'x.....x.x.x.....', 38: '....X..o....X..o', 42: 'x.x.x.x.x.x.x.x.'}, 1.1, bars=range(0, 8))
-    s.kit(16, {36: 'x...x.x.x...x.x.', 38: '....X.......X..o', 51: 'x.x.X.x.x.x.X.x.'}, 1.1, bars=range(8, 24))
-    s.kit(16, {49: 'X' + '.' * 63}, 0.4)
-    for k in (28, 60, 92):
-        for i, f in enumerate((170, 170, 130, 130, 95, 95)):
-            s.add(drum(f, 0.22, i, 1), k + 2.5 + i * 0.25, 0.4, 0.5 - i * 0.2, 0.15)
-    s.sf(30, OCT(comp(ch, [(0, 1.9, 1), (2, 1.9, 1)], 60, 110)), 0.6, 0, 0.12, 'hot', chain=AMP)
-    s.kit(16, {57: 'X...x...X...x...', 38: '....x.......x.xx', 47: '............xx..'}, 0.7, 'hot')
-    s.sf(18, pads(ch, 66, 90), 0.4, 0.2, 0.2, 'hot')
+    for side in (-0.8, 0.8):  # the same part played twice, one on each side
+        s.sf(27 if side > 0 else 28, comp(ch, rh, 48, 108), 0.6, side, 0.06, chain=amp(20), width=0, human=0.007)
+    s.sf(27, riff + a + b, 0.72, 0.05, 0.16, chain=amp(24, 5200), width=0)
+    s.sf(18, a + shift(b, 0, 12, 0.7), 0.25, 0.3, 0.15)
+    s.sf(34, bassline(ch, [(i * 0.5, 0.45, 0, 1 if i in (0, 3, 5) else 0.8) for i in range(8)], 28), 0.8, 0, 0.02, chain=(pb.Distortion(6), pb.LowpassFilter(2800)))
+    verse = {'kick': 'x.....x.x.x.....' * 8 + '.' * 256, 'hat': ('x.o.x.o.x.o.x.o.' * 8 + '.' * 256, 0.4), 'snare': ('....X..o....X..o' * 7 + '....X.....xxxxXX') + ('....X.......X..o' * 7 + '....X.......xxXX') * 2}
+    later_ = {'kick': '.' * 128 + 'x...x.x.x...x.x.' * 16, 'ride': ('.' * 128 + 'x.o.x.o.x.o.x.o.' * 16, 0.45)}
+    s.drums(verse, 0.95, wet=0.12)
+    s.drums(later_, 0.75, wet=0.12)
+    s.drums({'crash': 'X' + '.' * 63, 'tomhi': ('.' * 122 + 'xx....', 0.9), 'tomlow': ('.' * 124 + 'xxxx', 0.9)}, 0.4, wet=0.15)
+    s.sf(27, OCT(comp(ch, [(0, 1.9, 1), (2, 1.9, 1)], 60, 112)), 0.6, 0, 0.12, 'hot', chain=amp(26, 5600), width=0.4)
+    s.drums({'crash': 'X...x...X...x...', 'snare': '....x.......x.xx', 'tommid': '............xx..'}, 0.7, 'hot')
+    s.sf(18, pads(ch, 66, 90), 0.3, 0.2, 0.2, 'hot')
     return s
 
 
@@ -340,20 +317,19 @@ def oct_():
     s.sf(48, arp(ch, 0.25, 67, 82, 80, 'updown'), 0.38, -0.35, 0.3, bank=20)
     s.sf(60, OCT(a + b, -12, 0.9), 0.85, 0.1, 0.4)
     s.sf(57, shift(a + b, 0, -12), 0.5, -0.2, 0.3)
-    s.sf(52, pads(ch, 65, 84), 0.55, 0, 0.6)
     s.sf(58, bassline(ch, [(0, 1.6, 0, 1), (2.5, 0.4, 0, 0.9), (3, 0.9, 0, 0.9)], 29), 0.55, 0, 0.2)
-    s.play(lambda m, d: bass(m, d, (90, 900), 0.5, 2.6, 0.9), bassline(ch, [(0, 3.6, 0, 1)], 29), 0.55, 0, 0.1)
+    s.sf(43, bassline(ch, [(0, 3.8, 0, 1)], 28), 0.55, 0, 0.2)
+    s.real('timpani', bassline(ch, [(0, 1.4, 0, 1), (1.5, 0.5, 0, 0.7), (2.5, 1.2, 0, 0.8)], 40), 0.4, 0, 0.35)
     s.sf(56, tune('E5:4 | C5:4 | F5:2 D5 | E5:2 G#5', 64, 104, 3), 0.5, 0.2, 0.4)
-    T = [drum(56, 0.75, i, 0.7) for i in range(4)]
-    s.hit(T, 'X.....x...x.....' 'X.....x...x.x.x.', 0.75, 0, 0.35)
-    s.hit([drum(88, 0.4, i, 1) for i in range(3)], '..x.x...x..x..x.', 0.32, -0.4, 0.3)
-    s.hit([snare(170, 0.22, key=i) for i in range(2)], '........X.......', 0.5, 0, 0.35)
-    s.hit(kick(44, 150, 0.4), 'x.....x.........', 0.45, kick=True)
-    s.hit(crash(2), 'X' + '.' * 63, 0.32, 0.2, 0.4)
+    s.drums({'bassdrum': 'X.....x...x.....X.....x...x.x.x.', 'tomlow': ('X.....x...x.....X.....x...x.x.x.', 0.7)}, 0.8, wet=0.35)
+    s.drums({'tomlow': '..x.x...x..x..x.'}, 0.32, wet=0.3)
+    s.drums({'snare': '........X.......'}, 0.5, wet=0.12)
+    s.drums({'kick': 'x.....x.........'}, 0.45, wet=0.12)
+    s.drums({'cymbal': 'X' + '.' * 63}, 0.32, wet=0.3)
     s.sf(14, [(b_, 4, m, 100) for b_, _, m, _ in tune('A4:16 | A4 | F4 | A4 | A4', tr=3)], 0.3, 0.3, 0.6)
-    s.hit(T, 'X..x..x.X..x..xx', 0.55, 0.1, 0.3, 'hot')
+    s.drums({'bassdrum': 'X..x..x.X..x..xx', 'tomlow': ('X..x..x.X..x..xx', 0.8), 'tommid': ('..x..x...x..x.x.', 0.6)}, 0.6, 'hot', 0.3)
     s.sf(61, comp(ch, [(0, 0.4, 1), (0.75, 0.3, 0.9), (1.5, 0.4, 1), (3, 0.6, 1)], 60, 118), 0.7, 0, 0.3, 'hot')
-    s.hit([hat(0.03, i) for i in range(5)], 'xoxoxoxoxoxoxoxo', 0.13, 0.3, 0.1, 'hot')
+    s.drums({'hat': 'xoxoxoxoxoxoxoxo'}, 0.13, 'hot', wet=0.12)
     s.sf(48, OCT(arp(ch, 0.25, 72, 87, 100, 'updown'), -12), 0.5, -0.2, 0.3, 'hot')
     return s
 
@@ -377,7 +353,7 @@ def nov():
     s.sf(49, pads(ch, 62, 64), 0.4, 0, 0.45)
     s.sf(71, arp(ch, 0.5, 74, 91, 70, 'updown')[96:], 0.28, 0.45, 0.35)
     s.kit(48, {36: 'x...........', 42: '....x...x...', 81: 'x...........'}, 0.5, wet=0.15)
-    s.hit([sleigh(0.14, i) for i in range(4)], 'x...o...o...', 0.15, -0.3, 0.3)
+    s.kit(48, {83: 'x...o...o...'}, 0.15, wet=0.2)
     s.kit(48, {38: 'X.xxx.x.xxxx', 49: 'X' + '.' * 47}, 0.55, 'hot')
     s.sf(61, comp(ch, [(0, 0.8, 1), (2, 0.4, 0.8)], 64, 108, bar=3), 0.6, 0, 0.25, 'hot')
     s.sf(72, arp(ch, 0.5, 79, 96, 86, 'updown'), 0.4, 0.3, 0.35, 'hot')
@@ -399,8 +375,8 @@ def wunder():
     s.sf(89, pads(ch, 60, 66), 0.35, 0, 0.35)
     s.sf(10, arp(ch, 1, 79, 98, 70, 'down'), 0.22, 0.45, 0.4)
     s.kit(0, {36: 'x.......x.......', 76: 'x..x..x...x.x...', 77: '..x..x..x.....x.', 70: 'x.xox.xox.xox.xo', 64: '......x.......xx'}, 0.55, wet=0.15)
-    s.hit([shaker(0.05, i) for i in range(4)], 'x.o.x.o.x.o.x.o.', 0.15, 0.35)
-    s.hit([drum(110, 0.25, i, 0.8) for i in range(3)], 'x..x..x.x.x..x.x', 0.42, 0, 0.15, 'hot')
+    s.kit(48, {82: 'x.o.x.o.x.o.x.o.'}, 0.15, wet=0.2)
+    s.drums({'tomlow': 'x..x..x.x.x..x.x'}, 0.42, 'hot', wet=0.3)
     s.sf(114, arp(ch, 0.5, 72, 90, 90, 'updown'), 0.5, 0.2, 0.25, 'hot')
     s.sf(48, OCT(pads(ch, 67, 86)), 0.5, 0, 0.35, 'hot')
     s.kit(0, {54: '..x...x...x...x.', 36: 'x...x...x...x...', 65: 'x..x..x.x..x..x.'}, 0.5, 'hot')
@@ -417,18 +393,16 @@ def demo():
     hi = [q for q in mel + end if q[0] >= 24]
     s.sf(60, mel + end, 0.7, -0.15, 0.35)
     s.sf(42, shift(mel + end, 0, -12), 0.55, 0.2, 0.3)
-    s.sf(52, mel + end, 0.6, 0, 0.55)
-    s.sf(52, pads(ch, 60, 74), 0.45, 0, 0.55)
     s.sf(49, pads(ch, 64, 70), 0.5, 0, 0.4)
     s.sf(48, shift(hi, 0, 12), 0.45, -0.2, 0.4)
     s.sf(0, comp(ch, [(0, 0.9, 1), (1, 0.9, 0.7), (2, 0.9, 0.75)], 60, 74, bar=3), 0.45, 0.1, 0.25, bank=8)
     s.sf(43, bassline(ch, [(0, 2.8, 0, 0.9)], 28, bar=3), 0.45, 0, 0.15)
     s.sf(14, tune('G5:3 | r | r | E5 | G5 | r | r | C5 | D5 | r | r | E5 | F5 | r | r | C5', 0, 74, 7), 0.22, 0.4, 0.6)
     s.kit(56, {38: 'x...o.o.x.x.' + 'x...o.o.x...'}, 0.3, bars=range(8, 20), wet=0.25)
-    s.hit([drum(64, 0.55, i, 0.5) for i in range(3)], 'X.......x...', 0.45, 0, 0.3)
-    s.hit([sleigh(0.16, i) for i in range(4)], 'x...o...o...', 0.08, 0.3, 0.4)
+    s.drums({'bassdrum': 'X.......x...'}, 0.45, wet=0.3)
+    s.kit(48, {83: 'x...o...o...'}, 0.08, wet=0.2)
     s.sf(61, OCT(mel + end, -12), 0.6, 0, 0.35, 'hot')
-    s.hit([drum(60, 0.6, i, 0.6) for i in range(3)], 'X...x...x.x.', 0.5, 0, 0.3, 'hot')
+    s.drums({'bassdrum': 'X...x...x.x.'}, 0.5, 'hot', wet=0.3)
     s.kit(56, {38: 'x.xxx.xxx.xx'}, 0.4, 'hot', wet=0.25)
     return s
 
@@ -508,7 +482,7 @@ def santa():
     s.sf(48, comp(ch, [(i * 0.5, 0.3, 1 - 0.3 * (i % 2)) for i in range(8)], 60, 92), 0.5, 0.25, 0.2)
     s.sf(58, bassline(ch, [(0, 0.8, 0, 1), (2, 0.8, 7, 0.9)], 31), 0.55, 0, 0.1)
     s.sf(43, bassline(ch, [(0, 0.8, 0, 1), (1, 0.8, 0, 0.8), (2, 0.8, 7, 0.9), (3, 0.8, 0, 0.8)], 28), 0.4, 0, 0.1)
-    s.hit([sleigh(0.12, i) for i in range(6)], 'X.x.X.x.X.x.X.x.', 0.5, 0.1, 0.15)
+    s.kit(48, {83: 'X.x.X.x.X.x.X.x.'}, 0.5, wet=0.2)
     s.kit(48, {38: 'x.xxx.xxx.xxx.xx', 36: 'x...x...x...x...', 49: 'X' + '.' * 63}, 0.6, wet=0.15)
     s.kit(0, {76: 'x..xx..xx..xx..x', 77: '..x...x...x...x.'}, 0.35)  # hooves
     return s
@@ -520,11 +494,11 @@ def results():
     ch = move(chords('Dmaj9 | Bm7 | G6 | A9 | Dmaj9 | Bm9 | G6 A7 | D6') + later(chords('Gmaj9 | F#m7 | Em9 | A9 | Gmaj9 | Bm7 | Em7 A7 | D6'), 32), -2)
     s.sf(11, a, 0.75, 0.1, 0.25)
     s.sf(26, b, 0.75, -0.1, 0.2)
-    s.play(EP, comp(ch, [(0, 1.3, 0.9), (1.5, 0.4, 0.7), (2.5, 1.2, 0.8)], 62), 0.5, 0.2, 0.25)
+    s.sf(4, comp(ch, [(0, 1.3, 0.9), (1.5, 0.4, 0.7), (2.5, 1.2, 0.8)], 62), 0.5, 0.2, 0.25)
     s.sf(32, bassline(ch, [(0, 0.9, 0, 1), (1, 0.9, 7, 0.8), (2, 0.9, 12, 0.85), (3, 0.9, 7, 0.8)], 28), 0.65, 0, 0.05)
     s.sf(49, pads(ch, 66, 58), 0.3, 0, 0.45)
     s.kit(40, {38: '....x..o....x...', 36: 'x.........x.....', 51: 'x...x.x.x...x.x.', 44: '....x.......x...'}, 0.5, wet=0.15)
-    s.hit([sleigh(0.18, i) for i in range(4)], '....x.......x...', 0.12, 0.3, 0.3)
+    s.kit(48, {83: '....x.......x...'}, 0.12, wet=0.2)
     s.sf(9, shift(b, 0, 12), 0.2, 0.4, 0.5)
     return s
 
@@ -537,12 +511,11 @@ def win():
     s.sf(61, m, 0.9)
     s.sf(56, m, 0.5, 0.2)
     s.sf(48, OCT(m), 0.6, -0.2, 0.3)
-    s.sf(52, pads(ch, 66, 90), 0.5, 0, 0.5)
     s.sf(9, OCT(m), 0.4, 0.3, 0.4)
     s.sf(47, bassline(ch, [(0, 0.5, 12, 1), (2, 0.5, 12, 0.9), (3, 0.5, 12, 1)], 28), 0.6, 0, 0.3)
     s.sf(43, bassline(ch, [(0, 1.9, 0, 1), (2, 1.9, 0, 1)], 28), 0.5)
     s.sf(14, tune('D5:4 | F#5 | G4 | D5'), 0.4, 0.3, 0.5)
-    s.hit(sleigh(0.14), 'x.x.x.x.x.x.x.x.', 0.3, bars=range(4))
+    s.kit(48, {83: 'x.x.x.x.x.x.x.x.'}, 0.3, bars=range(4), wet=0.2)
     s.kit(48, {38: 'x..xx.x.x.xxxxxx', 49: 'X...............'}, 0.6, bars=range(4), wet=0.2)
     return s
 

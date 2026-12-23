@@ -6,7 +6,7 @@ Tonal effects are written in D. The game shifts them to the key of the music tha
 """
 import json
 from score import *
-from voice import cheer, say, crowdify
+from field import cut
 
 HALL, SMALL, PLATE = room(2.4, 7000, key='sfx-hall'), room(0.7, 8000, key='sfx-small'), room(1.3, 10000, key='sfx-plate', low=400)
 
@@ -244,8 +244,13 @@ def _shimmer():
     return out * 0.06
 
 
+def goal(sec):
+    """A stadium jumping up."""
+    return fade(norm(cut('stadium', 2.1, sec)), 0.02, 0.6)
+
+
 def shots():
-    ho = crowdify(say('Ho! Ho! Ho!'), 1, semis=(-7, -7), spread=0, shout=0.3)
+    ho = fade(norm(cut('santa', 0, 2.6)), 0.01, 0.2)
     slip = lambda sec, a, b: svf(saw(np.geomspace(a, b, n_(sec)), sec, 0, 0.3), 2600, 2) * np.sin(np.linspace(0, np.pi, n_(sec))) ** 0.5
     pop = lambda f, d=0.05: np.sin(2 * np.pi * np.cumsum(np.linspace(f, f * 2.2, n_(d))) / SR) * np.exp(-t_(d) / (d * 0.4))
     out = {
@@ -253,7 +258,7 @@ def shots():
         'ui-move': mix(0.2, (fm(81, 0.01, 2, 0.8, 0.05, 0.1), 0, 0.5)),
         'ui-select': bells(['A5', 'D6'], 0.06, 0.9, 0.35), 'ui-back': bells(['D6', 'A5'], 0.06, 0.8, 0.3),
         'count': wet(mix(0.7, (inst(14, [(0, 0.5, 'D5', 110)]), 0, 0.9), (fm(74, 0.12, 1, 1, 0.25, 0.3), 0, 0.5), (thump(65, 0.4), 0, 0.5)), PLATE, 0.2),
-        'go': wet(mix(1.6, (inst(61, [(0, 0.9, m, 120) for m in ('D5', 'F#5', 'A5', 'D6')]), 0, 1.0), (inst(14, [(0, 1, 'D6', 110)]), 0, 0.7), (crash(0.9), 0, 0.4), (thump(50, 0.6), 0, 0.8), (cheer(1.6, 24, 'go'), 0.05, 0.35)), PLATE, 0.2),
+        'go': wet(mix(1.6, (inst(61, [(0, 0.9, m, 120) for m in ('D5', 'F#5', 'A5', 'D6')]), 0, 1.0), (inst(14, [(0, 1, 'D6', 110)]), 0, 0.7), (crash(0.9), 0, 0.4), (thump(50, 0.6), 0, 0.8), (goal(1.6), 0.05, 0.5)), PLATE, 0.2),
         # driving
         'hop': mix(0.22, (pop(180, 0.09), 0, 0.5), (whoosh(0.16, 500, 1600, 0.3), 0, 0.35)),
         'skid': fade(mix(0.4, (squeal(1.6)[:n_(0.4)], 0, 1.3)) * np.linspace(1, 0, n_(0.4))[:, None], 0.01, 0.05),
@@ -285,7 +290,7 @@ def shots():
         'use-gull': gull(3),
         'use-star': wet(mix(1.6, (bells(['D5', 'F#5', 'A5', 'D6', 'F#6', 'A6', 'D7', 'F#7'], 0.045, 0.9, 0.5), 0, 0.8), (inst(61, [(0.36, 0.7, m, 115) for m in ('D5', 'F#5', 'A5', 'D6')]), 0, 0.7), (crash(0.8), 0.36, 0.35)), HALL, 0.25, 0.7),
         'use-ice': wet(mix(1.8, (ice_rise(1.0, False), 0, 1.0), (whoosh(1.4, 600, 9000, 0.3, 1.8, 8), 0, 0.7), (shatter(50, 0.9, 3000, 11000, 2), 0.3, 0.5)), HALL, 0.35, 0.8),
-        'use-santa': wet(mix(2.2, (sleigh(0.3, 1), 0, 0.9), (sleigh(0.3, 2), 0.35, 0.9), (sleigh(0.3, 3), 0.7, 0.9), (ho, 0.15, 1.1), (whoosh(1.6, 300, 4000, 0.5, key=9), 0, 0.6)), HALL, 0.25, 0.8),
+        'use-santa': wet(mix(2.8, (sleigh(0.3, 1), 0, 0.9), (sleigh(0.3, 2), 0.35, 0.9), (sleigh(0.3, 3), 0.7, 0.9), (ho, 0.15, 1.1), (whoosh(1.6, 300, 4000, 0.5, key=9), 0, 0.6)), HALL, 0.25, 0.8),
         # trouble
         'hit': mix(1.2, (thump(80, 0.3, 0.08), 0, 0.9), (metal(6, 0.4, 340), 0, 0.4), (slip(0.8, 950, 260), 0.05, 0.28), (squeal(1.6)[:n_(0.8)] * np.linspace(1, 0, n_(0.8))[:, None], 0.05, 0.9)),
         'frozen': wet(mix(1.0, (ice_rise(0.35), 0, 0.7), (shatter(30, 0.25, 3000, 10000, 3), 0.25, 0.6), (thump(90, 0.2), 0.25, 0.5)), PLATE, 0.3),
@@ -293,7 +298,7 @@ def shots():
         'blocked': mix(0.4, (metal(7, 0.35, 1400, 9, 0.09), 0, 0.5), (fm(86, 0.02, 2.4, 1.2, 0.12, 0.2), 0, 0.3)),
         'splat': mix(0.6, (snow(0.5, 6, (250, 5000), 0.11), 0, 1.1), (thump(95, 0.2, 0.05), 0, 0.5)),
         'gull-near': gull(5), 'smash': mix(0.8, (snow(0.4, 8, (200, 5000)), 0, 0.5), (metal(8, 0.6, 260, 16, 0.16), 0, 0.6), (thump(60, 0.4, 0.12), 0, 0.9), (grains(0.5, 160, (700, 6000), 0.012, 'sm') * np.linspace(1, 0, n_(0.5))[:, None], 0, 1.0)),
-        'cheer': cheer(1.5, 16, 'c1'), 'applause': cheer(5.5, 60, 'c2', claps=True),
+        'cheer': goal(1.8), 'applause': fade(norm(cut('marathon', 1.2, 6)), 0.03, 1.5),
         'thunder-1': thunder(1), 'thunder-2': thunder(2),
         'shrink': wet(mix(1.5, (svf(saw(np.geomspace(300, 2400, n_(1.0)), 1.0) * (0.6 + 0.4 * np.sin(2 * np.pi * 13 * t_(1.0))), 3000, 1.5), 0, 0.3), (ice_rise(1.0), 0, 0.8)), PLATE, 0.35),
         'grow': wet(mix(1.5, (svf(saw(np.geomspace(2000, 180, n_(1.0)), 1.0) * (0.6 + 0.4 * np.sin(2 * np.pi * 11 * t_(1.0))), 2500, 1.5), 0, 0.3), (thump(45, 0.8, 0.25), 0.9, 0.8)), PLATE, 0.35),
