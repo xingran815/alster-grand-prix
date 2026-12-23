@@ -1,0 +1,202 @@
+// Modelled karts, drivers and street props. Files come from tools/art/props (see CREDITS.md there and in assets/props).
+// Every model shares one material: colour, occlusion, roughness, metalness, detail layer and gloss live in the vertices.
+import * as THREE from '../vendor/three.module.min.js';
+import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
+import { M, U, Q } from './gfx.js';
+import { poseKart as basePose } from './kart.js';
+import { clamp, damp, TAU } from './util.js';
+
+const lib = {}, tex = {}; // model name -> {groups, lights}, shared textures
+const LAYERS = 16;
+
+// ---- Files ------------------------------------------------------------------
+async function image(url) { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }
+function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+// Three grey planes (brightness, normal x, normal y), 4x4 layers each, become one texture array.
+function detailArray(im, S) {
+  const c = canvas(S, S), g = c.getContext('2d', { willReadFrequently: true }), s = im.width / 4, out = new Uint8Array(S * S * 4 * LAYERS);
+  for (let l = 0; l < LAYERS; l++) for (let p = 0; p < 3; p++) { g.drawImage(im, (l % 4) * s, (p * 4 + (l >> 2)) * s, s, s, 0, 0, S, S); const d = g.getImageData(0, 0, S, S).data, o = l * S * S * 4; for (let i = 0; i < S * S; i++) { out[o + i * 4 + p] = d[i * 4]; out[o + i * 4 + 3] = 255; } }
+  const t = new THREE.DataArrayTexture(out, S, S, LAYERS); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; }; return t;
+}
+async function loadPack(url) {
+  const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); const buf = await r.arrayBuffer(), n = new DataView(buf).getUint32(0, true), ix = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = 4 + n; await MeshoptDecoder.ready;
+  const src = (a) => new Uint8Array(buf, base + a[0], a[1]), vb = (count, size, a) => { const o = new Uint8Array(count * size); MeshoptDecoder.decodeVertexBuffer(o, count, size, src(a)); return o; };
+  for (const name in ix.models) {
+    const m = ix.models[name], G = {};
+    for (const g in m.groups) {
+      const { lo, hi, l } = m.groups[g];
+      G[g] = l.map((q) => {
+        const b = new THREE.BufferGeometry(), p = new Uint16Array(vb(q.v, 8, q.p).buffer), P = new Float32Array(q.v * 3); for (let i = 0; i < q.v; i++) for (let c = 0; c < 3; c++) P[i * 3 + c] = lo[c] + (p[i * 4 + c] / 65535) * (hi[c] - lo[c]);
+        b.setAttribute('position', new THREE.BufferAttribute(P, 3)); b.setAttribute('normal', new THREE.BufferAttribute(new Int16Array(vb(q.v, 8, q.n).buffer), 4, true)); b.setAttribute('uv', new THREE.Float16BufferAttribute(new Uint16Array(vb(q.v, 4, q.t).buffer), 2)); b.setAttribute('aCol', new THREE.BufferAttribute(vb(q.v, 4, q.c), 4, true)); b.setAttribute('aMat', new THREE.BufferAttribute(vb(q.v, 4, q.m), 4));
+        if (q.s) { const s = vb(q.v, 8, q.s), J = new Uint8Array(q.v * 4), W = new Uint8Array(q.v * 4); for (let i = 0; i < q.v; i++) for (let c = 0; c < 4; c++) { J[i * 4 + c] = s[i * 8 + c]; W[i * 4 + c] = s[i * 8 + 4 + c]; } b.setAttribute('skinIndex', new THREE.BufferAttribute(J, 4)); b.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4, true)); }
+        const id = new Uint8Array(q.i * q.w); MeshoptDecoder.decodeIndexBuffer(id, q.i, q.w, src(q.x)); b.setIndex(new THREE.BufferAttribute(q.w === 2 ? new Uint16Array(id.buffer) : new Uint32Array(id.buffer), 1)); b.computeBoundingSphere(); return b;
+      });
+    }
+    lib[name] = { ...m, groups: G };
+  }
+}
+
+// ---- The material -------------------------------------------------------------
+export const S = { snow: { value: 0.0 }, glow: { value: 1 } }; // loose snow on upward faces, brightness of lamps
+export function propMaterial({ tint = [0xffffff, 0xffffff, 0xffffff], dirt = 0, snow = S.snow, skin = null, two = false } = {}) {
+  const full = (Q.level ?? 1) > 0, m = new (full ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial)({ roughness: 0.5, metalness: 0, side: two ? THREE.DoubleSide : THREE.FrontSide }); if (full) { m.clearcoat = 1; m.clearcoatRoughness = 0.06; }
+  const u = m.userData.u = { uDet: { value: tex.detail }, uTint: { value: tint.map((c) => new THREE.Color(c)) }, uDirt: { value: dirt }, uSnowT: snow, uGlow: S.glow, uNoise: U.noise, uTime: U.time };
+  if (skin) u.uSkin = { value: skin };
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, u);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aCol; attribute vec4 aMat; varying vec4 vCol; varying vec2 vDuv; varying vec3 vOb, vWn, vWp; flat varying vec4 vMat;')
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n vCol=aCol; vMat=aMat; vDuv=uv;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vOb=position;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\n { vec4 q=vec4(transformed,1.); vec3 nn=objectNormal;\n#ifdef USE_INSTANCING\n q=instanceMatrix*q; nn=mat3(instanceMatrix)*nn;\n#endif\n vWp=(modelMatrix*q).xyz; vWn=normalize(mat3(modelMatrix)*nn); }');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      precision highp sampler2DArray; uniform sampler2DArray uDet; uniform sampler2D uNoise; uniform vec3 uTint[3]; uniform float uDirt,uSnowT,uGlow; ${skin ? 'uniform sampler2D uSkin;' : ''}
+      varying vec4 vCol; varying vec2 vDuv; varying vec3 vOb,vWn,vWp; flat varying vec4 vMat; float gCoat,gSn,gEm,gR; vec3 gD;
+      float h31(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
+      float vn3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); vec2 e=vec2(0.,1.); return mix(mix(mix(h31(i),h31(i+e.yxx),f.x),mix(h31(i+e.xyx),h31(i+e.yyx),f.x),f.y),mix(mix(h31(i+e.xxy),h31(i+e.yxy),f.x),mix(h31(i+e.xyy),h31(i+e.yyy),f.x),f.y),f.z); }`)
+      .replace('#include <color_fragment>', '')
+      .replace('#include <map_fragment>', `
+      float lay=mod(vMat.z,32.), ti=floor(vMat.z/32.+.001); vec3 base=pow(vCol.rgb,vec3(2.2)); gR=vMat.x/255.;
+      ${skin ? 'if(ti>6.5){ vec4 sk=texture2D(uSkin,vDuv+.5); if(sk.a<.42) discard; base*=pow(sk.rgb,vec3(2.2)); lay=0.; ti=0.; }' : ''}
+      gD=texture(uDet,vec3(vDuv,lay)).rgb*2.; if(lay<.5) gD=vec3(1.004); base*=gD.r;
+      if(ti>.5&&ti<3.5){ vec3 tc=ti<1.5?uTint[0]:ti<2.5?uTint[1]:uTint[2];
+      #ifdef USE_INSTANCING_COLOR
+        if(ti<1.5) tc=vColor;
+      #endif
+        base*=tc; }
+      gCoat=vMat.w<=100.?vMat.w/100.:0.; gEm=vMat.w>=128.?(vMat.w-128.)/127.*8.:0.;
+      gSn=0.; { vec4 nz=texture2D(uNoise,vWp.xz*.31+vWp.y*.13); float up=vWn.y; gSn=smoothstep(.62,.9,up+(nz.r-.5)*.5)*uSnowT*smoothstep(.25,.6,nz.g+uSnowT*.45)*step(gEm,.01)*step(abs(lay-13.),12.99); }
+      if(uDirt>0.){ vec3 o=vOb*vec3(1.,1.,.75)+50.; float n=vn3(o*9.)*.55+vn3(o*31.)*.3+vn3(o*90.)*.15; float lo=smoothstep(.46,.06,vOb.y*(vMat.x>200.?.55:1.)+(n-.5)*.5); float salt=lo*smoothstep(.3,.7,n)*uDirt; base=mix(base,vec3(.40,.42,.44),salt*.6); gR=mix(gR,.8,salt*.8); gCoat*=1.-salt*.85; float fl=smoothstep(.74,.82,vn3(o*190.)*.7+vn3(o*23.)*.36)*lo; gSn=max(gSn,fl*uDirt); }
+      base=mix(base,vec3(.86,.9,.96),gSn);
+      diffuseColor.rgb=base;`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(gR*(1.3-gD.r*.3),.04,1.); roughnessFactor=mix(roughnessFactor,.85,gSn);')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMat.y/255.*(1.-gSn);')
+      .replace('#include <normal_fragment_maps>', `
+      
+      #ifdef DOUBLE_SIDED
+       if(vMat.z>223.5) normal*=faceDirection;
+      #endif
+ { vec2 dn=(gD.yz-1.004); vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition); vec2 s0=dFdx(vDuv),s1=dFdy(vDuv); vec3 q1p=cross(q1,normal),q0p=cross(normal,q0); vec3 T=q1p*s0.x+q0p*s1.x, B=q1p*s0.y+q0p*s1.y; float d=max(dot(T,T),dot(B,B)); float sc=d<=1e-22||lay<.5?0.:inversesqrt(d); normal=normalize(normal+(T*dn.x+B*dn.y)*sc*(1.-gSn)); }
+      ${full ? `if(gCoat>.9&&vMat.y<10.){ vec3 c=floor(vOb*1400.); float r=h31(c); float fade=smoothstep(4.5,1.2,length(vViewPosition)); normal=normalize(normal+(vec3(h31(c+3.),h31(c+7.),h31(c+11.))-.5)*.10*fade); }` : ''}`)
+      .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=base*gEm*uGlow;${skin ? ' ' : ''}`)
+      .replace('#include <aomap_fragment>', `{ float ao=vCol.a; reflectedLight.indirectDiffuse*=ao; reflectedLight.directDiffuse*=mix(1.,ao,.45); float nv=saturate(dot(geometryNormal,geometryViewDir)); float so=saturate(pow(nv+ao,exp2(-16.*material.roughness-1.))-1.+ao); reflectedLight.indirectSpecular*=so; reflectedLight.directSpecular*=mix(1.,so,.6);
+      #ifdef USE_CLEARCOAT
+        clearcoatSpecularIndirect*=so*ao;
+      #endif
+      }`);
+    if (full) s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.clearcoat=gCoat;');
+  };
+  m.customProgramCacheKey = () => 'prop' + (skin ? 's' : '') + (two ? '2' : '') + (full ? 'f' : ''); return m;
+}
+
+// ---- Karts ---------------------------------------------------------------------
+const geoOf = (name, group, l) => { const a = lib[name].groups[group]; return a[Math.min(l, a.length - 1)]; };
+export function makeKart(d, lod = 0) {
+  const g = new THREE.Group(), body = new THREE.Group(), sw = new THREE.Group(), swaps = []; g.add(body);
+  const mat = propMaterial({ tint: [d.body, d.trim, d.coat], dirt: 0.75, snow: { value: 0 } });
+  const add = (parent, name, group, sx = 1) => { const m = new THREE.Mesh(geoOf(name, group, lod ? 1 : 0), mat); if (sx < 0) m.rotation.y = Math.PI; m.castShadow = m.receiveShadow = true; parent.add(m); swaps.push([m, name, group]); return m; };
+  const chassis = add(body, 'kart', 'body');
+  sw.position.set(0, 0.6, -0.1); sw.rotation.x = -0.86; add(sw, 'kart', 'sw'); body.add(sw);
+  const wheels = [[-0.68, 0.27, -0.78], [0.68, 0.27, -0.78], [-0.68, 0.29, 0.74], [0.68, 0.29, 0.74]].map(([x, y, z], i) => { const h = new THREE.Group(), w = new THREE.Group(); h.position.set(x, y, z); w.position.y = i > 1 ? -0.05 : -0.055; h.add(w); add(w, 'kart', i > 1 ? 'wr' : 'wf', x < 0 ? -1 : 1); body.add(h); return { h, w }; });
+  const D = makeDriver(d, mat, lod, swaps); body.add(D.dr);
+  const globe = new THREE.Mesh(new THREE.SphereGeometry(1.55, 32, 20), new THREE.MeshPhysicalMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.2, roughness: 0.03, metalness: 0, emissive: 0x3a70a0, emissiveIntensity: 0.35, depthWrite: false })); globe.position.y = 0.6; globe.visible = false; g.add(globe);
+  const ice = new THREE.Mesh(new THREE.IcosahedronGeometry(1.35, 1), new THREE.MeshPhysicalMaterial({ color: 0x9fd6ff, transparent: true, opacity: 0.55, roughness: 0.08, flatShading: true, emissive: 0x2a6aa0, emissiveIntensity: 0.4 })); ice.position.y = 0.55; ice.scale.set(1, 0.85, 1.25); ice.visible = false; g.add(ice);
+  // Near rivals borrow the fine meshes; the switch follows the camera that drew the kart last.
+  let cur = lod ? 1 : 0; const near = lod ? 5.5 : 16, p = new THREE.Vector3();
+  const setLod = (l) => { if (l === cur) return; cur = l; for (const [m, n, k] of swaps) m.geometry = geoOf(n, k, l); };
+  chassis.onBeforeRender = (r, sc, cam) => { if (cam.isPerspectiveCamera) queueMicrotask(() => setLod(p.setFromMatrixPosition(g.matrixWorld).distanceTo(cam.position) > near + (cur ? 0 : 1.5) ? 1 : 0)); };
+  return { g, body, wheels, sw, head: D.head, arms: D.arms, dr: D.dr, globe, ice, roll: 0, pitch: 0, yaw: 0, bob: 0, look: 0, def: d, D, mat, setLod };
+}
+const V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), V3 = new THREE.Vector3(), V4 = new THREE.Vector3(), Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), ZA = new THREE.Vector3(0, 0, 1), vec = (a) => new THREE.Vector3(...a);
+// A driver is one skinned mesh. The arms are solved from the steering wheel, so the hands always stay on the rim.
+function makeDriver(d, mat, lod, swaps) {
+  const name = 'd_' + (lib['d_' + d.name] ? d.name : 'Jonna'), rest = lib[name].rest, dr = new THREE.Group(); dr.position.set(0, 0.255, 0.28);
+  const S0 = [-1, 1].map((s) => V1.set(rest.sh[0] * s, rest.sh[1], rest.sh[2]).clone()), E0 = rest.el.map(vec), W0 = rest.wr.map(vec), G0 = rest.grip.map(vec), H0 = vec(rest.head), at = [[0, 0, 0], [0, 0, 0], H0, S0[0], S0[1], E0[0], E0[1], W0[0], W0[1], [0, 0.5, 0.13]];
+  const B = at.map((p) => { const b = new THREE.Bone(); Array.isArray(p) ? b.position.set(...p) : b.position.copy(p); return b; }); dr.add(B[0], B[1]); for (let i = 2; i < 10; i++) B[1].add(B[i]);
+  const dm = driverMaterial(mat), mesh = new THREE.SkinnedMesh(geoOf(name, 'd', lod ? 1 : 0), dm); mesh.castShadow = mesh.receiveShadow = true; mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.35, -0.2), 1.1); swaps.push([mesh, name, 'd']); dr.position.set(0, 0, 0); dr.add(mesh); dr.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(B)); dr.position.set(0, 0.255, 0.28);
+  const uaD = S0.map((s, i) => E0[i].clone().sub(s).normalize()), faD = E0.map((e, i) => W0[i].clone().sub(e).normalize()), hub = new THREE.Vector3(0, 0.345, -0.38), axis = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(1, 0, 0), -0.86);
+  const D = { dr, mesh, bones: B, head: new THREE.Group(), arms: [new THREE.Group(), new THREE.Group()], cheer: 0,
+    // o: steer angle of the wheel, lean, yaw and pitch of the head, cheer 0..1, wind 0..1, t seconds
+    pose({ steer = 0, lean = 0, yaw = 0, nod = 0, cheer = 0, wind = 0, t = 0, brace = 0 } = {}) {
+      const T = B[1]; T.rotation.set(-0.05 * brace, clamp(yaw * 0.32, -0.45, 0.45), lean, 'YXZ'); T.updateMatrix(); const inv = MI.copy(T.matrix).invert();
+      B[2].rotation.set(nod, clamp(yaw * 0.72, -1.15, 1.15), -lean * 0.7, 'YXZ'); B[9].rotation.set(wind * (0.75 + 0.22 * Math.sin(t * 13)) , Math.sin(t * 7.3) * 0.25 * wind, Math.sin(t * 9.1) * 0.18 * wind);
+      for (let i = 0; i < 2; i++) {
+        const s = i ? 1 : -1, c = cheer * (i ? 1 : 0.86); Q1.setFromAxisAngle(axis, steer); const g = V1.copy(G0[i]).sub(hub).applyQuaternion(Q1).add(hub), w = V2.copy(W0[i]).sub(G0[i]).applyQuaternion(Q1).add(g); w.applyMatrix4(inv); // wrist on the wheel
+        if (c > 0.001) { V3.set(s * (0.30 + 0.03 * Math.sin(t * 12 + i)), 0.80 + 0.035 * Math.sin(t * 12 + i * 2), -0.06); w.lerp(V3, c); Q2.setFromEuler(EH.set(-1.9, 0, s * 0.25)); Q1.slerp(Q2, c); }
+        const a = S0[i], dv = V3.copy(w).sub(a); let L = dv.length(); dv.divideScalar(L); const m = rest.ua + rest.fa - 0.003; if (L > m) { L = m; w.copy(a).addScaledVector(dv, L); } const k = (rest.ua * rest.ua - rest.fa * rest.fa + L * L) / (2 * L), h = Math.sqrt(Math.max(rest.ua * rest.ua - k * k, 0)); const p = V4.set(s * (0.75 + c), -1 + c * 0.6, 0.15 + c * 0.4); p.addScaledVector(dv, -p.dot(dv)).normalize(); const e = p.multiplyScalar(h).addScaledVector(dv, k).add(a);
+        const U1 = B[3 + i], F1 = B[5 + i], H1 = B[7 + i]; U1.quaternion.setFromUnitVectors(uaD[i], V1.copy(e).sub(a).normalize()); F1.position.copy(e); F1.quaternion.setFromUnitVectors(faD[i], V1.copy(w).sub(e).normalize()); H1.position.copy(w); H1.quaternion.copy(Q1);
+      }
+    } };
+  D.pose(); return D;
+}
+const MI = new THREE.Matrix4(), EH = new THREE.Euler();
+function driverMaterial(mat) { const m = propMaterial({ skin: tex.heads, snow: mat.userData.u.uSnowT }); m.userData.u.uTint = mat.userData.u.uTint; return m; }
+
+// Same signature as in kart.js: that one moves the kart, this adds the body language.
+export function poseKart(m, k, track, dt, t) {
+  basePose(m, k, track, dt, t); const D = m.D, v = Math.max(0, k.v), f = m.f || {}; m.dr.rotation.set(0, 0, 0);
+  const want = k.trick > 0 || k.done ? 1 : 0; D.cheer = damp(D.cheer, want, want ? 9 : 6, dt); const st = (D.st = damp(D.st || 0, k.steer, 14, dt)); m.sw.rotation.z = -st * 1.05;
+  const yaw = -clamp(k.steer * 0.5 + (f.k || 0) * 16, -0.75, 0.75) + (m.glance || 0) + (m.lookBack ? 1.9 : 0); D.yaw = damp(D.yaw || 0, yaw, 7, dt);
+  D.pose({ steer: -st * 1.05, lean: -clamp(k.yawV * v * 0.0055, -0.24, 0.24), yaw: D.yaw, nod: (k.air && !k.hop ? -0.2 : 0) + Math.sin(t * 31 + k.id) * 0.006 * Math.min(1, v / 20), cheer: D.cheer, wind: clamp(v / 32), t: t + k.id, brace: k.boost > 0 ? 1 : 0 });
+}
+
+// ---- Street props ------------------------------------------------------------------
+let _sh; const shared = () => _sh || (_sh = propMaterial({ skin: tex.cards, two: true }));
+// Shadows of leaf and twig cards follow the picture, not the rectangle.
+let _dm; const depthMat = () => {
+  if (_dm) return _dm; _dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); _dm.onBeforeCompile = (s) => {
+    s.uniforms.uSkin = { value: tex.cards }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aMat; varying vec3 vK;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vK=vec3(uv,step(223.5,aMat.z));');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vK; uniform sampler2D uSkin;').replace('#include <map_fragment>', 'if(vK.z>.5&&texture2D(uSkin,vK.xy+.5).a<.4) discard;');
+  }; return _dm;
+};
+const VARIANTS = { linden: 3, fir: 3, stall: 3 }, FAR = { linden: [26, 70, 260], fir: [22, 60, 240], stall: [24, 65, 240], default: [16, 45, 140] };
+const pick = (name, mx) => { if (lib[name] || !VARIANTS[name]) return name; const e = mx.elements, h = Math.abs(Math.sin(e[12] * 12.9 + e[14] * 78.2) * 43758.5); return name + Math.floor((h % 1) * VARIANTS[name]); };
+const LC = new THREE.Color(), LV = new THREE.Vector3(), PM = new THREE.Matrix4();
+
+// Everything static beside the road. add() collects, build() makes the instanced meshes, lod(p) sorts them by distance.
+export class Props {
+  constructor() { this.items = {}; this.count = 0; }
+  // opts: color (paint of cars and bicycles), snow (default true), lights (default true)
+  add(name, matrix, opts = {}) { const n = pick(name, matrix); if (!lib[n]) throw new Error(`no prop ${name}`); (this.items[n] || (this.items[n] = [])).push({ m: matrix.clone(), p: new THREE.Vector3().setFromMatrixPosition(matrix), o: opts }); this.count++; return this; }
+  build(group) {
+    this.sets = []; const mat = shared(), P = [], C = [], A = [];
+    for (const n in this.items) {
+      const L = lib[n], list = this.items[n], far = FAR[n.replace(/\d$/, '')] || FAR.default, set = { list, far, mesh: [] };
+      for (const g in L.groups) L.groups[g].forEach((geo, l) => {
+        const c = g === 'snow' ? list.filter((i) => i.o.snow !== false).length : list.length; if (!c || !geo.index.count) return; const me = new THREE.InstancedMesh(geo, mat, c); me.name = `${n}.${g}.${l}`; me.frustumCulled = false; me.castShadow = l < 2; me.receiveShadow = true; me.count = 0; if (g !== 'snow') me.customDepthMaterial = depthMat(); if (g === 'body' && list.some((i) => i.o.color !== undefined)) { me.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(c * 3).fill(1), 3); }
+        group.add(me); set.mesh.push({ me, g, l });
+      });
+      set.max = Math.max(...Object.values(L.groups).map((x) => x.length)) - 1; this.sets.push(set);
+      for (const i of list) if (i.o.lights !== false) for (const q of L.lights || []) { LV.set(q[0], q[1], q[2]).applyMatrix4(i.m); P.push(LV.x, LV.y, LV.z); LC.setRGB(q[4], q[5], q[6], THREE.SRGBColorSpace); C.push(LC.r * q[7], LC.g * q[7], LC.b * q[7]); A.push(q[3], q[3] < 0.4 ? Math.random() : -1); }
+    }
+    if (P.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('aux', new THREE.Float32BufferAttribute(A, 2)); this.points = new THREE.Points(g, M.lights); this.points.name = 'lights'; group.add(this.points); }
+    this.last = null; return this.lod(new THREE.Vector3());
+  }
+  // Call every frame; it only works when the viewer has moved 3 m. dir (optional, unit) drops what lies far behind.
+  lod(p, dir) {
+    if (this.last && this.last.distanceToSquared(p) < 9) return this; this.last = (this.last || new THREE.Vector3()).copy(p); const k = [0.6, 1, 1.15][Q.level ?? 1];
+    for (const s of this.sets) {
+      for (const q of s.mesh) q.me.count = 0;
+      for (const i of s.list) {
+        const d = i.p.distanceTo(p); if (d > s.far[2] * k) continue; if (dir && d > 25 && LV.copy(i.p).sub(p).dot(dir) < -12) continue; const l = Math.min(s.max, d < s.far[0] * k ? 0 : d < s.far[1] * k ? 1 : 2);
+        for (const q of s.mesh) { if (q.l !== l || (q.g === 'snow' && i.o.snow === false)) continue; const n = q.me.count++; q.me.setMatrixAt(n, i.m); if (q.me.instanceColor) q.me.setColorAt(n, LC.set(i.o.color ?? 0xffffff)); }
+      }
+      for (const q of s.mesh) { q.me.visible = q.me.count > 0; q.me.instanceMatrix.needsUpdate = true; if (q.me.instanceColor) q.me.instanceColor.needsUpdate = true; }
+    }
+    return this;
+  }
+  dispose() { for (const s of this.sets || []) for (const q of s.mesh) { q.me.removeFromParent(); q.me.dispose(); } if (this.points) { this.points.removeFromParent(); this.points.geometry.dispose(); } this.items = {}; this.sets = []; }
+}
+// One movable thing as a Group; its parts are children and also properties (body, snow, wingL ...).
+export function model(name, { lod = 0, tint, snow = true, lights = true } = {}) {
+  const n = lib[name] ? name : name + '0', g = new THREE.Group(), L = lib[n]; if (!L) throw new Error(`no model ${name}`); const mt = tint ? propMaterial({ tint: Array.isArray(tint) ? [...tint, 0xffffff, 0xffffff].slice(0, 3) : [tint, 0xffffff, 0xffffff], skin: tex.cards, two: true }) : shared();
+  for (const k in L.groups) { if (k === 'snow' && !snow) continue; const m = new THREE.Mesh(geoOf(n, k, lod), mt), pv = (L.pivot || {})[k]; m.name = k; m.castShadow = m.receiveShadow = true; m.customDepthMaterial = depthMat(); if (pv) m.position.set(...pv); g.add(m); g[k] = m; }
+  if (lights && L.lights && L.lights.length) { const b = new THREE.BufferGeometry(), P = [], C = [], A = []; for (const q of L.lights) { P.push(q[0], q[1], q[2]); LC.setRGB(q[4], q[5], q[6], THREE.SRGBColorSpace); C.push(LC.r * q[7], LC.g * q[7], LC.b * q[7]); A.push(q[3], q[3] < 0.4 ? Math.random() : -1); } b.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); b.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); b.setAttribute('aux', new THREE.Float32BufferAttribute(A, 2)); g.add(new THREE.Points(b, M.lights)); }
+  return g;
+}
+
+let _p; export function loadModels(base = 'assets/props/') {
+  return _p || (_p = (async () => { const [det, hd, cd] = await Promise.all([image(base + 'detail.webp'), image(base + 'heads.webp'), image(base + 'cards.webp'), ...['kart.bin', 'drivers.bin', 'street.bin'].map((f) => loadPack(base + f))]); tex.detail = detailArray(det, (Q.level ?? 1) > 0 ? 512 : 256); det.close();
+    const pic = (im) => { const h = new THREE.Texture(im); h.flipY = false; h.anisotropy = 4; h.generateMipmaps = true; h.minFilter = THREE.LinearMipmapLinearFilter; h.needsUpdate = true; return h; }; tex.heads = pic(hd); tex.cards = pic(cd);
+  })());
+}
+export { lib as models };

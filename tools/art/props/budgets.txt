@@ -1,0 +1,17 @@
+lamp body=4800,900,200;snow=500,120
+barrier body=900,260,90;snow=300
+bench body=2200,400,120;snow=500,150
+bin body=700,200,60;snow=200,60
+bollard body=1400,400,100;snow=100
+litfass body=1800,600,200;snow=600,150,60
+signal body=900,260,80;snow=150
+bicycle body=3600,600,150;snow=100
+linden0 body=9000,3400,1200;snow=2200,700,200
+linden1 body=9000,3400,1200;snow=2200,700,200
+linden2 body=9000,3400,1200;snow=2200,700,200
+fir0 body=6000,3000,1200
+fir1 body=6000,3000,1200
+fir2 body=6000,3000,1200
+stall0 body=12000,2600,500;snow=1400,400,120
+stall1 body=12000,2600,500;snow=1400,400,120
+stall2 body=12000,2600,500;snow=1400,400,120
