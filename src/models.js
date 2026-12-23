@@ -182,12 +182,12 @@ export class Props {
   lod(p, dir) {
     if (this.last && this.last.distanceToSquared(p) < 9) return; this.last = (this.last || new THREE.Vector3()).copy(p); const k = [0.6, 1, 1.15][Q.level ?? 1];
     for (const s of this.sets) {
-      for (const q of s.mesh) q.me.count = 0;
+      const close = [0, 0, 0, 0]; for (const q of s.mesh) q.me.count = 0;
       for (const i of s.list) {
-        const d = i.p.distanceTo(p); if (d > s.far[2] * k) continue; if (dir && d > 25 && LV.copy(i.p).sub(p).dot(dir) < -12) continue; const l = Math.min(s.max, d < s.far[0] * k ? 0 : d < s.far[1] * k ? 1 : 2);
+        const d = i.p.distanceTo(p); if (d > s.far[2] * k) continue; if (dir && d > 25 && LV.copy(i.p).sub(p).dot(dir) < -12) continue; const l = Math.min(s.max, d < s.far[0] * k ? 0 : d < s.far[1] * k ? 1 : 2); if (d < 110) close[l] = 1;
         for (const q of s.mesh) { if (q.l !== l || (q.g === 'snow' && i.o.snow === false)) continue; const n = q.me.count++; q.me.setMatrixAt(n, i.m); if (q.me.instanceColor) q.me.setColorAt(n, LC.set(i.o.color ?? 0xffffff)); }
       }
-      for (const q of s.mesh) { q.me.visible = q.me.count > 0; q.me.instanceMatrix.needsUpdate = true; if (q.me.instanceColor) q.me.instanceColor.needsUpdate = true; }
+      for (const q of s.mesh) { q.me.visible = q.me.count > 0; q.me.castShadow = q.l < 2 && !!close[q.l]; q.me.instanceMatrix.needsUpdate = true; if (q.me.instanceColor) q.me.instanceColor.needsUpdate = true; }
     }
   }
 }

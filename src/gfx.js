@@ -81,8 +81,10 @@ export function initMaterials() {
   });
 }
 
+// The ground at both ends of a road (o.from, o.to: what the neighbour month looks like there) meets in the middle at the border.
 export function roadMaterial(o) {
-  const u = { uSnow: { value: o.snow ?? 0.5 }, uWet: { value: o.wet ?? 0.2 }, uCobA: { value: o.cobble ? -1 : o.cobbleFrom ?? 1e6 }, uRain: { value: o.rainbow ? 1 : 0 }, uLine: { value: o.lines ?? 1 }, uBlue: { value: o.blue ? 1 : 0 }, uTint: { value: new THREE.Color(o.tint ?? 0xffffff) }, uRefl: { value: o.reflect ?? 0 } };
+  const end = (e = o) => ({ value: new THREE.Vector4(e.snow ?? 0.5, e.wet ?? 0.2, e.reflect ?? 0, e.lines ?? 1) }), tint = (e = o) => ({ value: new THREE.Color(e.tint ?? 0xffffff) });
+  const u = { uEnds: { value: new THREE.Vector2(...(o.ends || [-1e6, 1e6])) }, uE0: end(o.from), uE1: end(o.to), uT0: tint(o.from), uT1: tint(o.to), uSnow: { value: o.snow ?? 0.5 }, uWet: { value: o.wet ?? 0.2 }, uCobA: { value: o.cobble ? -1 : o.cobbleFrom ?? 1e6 }, uRain: { value: o.rainbow ? 1 : 0 }, uLine: { value: o.lines ?? 1 }, uBlue: { value: o.blue ? 1 : 0 }, uTint: { value: new THREE.Color(o.tint ?? 0xffffff) }, uRefl: { value: o.reflect ?? 0 } };
   const m = new THREE.MeshStandardMaterial({ roughness: 0.9, normalMap: M.dot, envMapIntensity: o.reflect ? 0.25 : 0.6 });
   m.userData.u = u; if (o.rainbow) { m.transparent = true; m.envMapIntensity = 0.8; }
   return patch(m, (s) => {
@@ -90,55 +92,57 @@ export function roadMaterial(o) {
     WPOS_V(s);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 rd; varying vec3 vRd; varying vec4 vM; uniform mat4 uMirM;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vRd=rd; vM=uMirM*modelMatrix*vec4(position,1.);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      precision highp sampler2DArray; uniform sampler2DArray uGC,uGN; varying vec3 vRd,vW; varying vec4 vM; uniform sampler2D uSn,uNoise,uMir; uniform float uTime,uSnow,uWet,uCobA,uRain,uLine,uBlue,uRefl,uHasM; uniform vec3 uTint; float gSnow,gWet,gTr,uCob; vec3 gN;
+      precision highp sampler2DArray; uniform sampler2DArray uGC,uGN; varying vec3 vRd,vW; varying vec4 vM; uniform sampler2D uSn,uNoise,uMir; uniform float uTime,uSnow,uWet,uCobA,uRain,uLine,uBlue,uRefl,uHasM; uniform vec3 uTint,uT0,uT1; uniform vec2 uEnds; uniform vec4 uE0,uE1; float gSnow,gWet,gTr,uCob; vec3 gN;
       vec3 hue(float h){ return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.); }`)
       .replace('#include <map_fragment>', `
-      vec2 q=vRd.xy; float ax=abs(vRd.z); vec4 nA=texture2D(uNoise,q*vec2(.045,.021)), nB=texture2D(uNoise,q*.23), nC=texture2D(uNoise,q*vec2(.35,.012));
-      uCob=step(uCobA+(nC.r-.5)*3.,q.y); vec2 gu=uCob>.5?q*.45:q*.27; gN=texture(uGN,vec3(gu,uCob)).rgb; vec3 base=texture(uGC,vec3(gu,uCob)).rgb; if(uCob<.5) base=mix(base,texture(uGC,vec3(q.yx*.21+.37,0.)).rgb,.45); base*=uTint*mix(.6,1.15,smoothstep(.3,.7,nA.g));
+      vec2 q=vRd.xy; vec2 de=vec2(q.y-uEnds.x,uEnds.y-q.y); vec2 we=.5*(1.-smoothstep(vec2(0.),vec2(45.),de)); vec4 kk=mix(mix(vec4(uSnow,uWet,uRefl,uLine),uE0,we.x),uE1,we.y); float kSnow=kk.x,kWet=kk.y,kRefl=kk.z,kLine=kk.w; vec3 kTint=mix(mix(uTint,uT0,we.x),uT1,we.y);
+      float kRain=uRain*step(fract(sin(dot(floor(q/vec2(2.7,4.)),vec2(12.9,78.2)))*437.5)*34.,min(de.x,de.y)-2.); // glass panes appear one by one
+      float ax=abs(vRd.z); vec4 nA=texture2D(uNoise,q*vec2(.045,.021)), nB=texture2D(uNoise,q*.23), nC=texture2D(uNoise,q*vec2(.35,.012));
+      uCob=step(uCobA+(nC.r-.5)*3.,de.x); vec2 gu=uCob>.5?q*.45:q*.27; gN=texture(uGN,vec3(gu,uCob)).rgb; vec3 base=texture(uGC,vec3(gu,uCob)).rgb; if(uCob<.5) base=mix(base,texture(uGC,vec3(q.yx*.21+.37,0.)).rgb,.45); base*=kTint*mix(.6,1.15,smoothstep(.3,.7,nA.g));
       // packed snow at the edges, melted tyre tracks in the middle
       float lane=min(abs(abs(q.x)-2.6),abs(abs(q.x)-5.4)); float track=smoothstep(1.25,.25,lane+(nC.b-.5)*1.4);
-      gSnow=clamp(smoothstep(.95-uSnow*.9,1.12-uSnow*.42,ax*.72+nA.r*.62+nB.g*.18+(.5-gN.z)*mix(.16,.42,uCob))-track*(.95-uSnow*.55)*step(ax,.93),0.,1.); gSnow=mix(gSnow,1.,smoothstep(.93,1.,ax)*step(.02,uSnow)); gSnow*=(1.-uRain)*step(.001,uSnow);
-      gWet=clamp(uWet*1.5*smoothstep(.62-uWet*.42,.75,nA.r*.7+nA.b*.35)+uWet*.35,0.,1.)*(1.-gSnow);
+      gSnow=clamp(smoothstep(.95-kSnow*.9,1.12-kSnow*.42,ax*.72+nA.r*.62+nB.g*.18+(.5-gN.z)*mix(.16,.42,uCob))-track*(.95-kSnow*.55)*step(ax,.93),0.,1.); gSnow=mix(gSnow,1.,smoothstep(.93,1.,ax)*smoothstep(0.,.06,kSnow)); gSnow*=(1.-kRain)*smoothstep(0.,.05,kSnow);
+      gWet=clamp(kWet*1.5*smoothstep(.62-kWet*.42,.75,nA.r*.7+nA.b*.35)+kWet*.35,0.,1.)*(1.-gSnow);
       // paint
       float worn=smoothstep(.32,.5,nB.r); float dash=step(fract(q.y/9.),.45)*smoothstep(.11,.07,abs(q.x)); float edge=smoothstep(.1,.06,abs(ax*1.0-.875)*8.*.5);
-      base=mix(base,vec3(.82),uLine*worn*max(dash,edge*.8)*(1.-uCob));
+      base=mix(base,vec3(.82),kLine*worn*max(dash,edge*.8)*(1.-uCob));
       base*=mix(1.,.55,gWet);
       gTr=clamp(track+smoothstep(.45,.65,nB.r)*.7,0.,1.); vec3 snowc=mix(texture(uGC,vec3(q*.17,4.)).rgb,texture(uGC,vec3(q*vec2(.33,.3),3.)).rgb*.93,gTr)*mix(vec3(.80,.86,.95),vec3(1.06),nB.g*.6+nA.r*.5); snowc*=mix(vec3(.5,.49,.48),vec3(1.),smoothstep(.15,.85,gSnow)); // grey slush where it melts
       base=mix(base,snowc,gSnow);
       if(uBlue>.5){ float bl=smoothstep(.30,.24,min(abs(q.x-vBx),1.)); base=mix(base,vec3(.02,.20,.85),bl*(.6+.4*worn)); }
       vec3 rb=vec3(0.);
-      if(uRain>.5){ // glass: light runs along the seams and deep inside the panes, the colour itself stays dark and clear
+      if(kRain>.5){ // glass: light runs along the seams and deep inside the panes, the colour itself stays dark and clear
         float x=clamp(vRd.z*.5+.5,0.,.9999)*6.; int bi=int(x); vec3 cs[6]; cs[0]=vec3(1.,.02,.04); cs[1]=vec3(1.,.22,.0); cs[2]=vec3(1.,.66,.02); cs[3]=vec3(.0,.62,.12); cs[4]=vec3(.02,.16,1.); cs[5]=vec3(.46,.03,.80); vec3 c=vec3(0.); for(int i=0;i<6;i++){ if(i==bi) c=cs[i]; }
         float fx=fract(x), dx=min(fx,1.-fx), pl=q.y/4., fy=fract(pl+.5*mod(float(bi),2.)), dy=min(fy,1.-fy)*4.; vec3 vd=normalize(vViewPosition); vec2 pq=q+vec2(dot(vd.xz,vec2(.9,.0)),0.)*.8;
         float vein=smoothstep(.055,.0,abs(texture2D(uNoise,pq*vec2(.10,.05)+vec2(0.,uTime*.012)).r-.5))+.6*smoothstep(.04,.0,abs(texture2D(uNoise,pq*vec2(.24,.13)+.4).g-.5)); float puls=pow(.5+.5*sin(q.y*.16-uTime*3.2+float(bi)*.7),6.);
         float core=exp(-dx*(12.-4.*puls)), line=smoothstep(.022,.008,dx), jo=smoothstep(.07,.02,dy); float cell=fract(sin(dot(vec2(floor(pl+.5*mod(float(bi),2.)),float(bi)),vec2(12.9,78.2)))*43758.5);
         rb=c*(.17+.13*cell+core*(.55+1.1*puls)+vein*.24+jo*.22)+(c*.6+.4)*line*(.75+.8*puls); base=c*.05; diffuseColor.a=clamp(.66+core*.3+vein*.12+line+jo*.2,0.,1.); }
       diffuseColor.rgb=base;`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.86,.10,gWet),.74,gSnow); roughnessFactor=mix(roughnessFactor,.09,uRain);')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.86,.10,gWet),.74,gSnow); roughnessFactor=mix(roughnessFactor,.09,kRain);')
       .replace('#include <normal_fragment_maps>', `
       vec3 mapN=vec3(gN.xy*2.-1.,1.); mapN.xy*=normalScale*mix(1.,.12,max(gWet,gSnow*.8)); vec3 sN=texture2D(uSn,q*.16).xyz*2.-1.+texture2D(uSn,q*.7).xyz*2.-1.; mapN.xy+=sN.xy*.42*gSnow; { vec2 s4=texture(uGN,vec3(q*.17,4.)).xy, s3=texture(uGN,vec3(q*vec2(.33,.3),3.)).xy; mapN.xy+=(mix(s4,s3,gTr)*2.-1.)*gSnow*1.1; } mapN=normalize(mapN);
-      normal=normalize(tbn*mix(mapN,vec3(0.,0.,1.),uRain));`)
+      normal=normalize(tbn*mix(mapN,vec3(0.,0.,1.),kRain));`)
       .replace('#include <emissivemap_fragment>', `
-      totalEmissiveRadiance+=rb; if(uRain>.5){ float f5=pow(1.-max(dot(normalize(vViewPosition),normal),0.),4.); diffuseColor.a=mix(diffuseColor.a,1.,f5); }
-      if(uRefl>0.&&uHasM>.5){ vec2 mu=vM.xy/vM.w+ (texture2D(uNoise,q*.12+vec2(uTime*.01,0.)).rg-.5)*mix(.09,.02,gWet); vec3 vd=normalize(vViewPosition); float fr=.10+.90*pow(1.-max(dot(vd,normal),0.),3.2); totalEmissiveRadiance+=texture2D(uMir,mu).rgb*fr*uRefl*(gWet*.95+.05)*(1.-gSnow); }`);
+      totalEmissiveRadiance+=rb; if(kRain>.5){ float f5=pow(1.-max(dot(normalize(vViewPosition),normal),0.),4.); diffuseColor.a=mix(diffuseColor.a,1.,f5); }
+      if(kRefl>0.&&uHasM>0.){ vec2 mu=vM.xy/vM.w+ (texture2D(uNoise,q*.12+vec2(uTime*.01,0.)).rg-.5)*mix(.09,.02,gWet); vec3 vd=normalize(vViewPosition); float fr=.10+.90*pow(1.-max(dot(vd,normal),0.),3.2); totalEmissiveRadiance+=texture2D(uMir,mu).rgb*fr*kRefl*uHasM*(gWet*.95+.05)*(1.-gSnow); }`);
     if (o.blue) { s.vertexShader = s.vertexShader.replace('varying vec4 vM;', 'varying vec4 vM; attribute float bx; varying float vBx;').replace('vRd=rd;', 'vRd=rd; vBx=bx;'); s.fragmentShader = s.fragmentShader.replace('varying vec4 vM;', 'varying vec4 vM; varying float vBx;'); } else s.fragmentShader = s.fragmentShader.replace('-vBx', '');
   }, 'road' + (o.blue ? 'b' : ''));
 }
 
 // Lake ice, harbour water and wet squares. ice: 0 = open water, 1 = frozen.
 export function waterMaterial(o) {
-  const u = { uIce: { value: o.ice ?? 0 }, uCol: { value: new THREE.Color(o.color ?? 0x0a1a24) }, uDeep: { value: o.wave ?? 1 }, uR: { value: o.reflect ?? 1 }, uMx: { value: o.max ?? 1e3 } };
+  const u = { uIce: { value: o.ice ?? 0 }, uCol: { value: new THREE.Color(o.color ?? 0x0a1a24) }, uDeep: { value: o.wave ?? 1 }, uR: { value: o.reflect ?? 1 }, uMx: { value: o.max ?? 1e3 }, uCutA: { value: new THREE.Vector4() }, uCutB: { value: new THREE.Vector4() } }; // cuts: point and direction (x, z) of the border to a month with water of its own
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.12, metalness: 0, envMapIntensity: 0.3 }); m.defines.NO_LAMPS = ''; m.userData.u = u; // the mirror picture already holds the lamps
   return patch(m, (s) => {
     Object.assign(s.uniforms, u, { uSn: { value: M.sn }, uMir: U.mirror, uMirM: U.mirrorMat, uHasM: U.hasMirror }); WPOS_V(s);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec4 vM; uniform mat4 uMirM;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vM=uMirM*modelMatrix*vec4(position,1.);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec4 vM; uniform sampler2D uSn,uNoise,uMir; uniform float uTime,uIce,uDeep,uHasM,uR,uMx; uniform vec3 uCol; float gS;')
-      .replace('#include <map_fragment>', `vec4 a=texture2D(uNoise,vW.xz*.008), b=texture2D(uNoise,vW.xz*.05), c=texture2D(uNoise,vW.xz*.21); 
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec4 vM; uniform sampler2D uSn,uNoise,uMir; uniform float uTime,uIce,uDeep,uHasM,uR,uMx; uniform vec3 uCol; uniform vec4 uCutA,uCutB; float gS; bool cut(vec4 c){ vec2 d=vW.xz-c.xy; return dot(d,c.zw)>0.&&dot(d,d)<2e5; }')
+      .replace('#include <map_fragment>', `if(cut(uCutA)||cut(uCutB)) discard; vec4 a=texture2D(uNoise,vW.xz*.008), b=texture2D(uNoise,vW.xz*.05), c=texture2D(uNoise,vW.xz*.21); 
        gS=uIce*smoothstep(.50,.62,a.r*.65+b.r*.35+c.g*.08); float cr=0.; if(uIce>.5){ vec2 g=vW.xz*.07; float n1=abs(texture2D(uNoise,g*.32).r-.5), n2=abs(texture2D(uNoise,g*.9+.4).r-.5); cr=smoothstep(.007,.0,n1)+.5*smoothstep(.009,.0,n2); }
        vec3 ic=mix(uCol*2.2+vec3(.03,.07,.09),vec3(.42,.58,.66),b.g*.35); ic+=cr*vec3(.45,.55,.6); diffuseColor.rgb=mix(uCol,ic,uIce); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.93,1.),gS);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.08,.16+c.g*.2,uIce),.8,gS);')
       .replace('#include <normal_fragment_maps>', `{ vec2 p=vW.xz; vec3 n1=texture2D(uSn,p*.035+vec2(uTime*.018,uTime*.011)).xyz*2.-1., n2=texture2D(uSn,p*.11-vec2(uTime*.03,-uTime*.02)).xyz*2.-1., n3=texture2D(uSn,p*.3).xyz*2.-1.; vec2 w=mix((n1.xy*.5+n2.xy*.4)*uDeep*.55,n3.xy*(.05+gS*.5),uIce); normal=normalize((viewMatrix*vec4(normalize(vec3(w.x,1.,w.y)),0.)).xyz); }`)
-      .replace('#include <emissivemap_fragment>', `if(uHasM>.5){ vec3 wn=inverseTransformDirection(normal,viewMatrix); vec2 mu=vM.xy/vM.w+wn.xz*mix(.09,.05,uIce)*vec2(1.,1.6); vec3 vd=normalize(vViewPosition); float fr=.06+.94*pow(1.-max(dot(vd,normal),0.),3.4); totalEmissiveRadiance+=min(texture2D(uMir,mu).rgb,vec3(uMx))*fr*uR*(1.-gS)*mix(1.,.75,uIce); }`);
+      .replace('#include <emissivemap_fragment>', `if(uHasM>0.){ vec3 wn=inverseTransformDirection(normal,viewMatrix); vec2 mu=vM.xy/vM.w+wn.xz*mix(.09,.05,uIce)*vec2(1.,1.6); vec3 vd=normalize(vViewPosition); float fr=.06+.94*pow(1.-max(dot(vd,normal),0.),3.4); totalEmissiveRadiance+=min(texture2D(uMir,mu).rgb,vec3(uMx))*fr*uR*uHasM*(1.-gS)*mix(1.,.75,uIce); }`);
   }, 'water');
 }
 
@@ -211,7 +215,7 @@ export class Batch {
   build(group, shadow = true) {
     for (const k in this.b) {
       const o = this.b[k]; if (!o.p.length) continue;
-      for (const ids of cellsOf(o)) { const m = new THREE.Mesh(pack(o, ids, UVS.has(k)), M[k]); m.name = k; m.castShadow = shadow && k !== 'glow'; m.receiveShadow = k !== 'glow'; group.add(m); }
+      for (const ids of cellsOf(o)) { const m = new THREE.Mesh(pack(o, ids, UVS.has(k)), M[k]); m.name = k; m.userData.cell = true; m.castShadow = shadow && k !== 'glow'; m.receiveShadow = k !== 'glow'; group.add(m); }
     }
     if (this.pts.p.length) group.add(points(this.pts.p, this.pts.c, this.pts.a));
     this.b = {}; this.pts = { p: [], c: [], a: [] }; return group;

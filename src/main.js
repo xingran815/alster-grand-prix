@@ -77,8 +77,8 @@ async function start() {
   document.body.classList.toggle('low', innerHeight < 460); pic = new Picture($('view')); setAniso(Q.level ? 8 : 2); initMaterials(); await Game.files((p) => bar(p * 45, 'Opening the calendar')); pic.init();
   G = new Game(pic, buildCourse()); G.hooks.push((type, d) => { if (type === 'card' && G.screen !== 'title') hud.card(d); if (type === 'ev') { hud.event(d); if (d.type === 'memory' && d.id === 0 && !save.stars.includes(d.month)) { save.stars.push(d.month); store(); } } if (G.screen !== 'title') audio.on(type, d); });
   await G.load((p, name) => bar(45 + p * 45, name)); hud = new Hud(); menus(); sound();
-  // Compile every month's shaders now, so that no door makes the race stutter.
-  for (let i = 0; i < 12; i++) { G.world.show(i); pic.r.compile(pic.scene, pic.cam); await bar(90 + i * 0.9, 'Lighting the lamps'); }
+  // Compile every month's shaders now, so that no month makes the race stutter.
+  for (let i = 0; i < 12; i++) { G.world.show(G.T.sections[i].s0 + 200); pic.r.compile(pic.scene, pic.cam); await bar(90 + i * 0.9, 'Lighting the lamps'); }
   addEventListener('resize', () => { document.body.classList.toggle('low', innerHeight < 460); pic.resize(); if (G.screen === 'pause') G.render(); }); window.G = G; title(); if (H.has('go')) race(H.has('cruise')); window.ready = 1; requestAnimationFrame(loop);
 }
 start().catch((e) => { console.error(e); $('load-text').textContent = 'The game could not start. It needs a browser with WebGL 2: please try a current Chrome, Edge, Firefox or Safari.'; });

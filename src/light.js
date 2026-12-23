@@ -6,18 +6,20 @@ import { U, Q } from './gfx.js';
 import { bytes, clamp } from './util.js';
 
 const N = 1024, blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); blank.needsUpdate = true;
-export const L = { uLampT: { value: blank }, uLampB: { value: new THREE.Vector4(0, 0, 1, 1) }, uLampK: { value: 0 } };
+export const L = { uLampT: { value: blank }, uLampB: { value: new THREE.Vector4(0, 0, 1, 1) }, uLampT2: { value: blank }, uLampB2: { value: new THREE.Vector4() }, uLampK: { value: 0 } };
 export const G = { uGC: { value: null }, uGN: { value: null } }; // ground layers: 0 asphalt, 1 cobble, 2 slabs, 3 trodden snow, 4 snow
 export const HDR = {};
 
 // ---- All standard materials get the lamp light -------------------------------
 {
   const C = THREE.ShaderChunk, std = THREE.MeshStandardMaterial.prototype;
-  C.lights_pars_begin = 'uniform sampler2D uLampT; uniform vec4 uLampB; uniform float uLampK;\n' + C.lights_pars_begin;
+  C.lights_pars_begin = `uniform sampler2D uLampT,uLampT2; uniform vec4 uLampB,uLampB2; uniform float uLampK;
+    vec4 lampIn(sampler2D t, vec4 b, vec2 p){ p=(p-b.xy)*b.zw; vec2 q=step(vec2(0.),p)*step(p,vec2(1.)); return texture2D(t,p)*q.x*q.y; }
+    vec4 lampAt(vec2 p){ vec4 a=lampIn(uLampT,uLampB,p); if(uLampB2.z>0.){ vec4 b=lampIn(uLampT2,uLampB2,p); float x=dot(a.rgb,vec3(1.)), y=dot(b.rgb,vec3(1.)); a=vec4(sqrt(a.rgb*a.rgb+b.rgb*b.rgb),mix(a.a,b.a,y/(x+y+1e-4))); } return a; }\n` + C.lights_pars_begin;
   // rgb: square root of the warm light, a: height of the lamps. The slope of the map tells from where the light comes.
   C.lights_fragment_end = `#if defined(STANDARD) && !defined(NO_LAMPS)
-    if(uLampK>.01){ vec3 lw=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz; vec2 lu=(lw.xz-uLampB.xy)*uLampB.zw;
-      if(lu.x>0.&&lu.y>0.&&lu.x<1.&&lu.y<1.){ vec2 le=vec2(1.6)*uLampB.zw; vec4 l0=texture2D(uLampT,lu); vec3 lx=texture2D(uLampT,lu+vec2(le.x,0.)).rgb, ly=texture2D(uLampT,lu+vec2(0.,le.y)).rgb; const vec3 lq=vec3(.5,.4,.1);
+    if(uLampK>.01){ vec3 lw=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
+      { vec4 l0=lampAt(lw.xz); vec3 lx=lampAt(lw.xz+vec2(1.6,0.)).rgb, ly=lampAt(lw.xz+vec2(0.,1.6)).rgb; const vec3 lq=vec3(.5,.4,.1);
         float li=dot(l0.rgb,lq); if(li>.004){ float hy=l0.a*160.-30.-lw.y; vec2 lg=vec2(dot(lx,lq)-li,dot(ly,lq)-li)/(li*1.6);
           vec3 ld=vec3(lg.x*7.,clamp(hy*.22,-.8,1.1)+.12,lg.y*7.); float ll=length(ld); ld/=max(ll,.2); vec3 lc=l0.rgb*l0.rgb*4.*uLampK/(1.+pow(max(0.,-hy)/7.,2.))*(1.-smoothstep(10.,26.,-hy))*1./(1.+max(0.,hy-8.)*.06);
           directLight.color=lc*2.4; directLight.direction=normalize((viewMatrix*vec4(ld,0.)).xyz); directLight.visible=true; float mr=material.roughness; material.roughness=max(mr,.6); RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight); material.roughness=mr;
@@ -39,7 +41,8 @@ export function lampMap(list) {
   const o = new Uint8Array(n * n * 4); for (let k = 0; k < n * n; k++) { for (let c = 0; c < 3; c++) { const a = A[k * 3 + c]; o[k * 4 + c] = Math.min(255, Math.sqrt(a / (1 + a * 0.55) / 4) * 255); } const y = H[k * 2 + 1] > 1e-7 ? H[k * 2] / H[k * 2 + 1] : 5; o[k * 4 + 3] = clamp((y + 30) / 160, 0, 1) * 255; }
   const t = new THREE.DataTexture(o, n, n); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return { t, b: new THREE.Vector4(x0, z0, 1 / (x1 - x0), 1 / (z1 - z0)) };
 }
-export function useLamps(m) { L.uLampT.value = m ? m.t : blank; if (m) L.uLampB.value.copy(m.b); }
+// The maps of the month and, near its border, of the neighbour.
+export function useLamps(a, b) { L.uLampT.value = a ? a.t : blank; if (a) L.uLampB.value.copy(a.b); L.uLampT2.value = b ? b.t : blank; if (b) L.uLampB2.value.copy(b.b); else L.uLampB2.value.set(0, 0, 0, 0); }
 
 // ---- Files --------------------------------------------------------------------
 async function layers(url, srgb) {

@@ -14,6 +14,7 @@ import { F } from './track.js';
 import { clamp, damp, lerp, smooth, step01, sign } from './util.js';
 
 const V = new THREE.Vector3(), W = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+const POSE = ['s', 'x', 'h', 'y', 'phi', 'slip'];
 const DRIFT_COL = [0xffc890, 0x4aa8ff, 0xff8a20, 0xd860ff];
 
 export class Game {
@@ -26,30 +27,45 @@ export class Game {
   // Files that every month needs. Call it once, before load().
   static files(step = () => {}) { let n = 0; const all = [loadGround(), loadBuildings(), loadPeople(), loadModels()]; return Promise.all(all.map((p) => p.then(() => step(++n / all.length)))); }
   start(o) {
-    this.opt = o; for (const k of this.karts) this.pic.scene.remove(k.g, k.shadow, ...(k.far ? [k.far.g] : []), ...(k.near ? [k.near.g] : [])); this.things.clear(); this.race = new Race(this.course, o); const order = [o.driver || 0]; for (let i = 0; i < 8; i++) if (i !== order[0]) order.push(i); this.order = order; this.karts = this.race.karts.map((k, i) => { const mk = (lod) => { const q = makeKart(DRIVERS[order[i]], lod); q.g.visible = false; q.flame = new Flame(q.body); this.pic.scene.add(q.g); return q; }, m = mk(i ? 1 : 0); m.near = i && Q.level ? mk(0) : null; k.name = DRIVERS[order[i]].name; k.def = order[i]; m.shadow = this.blob.clone(); m.shadow.visible = true; this.pic.scene.add(m.shadow); return m; });
+    this.opt = o; this.old = this.karts.flatMap((k) => [k, k.near, k.far].filter(Boolean)); for (const k of this.old) this.pic.scene.remove(k.g, k.shadow || k.g); this.things.clear(); this.race = new Race(this.course, o); const order = [o.driver || 0]; for (let i = 0; i < 8; i++) if (i !== order[0]) order.push(i); this.order = order; this.karts = this.race.karts.map((k, i) => { const mk = (lod) => { const q = makeKart(DRIVERS[order[i]], lod); q.g.visible = false; q.flame = new Flame(q.body); this.pic.scene.add(q.g); return q; }, m = mk(i ? 1 : 0); m.near = i && Q.level ? mk(0) : null; k.name = DRIVERS[order[i]].name; k.def = order[i]; m.shadow = this.blob.clone(); m.shadow.visible = true; this.pic.scene.add(m.shadow); return m; });
     if (o.month || o.at) { this.race.warp(this.T.sections[o.month || 0].s0 + (o.at ?? 14)); this.race.state = 'race'; this.race.clock = 0; this.race.me.time = 0; } this.sec = -1; this.acc = 0; this.t = 0; this.card = -1; this.enter(this.T.sectionAt(this.race.me.s), true); this.cam.mode = 'chase'; this.camera(0, true); this.slow = 0; this.finished = 0;
   }
   enter(i, cut) {
-    if (i === this.sec) return; const first = this.sec < 0; this.sec = i; this.world.show(i); const id = MONTHS[i].id, s = this.T.sections[i].s0, t = this.T.t[s + 20]; this.heading = Math.atan2(t[0], t[2]); this.pic.setEnv(id, 1, this.heading); this.inWunder = false; if (!first) { this.pic.fx.white = 0.95; this.emit('door', { i }); } this.emit('month', { i }); this.card = -1; const sn = SCENES[id].road.snow || 0; setSnow(clamp(sn * 1.8)); PROP.snow.value = clamp(sn * 1.6); U.cover.value = clamp(sn * 1.5);
+    if (i === this.sec) return; this.sec = i; if (this.inWunder) { this.inWunder = false; if (!cut) this.emit('grow'); } this.emit('month', { i }); this.card = -1;
+  }
+  // Light, weather and snow at s: they change over around the start of a month (T.blend) and at the gate of the small world.
+  air(s) {
+    const S = this.T.sections, B = this.T.blend, i = this.T.sectionAt(s), id = (k) => MONTHS[k].id, head = (k) => { const t = this.T.t[S[k].s0 + 20]; return Math.atan2(t[0], t[2]); }, snow = (k) => SCENES[id(k)].road.snow || 0;
+    let b = i; if (S[i + 1] && s > S[i + 1].s0 - B.before) b = i + 1; const a = b > i ? i : i && s < S[i].s0 + B.after ? i - 1 : i, w = a < b ? smooth((s - S[b].s0 + B.before) / (B.before + B.after)) : 0;
+    const sn = lerp(snow(a), snow(b), w); setSnow(clamp(sn * 1.8)); PROP.snow.value = clamp(sn * 1.6); U.cover.value = clamp(sn * 1.5); const gate = id(a) === 'nov' ? s - this.T.marks.shrink : -1e3;
+    if (a < b) this.pic.blend(gate > 0 ? 'wunder' : id(a), id(b), w, head(a), head(b)); else this.pic.blend(id(a), gate > -40 ? 'wunder' : id(a), smooth((gate + 18) / 28), head(a)); this.pic.fx.zoom = smooth((gate + 20) / 15) * (1 - smooth((gate + 4) / 30)); /* the world grows around the player */
   }
   emit(type, d = {}) { for (const h of this.hooks) h(type, d); }
   // dt in real seconds. Long frames are cut, never skipped.
   update(dt, input) {
     const R = this.race, me = R.me; dt = Math.min(dt, 0.05); this.slow = damp(this.slow, me.big && me.airT > 0.12 && me.airT < 1.25 ? 1 : 0, 5, dt); const sp = lerp(1, 0.62, this.slow); this.acc += dt * sp; this.simDt = dt * sp;
-    while (this.acc >= DT) { R.step(input); this.acc -= DT; for (const e of R.events) this.react(e); R.events.length = 0; }
-    this.t += dt * sp; this.draw(dt * sp, dt); return R;
+    while (this.acc >= DT) { if (this.acc < DT * 2) this.keep(R); R.step(input); this.acc -= DT; for (const e of R.events) this.react(e); R.events.length = 0; }
+    this.t += dt * sp; const back = this.between(R, this.acc / DT); this.draw(dt * sp, dt); back(); return R;
+  }
+  // The race runs in fixed steps, the picture does not: show everybody between the last two steps.
+  keep(R) { for (const l of [R.karts, R.movers, R.shots]) for (const k of l) { const o = k.was || (k.was = {}); for (const p of POSE) o[p] = k[p]; } }
+  between(R, a) {
+    const l = [...R.karts, ...R.movers, ...R.shots].filter((k) => k.was && Math.abs(k.s - k.was.s) < 3), now = l.map((k) => POSE.map((p) => k[p])); for (const k of l) for (const p of POSE) if (k[p] !== undefined && k.was[p] !== undefined) k[p] = lerp(k.was[p], k[p], a);
+    return () => l.forEach((k, i) => POSE.forEach((p, j) => { if (now[i][j] !== undefined) k[p] = now[i][j]; }));
   }
   draw(dt, real) {
-    const R = this.race, me = R.me, T = this.T; U.time.value = this.t; const i = T.sectionAt(Math.min(me.s, T.len - 1)); this.enter(i); const c = this.world.sec[i], ls = me.s - T.sections[i].s0;
-    if (MONTHS[i].id === 'nov') { const inn = ls > c.mark('shrink') - 4; if (inn !== this.inWunder) { this.inWunder = inn; this.pic.setEnv(inn ? 'wunder' : 'nov', 1, this.heading); this.pic.fx.white = 0.7; this.emit(inn ? 'shrink' : 'grow'); } }
+    const R = this.race, me = R.me, T = this.T; U.time.value = this.t; const i = T.sectionAt(Math.min(me.s, T.len - 1)); this.world.show(me.s); this.enter(i); this.air(me.s); const c = this.world.sec[i], ls = me.s - T.sections[i].s0;
+    if (MONTHS[i].id === 'nov') { const inn = ls > c.mark('shrink') - 4; if (inn !== this.inWunder) { this.inWunder = inn; this.emit(inn ? 'shrink' : 'grow'); } }
     const cards = MONTHS[i].cards; let ci = 0; cards.forEach((q, k) => { if (ls >= q.at) ci = k; }); if (ci !== this.card) { this.card = ci; this.emit('card', { i, k: ci }); }
     this.world.update(this.t, dt, me.s); this.light.copy(this.pic.env.hs).multiplyScalar(0.45 * this.pic.env.hemi).add(new THREE.Color(0.35, 0.35, 0.36).multiplyScalar(0.6 + Math.min(2, this.pic.env.sunI) * 0.35)); this.parts.tick(this.t, this.light);
-    R.karts.forEach((k, n) => { this.detail(k, n); const m = this.karts[n]; const vis = T.sectionAt(Math.min(k.s, T.len - 1)) === i && Math.abs(k.s - me.s) < 320; m.g.visible = vis; m.shadow.visible = vis; if (!vis) return; if (n && Math.abs(k.s - me.s) < 14) m.glance = damp(m.glance || 0, clamp((k.x - me.x) * 0.2, -0.7, 0.7) * (Math.sin(this.t * 0.7 + n) > 0.3 ? 1 : 0), 4, dt); poseKart(m, k, T, dt, this.t); m.flame.set(k.boost > 0 || k.santa > 0 ? 1 : 0, dt); this.under(k, m); this.trail(k, m, dt); });
+    R.karts.forEach((k, n) => { this.detail(k, n); const m = this.karts[n]; const vis = Math.abs(k.s - me.s) < 320 && this.world.on.includes(T.sectionAt(Math.min(k.s, T.len - 1))); m.g.visible = vis; m.shadow.visible = vis; if (!vis) return; if (n && Math.abs(k.s - me.s) < 14) m.glance = damp(m.glance || 0, clamp((k.x - me.x) * 0.2, -0.7, 0.7) * (Math.sin(this.t * 0.7 + n) > 0.3 ? 1 : 0), 4, dt); poseKart(m, k, T, dt, this.t); m.flame.set(k.boost > 0 || k.santa > 0 ? 1 : 0, dt); this.under(k, m); this.trail(k, m, dt); });
     this.things.sync(R, this.pic.cam, this.t, dt); U.cheer.value = 0.45 + 0.25 * Math.sin(this.t * 0.5) + (this.finished ? 0.8 : 0);
     if (this.pic.env.storm && Math.random() < dt * 0.22) { this.pic.flash = 1; this.emit('thunder'); }
-    this.camera(dt, false, real); const fx = this.pic.fx; fx.speed = damp(fx.speed, (me.boost > 0 ? 0.75 : 0) + clamp((me.v - 40) / 30) * 0.5 + (me.big ? 0.25 : 0), 6, real || dt); fx.white = damp(fx.white, 0, 3.4, real || dt); fx.slow = this.slow; this.pic.tick(dt, this.camV || V.set(0, 0, 0), Math.sin(this.t * 0.9) * this.pic.env.wind); this.pic.shadowAt(this.karts[0].g.position); this.pic.headlight(this.karts[0]); this.world.lod(this.pic.cam.position, this.pic.cam);
+    this.camera(dt, false, real); const fx = this.pic.fx; fx.speed = damp(fx.speed, (me.boost > 0 ? 0.75 : 0) + clamp((me.v - 40) / 30) * 0.5 + (me.big ? 0.25 : 0), 6, real || dt); fx.white = damp(fx.white, 0, 3.4, real || dt); fx.slow = this.slow; this.pic.tick(dt, this.camV || V.set(0, 0, 0), Math.sin(this.t * 0.9) * this.pic.env.wind); this.pic.shadowAt(this.karts[0].g.position); this.pic.headlight(this.karts[0]); this.world.lod(this.pic.cam.position, this.pic.cam, me.s);
   }
-  render() { const c = this.world.sec[this.sec]; this.pic.render(c.mirrorOff ? null : c.mirrorY, [c.waterMesh, c.road, this.tracks.mesh]); }
+  render() { const [y, hide, k] = this.world.mirror(this.race.me.s); this.pic.render(y, [...hide, this.tracks.mesh], k);
+    if (this.old) { for (const k of this.old) k.g.traverse((o) => { if (o.skeleton) o.skeleton.dispose(); if (o.material?.type === 'MeshStandardMaterial') o.material.dispose(); }); this.old = null; } // the last race's bones and paint, once the new karts have taken over their shaders
+  }
   // Rivals next to the player get the full model.
   detail(k, n) {
     const m = this.karts[n], q = m.near || m.far; if (!q) return; const d = k.s - this.race.me.s, close = d > -9 && d < (m.far ? 14 : 12); if (close === !!m.far) return;
