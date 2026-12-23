@@ -5,7 +5,8 @@ import { skyline } from './textures.js';
 import { lerp, damp, clamp } from './util.js';
 import { ENV } from './scenes.js';
 
-const COLS = ['top', 'mid', 'hor', 'fog', 'sunC', 'hs', 'hg'], NUMS = ['dens', 'sunI', 'hemi', 'exp', 'cloud', 'stars', 'snow', 'rain', 'wind', 'win', 'bloom', 'heat', 'storm', 'stage'];
+const V1 = new THREE.Vector3(), V2 = new THREE.Vector3();
+const COLS = ['top', 'mid', 'hor', 'fog', 'sunC', 'hs', 'hg'], NUMS = ['dens', 'sunI', 'hemi', 'exp', 'cloud', 'stars', 'snow', 'rain', 'wind', 'win', 'bloom', 'heat', 'storm', 'stage', 'night'];
 const parse = (e) => { const o = { sun: e.sun }; for (const c of COLS) o[c] = new THREE.Color(e[c]); for (const n of NUMS) o[n] = e[n] || 0; return o; };
 const P = {}; for (const k in ENV) P[k] = parse(ENV[k]);
 
@@ -22,7 +23,7 @@ export class Picture {
   constructor(canvas) {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false }); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.info.autoReset = false;
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(66, 1, 0.12, 2600); this.scene.fog = new THREE.FogExp2(0x8899aa, 0.004);
-    this.sun = new THREE.DirectionalLight(0xffffff, 1); this.sun.castShadow = true; this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.35; this.scene.add(this.sun, this.sun.target); this.hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 1); this.scene.add(this.hemi);
+    this.sun = new THREE.DirectionalLight(0xffffff, 1); this.sun.castShadow = true; this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.35; this.scene.add(this.sun, this.sun.target); this.hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 1); this.scene.add(this.hemi); this.spot = new THREE.SpotLight(0xffe6c0, 0, 70, 0.5, 0.85, 1.25); this.scene.add(this.spot, this.spot.target);
     this.env = parse(ENV.jan); this.flash = 0; this.fx = { speed: 0, white: 0, fade: 0, lens: 0, slow: 0 }; this.sunDir = new THREE.Vector3(0, 1, 0); this.scale = 1;
   }
   init() {
@@ -47,7 +48,7 @@ export class Picture {
   }
   apply() {
     const e = this.env, s = this.su; s.uTop.value = e.top; s.uMid.value = e.mid; s.uHor.value = e.hor; s.uFog.value = e.fog; s.uSunC.value = e.sunC; s.uCloud.value = e.cloud; s.uStars.value = e.stars; s.uSunI.value = e.sunI; s.uLineA.value = 1 - e.stage; this.scene.fog.color.copy(e.fog); this.scene.fog.density = e.dens; this.sun.color.copy(e.sunC); this.sun.intensity = e.sunI + this.flash * 5; this.hemi.color.copy(e.hs); this.hemi.groundColor.copy(e.hg); this.hemi.intensity = e.hemi * 1.35 + this.flash * 1.5; s.uFlash.value = this.flash;
-    for (const k of ['brick', 'old', 'plain', 'glass', 'kontor']) M['f_' + k].emissiveIntensity = e.win; M.shop.emissiveIntensity = e.win * 1.05; M.lights.uniforms.uFog.value = e.dens;
+    for (const k of ['brick', 'old', 'plain', 'glass', 'kontor']) M['f_' + k].emissiveIntensity = e.win; M.shop.emissiveIntensity = e.win * 1.05; M.lights.uniforms.uFog.value = e.dens; U.night.value = e.night;
   }
   envMap(name) { if (!this.envs[name]) { const f = this.su.uFlash.value; this.su.uFlash.value = 0; this.envs[name] = this.pm.fromScene(this.skyScene, 0.02, 0.1, 100).texture; this.su.uFlash.value = f; } return this.envs[name]; }
   weather() {
@@ -60,6 +61,8 @@ export class Picture {
     if (this.flash > 0) { this.flash = Math.max(0, this.flash - dt * 3.2); this.apply(); }
   }
   shadowAt(p) { const S = this.sun.shadow, R = 62, c = S.camera; if (c.right !== R) { c.left = -R; c.right = R; c.top = R; c.bottom = -R; c.near = 1; c.far = 360; c.updateProjectionMatrix(); } const t = (2 * R) / S.mapSize.x; this.sun.target.position.set(Math.round(p.x / t) * t, Math.round(p.y / t) * t, Math.round(p.z / t) * t); this.sun.position.copy(this.sun.target.position).addScaledVector(this.sunDir, 170); this.sun.target.updateMatrixWorld(); }
+  // The player's headlights, on in the dark months.
+  headlight(m) { const g = m.g, n = this.env.night, f = V1.set(0, 0, -1).applyQuaternion(g.quaternion), u = V2.set(0, 1, 0).applyQuaternion(g.quaternion); this.spot.intensity = 46 * n; this.spot.position.copy(g.position).addScaledVector(f, 0.9).addScaledVector(u, 0.95); this.spot.target.position.copy(g.position).addScaledVector(f, 14).addScaledVector(u, 0.1); this.spot.target.updateMatrixWorld(); }
   mirror(y, hide) {
     U.hasMirror.value = 0; if (y === null || y === undefined || !Q.mirror) return; const c = this.cam, m = this.mc || (this.mc = new THREE.PerspectiveCamera()); if (c.position.y < y + 0.05) return;
     m.fov = c.fov; m.aspect = c.aspect; m.near = c.near; m.far = c.far; m.updateProjectionMatrix(); const d = new THREE.Vector3(0, 0, -1).applyQuaternion(c.quaternion), up = new THREE.Vector3(0, 1, 0).applyQuaternion(c.quaternion); d.y *= -1; up.y *= -1; m.position.copy(c.position); m.position.y = 2 * y - c.position.y; m.up.copy(up); m.lookAt(m.position.clone().add(d)); m.updateMatrixWorld(); m.matrixWorldInverse.copy(m.matrixWorld).invert();

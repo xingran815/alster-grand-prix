@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import * as TX from './textures.js';
 
-export const U = { time: { value: 0 }, noise: { value: null }, mirror: { value: null }, mirrorMat: { value: new THREE.Matrix4() }, cheer: { value: 0.4 }, wind: { value: new THREE.Vector3(1, 0, 0) }, px: { value: 900 }, hasMirror: { value: 0 } };
+export const U = { time: { value: 0 }, noise: { value: null }, mirror: { value: null }, mirrorMat: { value: new THREE.Matrix4() }, cheer: { value: 0.4 }, night: { value: 0 }, wind: { value: new THREE.Vector3(1, 0, 0) }, px: { value: 900 }, hasMirror: { value: 0 } };
 export const M = {};
 export const Q = { tex: 1024, mirror: true, crowd: 1, shadows: true };
 
@@ -71,7 +71,7 @@ export function roadMaterial(o) {
       base=mix(base,snowc,gSnow);
       if(uBlue>.5){ float bl=smoothstep(.30,.24,min(abs(q.x-vMapUv.x*0.-vBx),1.)); base=mix(base,vec3(.02,.20,.85),bl*(.6+.4*worn)); }
       vec3 rb=vec3(0.);
-      if(uRain>.5){ float x=vRd.z*.5+.5; float b=floor(x*6.); vec3 cs[6]; cs[0]=vec3(.9,.03,.03); cs[1]=vec3(1.,.28,.0); cs[2]=vec3(1.,.72,.0); cs[3]=vec3(.0,.5,.12); cs[4]=vec3(.0,.12,.85); cs[5]=vec3(.38,.02,.55); vec3 c=vec3(0.); for(int i=0;i<6;i++){ if(float(i)==b) c=cs[i]; } float seam=smoothstep(0.,.03,abs(fract(x*6.+.5)-.5)*0.+min(fract(x*6.),1.-fract(x*6.))); float fl=.5+.5*sin(q.y*.35-uTime*5.); float st=step(.985,texture2D(uNoise,q*vec2(.8,.3)).g+.33*fl); base=c*.35; rb=c*(.34+.26*fl)*seam+vec3(1.)*st*.6; }
+      if(uRain>.5){ float x=vRd.z*.5+.5; float b=floor(x*6.); vec3 cs[6]; cs[0]=vec3(.9,.03,.03); cs[1]=vec3(1.,.28,.0); cs[2]=vec3(1.,.72,.0); cs[3]=vec3(.0,.5,.12); cs[4]=vec3(.0,.12,.85); cs[5]=vec3(.38,.02,.55); vec3 c=vec3(0.); for(int i=0;i<6;i++){ if(float(i)==b) c=cs[i]; } float seam=smoothstep(0.,.03,abs(fract(x*6.+.5)-.5)*0.+min(fract(x*6.),1.-fract(x*6.))); float fl=.5+.5*sin(q.y*.35-uTime*5.); vec2 sc=floor(q*vec2(5.,5.)); float sh=fract(sin(dot(sc,vec2(12.9,78.2)))*43758.5); float st=step(.9965,sh)*smoothstep(.38,.0,length(fract(q*5.)-.5))*pow(.5+.5*sin(uTime*3.+sh*9000.),4.); base=c*.35; rb=c*(.34+.26*fl)*seam+vec3(1.)*st*1.6; }
       diffuseColor.rgb=base;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.86,.10,gWet),.74,gSnow); roughnessFactor=mix(roughnessFactor,.16,uRain);')
       .replace('#include <normal_fragment_maps>', `

@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { M, U, Q, Batch } from './gfx.js';
 import { rng, TAU, lerp } from './util.js';
+const V = new THREE.Vector3();
 
 const WARM = 0xffc470, COPPER = 0x5fa08c;
 export const FAIRY = [0xffd28a, 0xffb050, 0xffe2b0], MIXED = [0xff4030, 0xffd060, 0x40c060, 0x4080ff, 0xffd060];
@@ -145,34 +146,45 @@ export function containers(b, r, n = 6) { const cs = [0xb8402f, 0x2a5f9e, 0xd9a1
 
 // ---- Crowds ----------------------------------------------------------------
 // People are one instanced mesh per month. Colours, bounce and raised arms are done on the GPU.
-let _pg; function personGeo() {
-  if (_pg) return _pg; const B = new Batch(); B.at(new THREE.Matrix4()); const parts = []; const add = (part, fn) => { const s = (B.b.plain ? B.b.plain.p.length : 0) / 3; fn(); const e = B.b.plain.p.length / 3; for (let i = s; i < e; i++) parts.push(part); };
-  add(0, () => { B.box('plain', -0.11, 0, 0, 0.15, 0.72, 0.17); B.box('plain', 0.11, 0, 0, 0.15, 0.72, 0.17); }); add(1, () => B.cyl('plain', 0, 0.6, 0, 0.27, 0.2, 0.78, 0xffffff, 7)); add(5, () => B.cyl('plain', 0, 1.33, 0, 0.15, 0.13, 0.13, 0xffffff, 7)); add(2, () => B.ball('plain', 0, 1.56, 0, 0.145, 0xffffff, 1, 1.15, 7)); add(3, () => { B.cyl('plain', 0, 1.6, 0, 0.165, 0.09, 0.17, 0xffffff, 7); B.ball('plain', 0, 1.8, 0, 0.055, 0xffffff, 1, 1, 4); });
-  add(4, () => { B.box('plain', -0.27, 0.86, 0, 0.12, 0.5, 0.13); B.box('plain', 0.27, 0.86, 0, 0.12, 0.5, 0.13); });
-  const o = B.b.plain; _pg = new THREE.BufferGeometry(); _pg.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); _pg.setAttribute('normal', new THREE.Float32BufferAttribute(o.n, 3)); _pg.setAttribute('part', new THREE.Float32BufferAttribute(parts, 1)); return _pg;
+const _pg = []; function personGeo(lod) {
+  if (_pg[lod]) return _pg[lod]; const B = new Batch(); B.at(new THREE.Matrix4()); const parts = [], near = lod === 0, seg = near ? 9 : 5; const add = (part, fn) => { const s = (B.b.plain ? B.b.plain.p.length : 0) / 3; fn(); const e = B.b.plain.p.length / 3; for (let i = s; i < e; i++) parts.push(part); };
+  if (near) {
+    add(0, () => { for (const x of [-0.1, 0.1]) { B.cyl('plain', x, 0.05, 0, 0.075, 0.105, 0.72, 0xffffff, 6); B.box('plain', x, 0, 0.05, 0.12, 0.09, 0.27); } });
+    add(1, () => { B.cyl('plain', 0, 0.62, 0, 0.275, 0.235, 0.42, 0xffffff, seg); B.cyl('plain', 0, 1.04, 0, 0.235, 0.215, 0.24, 0xffffff, seg); B.ball('plain', 0, 1.26, 0, 0.215, 0xffffff, 1, 0.62, 8); });
+    add(5, () => B.cyl('plain', 0, 1.33, 0, 0.145, 0.12, 0.13, 0xffffff, 8)); add(2, () => B.ball('plain', 0, 1.56, 0, 0.14, 0xffffff, 1, 1.18, 10)); add(3, () => { B.cyl('plain', 0, 1.59, -0.005, 0.158, 0.15, 0.07, 0xffffff, 9); B.ball('plain', 0, 1.65, -0.005, 0.146, 0xffffff, 1, 0.9, 9); B.ball('plain', 0, 1.81, 0, 0.05, 0xffffff, 1, 1, 5); });
+    add(4, () => { for (const x of [-0.27, 0.27]) B.cyl('plain', x, 0.86, 0, 0.058, 0.082, 0.5, 0xffffff, 6); }); add(6, () => { for (const x of [-0.27, 0.27]) B.ball('plain', x, 0.83, 0, 0.066, 0xffffff, 1, 1.1, 6); });
+  } else {
+    add(0, () => B.cyl('plain', 0, 0, 0, 0.15, 0.17, 0.7, 0xffffff, 4)); add(1, () => B.cyl('plain', 0, 0.6, 0, 0.27, 0.19, 0.78, 0xffffff, 5)); add(2, () => B.cyl('plain', 0, 1.38, 0, 0.12, 0.13, 0.24, 0xffffff, 5)); add(3, () => B.cone('plain', 0, 1.6, 0, 0.18, 0.24, 0xffffff, 5));
+    add(4, () => { for (const x of [-0.27, 0.27]) B.cyl('plain', x, 0.86, 0, 0.07, 0.07, 0.5, 0xffffff, 3); });
+  }
+  const o = B.b.plain, g = _pg[lod] = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(o.n, 3)); g.setAttribute('part', new THREE.Float32BufferAttribute(parts, 1)); return g;
 }
 let _pm; function personMat() {
   if (_pm) return _pm; _pm = new THREE.MeshStandardMaterial({ roughness: 0.9 }); _pm.onBeforeCompile = (s) => {
-    s.uniforms.uTime = U.time; s.uniforms.uCheer = U.cheer;
+    s.uniforms.uTime = U.time; s.uniforms.uCheer = U.cheer; s.uniforms.uNight = U.night;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float part; attribute vec3 iCoat; attribute vec3 iHat; attribute vec2 iPh; uniform float uTime,uCheer; varying vec3 vPc;')
-      .replace('#include <begin_vertex>', `vec3 transformed=position; float amp=iPh.y*(.35+uCheer); float ph=uTime*(5.+iPh.x*2.)+iPh.x*40.; float bob=max(0.,sin(ph)); if(part>3.5&&part<4.5){ float up=smoothstep(.35,.75,amp*(.6+.4*sin(uTime*.7+iPh.x*20.))); float sd=sign(position.x); vec3 q=transformed-vec3(sd*.27,1.32,0.); float a=up*(2.5+.3*sin(ph))*sd; q=vec3(q.x*cos(a)-q.y*sin(a),q.x*sin(a)+q.y*cos(a),q.z); transformed=q+vec3(sd*.27,1.32,0.); } transformed.y+=bob*.16*amp; transformed.x+=sin(uTime*1.3+iPh.x*30.)*.05*transformed.y;
-       vec3 skin=mix(vec3(.80,.55,.42),vec3(.30,.18,.12),fract(iPh.x*7.)*fract(iPh.x*3.)); vPc= part<.5?vec3(.03,.035,.05): part<1.5?iCoat: part<2.5?skin: part<3.5?iHat: part<4.5?iCoat*.9: iHat*.8+.1; vPc*=mix(.55,1.,smoothstep(0.,1.2,position.y));`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPc;').replace('#include <color_fragment>', 'diffuseColor.rgb=vPc;');
+      .replace('#include <begin_vertex>', `vec3 transformed=position; float amp=iPh.y*(.35+uCheer); float ph=uTime*(5.+iPh.x*2.)+iPh.x*40.; float bob=max(0.,sin(ph)); if((part>3.5&&part<4.5)||part>5.5){ float up=smoothstep(.35,.75,amp*(.6+.4*sin(uTime*.7+iPh.x*20.))); float sd=sign(position.x); vec3 q=transformed-vec3(sd*.27,1.32,0.); float a=up*(2.5+.3*sin(ph))*sd; q=vec3(q.x*cos(a)-q.y*sin(a),q.x*sin(a)+q.y*cos(a),q.z); transformed=q+vec3(sd*.27,1.32,0.); } transformed.y+=bob*.16*amp; transformed.x+=sin(uTime*1.3+iPh.x*30.)*.05*transformed.y;
+       vec3 skin=mix(vec3(.80,.55,.42),vec3(.30,.18,.12),fract(iPh.x*7.)*fract(iPh.x*3.)); vPc= part<.5?vec3(.03,.035,.05): part<1.5?iCoat: part<2.5?skin: part<3.5?iHat: part<4.5?iCoat*.9: part<5.5?iHat*.8+.1: vec3(.04,.04,.05); vPc*=mix(.55,1.,smoothstep(0.,1.2,position.y));`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPc; uniform float uNight;').replace('#include <color_fragment>', 'diffuseColor.rgb=vPc;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vPc*vec3(1.,.74,.48)*uNight*.34;');
   }; _pm.customProgramCacheKey = () => 'person'; return _pm;
 }
 export class Crowd {
   constructor() { this.m = []; this.c = []; this.h = []; this.p = []; this.signs = []; }
   add(mx, coat, hat, amp = 1, sign = -1) { const k = this.m.length; this.m.push(mx.clone()); const a = new THREE.Color(coat), b = new THREE.Color(hat); this.c.push(a.r, a.g, a.b); this.h.push(b.r, b.g, b.b); this.p.push((k * 0.618034) % 1, amp); if (sign >= 0) this.signs.push([mx.clone(), sign, (k * 0.618034) % 1]); }
   build(group, atlas) {
-    const n = this.m.length; if (!n) return; const g = personGeo().clone(); g.setAttribute('iCoat', new THREE.InstancedBufferAttribute(new Float32Array(this.c), 3)); g.setAttribute('iHat', new THREE.InstancedBufferAttribute(new Float32Array(this.h), 3)); g.setAttribute('iPh', new THREE.InstancedBufferAttribute(new Float32Array(this.p), 2));
-    // Split in chunks along the road so that only nearby people are drawn.
-    const I = new THREE.InstancedMesh(g, personMat(), n); this.m.forEach((m, i) => I.setMatrixAt(i, m)); I.frustumCulled = false; I.castShadow = false; I.receiveShadow = true; I.name = 'crowd'; group.add(I);
+    if (!this.m.length) return; const cells = new Map(); this.m.forEach((m, i) => { const k = Math.floor(m.elements[12] / 40) + ',' + Math.floor(m.elements[14] / 40); (cells.get(k) || cells.set(k, []).get(k)).push(i); }); this.cells = [];
+    // Split in cells: people close by are round, those further off simple, the rest not drawn at all.
+    for (const ids of cells.values()) {
+      const pick = (src, w) => { const a = new Float32Array(ids.length * w); ids.forEach((id, j) => { for (let q = 0; q < w; q++) a[j * w + q] = src[id * w + q]; }); return new THREE.InstancedBufferAttribute(a, w); }, co = pick(this.c, 3), ha = pick(this.h, 3), ph = pick(this.p, 2), c = new THREE.Vector3(); ids.forEach((id) => c.add(V.setFromMatrixPosition(this.m[id]))); c.divideScalar(ids.length); let im = null;
+      const l = [0, 1].map((lod) => { const g = personGeo(lod).clone(); g.setAttribute('iCoat', co); g.setAttribute('iHat', ha); g.setAttribute('iPh', ph); const I = new THREE.InstancedMesh(g, personMat(), ids.length); if (im) I.instanceMatrix = im; else { ids.forEach((id, j) => I.setMatrixAt(j, this.m[id])); im = I.instanceMatrix; } I.computeBoundingSphere(); I.boundingSphere.radius += 3; I.receiveShadow = true; I.visible = false; I.name = 'crowd'; group.add(I); return I; }); this.cells.push({ c, l });
+    }
     if (this.signs.length && atlas) {
       const q = new THREE.PlaneGeometry(1.15, 0.86).translate(0, 2.45, 0), st = new THREE.BoxGeometry(0.04, 1.1, 0.04).translate(0.0, 1.5, -0.03), N = this.signs.length, uv = new Float32Array(N * 2), ph = new Float32Array(N);
       this.signs.forEach((s, i) => { uv[i * 2] = (s[1] % atlas.cols) / atlas.cols; uv[i * 2 + 1] = 1 - (Math.floor(s[1] / atlas.cols) + 1) / atlas.rows; ph[i] = s[2]; });
-      const mk = (geo, mat) => { geo.setAttribute('iUv', new THREE.InstancedBufferAttribute(uv, 2)); geo.setAttribute('iP', new THREE.InstancedBufferAttribute(ph, 1)); const me = new THREE.InstancedMesh(geo, mat, N); this.signs.forEach((s, i) => me.setMatrixAt(i, s[0])); me.frustumCulled = false; group.add(me); };
-      const sm = new THREE.MeshStandardMaterial({ map: atlas.t, side: THREE.DoubleSide, roughness: 0.9, emissive: 0xffffff, emissiveMap: atlas.t, emissiveIntensity: 0.22 }); sm.onBeforeCompile = (s) => { s.uniforms.uTime = U.time; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 iUv; attribute float iP; uniform float uTime;').replace('#include <uv_vertex>', `#include <uv_vertex>\n vMapUv=uv/vec2(${atlas.cols}.,${atlas.rows}.)+iUv; vEmissiveMapUv=vMapUv;`).replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.x+=sin(uTime*1.6+iP*30.)*.12*transformed.y*.4; transformed.y+=abs(sin(uTime*2.2+iP*20.))*.09;'); }; sm.customProgramCacheKey = () => 'sign' + atlas.cols + '_' + atlas.rows;
+      const mk = (geo, mat) => { geo.setAttribute('iUv', new THREE.InstancedBufferAttribute(uv, 2)); geo.setAttribute('iP', new THREE.InstancedBufferAttribute(ph, 1)); const me = new THREE.InstancedMesh(geo, mat, N); this.signs.forEach((s, i) => me.setMatrixAt(i, s[0])); me.frustumCulled = false; group.add(me); (this.sg = this.sg || []).push(me); };
+      const sm = new THREE.MeshStandardMaterial({ map: atlas.t, side: THREE.DoubleSide, roughness: 0.9, emissive: 0xffffff, emissiveMap: atlas.t, emissiveIntensity: 0.38 }); sm.onBeforeCompile = (s) => { s.uniforms.uTime = U.time; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 iUv; attribute float iP; uniform float uTime;').replace('#include <uv_vertex>', `#include <uv_vertex>\n vMapUv=uv/vec2(${atlas.cols}.,${atlas.rows}.)+iUv; vEmissiveMapUv=vMapUv;`).replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.x+=sin(uTime*1.6+iP*30.)*.12*transformed.y*.4; transformed.y+=abs(sin(uTime*2.2+iP*20.))*.09;'); }; sm.customProgramCacheKey = () => 'sign' + atlas.cols + '_' + atlas.rows;
       mk(q, sm); mk(st, new THREE.MeshStandardMaterial({ color: 0x9a7a50 }));
     }
   }
+  lod(p) { if (this.cells) for (const { c, l } of this.cells) { const d = c.distanceTo(p); l[0].visible = d < [30, 46, 70][Q.level]; l[1].visible = !l[0].visible && d < [150, 260, 420][Q.level]; } }
 }

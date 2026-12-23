@@ -142,8 +142,8 @@ export function shops(size) {
   for (let i = 0; i < N; i++) {
     const x = i * B, tint = r.pick(['#3b2a22', '#22342e', '#1f2b3d', '#4a1f22', '#38342f']);
     g.fillStyle = tint; g.fillRect(x, 0, B, F); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(x, 0, B * 0.03, F);
-    e.fillStyle = '#ffdca0'; e.font = `600 ${F * 0.11}px Georgia, serif`; e.textAlign = 'center'; e.fillText(names[i], x + B / 2, F * 0.17);
-    g.fillStyle = '#ffe9c0'; g.font = e.font; g.textAlign = 'center'; g.fillText(names[i], x + B / 2, F * 0.17);
+    e.fillStyle = '#ffdca0'; e.font = `600 ${F * 0.11}px Georgia, serif`; e.textAlign = 'center'; const nw = e.measureText(names[i]).width; if (nw > B * 0.8) e.font = `600 ${(F * 0.11 * B * 0.8) / nw}px Georgia, serif`; e.fillText(names[i], x + B / 2, F * 0.165);
+    g.fillStyle = '#ffe9c0'; g.font = e.font; g.textAlign = 'center'; g.fillText(names[i], x + B / 2, F * 0.165);
     const door = i % 3 === 1, wx = x + B * 0.07, ww = B * (door ? 0.52 : 0.86), wy = F * 0.27, wh = F * 0.56;
     const gl = e.createLinearGradient(0, wy, 0, wy + wh); gl.addColorStop(0, '#ffd58a'); gl.addColorStop(0.6, '#d98a3c'); gl.addColorStop(1, '#6e3210'); e.fillStyle = gl; e.fillRect(wx, wy, ww, wh); g.fillStyle = '#9b6a3b'; g.fillRect(wx, wy, ww, wh);
     for (let k = 0; k < 9; k++) { const c = r.pick(['#7a2a10', '#2d0e05', '#ffefc8', '#c33a22', '#2f6b45', '#ffc04a']), s = F * (0.05 + r() * 0.09); e.fillStyle = c; e.beginPath(); const px = wx + s + r() * (ww - 2 * s), py = wy + wh - s; r() < 0.5 ? e.arc(px, py, s, 0, 7) : e.rect(px - s / 2, py - s, s, s * 2); e.fill(); }
