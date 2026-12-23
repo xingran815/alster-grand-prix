@@ -71,17 +71,17 @@ function menus() {
 // The number of pixels follows the pace: fewer at once when pictures come late, more again when it has been calm. The sharp picture itself
 // goes only when fewer pixels are not enough, and comes back later. When the browser holds the pace at 30 pictures a second (low power mode)
 // or at 50, fewer pixels change nothing: then the first size comes back.
-const pace = { n: 0, t: 0, cuts: 0, from: 0, limit: 19, good: 0, top: 1, first: 1, late: 0, slow: 0, best: 0, rest: 12 };
+const pace = { n: 0, t: 0, cuts: 0, limit: 19, good: 0, top: 1, first: 1, late: 0, slow: 0, best: 0, rest: 12, wait: 4, fast: false };
 function ease(dt) {
   if (G.screen !== 'race' || H.has('q')) { pace.n = pace.t = pace.late = 0; return; } const p = pace; p.late = dt > 0.12 ? p.late + 1 : 0; if (p.late === 1 || p.late === 2) return; /* a single hitch says nothing */ p.n++; p.t += Math.min(dt, 0.3); if (p.t < 1) return;
   const ms = (p.t / p.n) * 1000, low = Q.phone ? 0.5 : 0.6, size = (v) => { if (Math.abs(v - pic.scale) > 0.01) { pic.scale = v; pic.resize(); } Q.near = clamp(v / 0.8, 0.6, 1) * (Q.phone ? 0.9 : 1); }; p.n = p.t = 0;
   if (ms > p.limit) {
-    if (p.good < 0) p.top = Math.max(low, pic.scale * 0.94); p.good = 0; p.cuts++; const same = Math.abs(ms / p.from - 1) < 0.05, held = Math.abs(ms / 33.4 - 1) < 0.04 || Math.abs(ms / 20 - 1) < 0.03; p.from = ms;
-    if (p.cuts > 2 && held && same) { p.limit = ms * 1.15; p.cuts = p.slow = 0; size(p.first); } // two cuts changed nothing
-    else if (pic.scale > low) size(Math.max(low, pic.scale * clamp(Math.sqrt(16 / ms), 0.72, 0.95))); else if (pic.q && ms > 28 && ++p.slow > 3) { pic.scale = p.first; pic.quality(pic.q - 1); p.cuts = p.slow = 0; }
+    if (p.good < 0) { p.top = Math.max(low, pic.scale * 0.94); p.wait = Math.min(60, p.wait * 2); } p.good = 0; p.cuts++; const held = !p.fast && (Math.abs(ms / 33.4 - 1) < 0.04 || Math.abs(ms / 20 - 1) < 0.03);
+    if (p.cuts > 2 && held) { p.limit = ms * 1.15; p.cuts = p.slow = 0; size(p.first); } // two cuts changed nothing
+    else if (pic.scale > low) size(Math.max(low, pic.scale * clamp(Math.sqrt(16 / ms), 0.72, 0.95))); else if (pic.q && ms > 28 && ++p.slow > 3) { pic.quality(pic.q - 1); size(p.first); p.cuts = p.slow = 0; }
   } else {
-    p.cuts = p.slow = 0; if (ms > 17.4) return; p.limit = 19; p.good++; p.top = Math.min(1, p.top + 0.012);
-    if (pic.q < p.best && p.good > p.rest) { p.good = 0; p.rest *= 2; pic.scale = low; pic.quality(p.best); } else if (p.good > 4 && pic.scale < p.top - 0.02) { p.good = -2; size(Math.min(p.top, pic.scale * 1.1)); }
+    p.cuts = p.slow = 0; if (ms > 17.4) return; p.limit = 19; p.fast = true; p.good++; p.top = Math.min(1, p.top + 0.012);
+    if (pic.q < p.best && p.good > p.rest) { p.good = 0; p.rest *= 2; pic.quality(p.best); size(low); } else if (p.good > p.wait && pic.scale < p.top - 0.02) { p.good = -2; size(Math.min(p.top, pic.scale * 1.1)); }
   }
 }
 function loop(now) {
@@ -98,14 +98,15 @@ function loop(now) {
 // For this visit only: whether a load is under way, and whether to take the light version because the last load ran out of memory.
 const note = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); } catch { return null; } };
 function lost() {
+  if (lost.now) return;
   const again = note('light'); note('light', '1'); if (window.ready) { pause(); $('lost').classList.add('open'); $('reload').focus(); return; }
   lost.now = true; if (!again && note('light')) location.reload(); else {$('load-text').textContent = 'Your device ran out of graphics memory. Close other tabs and apps, then load the page again.'; }
 }
 async function start() {
   addEventListener('karting-lost', lost);
   // The next page needs the memory at once: hand it back instead of waiting for the browser to tidy up.
-  addEventListener('pagehide', () => { note('loading', ''); note('left', String(Date.now())); removeEventListener('karting-lost', lost); lost.now = true; audio.ctx?.close().catch(() => {}); audio.files.clear(); if (pic) { pic.free(); pic.r.getContext().getExtension('WEBGL_lose_context')?.loseContext(); } });
-  addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
+  addEventListener('pagehide', (e) => { note('loading', ''); if (e.persisted && !Q.phone) return; note('left', String(Date.now())); lost.now = true; audio.ctx?.close().catch(() => {}); audio.files.clear(); if (pic) { pic.free(); pic.r.getContext().getExtension('WEBGL_lose_context')?.loseContext(); } });
+  addEventListener('pageshow', (e) => { if (e.persisted && lost.now) location.reload(); });
   if (Q.phone = matchMedia('(pointer: coarse)').matches) { const ago = Date.now() - note('left'); if (ago >= 0 && ago < 15000) await new Promise((r) => setTimeout(r, 2500)); } // loaded again: give a phone the time to clear the old page
   if (note('loading')) note('light', '1'); note('loading', '1'); const light = note('light');
   if (!window.DecompressionStream) throw new Error('no DecompressionStream');
