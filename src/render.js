@@ -90,6 +90,10 @@ export class Picture {
     for (const g of groups) { this.r.compile(g, this.cam, this.scene); g.traverse((o) => { for (const m of [o.material ?? []].flat()) for (const k of ['map', 'alphaMap', 'emissiveMap', 'normalMap', 'roughnessMap']) if (m[k]?.isTexture && m[k].image) this.r.initTexture(m[k]); }); }
     this.r.setRenderTarget(null);
   }
+  // Gives back everything the graphics card holds.
+  free() {
+    this.scene.traverse((o) => { o.geometry?.dispose(); for (const m of [o.material ?? []].flat()) for (const t of Object.values(m)) if (t?.isTexture) t.dispose(); }); for (const t of [this.rt, this.mrt, this.fo, this.fb, this.ao, ...this.bl, ...this.bu, ...Object.values(this.envs)]) t?.dispose();
+  }
   shadowAt(p) { if (!this.q) { this.sun.target.position.copy(p); this.sun.position.copy(p).add(this.sunDir); this.sun.target.updateMatrixWorld(); return; } const S = this.sun.shadow, R = this.reach, c = S.camera; if (c.right !== R) { c.left = -R; c.right = R; c.top = R; c.bottom = -R; c.near = 1; c.far = 360; c.updateProjectionMatrix(); } const t = (2 * R) / S.mapSize.x; this.sun.target.position.set(Math.round(p.x / t) * t, Math.round(p.y / t) * t, Math.round(p.z / t) * t); this.sun.position.copy(this.sun.target.position).addScaledVector(this.sunDir, 170); this.sun.target.updateMatrixWorld(); }
   // The player's headlights, on in the dark months.
   headlight(m) { this.fill.position.copy(this.cam.position); this.fill.position.y += 1.2; this.fill.intensity = 16 * this.env.night; const g = m.g, n = this.env.night, f = V1.set(0, 0, -1).applyQuaternion(g.quaternion), u = V2.set(0, 1, 0).applyQuaternion(g.quaternion); this.spot.intensity = 260 * n; this.spot.position.copy(g.position).addScaledVector(f, -3.4).addScaledVector(u, 5.6); this.spot.target.position.copy(g.position).addScaledVector(f, 13).addScaledVector(u, 0.1); this.spot.target.updateMatrixWorld(); }

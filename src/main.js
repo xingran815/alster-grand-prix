@@ -99,7 +99,11 @@ function lost() {
   lost.now = true; if (!again && note('light')) location.reload(); else {$('load-text').textContent = 'Your device ran out of graphics memory. Close other tabs and apps, then load the page again.'; }
 }
 async function start() {
-  addEventListener('karting-lost', lost); addEventListener('pagehide', () => note('loading', '')); if (note('loading')) note('light', '1'); note('loading', '1'); const light = note('light');
+  addEventListener('karting-lost', lost);
+  // The next page needs the memory at once: hand it back instead of waiting for the browser to tidy up.
+  addEventListener('pagehide', () => { note('loading', ''); removeEventListener('karting-lost', lost); lost.now = true; audio.ctx?.close().catch(() => {}); if (pic) { pic.free(); pic.r.getContext().getExtension('WEBGL_lose_context')?.loseContext(); } });
+  addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
+  if (note('loading')) note('light', '1'); note('loading', '1'); const light = note('light');
   if (!window.DecompressionStream) throw new Error('no DecompressionStream');
   const text = $('load-text'), bar = (p, t) => { $('load').style.setProperty('--p', `${p}%`); if (t) text.textContent = t; return new Promise((r) => { if (!lost.now) setTimeout(r); }); }; // without its picture the load stops here
   const small = matchMedia('(pointer: coarse)').matches; Q.level = H.has('q') ? pick(H.get('q'), 2) : (small ? 1 : 2) - (light ? 1 : 0); Q.phone = small; Q.crowd = [0.45, 0.75, 1][Q.level];
