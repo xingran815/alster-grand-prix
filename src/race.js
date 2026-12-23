@@ -140,8 +140,8 @@ export class Race {
     const edge = Math.abs(k.x) > o.hw - 1.2;
     const row = this.t < k.sideT && k.x * k.side > 0; k.rim = damp(k.rim, row ? 0.4 : 0, 6, dt); // along a row of hands the edge is as good as the road
     k.off = edge && !k.air && !stick && !row;
-    let vmax = (VMAX + k.coins * 0.22) * (k.perf ?? 1) * (k.cls || 1);
-    if (human || k.human) vmax *= 1.0;
+    const pace = T.pace[Math.floor(clamp(k.s, 0, T.len - 1))]; // unhurried where there is something to see
+    let vmax = (VMAX + k.coins * 0.22) * (k.perf ?? 1) * (k.cls || 1) * pace;
     if (k.star > 0) vmax *= 1.17;
     if (k.off && k.star <= 0 && k.santa <= 0) vmax *= 0.8;
     if (flood && k.star <= 0) vmax *= 0.955;
@@ -149,7 +149,7 @@ export class Race {
     if (k.star <= 0) { if (k.hot > 0.6) vmax *= 1 - 0.22 * (k.hot - 0.35); if (this.t < k.tarT) vmax *= 0.92; } // an overheated engine and soft tar
     if (k.draft > 0.8) vmax *= 1.07;
     let acc = 19 * gas * Math.max(0, 1 - k.v / vmax) + (gas ? 2.2 : 0);
-    if (k.boost > 0) { vmax = Math.max(vmax, BOOST_V * k.boostK * (k.cls || 1)); acc = 62 * clamp((vmax - k.v) / 9); }
+    if (k.boost > 0) { vmax = Math.max(vmax, BOOST_V * k.boostK * (k.cls || 1) * (0.4 + 0.6 * pace)); acc = 62 * clamp((vmax - k.v) / 9); }
     if (k.santa > 0) { vmax = 60; acc = 70 * clamp((vmax - k.v) / 9); }
     if (!k.air) {
       if (k.v > vmax) acc -= (k.v - vmax) * 1.5;
@@ -345,7 +345,6 @@ export class Race {
     for (const m of this.movers) {
       if (m.kind === 'runner' && m.on && k.human && !m.met && Math.abs(k.s - m.s) < 0.8 && Math.abs(k.x - m.x) < 2.7 && !k.air) { m.met = true; this.clap(k, sign(m.x - k.x)); this.boost(k, 0.4, 0.92, 'five'); }
       if (!m.on || Math.abs(k.s - m.s) > m.len / 2 + 0.9 || Math.abs(k.x - m.x) > m.r + 0.7 || k.h > 3 || m.gone) continue;
-      if (m.soft) { if (m.hit <= 0) { m.hit = 1; m.x0 = m.x += sign(m.x - k.x || 1) * 0.5; this.emit('cheer', k); } k.x += sign(k.x - m.x) * 6 * dt; continue; }
       if (k.star > 0 || k.santa > 0) { if (m.r < 1.5) m.gone = true; this.emit('smash', k, { s: m.s, x: m.x }); if (m.r < 1.5) continue; }
       const side = sign(k.x - m.x || 1), rear = k.s - m.s + m.len / 2 < 0.4 && Math.abs(k.x - m.x) < m.r; // ran into its back, or along its side
       if (m.hit <= 0) { m.hit = 0.5; this.emit('wall', k, { hard: 9, side: -side, thing: m.kind }); k.v = rear ? Math.min(k.v, m.v * 0.7) : k.v * 0.8; }

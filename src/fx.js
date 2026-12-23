@@ -33,6 +33,7 @@ export class Flame {
     if (!_fg) { _fg = new THREE.ConeGeometry(1, 1, 14, 6, true).rotateX(Math.PI / 2).translate(0, 0, 0.5); _fm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: U.time, uNoise: U.noise }, vertexShader: 'varying vec2 v; varying float f; uniform float uT; void main(){ v=uv; vec3 p=position; float l=p.z; p.xy*=.75+.4*sin(l*9.-uT*46.)*l; p.xy+=vec2(sin(uT*61.+l*5.),cos(uT*53.+l*6.))*.18*l*l; vec4 e=modelViewMatrix*vec4(p,1.); vec3 n=normalize(normalMatrix*normal); f=abs(dot(n,normalize(-e.xyz))); gl_Position=projectionMatrix*e; }', fragmentShader: 'varying vec2 v; varying float f; uniform float uT; uniform sampler2D uNoise; void main(){ float l=v.y; float n=texture2D(uNoise,vec2(v.x*2.,l*.5+uT*1.7)).g; float a=pow(f,1.5)*smoothstep(1.,.25,1.-l+(n-.5)*.5); vec3 c=mix(vec3(1.6,.32,.04),vec3(.5,.75,2.2),smoothstep(.72,1.,l)); c=mix(c,vec3(3.,2.3,1.3),smoothstep(.35,.95,f)*smoothstep(.2,.7,l)); gl_FragColor=vec4(c*a*2.2,1.); }' }); }
     this.k = 0; this.m = [-1, 1].map((s) => { const m = new THREE.Mesh(_fg, _fm); m.position.set(s * 0.24, 0.5, 1.3); m.visible = false; m.renderOrder = 12; body.add(m); return m; });
   }
+  racer(on) { this.m.forEach((m, i) => m.position.set((i ? 1 : -1) * (on ? 0.04 : 0.24), on ? 0.44 : 0.5, on ? 2 : 1.3)); }
   set(on, dt) { this.k += (on - this.k) * Math.min(1, dt * 12); for (const m of this.m) { m.visible = this.k > 0.02; m.scale.set(0.15, 0.15, 0.2 + this.k * 1.15); } }
 }
 

@@ -32,6 +32,7 @@ export function shows(T) {
   { // September: three stages
     const { a, L } = at.sep; for (const [s, side] of STAGE) if (s < L) { cue('cheerwave', a + s - 30, 0.85, { beam: [a + s, side] }); five(a + s - 14, a + s + 14, [side], { off: 0.78 }); } }
   { // October: helpers with sandbags before the water comes
+    for (const s of [m.sink + 78, m.sink + 132]) cue('shoal', s - 20, 1);
     cup(m.flood - 58, 1, 'sandbag'); cup(m.flood - 50, 1, 'sandbag'); }
   { // November: the figures of the model town
     const s = m.shrink + 11; part(s, s + 26, { per: 4, gap: 6.5, calm: 'stroll', loud: ['wave', 'jump', 'five', 'cheer'], look: 'model' }); five(s - 4, s + 30, [-1, 1], { off: 0.62, row: 1, look: 'model' }); }
