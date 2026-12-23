@@ -1,0 +1,169 @@
+// Shared materials, the geometry batcher and the small shader patches that make the snow, road and water.
+import * as THREE from '../vendor/three.module.min.js';
+import * as TX from './textures.js';
+
+export const U = { time: { value: 0 }, noise: { value: null }, mirror: { value: null }, mirrorMat: { value: new THREE.Matrix4() }, cheer: { value: 0.4 }, wind: { value: new THREE.Vector3(1, 0, 0) }, px: { value: 900 }, hasMirror: { value: 0 } };
+export const M = {};
+export const Q = { tex: 1024, mirror: true, crowd: 1, shadows: true };
+
+const patch = (m, fn, key) => { m.onBeforeCompile = (s) => { s.uniforms.uTime = U.time; s.uniforms.uNoise = U.noise; fn(s); }; m.customProgramCacheKey = () => key; return m; };
+const WPOS_V = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <project_vertex>', '#include <project_vertex>\n vec4 wq = vec4(transformed,1.0);\n#ifdef USE_INSTANCING\n wq = instanceMatrix*wq;\n#endif\n vW=(modelMatrix*wq).xyz;'); };
+
+export function initMaterials() {
+  U.noise.value = TX.noiseTexture();
+  const std = (o) => new THREE.MeshStandardMaterial(o);
+  M.plain = std({ vertexColors: true, roughness: 0.82 });
+  M.metal = std({ vertexColors: true, roughness: 0.32, metalness: 0.75 });
+  M.gloss = std({ vertexColors: true, roughness: 0.18, metalness: 0.05 });
+  M.glass = std({ color: 0x31485c, roughness: 0.06, metalness: 0.9, vertexColors: true });
+  M.glow = new THREE.MeshBasicMaterial({ vertexColors: true });
+  M.two = std({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
+  for (const k of ['brick', 'old', 'plain', 'glass', 'kontor']) {
+    const t = TX.facade(k, Q.tex);
+    M['f_' + k] = std({ ...t, vertexColors: true, roughness: k === 'glass' ? 0.25 : 0.85, metalness: k === 'glass' ? 0.35 : 0, emissive: 0xffffff, emissiveIntensity: 1.5 });
+  }
+  M.shop = std({ ...TX.shops(Q.tex), vertexColors: true, roughness: 0.6, emissive: 0xffffff, emissiveIntensity: 1.7 });
+
+  // Snow: soft normals, blue shade in the hollows, tiny glints that depend on the view.
+  const sn = TX.snowNormal(); sn.repeat.set(1, 1);
+  M.snow = patch(std({ color: 0xf2f6ff, roughness: 0.78, vertexColors: true }), (s) => {
+    s.uniforms.uSn = { value: sn }; WPOS_V(s);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform sampler2D uSn, uNoise; uniform float uTime;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n vec4 nA=texture2D(uNoise,vW.xz*.021), nB=texture2D(uNoise,vW.xz*.17); diffuseColor.rgb*=mix(vec3(.80,.87,.98),vec3(1.0),smoothstep(.3,.62,nA.r*.6+nB.g*.4));')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n { vec3 a=texture2D(uSn,vW.xz*.11).xyz*2.-1., b=texture2D(uSn,vW.xz*.6+.3).xyz*2.-1.; vec3 w=normalize(vec3((a.xy*.55+b.xy*.3),1.)); vec3 tw=normalize(vec3(w.x,1.6,w.y)); vec3 wn=inverseTransformDirection(normal,viewMatrix); wn=normalize(mix(wn,normalize(wn+vec3(tw.x,0.,tw.z)*.75),.8)); normal=normalize((viewMatrix*vec4(wn,0.)).xyz); }')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { vec2 c=floor(vW.xz*34.); float h=fract(sin(dot(c,vec2(12.9,78.2)))*43758.5); vec3 vd=normalize(vViewPosition); float g=step(.992,h)*pow(max(0.,sin(h*900.+dot(vd,vec3(31.,47.,23.)))),24.); totalEmissiveRadiance+=vec3(.9,.95,1.)*g*1.1*smoothstep(38.,6.,length(vViewPosition)); }');
+  }, 'snow');
+  M.asph = TX.asphalt(); M.cob = TX.cobble(); M.sn = sn;
+
+  // Point lights that exist only as sprites: fairy lights, windows far away, lanterns, drones.
+  M.lights = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: U.time, uPx: U.px, uFog: { value: 0.004 }, map: { value: TX.glowSprite() } },
+    vertexShader: `attribute vec3 color; attribute vec2 aux; uniform float uTime,uPx,uFog; varying vec3 vC;
+      void main(){ vec4 p=modelViewMatrix*vec4(position,1.); float tw= aux.y<0. ? 1. : .72+.28*sin(uTime*(2.+fract(aux.y*7.)*5.)+aux.y*40.); float d=-p.z; vC=color*tw*exp(-d*uFog*.7); gl_Position=projectionMatrix*p; gl_PointSize=clamp(aux.x*uPx/max(d,.5),1.6,150.); }`,
+    fragmentShader: `uniform sampler2D map; varying vec3 vC; void main(){ float a=texture2D(map,gl_PointCoord).a; gl_FragColor=vec4(vC*a*2.2,a); }`,
+  });
+}
+
+export function roadMaterial(o) {
+  const u = { uSnow: { value: o.snow ?? 0.5 }, uWet: { value: o.wet ?? 0.2 }, uCob: { value: o.cobble ? 1 : 0 }, uRain: { value: o.rainbow ? 1 : 0 }, uLine: { value: o.lines ?? 1 }, uBlue: { value: o.blue ? 1 : 0 }, uTint: { value: new THREE.Color(o.tint ?? 0xffffff) }, uRefl: { value: o.reflect ?? 0 }, uWood: { value: o.wood ? 1 : 0 } };
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.9, map: o.cobble ? M.cob.map : M.asph.map, normalMap: o.cobble ? M.cob.normal : M.asph.normal });
+  m.userData.u = u; if (o.offset) { m.polygonOffset = true; m.polygonOffsetFactor = -1; }
+  return patch(m, (s) => {
+    Object.assign(s.uniforms, u, { uSn: { value: M.sn }, uMir: U.mirror, uMirM: U.mirrorMat, uHasM: U.hasMirror });
+    WPOS_V(s);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 rd; varying vec3 vRd; varying vec4 vM; uniform mat4 uMirM;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vRd=rd; vM=uMirM*modelMatrix*vec4(position,1.);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vRd,vW; varying vec4 vM; uniform sampler2D uSn,uNoise,uMir; uniform float uTime,uSnow,uWet,uCob,uRain,uLine,uBlue,uRefl,uHasM,uWood; uniform vec3 uTint; float gSnow,gWet; 
+      vec3 hue(float h){ return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.); }`)
+      .replace('#include <map_fragment>', `
+      vec2 q=vRd.xy; float ax=abs(vRd.z); vec4 nA=texture2D(uNoise,q*vec2(.045,.021)), nB=texture2D(uNoise,q*.23), nC=texture2D(uNoise,q*vec2(.35,.012));
+      vec3 base=texture2D(map,vMapUv).rgb*uTint;
+      if(uWood>.5){ float pl=floor(q.y*3.2); vec3 wd=mix(vec3(.20,.13,.08),vec3(.34,.23,.14),texture2D(uNoise,vec2(q.x*.05,pl*.37)).r); base=wd*(.75+.5*texture2D(uNoise,vec2(q.x*.9,q.y*.08)).g)*smoothstep(0.,.08,fract(q.y*3.2)); }
+      // packed snow at the edges, melted tyre tracks in the middle
+      float lane=min(abs(abs(q.x)-2.6),abs(abs(q.x)-5.4)); float track=smoothstep(1.25,.25,lane+(nC.b-.5)*1.4);
+      gSnow=clamp(smoothstep(.95-uSnow*.9,1.12-uSnow*.42,ax*.72+nA.r*.62+nB.g*.18)-track*(.95-uSnow*.55)*step(ax,.93),0.,1.); gSnow=mix(gSnow,1.,smoothstep(.93,1.,ax)*step(.02,uSnow)); gSnow*=1.-uRain;
+      gWet=clamp(uWet*1.5*smoothstep(.62-uWet*.42,.75,nA.r*.7+nA.b*.35)+uWet*.35,0.,1.)*(1.-gSnow);
+      // paint
+      float worn=smoothstep(.32,.5,nB.r); float dash=step(fract(q.y/9.),.45)*smoothstep(.11,.07,abs(q.x)); float edge=smoothstep(.1,.06,abs(ax*1.0-.875)*8.*.5);
+      base=mix(base,vec3(.82),uLine*worn*max(dash,edge*.8)*(1.-uCob));
+      base*=mix(1.,.55,gWet);
+      vec3 snowc=mix(vec3(.66,.73,.84),vec3(.93,.96,1.),nB.g*.6+nA.r*.5); snowc*=mix(1.,.8,track);
+      base=mix(base,snowc,gSnow);
+      if(uBlue>.5){ float bl=smoothstep(.30,.24,min(abs(q.x-vMapUv.x*0.-vBx),1.)); base=mix(base,vec3(.02,.20,.85),bl*(.6+.4*worn)); }
+      vec3 rb=vec3(0.);
+      if(uRain>.5){ float x=vRd.z*.5+.5; float b=floor(x*6.); vec3 cs[6]; cs[0]=vec3(.9,.03,.03); cs[1]=vec3(1.,.28,.0); cs[2]=vec3(1.,.72,.0); cs[3]=vec3(.0,.5,.12); cs[4]=vec3(.0,.12,.85); cs[5]=vec3(.38,.02,.55); vec3 c=vec3(0.); for(int i=0;i<6;i++){ if(float(i)==b) c=cs[i]; } float seam=smoothstep(0.,.03,abs(fract(x*6.+.5)-.5)*0.+min(fract(x*6.),1.-fract(x*6.))); float fl=.5+.5*sin(q.y*.35-uTime*5.); float st=step(.985,texture2D(uNoise,q*vec2(.8,.3)).g+.33*fl); base=c*.35; rb=c*(.34+.26*fl)*seam+vec3(1.)*st*.6; }
+      diffuseColor.rgb=base;`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.86,.10,gWet),.74,gSnow); roughnessFactor=mix(roughnessFactor,.16,uRain);')
+      .replace('#include <normal_fragment_maps>', `
+      vec3 mapN=texture2D(normalMap,vNormalMapUv).xyz*2.-1.; mapN.xy*=normalScale*mix(1.,.12,max(gWet,gSnow*.8)); vec3 sN=texture2D(uSn,q*.16).xyz*2.-1.+texture2D(uSn,q*.7).xyz*2.-1.; mapN.xy+=sN.xy*.42*gSnow; mapN=normalize(mapN);
+      normal=normalize(tbn*mix(mapN,vec3(0.,0.,1.),uRain));`)
+      .replace('#include <emissivemap_fragment>', `
+      totalEmissiveRadiance+=rb;
+      if(uRefl>0.&&uHasM>.5){ vec2 mu=vM.xy/vM.w+ (texture2D(uNoise,q*.12+vec2(uTime*.01,0.)).rg-.5)*mix(.09,.02,gWet); vec3 vd=normalize(vViewPosition); float fr=.10+.90*pow(1.-max(dot(vd,normal),0.),3.2); totalEmissiveRadiance+=texture2D(uMir,mu).rgb*fr*uRefl*(gWet*.95+.05)*(1.-gSnow); }`);
+    if (o.blue) { s.vertexShader = s.vertexShader.replace('varying vec4 vM;', 'varying vec4 vM; attribute float bx; varying float vBx;').replace('vRd=rd;', 'vRd=rd; vBx=bx;'); s.fragmentShader = s.fragmentShader.replace('varying vec4 vM;', 'varying vec4 vM; varying float vBx;'); } else s.fragmentShader = s.fragmentShader.replace('-vBx', '');
+  }, 'road' + (o.blue ? 'b' : ''));
+}
+
+// Lake ice, harbour water and wet squares. ice: 0 = open water, 1 = frozen.
+export function waterMaterial(o) {
+  const u = { uIce: { value: o.ice ?? 0 }, uCol: { value: new THREE.Color(o.color ?? 0x0a1a24) }, uDeep: { value: o.wave ?? 1 }, uR: { value: o.reflect ?? 1 } };
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.12, metalness: 0 }); m.userData.u = u;
+  return patch(m, (s) => {
+    Object.assign(s.uniforms, u, { uSn: { value: M.sn }, uMir: U.mirror, uMirM: U.mirrorMat, uHasM: U.hasMirror }); WPOS_V(s);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec4 vM; uniform mat4 uMirM;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vM=uMirM*modelMatrix*vec4(position,1.);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec4 vM; uniform sampler2D uSn,uNoise,uMir; uniform float uTime,uIce,uDeep,uHasM,uR; uniform vec3 uCol; float gS;')
+      .replace('#include <map_fragment>', `vec4 a=texture2D(uNoise,vW.xz*.008), b=texture2D(uNoise,vW.xz*.05), c=texture2D(uNoise,vW.xz*.21); 
+       gS=uIce*smoothstep(.50,.62,a.r*.65+b.r*.35+c.g*.08); float cr=0.; if(uIce>.5){ vec2 g=vW.xz*.07; float n1=abs(texture2D(uNoise,g*.32).r-.5), n2=abs(texture2D(uNoise,g*.9+.4).r-.5); cr=smoothstep(.007,.0,n1)+.5*smoothstep(.009,.0,n2); }
+       vec3 ic=mix(uCol*2.2+vec3(.03,.07,.09),vec3(.42,.58,.66),b.g*.35); ic+=cr*vec3(.45,.55,.6); diffuseColor.rgb=mix(uCol,ic,uIce); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.93,1.),gS);`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.08,.16+c.g*.2,uIce),.8,gS);')
+      .replace('#include <normal_fragment_maps>', `{ vec2 p=vW.xz; vec3 n1=texture2D(uSn,p*.035+vec2(uTime*.018,uTime*.011)).xyz*2.-1., n2=texture2D(uSn,p*.11-vec2(uTime*.03,-uTime*.02)).xyz*2.-1., n3=texture2D(uSn,p*.3).xyz*2.-1.; vec2 w=mix((n1.xy*.5+n2.xy*.4)*uDeep*.55,n3.xy*(.05+gS*.5),uIce); normal=normalize((viewMatrix*vec4(normalize(vec3(w.x,1.,w.y)),0.)).xyz); }`)
+      .replace('#include <emissivemap_fragment>', `if(uHasM>.5){ vec3 wn=inverseTransformDirection(normal,viewMatrix); vec2 mu=vM.xy/vM.w+wn.xz*mix(.09,.05,uIce)*vec2(1.,1.6); vec3 vd=normalize(vViewPosition); float fr=.06+.94*pow(1.-max(dot(vd,normal),0.),3.4); totalEmissiveRadiance+=texture2D(uMir,mu).rgb*fr*uR*(1.-gS)*mix(1.,.75,uIce); }`);
+  }, 'water');
+}
+
+// ---- Geometry batcher: everything static in a month ends up in a handful of meshes.
+const V = new THREE.Vector3(), N3 = new THREE.Matrix3(), C = new THREE.Color(), TMP = new THREE.Matrix4(), EU = new THREE.Euler();
+const cache = new Map();
+const geo = (key, make) => { if (!cache.has(key)) { let g = make(); if (g.index) g = g.toNonIndexed(); cache.set(key, g); } return cache.get(key); };
+export class Batch {
+  constructor() { this.b = {}; this.m = new THREE.Matrix4(); this.pts = { p: [], c: [], a: [] }; }
+  at(m) { this.m.copy(m); return this; }
+  buf(mat) { return this.b[mat] || (this.b[mat] = { p: [], n: [], c: [], t: [] }); }
+  local(x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) { TMP.makeRotationFromEuler(EU.set(rx, ry, rz, 'YXZ')); TMP.scale(V.set(sx, sy, sz)); TMP.setPosition(x, y, z); return TMP.premultiply(this.m); }
+  // Add any BufferGeometry with a colour. dark = how much the foot is shaded, a cheap stand-in for ambient occlusion.
+  geom(mat, g, mx, col, k = 1, uvs = null) {
+    const o = this.buf(mat), P = g.attributes.position, N = g.attributes.normal, T = g.attributes.uv, vc = g.attributes.color; C.set(col); const cr = C.r * k, cg = C.g * k, cb = C.b * k; N3.getNormalMatrix(mx);
+    for (let i = 0; i < P.count; i++) {
+      V.fromBufferAttribute(P, i).applyMatrix4(mx); o.p.push(V.x, V.y, V.z); V.fromBufferAttribute(N, i).applyMatrix3(N3).normalize(); o.n.push(V.x, V.y, V.z);
+      if (vc) o.c.push(cr * vc.getX(i), cg * vc.getY(i), cb * vc.getZ(i)); else o.c.push(cr, cg, cb);
+      if (uvs) o.t.push(T.getX(i) * uvs[0] + uvs[2], T.getY(i) * uvs[1] + uvs[3]); else o.t.push(T ? T.getX(i) : 0, T ? T.getY(i) : 0);
+    }
+    return this;
+  }
+  // Box standing on y (not centred vertically).
+  box(mat, x, y, z, w, h, d, col = 0xffffff, ry = 0, k = 1, rx = 0, rz = 0) { return this.geom(mat, geo('box', () => new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0)), this.local(x, y, z, rx, ry, rz, w, h, d), col, k); }
+  cyl(mat, x, y, z, r0, r1, h, col = 0xffffff, seg = 12, k = 1, rx = 0, rz = 0) { const q = r0 ? r1 / r0 : 1, s = r0 || r1; return this.geom(mat, geo(`cyl${q.toFixed(3)}_${seg}_${r0 ? 1 : 0}`, () => new THREE.CylinderGeometry(r0 ? q : 1, r0 ? 1 : 0, 1, seg).translate(0, 0.5, 0)), this.local(x, y, z, rx, 0, rz, s, h, s), col, k); }
+  cone(mat, x, y, z, r, h, col, seg = 10, k = 1) { return this.geom(mat, geo(`cone${seg}`, () => new THREE.ConeGeometry(1, 1, seg).translate(0, 0.5, 0)), this.local(x, y, z, 0, seg === 4 ? Math.PI / 4 : 0, 0, r, h, r), col, k); }
+  ball(mat, x, y, z, r, col, k = 1, sy = 1, seg = 12) { return this.geom(mat, geo(`ball${seg}`, () => new THREE.SphereGeometry(1, seg, Math.max(6, seg * 0.7 | 0))), this.local(x, y, z, 0, 0, 0, r, r * sy, r), col, k); }
+  torus(mat, x, y, z, r, t, col, k = 1, ry = 0, rx = 0, seg = 32) { return this.geom(mat, geo(`tor${(t / r).toFixed(3)}_${seg}`, () => new THREE.TorusGeometry(1, t / r, 8, seg)), this.local(x, y, z, rx, ry, 0, r, r, r), col, k); }
+  // Gable roof: ridge along z.
+  roof(mat, x, y, z, w, h, d, col, ry = 0) {
+    return this.geom(mat, geo('roof', () => {
+      const g = new THREE.BufferGeometry(), a = [-0.5, 0, 0.5], b = [0.5, 0, 0.5], c = [0, 1, 0.5], A = [-0.5, 0, -0.5], B = [0.5, 0, -0.5], D = [0, 1, -0.5];
+      g.setAttribute('position', new THREE.Float32BufferAttribute([a, b, c, B, A, D, b, B, D, b, D, c, A, a, c, A, c, D].flat(), 3)); g.computeVertexNormals(); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(36).fill(0), 2)); return g;
+    }), this.local(x, y, z, 0, ry, 0, w, h, d), col);
+  }
+  // Four textured walls plus a snowy roof. uv is in metres so windows keep their size everywhere.
+  building(kind, x, y, z, w, h, d, col = 0xffffff, ry = 0, o = {}) {
+    const o2 = this.buf(kind === 'shop' ? 'shop' : 'f_' + kind), tw = o.tw || (kind === 'shop' ? 28 : 14), th = o.th || (kind === 'shop' ? 4.4 : 14), off = o.off ?? ((x * 7 + z * 3) | 0) % 4 / 4, mx = this.local(x, y, z, 0, ry, 0).clone(); C.set(col);
+    const S = [[-w / 2, d / 2, w / 2, d / 2, 0, 1], [w / 2, d / 2, w / 2, -d / 2, 1, 0], [w / 2, -d / 2, -w / 2, -d / 2, 0, -1], [-w / 2, -d / 2, -w / 2, d / 2, -1, 0]];
+    S.forEach(([x0, z0, x1, z1, nx, nz], si) => {
+      if (o.skip && o.skip.includes(si)) return;
+      const L = Math.hypot(x1 - x0, z1 - z0), u1 = Math.max(1, Math.round((L / tw) * (kind === 'shop' ? 8 : 4))) / (kind === 'shop' ? 8 : 4), v1 = kind === 'shop' ? 1 : Math.max(1, Math.round((h / th) * 4)) / 4;
+      const q = [[x0, 0, z0, 0, 0], [x1, 0, z1, u1, 0], [x1, h, z1, u1, v1], [x0, 0, z0, 0, 0], [x1, h, z1, u1, v1], [x0, h, z0, 0, v1]]; N3.getNormalMatrix(mx); const n = new THREE.Vector3(nx, 0, nz).applyMatrix3(N3).normalize();
+      for (const p of q) { V.set(p[0], p[1], p[2]).applyMatrix4(mx); o2.p.push(V.x, V.y, V.z); o2.n.push(n.x, n.y, n.z); const s = p[1] ? 1 : 0.55; o2.c.push(C.r * s, C.g * s, C.b * s); o2.t.push(p[3] + off + si * 0.25, p[4] + (o.voff || 0)); }
+    });
+    if (!o.noroof) { const m0 = this.m.clone(); this.m.copy(mx); if (o.gable) { this.roof('plain', 0, h, 0, w + 0.6, o.gable, d + 0.6, o.roofCol || 0x4a2d28); this.roof('snow', 0, h + 0.28, 0, w + 0.3, o.gable, d + 0.7, 0xffffff); } else { this.box('snow', 0, h, 0, w + 0.7, 0.55, d + 0.7); if (o.para !== false) this.box('plain', 0, h - 0.35, 0, w + 0.5, 0.4, d + 0.5, 0xcfc8ba); } this.m.copy(m0); }
+    return this;
+  }
+  light(x, y, z, size, col, k = 1, tw = -1) { V.set(x, y, z).applyMatrix4(this.m); C.set(col); this.pts.p.push(V.x, V.y, V.z); this.pts.c.push(C.r * k, C.g * k, C.b * k); this.pts.a.push(size, tw); return this; }
+  // A sagging string of fairy lights between two local points.
+  string(a, b, n = 14, sag = 1, cols = [0xffd28a], size = 0.22, k = 1.6) { for (let i = 0; i <= n; i++) { const t = i / n; this.light(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t, size, cols[i % cols.length], k, Math.random()); } return this; }
+  build(group, { shadow = true } = {}) {
+    for (const k in this.b) {
+      const o = this.b[k], g = new THREE.BufferGeometry(); if (!o.p.length) continue;
+      g.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(o.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(o.c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(o.t, 2));
+      const m = new THREE.Mesh(g, M[k]); m.name = k; m.castShadow = shadow && k !== 'glow'; m.receiveShadow = k !== 'glow'; group.add(m);
+    }
+    if (this.pts.p.length) {
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.pts.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.pts.c, 3)); g.setAttribute('aux', new THREE.Float32BufferAttribute(this.pts.a, 2));
+      const p = new THREE.Points(g, M.lights); p.name = 'lights'; group.add(p);
+    }
+    this.b = {}; this.pts = { p: [], c: [], a: [] }; return group;
+  }
+}
+// A plane with its own canvas texture: signs, banners, screens.
+export function sign(texture, w, h, { glow = 0, two = true, rough = 0.8 } = {}) {
+  const m = glow ? new THREE.MeshBasicMaterial({ map: texture, side: two ? THREE.DoubleSide : THREE.FrontSide, transparent: true, color: new THREE.Color(glow, glow, glow) }) : new THREE.MeshStandardMaterial({ map: texture, side: two ? THREE.DoubleSide : THREE.FrontSide, roughness: rough, transparent: true, alphaTest: 0.05 });
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
+}

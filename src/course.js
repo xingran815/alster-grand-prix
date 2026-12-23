@@ -1,9 +1,9 @@
-// The course: twelve months, each a stretch of road plus the things that live on it.
+// The course: eleven months (October is left out on purpose), each a stretch of road plus the things that live on it.
 // Positions in entity lists are metres from the start of the month.
 import { Track, F } from './track.js';
 import { rng } from './util.js';
 
-const { ICE, WET, FLOOD, BRIDGE, INDOOR, RAINBOW } = F;
+const { ICE, WET, BRIDGE, INDOOR, RAINBOW } = F;
 
 export function buildCourse() {
   const T = new Track();
@@ -172,24 +172,6 @@ export function buildCourse() {
     boxes(110); coins(170, 4, 6, 6); coins(255, -4, -6, 5); pad(345, 0);
     mover(330, 2, 6, 'taxi', { r: 1.2, len: 2.4 }); mover(600, -3, 6, 'taxi', { r: 1.2, len: 2.4 });
     kicker(590, -4, 5, 12, 2.4, 'stage'); coins(606, -4, -4, 3, 7); star(570, 7.2); boxes(690); pad(830, 0);
-  });
-  // ---- OCT: over the Köhlbrandbrücke, and off the top of it
-  month('oct', () => {
-    T.road(110, 0, 0, { w: 8.5 });
-    T.road(110, 52, 4);
-    T.flags = BRIDGE;
-    T.road(170, 0, 20);
-    T.road(130, -44, 12);
-    T.road(110, 0, 5);
-    T.leap({ ramp: 34, deg: 20, vmin: 48, g: 13, land: 120, drop: -24, w: 9 });
-    T.road(130, 48, -17);
-    T.flags = 0;
-    T.road(90, -36, 0);
-    T.road(130, 0, 0);
-    boxes(95); for (let i = 0; i < 5; i++) mover(170 + i * 70, i % 2 ? 5.6 : -5.6, 5, 'runner', { r: 0.7, len: 0.8, soft: true });
-    pad(255, 0, 5); coins(300, -4, 4, 8); pad(560, 0, 6); pad(612, 0, 7); coins(675, 0, 0, 7, 12); star(720, 3, 3);
-    boxes(1075); mover(1100, 0, 5, 'truck', { r: 1.7, len: 5, sway: 3 }); pad(1180, 0);
-    zone(230, 420, 'gust');
   });
   // ---- NOV: Speicherstadt, then the kart shrinks into Miniatur Wunderland
   month('nov', () => {
