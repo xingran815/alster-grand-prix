@@ -29,7 +29,7 @@ export class Input {
       // An item goes off when the finger lifts; a swipe down sends it backwards.
       const up = (e) => { if (!b.classList.contains('on')) return; b.classList.remove('on'); if (k === 'item') { if (e.type === 'pointerup') { this.touch.back = e.clientY - y0 > 34; this.tap = 3; } } else this.touch[k] = false; }; for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, up);
     }
-    document.getElementById('btn-pause').addEventListener('pointerup', () => this.on('pause'));
+    document.getElementById('btn-pause').addEventListener('pointerup', () => this.on('pause')); document.getElementById('btn-pause').addEventListener('click', (e) => { if (!e.detail) this.on('pause'); }); // from a keyboard or a screen reader
   }
   pad() { return navigator.getGamepads ? [...navigator.getGamepads()].find((p) => p && p.connected && p.mapping === 'standard') : null; }
   // In menus: true once when the gamepad's A or Start button goes down.

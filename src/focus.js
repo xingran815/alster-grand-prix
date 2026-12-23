@@ -1,11 +1,11 @@
 // Where the eye goes: the road ahead and the stars of a stretch stay sharp and bright, the rest goes softly out of focus.
 import * as THREE from '../vendor/three.module.min.js';
 
-export const STARS = 6, ROAD = [-14, 8, 30, 58, 92, 132, 180, 240]; // metres before and behind the kart at which the road is known
+const STARS = 6, ROAD = [-14, 8, 30, 58, 92, 132, 180, 240]; // metres before and behind the kart at which the road is known
 export const focusUniforms = () => ({ t: { value: null }, d: { value: null }, pj: { value: new THREE.Vector4() }, px: { value: new THREE.Vector2() }, cm: { value: new THREE.Matrix4() }, road: { value: ROAD.map(() => new THREE.Vector3(0, 0, -1e4)) }, star: { value: Array.from({ length: STARS }, () => new THREE.Vector4(0, 0, 0, 0)) }, all: { value: 0 } });
 
 // Half size picture with, in alpha, how far each spot is out of focus.
-export const FOCUS_FS = `uniform sampler2D t,d; uniform vec4 pj; uniform vec2 px; uniform mat4 cm; uniform vec3 road[${ROAD.length}]; uniform vec4 star[${STARS}]; uniform float all; varying vec2 v;
+export const FOCUS_FS = `uniform highp sampler2D t,d; uniform vec4 pj; uniform vec2 px; uniform mat4 cm; uniform vec3 road[${ROAD.length}]; uniform vec4 star[${STARS}]; uniform float all; varying vec2 v;
   void main(){ vec3 c=vec3(0.); for(int i=0;i<4;i++) c+=min(texture2D(t,v+(vec2(i&1,i>>1)-.5)*px).rgb,vec3(14.)); c*=.25;
     float e=texture2D(d,v).r, z=pj.w/(e*2.-1.+pj.z), soft=.3;
     if(e<.99999){ vec3 w=(cm*vec4((v*2.-1.)*z/pj.xy,-z,1.)).xyz; float side=1e4, sharp=1.-smoothstep(18.,38.,z);
@@ -15,7 +15,7 @@ export const FOCUS_FS = `uniform sampler2D t,d; uniform vec4 pj; uniform vec2 px
       soft=(1.-sharp)*smoothstep(24.,110.,z); }
     gl_FragColor=vec4(c,soft*(1.-all)); }`;
 // Round blur. A sharp spot gives nothing to its soft neighbours, so that no halo grows around the karts.
-export const BLUR_FS = `uniform sampler2D t; uniform vec2 px; uniform float size; varying vec2 v;
+export const BLUR_FS = `uniform highp sampler2D t; uniform vec2 px; uniform float size; varying vec2 v;
   void main(){ vec4 c=texture2D(t,v); if(c.a<.04){ gl_FragColor=c; return; } vec3 s=c.rgb*.35; float w=.35; for(int i=0;i<TAPS;i++){ float f=(float(i)+.5)/float(TAPS), a=float(i)*2.39996, r=sqrt(f)*size*c.a; vec4 q=texture2D(t,v+vec2(cos(a),sin(a))*r*px); float k=smoothstep(.02,.2,q.a)*(1.+.12*min(dot(q.rgb,vec3(.33)),6.)); s+=q.rgb*k; w+=k; } gl_FragColor=vec4(s/w,c.a); }`;
 
 // Fills in the road ahead and the nearest stars. s: metres on the road, secs: the months that are drawn.

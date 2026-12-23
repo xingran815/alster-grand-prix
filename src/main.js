@@ -32,9 +32,9 @@ function screen(s) { G.screen = s; document.body.dataset.screen = s; input.activ
 function sheet(id) { for (const s of ['help', 'facts', 'check']) $(s).classList.toggle('open', s === id); if (id) { $(id).firstElementChild.scrollTop = 0; $(id).querySelector('.close').focus({ preventScroll: true }); } else if (G?.screen === 'results') $('again').focus(); }
 
 function title() {
-  screen('title'); G.start({ month: MONTHS.length - 1, at: 940, driver: opts.driver, level: opts.level, seed: 3 }); for (const k of G.race.karts) k.v = 0; G.cam.mode = 'orbit'; audio.menu();
+  screen('title'); G.start({ month: MONTHS.length - 1, at: G.T.marks.finish - G.T.sections.at(-1).s0 + 78, driver: opts.driver, level: opts.level, seed: 3 }); for (const k of G.race.karts) k.v = 0; G.cam.mode = 'orbit'; audio.menu();
   const b = save.best[opts.level]; $('best').textContent = b ? `Best time on this level: ${Math.floor(b / 60)}:${(b % 60).toFixed(1).padStart(4, '0')}` : '';
-  [...$('month').children].forEach((e, i) => e.classList.toggle('star', save.stars.includes(CAL[i]) || (!i && save.stars.includes(1)))); // an old star of February counts for the winter
+  [...$('month').querySelectorAll('button')].forEach((e, i) => e.classList.toggle('star', save.stars.includes(CAL[i]) || (!i && save.stars.includes(1)))); // an old star of February counts for the winter
 }
 function race(cruise = false) {
   check.clear(); how = { cruise }; const full = !month && !at; G.start({ month, at: full ? undefined : at ?? 14, driver: opts.driver, level: opts.level, cruise, seed: +H.get('seed') || (Math.random() * 1e6) | 0 }); if (full) G.race.clock = -6.6;
@@ -63,15 +63,17 @@ function menus() {
 }
 
 // The number of pixels follows the pace: fewer at once when pictures come late, a few more after a calm while. Simpler effects come
-// only after that. When the browser itself holds the pace at 30 pictures a second (low power mode), fewer pixels change nothing:
+// only after that. When the browser itself holds the pace at 30 pictures a second (low power mode) or at 50, fewer pixels change nothing:
 // then the first size comes back.
-const pace = { n: 0, t: 0, tries: 0, held: false, good: 0, top: 1, first: 1, late: 0 };
+const pace = { n: 0, t: 0, cuts: 0, from: 0, limit: 19, good: 0, top: 1, first: 1, late: 0 };
 function ease(dt) {
-  const p = pace; p.late = dt > 0.12 ? p.late + 1 : 0; if (p.late === 1 || p.late === 2 || H.has('q')) return; /* a single hitch says nothing */ p.n++; p.t += Math.min(dt, 0.3); if (p.t < 1.5) return; const ms = (p.t / p.n) * 1000, low = Q.phone ? 0.45 : 0.6, size = (v) => { if (Math.abs(v - pic.scale) > 0.01) { pic.scale = v; pic.resize(); } Q.near = clamp(v / 0.8, 0.6, 1) * (Q.phone ? 0.9 : 1); }; p.n = p.t = 0;
-  if (ms > (p.held ? 38 : 19)) {
-    p.tries = ms > 31 && ms < 36 ? p.tries + 1 : 0; if (p.good < 0) p.top = pic.scale * 0.94; p.good = 0;
-    if (p.tries === 4) { p.held = true; size(p.first); } else if (pic.scale > low) size(Math.max(low, pic.scale * clamp(Math.sqrt(16 / ms), 0.72, 0.95))); else if (pic.q && ms > 24) { pic.scale = 1; pic.quality(pic.q - 1); }
-  } else if (!p.held && ms < 17.4 && pic.scale < p.top && ++p.good > 5) { p.good = -2; size(Math.min(p.top, pic.scale * 1.1)); } // calm for 9 s
+  const p = pace; p.late = dt > 0.12 ? p.late + 1 : 0; if (p.late === 1 || p.late === 2 || H.has('q')) return; /* a single hitch says nothing */ p.n++; p.t += Math.min(dt, 0.3); if (p.t < 1.5) return;
+  const ms = (p.t / p.n) * 1000, low = Q.phone ? 0.45 : 0.6, size = (v) => { if (Math.abs(v - pic.scale) > 0.01) { pic.scale = v; pic.resize(); } Q.near = clamp(v / 0.8, 0.6, 1) * (Q.phone ? 0.9 : 1); }; p.n = p.t = 0;
+  if (ms > p.limit) {
+    if (p.good < 0) p.top = pic.scale * 0.94; p.good = 0; p.cuts++; const same = Math.abs(ms / p.from - 1) < 0.05; p.from = ms;
+    if (p.cuts > 2 && ms < 40 && same) { p.limit = ms * 1.15; p.cuts = 0; size(p.first); } // two cuts changed nothing
+    else if (pic.scale > low) size(Math.max(low, pic.scale * clamp(Math.sqrt(16 / ms), 0.72, 0.95))); else if (pic.q && ms > 24) { pic.scale = 1; pic.quality(pic.q - 1); p.cuts = 0; }
+  } else { p.cuts = 0; if (ms < 17.4) p.limit = 19; if (++p.good > 5 && ms < 17.4 && pic.scale < p.top) { p.good = -2; size(Math.min(p.top, pic.scale * 1.1)); } } // calm for 9 s
 }
 function loop(now) {
   requestAnimationFrame(loop); const dt = last ? Math.max(0, (now - last) / 1000) : 0.016; last = now;
@@ -91,6 +93,6 @@ async function start() {
   document.body.classList.toggle('low', innerHeight < 460); pic = new Picture($('view')); if (small) { pic.scale = pace.first = 0.8; Q.near = 0.9; } setAniso(small ? 4 : Q.level ? 8 : 2); initMaterials(); await Game.files((p) => bar(p * 45, 'Opening the calendar')); pic.init();
   G = new Game(pic, buildCourse()); G.hooks.push((type, d) => { if (type === 'ev') { hud.event(d); if (d.type === 'memory' && d.id === 0 && !save.stars.includes(CAL[d.month])) { save.stars.push(CAL[d.month]); store(); } } if (G.screen !== 'title') audio.on(type, d); });
   await G.load((p, name) => bar(45 + p * 45, name)); hud = new Hud(); menus(); sound();
-  addEventListener('resize', () => { document.body.classList.toggle('low', innerHeight < 460); pic.resize(); if (G.screen === 'pause') G.render(); }); window.G = G; title(); await G.warm((p) => bar(90 + p * 10, 'Lighting the lamps')); last = 0; if (H.has('go')) race(H.has('cruise')); window.ready = 1; requestAnimationFrame(loop);
+  addEventListener('resize', () => { document.body.classList.toggle('low', innerHeight < 460); pic.resize(); if (G.screen === 'pause') G.render(); }); window.G = G; title(); screen('load'); await G.warm((p) => bar(90 + p * 10, 'Lighting the lamps')); screen('title'); if (H.has('go')) race(H.has('cruise')); window.ready = 1; requestAnimationFrame(loop);
 }
 start().catch((e) => { console.error(e); $('load-text').textContent = 'The game could not start. It needs a current browser: Chrome, Edge, Firefox, or Safari from iOS 16.4 or macOS 13.3. If yours is current, check your connection and load the page again.'; });

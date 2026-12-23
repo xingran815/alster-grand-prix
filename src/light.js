@@ -56,9 +56,9 @@ export async function loadGround(base = 'assets/ground/') {
 }
 
 // ---- Contact shadows ------------------------------------------------------------
-export const AO_FS = `uniform sampler2D d; uniform vec4 pj; uniform vec2 px; varying vec2 v; uniform float rad;
+export const AO_FS = `uniform highp sampler2D d; uniform vec4 pj; uniform vec2 px; varying vec2 v; uniform float rad;
   float lz(vec2 u){ float z=texture2D(d,u).r*2.-1.; return pj.w/(z+pj.z); } vec3 pos(vec2 u){ u=(floor(u/px)+.5)*px; float z=lz(u); return vec3((u*2.-1.)*z/pj.xy,z); }
   void main(){ vec2 v0=(floor(v/px)+.5)*px; vec3 p=pos(v0); if(p.z>220.){ gl_FragColor=vec4(1.); return; } vec3 a=pos(v0+vec2(px.x,0.))-p, b=p-pos(v0-vec2(px.x,0.)), c=pos(v0+vec2(0.,px.y))-p, e=p-pos(v0-vec2(0.,px.y)); vec3 dx=abs(a.z)<abs(b.z)?a:b, dy=abs(c.z)<abs(e.z)?c:e; vec3 n=normalize(cross(dx,dy)); if(n.z>0.) n=-n;
     float R=rad*clamp(p.z*.06,.55,3.), sr=clamp(R*pj.y*.5/p.z,.004,.16), an=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.283, o=0.;
-    for(int i=0;i<12;i++){ float f=(float(i)+.5)/12.; float t=an+float(i)*2.39996; vec2 u=v0+vec2(cos(t)*pj.x/pj.y,sin(t))*sr*sqrt(f); vec3 q=pos(u)-p; float l=dot(q,q); o+=max(0.,dot(q,n)-.006*p.z-.01)/(l+.02*R)*smoothstep(R*R*2.2,0.,l); }
+    for(int i=0;i<12;i++){ float f=(float(i)+.5)/12.; float t=an+float(i)*2.39996; vec2 u=v0+vec2(cos(t)*pj.x/pj.y,sin(t))*sr*sqrt(f); if(u!=clamp(u,0.,1.)) continue; vec3 q=pos(u)-p; float l=dot(q,q); o+=max(0.,dot(q,n)-.006*p.z-.01)/(l+.02*R)*smoothstep(R*R*2.2,0.,l); }
     gl_FragColor=vec4(pow(clamp(1.-o*rad*.24,0.,1.),1.4),p.z/220.,0.,1.); }`;
