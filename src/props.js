@@ -20,19 +20,22 @@ export function fir(b, h = 7, lights = true, r = Math.random) {
   if (lights) for (let i = 0; i < h * (h > 12 ? 34 : 9); i++) { const t = 1 - Math.sqrt(r()), a = r() * TAU + t * 20, R = h * 0.33 * (1 - t) + 0.05; b.light(Math.cos(a) * R, h * (0.14 + t * 0.82), Math.sin(a) * R, h > 12 ? 0.3 : 0.17, FAIRY[i % 3], 1.6, r()); }
   if (h > 12) b.ctx.lampList.push({ p: new THREE.Vector3().setFromMatrixPosition(b.m).add(V.set(0, 6, 0)), color: new THREE.Color(0xffc880).multiplyScalar(1.4), r: h * 0.45 });
 }
-// Summer crown of leaf clumps. Normals point away from its middle, so that light rolls over it like over a real tree.
-export function crown(b, h, r, y = 0.66, R = 0.33, tints = [0x3f7030, 0x4d8238, 0x5d9444, 0x376628]) {
-  const c = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Vector3(), N = 80, up = new THREE.Vector3(0, 0, 1), Z = new THREE.Quaternion(), T = new THREE.Quaternion(), M4 = new THREE.Matrix4();
-  for (let i = 0; i < N; i++) {
-    const u = 1 - (2 * (i + 0.5)) / N, a = i * 2.39996 + r() * 0.5, k = Math.sqrt(1 - u * u), d = 0.62 + 0.38 * Math.sqrt(r()); n.set(Math.cos(a) * k, u, Math.sin(a) * k); c.copy(n).multiplyScalar(h * R * d); c.y = c.y * 0.9 + h * y;
-    Z.setFromUnitVectors(up, q.copy(n).add(V.set(r() - 0.5, r() - 0.5, r() - 0.5)).normalize()).multiply(T.setFromAxisAngle(up, r() * 6.283)); const s = h * (0.13 + r() * 0.07), g = new THREE.PlaneGeometry(2, 2).toNonIndexed().applyMatrix4(M4.compose(c, Z, V.set(s, s, s))), p = g.attributes.position, m = g.attributes.normal;
-    for (let j = 0; j < 6; j++) { q.fromBufferAttribute(p, j).sub(c).multiplyScalar(0.4).add(c); q.y -= h * y; q.normalize(); m.setXYZ(j, q.x, q.y * 0.8 + 0.25, q.z); } b.geom('leaf', g, b.local(0, 0, 0), r.pick(tints), 0.6 + 0.35 * d + 0.15 * u);
+// Summer crown: boughs of leafy twigs with air between them. Normals point away from the middle of bough and tree, so that light rolls over it.
+export function crown(b, h, r, y = 0.66, R = 0.33, tints = [0x3f7030, 0x4d8238, 0x5d9444, 0x376628], N = 84) {
+  const c = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Vector3(), o = new THREE.Vector3(), up = new THREE.Vector3(0, 0, 1), Z = new THREE.Quaternion(), T = new THREE.Quaternion(), M4 = new THREE.Matrix4(), K = 8, a0 = r() * TAU;
+  for (let l = 0; l < K; l++) { // the last bough is the top
+    const a = a0 + l * 2.4 + r() * 0.7, d = l === K - 1 ? 0.12 : 0.5 + r() * 0.28, v = l === K - 1 ? 0.62 : -0.42 + ((l * 3) % 7) / 7 * 0.85 + r() * 0.12, L = 0.4 + r() * 0.2, tint = r.pick(tints); o.set(Math.cos(a) * d * Math.sqrt(1.15 - v * v), v, Math.sin(a) * d * Math.sqrt(1.15 - v * v)).multiplyScalar(h * R);
+    for (let i = 0; i < N / K; i++) {
+      const u = r() * 2 - 1, e = r() * TAU, k = Math.sqrt(1 - u * u), t = Math.cbrt(r()); n.set(Math.cos(e) * k, u * 0.72 + 0.1, Math.sin(e) * k); c.copy(n).multiplyScalar(h * R * L * (0.35 + 0.75 * t)).add(o); const s = h * R * (0.24 + r() * 0.17), out = Math.min(1.1, c.length() / (h * R));
+      Z.setFromUnitVectors(up, q.copy(n).multiplyScalar(0.7).add(V.set(r() - 0.5, r() * 0.9 - 0.2, r() - 0.5)).normalize()).multiply(T.setFromAxisAngle(up, r() * TAU)); const g = new THREE.PlaneGeometry(2, 2).toNonIndexed().applyMatrix4(M4.compose(c, Z, V.set(s, s, s))), p = g.attributes.position, m = g.attributes.normal;
+      for (let j = 0; j < 6; j++) { q.fromBufferAttribute(p, j).lerp(c, 0.5); V.copy(q).sub(o).normalize().multiplyScalar(0.7); q.normalize().add(V).normalize(); m.setXYZ(j, q.x, q.y * 0.8 + 0.25, q.z); } b.geom('leaf', g, b.local(0, h * y, 0), tint, (0.34 + 0.5 * out + 0.22 * n.y * t) * (0.88 + r() * 0.24));
+    }
   }
 }
 // Leafless street linden; with o.leaf a green one.
 export function bare(b, h = 9, r = Math.random, o = {}) {
   at(b, 'linden', h / 11, r() * 6, o.leaf ? { snow: false } : undefined);
-  if (o.leaf) crown(b, h, r);
+  if (o.leaf) crown(b, h, r, 0.64, 0.36, undefined, 190);
   else if (o.lights) for (let i = 0; i < h * 9; i++) { const a = r() * TAU, q = r(), R = h * 0.33 * Math.sqrt(q); b.light(Math.cos(a) * R, h * (0.66 + (r() - 0.45) * 0.56 * (1 - q * 0.6)), Math.sin(a) * R, 0.2, o.lights === true ? 0xffdca0 : o.lights, 1.5, r()); }
 }
 export function car(b, col, snow = 1, o = {}) { return at(b, snow > 0.9 && !o.lights ? 'carsnow' : o.taxi ? 'taxi' : 'car', 1, 0, { color: col, snow: snow > 0, lights: !!o.lights }); }

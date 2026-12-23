@@ -26,13 +26,17 @@ async function load(base) {
   S.geo = ([v0, vn, i0, ni]) => { const g = new THREE.BufferGeometry(), at = (name, a, w, norm) => g.setAttribute(name, new THREE.BufferAttribute(a.slice(v0 * w, (v0 + vn) * w), w, norm)); at('position', pos, 4, false); at('normal', nor, 4, true); at('uv', uv, 2, true); at('aJ', jo, 4, false); at('aW', we, 4, true); at('aM', mi, 4, false); g.setIndex(new THREE.BufferAttribute(index.slice(i0, i0 + ni), 1)); g.userData.tris = ni / 3; return g; };
   const an = new THREE.DataTexture(new Int16Array(bin, b.anim, b.frames * J.bones * 8), J.bones * 2, b.frames, THREE.RGBAIntegerFormat, THREE.ShortType); an.internalFormat = 'RGBA16I'; an.minFilter = an.magFilter = THREE.NearestFilter; an.needsUpdate = true;
   S.u = { pAnim: { value: an }, pPhoto: { value: photo }, pPhotoN: { value: photoN }, pCloth: { value: cloth }, pFar: { value: far }, pFarN: { value: farN }, pDigits: { value: digits() }, uTime: U.time, uCheer: U.cheer, uNight: U.night };
-  S.J = J; S.cast = J.cast.map((c, i) => ({ ...c, i, geo: c.lod.map((l) => S.geo(l)) })); S.stand = S.cast.filter((c) => !c.run); S.runners = S.cast.filter((c) => c.run); S.props = {}; for (const k in J.props) S.props[k] = S.geo(J.props[k]);
+  S.J = J; S.cast = J.cast.map((c, i) => ({ ...c, i, geo: c.lod.map((l) => S.geo(l)) })); S.stand = S.cast.filter((c) => !c.run); S.runners = S.cast.filter((c) => c.run); S.u.pSk = { value: S.cast.map((c) => cheek(c.geo[0])) }; S.props = {}; for (const k in J.props) S.props[k] = S.geo(J.props[k]);
 }
+// Spot on the cheek in the photo: bare arms and legs take their colour from it.
+function cheek(g) { const p = g.attributes.position, m = g.attributes.aM, j = g.attributes.aJ, uv = g.attributes.uv; let top = 0, best = 1e9, k = 0; for (let i = 0; i < p.count; i++) if (j.getX(i) === 5 && m.getZ(i) === 0) top = Math.max(top, p.getY(i) / 12000); top = Math.min(top, 1.8); for (let i = 0; i < p.count; i++) if (m.getZ(i) === 0 && j.getX(i) === 5) { const d = Math.hypot(p.getX(i) / 12000 - 0.045, p.getY(i) / 12000 - top + 0.15, p.getZ(i) / 12000 - 0.09); if (d < best) { best = d; k = i; } } return new THREE.Vector2(uv.getX(k), uv.getY(k)); }
+const SUMMER = [16, 17, 18, 19, 3, 16, 6, 17, 10, 2, 19, 8, 18, 17, 9, 19]; // who can go without a coat, by their place in the cast
 function digits() { const g = pen(512, 64); g.fillStyle = '#fff'; g.fillRect(0, 0, 512, 64); g.fillStyle = '#15171c'; g.font = '700 62px Arial, Helvetica, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let i = 0; i < 10; i++) g.fillText(i, i * 51.2 + 25.6, 35); const t = new THREE.CanvasTexture(g.canvas); t.anisotropy = 4; return t; }
 
 // ---- Shaders
 const ROW = `vec4 pRow(int k){ int i=int(aId+.5); return texelFetch(pData,ivec2((i%${ROWW})*${TX}+k,i/${ROWW}),0); }`;
-const VERT_PARS = (w) => `
+const SHORTS = '\n#define SHORTS(c,s) (c>15.5||fract(s*29.)<.6?.50:.0)\n'; // up to where the legs are bare in summer
+const VERT_PARS = (w) => SHORTS + `
 attribute vec4 aJ,aW,aM; attribute float aId; uniform sampler2D pData; uniform highp isampler2D pAnim; uniform float uTime,uCheer;
 varying vec2 vU; varying vec3 vRest; flat varying vec4 vCo,vHa; flat varying vec3 vFw; varying vec3 vM; flat varying float vPart;
 #ifdef PROP
@@ -46,7 +50,7 @@ void pose(vec3 cl,float t,vec3 P,vec3 N,out vec3 oP,out vec3 oN){ // cl: first f
   oP/=s; oN=normalize(oN); }
 void person(out vec3 oP,out vec3 oN){
   vec4 A=pRow(0),B=pRow(1),D=pRow(4),E=pRow(5); vCo=pRow(2); vHa=pRow(3); vPart=floor(aM.z+.5); vU=uv; vM=vec3(aM.xy/255.,0.);
-  vec3 P=position/12000., N=normal; vRest=P; float seed=vHa.w;
+  vec3 P=position/12000., N=normal; vRest=P; if(vCo.w>5.){ float ci=floor(vCo.w-10.), nk=ci<8.||ci==17.||ci==19.?1.47:1.54; if(vPart==1.){ P-=N*mix(.028,.020,step(.27,abs(P.x))); if(P.y>nk&&abs(P.x)<.16) P.y=nk+(P.y-nk)*.12; } else if(vPart==4.&&P.y<.50&&P.y>.10&&SHORTS(ci,vHa.w)>.4){ float q=sign(P.x)*.105, w=mix(.78,.62,smoothstep(.36,.12,P.y)); P.x=q+(P.x-q)*w; P.z*=w; } else if(vPart==3.||vPart==8.) P=vec3(0.,1.2,0.); } /* summer: a thin shirt or dress, no scarf */ float seed=vHa.w;
   // nobody is quite like the next: face, build
   vec3 h=fract(seed*vec3(13.7,29.3,47.9))-.5; float hd=aJ.x==5.?aW.x:0.; if(vPart<9.5){ vec3 c=vec3(0.,1.60,.03); P=c+(P-c)*(1.+hd*h*vec3(.13,.10,.10)); P+=N*(1.-hd)*(vPart==1.?h.x*.016+.002:0.); }
   float t=uTime+vCo.w*97., e=B.w*(.35+uCheer)*(.62+.38*sin(uTime*.45+vCo.w*50.)), k=smoothstep(.49,.53,e); if(B.w<-1.5) k=1.; else if(B.w<0.) k=smoothstep(.60,.70,sin(uTime*.23+vCo.w*60.));
@@ -61,8 +65,8 @@ void person(out vec3 oP,out vec3 oN){
   float si=max(0.,-E.w-1.); pCell=vec2(mod(si,pGrid.x)/pGrid.x,1.-(floor(si/pGrid.x)+1.)/pGrid.y);
 #endif
 }`;
-const FRAG_PARS = `
-varying vec2 vU; varying vec3 vRest; flat varying vec4 vCo,vHa; flat varying vec3 vFw; varying vec3 vM; flat varying float vPart; uniform sampler2D pPhoto,pPhotoN,pCloth,pDigits; uniform float uNight; float pRough,pSkin,pSheen; vec3 pN;
+const FRAG_PARS = SHORTS + `
+varying vec2 vU; varying vec3 vRest; flat varying vec4 vCo,vHa; flat varying vec3 vFw; varying vec3 vM; flat varying float vPart; uniform sampler2D pPhoto,pPhotoN,pCloth,pDigits; uniform vec2 pSk[20]; uniform float uNight; float pRough,pSkin,pSheen; vec3 pN;
 mat3 pTan(vec3 e,vec3 n,vec2 u){ vec3 q0=dFdx(e),q1=dFdy(e); vec2 s0=dFdx(u),s1=dFdy(u); vec3 a=cross(q1,n),b=cross(n,q0); vec3 T=a*s0.x+b*s1.x,B=a*s0.y+b*s1.y; float d=max(dot(T,T),dot(B,B)); float k=d<1e-20?0.:inversesqrt(d); return mat3(T*k,B*k,n); }`;
 const ALBEDO = `
   vec3 vm=clamp(vM,vec3(0.),vec3(1.,1.,3.)); vec2 gx=dFdx(vU), gy=dFdy(vU); float pt=floor(vPart+.5); pSkin=0.; pSheen=0.; pRough=.85; pN=vec3(0.,0.,1.); vec3 al; float seed=vHa.w;
@@ -79,6 +83,11 @@ const ALBEDO = `
     else if(pt==2.){ al=vHa.rgb*l; pRough=.95; pSheen=.8; }
     else if(pt==3.){ vec3 k=fract(seed*31.)<.45?vHa.rgb:fract(seed*31.)<.75?mix(vCo.rgb,vec3(.55,.5,.42),.7):vec3(.09,.09,.10); if(fract(seed*41.)<.35) k=mix(k,vec3(.62,.6,.54),step(.5,fract(vU.y*48.))); al=k*l; pRough=.95; pSheen=.8; }
     else { al=vm.y<.5?vec3(.02,.019,.018)*l:mix(vec3(.30,.22,.15),vec3(.42,.38,.33),fract(seed*9.))*l; pRough=vm.y<.5?.35:.95; pSheen=vm.y<.5?0.:.8; } }
+  if(vCo.w>5.&&pt>.5&&pt<9.5){ float ax=abs(vRest.x), y=vRest.y; vec4 c=textureGrad(pCloth,vU,gx,gy); float hem=SHORTS(floor(vCo.w-10.),seed); bool leg=(pt==4.||pt==9.)&&ax<.3&&y<hem&&y>.10;
+    if(pt==6.||(pt==1.||pt==9.||pt==4.)&&ax>.335+.05*fract(seed*83.)&&y<1.42||leg){ al=textureLod(pPhoto,pSk[int(vCo.w-9.5)],3.).rgb*mix(.86,1.,vm.x); al=mix(vec3(dot(al,vec3(.3,.6,.1))),al,.78); pSkin=.6; pRough=.55; pSheen=0.; pN*=.12; }
+    else if(pt==1.||pt==9.&&y>.885){ float l=pt==1.?mix(1.,c.b*2.,.35):1.; al=vCo.rgb*l; float w=fract(seed*61.); if(w<.22) al=mix(al,vec3(.85),step(.5,fract(y*15.))); else if(w<.36) al=mix(al,vHa.rgb,step(.62,fract(y*24.+sin(vRest.x*70.)*.5)*fract(ax*19.+.3)*1.7)); pRough=.9; pSheen=.2; }
+    else if((pt==4.||pt==9.)&&y>.13){ float w=fract(seed*37.); al=(w<.4?vec3(.10,.17,.30):w<.7?vec3(.62,.54,.40):w<.85?vec3(.75):vCo.rgb*.5)*(.75+.5*c.b); pRough=.9; pSheen=.2; }
+    else if(pt==2.){ al=vHa.rgb*(.72+.28*step(.35,fract(vRest.y*110.)))*c.b*2.; pSheen=0.; } }
   #ifdef PROP
   pN=vec3(0.,0.,1.); pSheen=0.; if(pt==10.){ al=vec3(.42,.29,.17)*(.8+.3*sin(vRest.y*160.+sin(vRest.x*300.))); pRough=.8; }
   else if(pt==12.){ al=mix(vec3(.45,.03,.03),vec3(.03,.07,.20),step(.5,fract(seed*3.))); float r=fract(vU.x*6.); al=mix(al,vec3(.8,.76,.66),step(abs(vU.y-.55),.10)*step(.3,r)); pRough=.22; }
@@ -130,19 +139,19 @@ function setRow(a, o, r) { // r: x y z yaw scale rate cast coat hat amp calm lou
 export class Crowd {
   constructor() { this.p = []; }
   /** Put a person at a matrix (facing +z). amp 0 stands and talks, about 1 claps and cheers with U.cheer, 1.4 and more dances.
-   *  opts: kind 'idle' | 'talk' | 'mug' | 'lantern' | 'walk' | 'run', travel (metres walked to and fro along +z, default 10), cast (index). */
+   *  opts: kind 'idle' | 'talk' | 'mug' | 'lantern' | 'walk' | 'run', travel (metres walked to and fro along +z, default 10), cast (index), summer (bare arms, no coat or scarf). */
   add(mx, coat, hat, amp = 1, sign = -1, opts = {}) { const e = mx.elements, k = this.p.length; this.p.push({ x: e[12], y: e[13], z: e[14], yaw: Math.atan2(e[8], e[10]), scale: Math.hypot(e[0], e[1], e[2]), coat: new THREE.Color(coat), hat: new THREE.Color(hat), amp, sign, o: opts, phase: (k * 0.618034) % 1, seed: 0.05 + 0.9 * H(k + 1) }); }
   build(group, atlas) {
     if (!this.p.length) return;
-    const N = this.p.length, T = dataTex(Math.ceil(N / ROWW)), u = { pData: { value: T } }, by = S.stand.map(() => []), n = S.stand.length, hold = { sign: [[], []], mug: [[], []], lantern: [[], []] }; group = this.g = group.add(new THREE.Group()).children.at(-1); group.name = 'crowd';
+    const N = this.p.length, T = dataTex(Math.ceil(N / ROWW)), u = { pData: { value: T } }, by = S.cast.map(() => []), n = S.stand.length, hold = { sign: [[], []], mug: [[], []], lantern: [[], []] }; group = this.g = group.add(new THREE.Group()).children.at(-1); group.name = 'crowd';
     this.p.forEach((q, i) => {
-      const c = q.o.cast ?? (i * 7 + Math.floor(H(i + 77) * 3)) % n, w = S.stand[c], m = w.sex === 'm', kind = q.o.kind || (q.sign >= 0 ? 'sign' : ''), pick = (l) => l[Math.floor(H(i * 3 + 5) * l.length)], r = { ...q, cast: c, key: w.sex, rate: 0.9 + 0.2 * H(i + 9) };
+      const c = q.o.cast ?? (q.o.summer ? SUMMER[Math.floor(H(i + 77) * SUMMER.length)] : (i * 7 + Math.floor(H(i + 77) * 3)) % n), w = S.cast[c], m = w.sex === 'm', kind = q.o.kind || (q.sign >= 0 ? 'sign' : ''), pick = (l) => l[Math.floor(H(i * 3 + 5) * l.length)], r = { ...q, cast: c, key: w.sex, rate: 0.9 + 0.2 * H(i + 9) }; if (w.run) r.cast = m ? 9 : 3; if (q.o.summer) r.phase = 10 + c + r.phase * 0.98;
       if (kind === 'sign' || kind === 'lantern') { r.calm = r.loud = 'sign'; r.amp = 0; } else if (kind === 'mug') { r.calm = 'mug'; r.loud = 'drink'; r.amp = -1; } else if (kind === 'walk') { r.calm = r.loud = H(i + 3) < 0.5 ? 'walk' : 'stroll'; r.amp = 0; r.travel = q.o.travel ?? 10; } else if (kind === 'run') { r.calm = r.loud = 'run'; r.amp = 0; r.travel = q.o.travel ?? 30; }
       else if (kind === 'idle' || kind === 'talk') { r.calm = r.loud = kind === 'talk' ? pick(['talk', 'listen', 'talk']) : pick(['idle', 'idle2']); r.amp = 0; } else if (q.amp >= 1.4) { r.calm = pick(['clap', 'dance']); r.loud = pick(ACT.dance); } else if (q.amp < 0.2) { r.calm = r.loud = pick(ACT.still); r.amp = 0; } else { r.calm = pick(ACT.calm); r.loud = pick(ACT.loud); }
       q.c = c; q.kind = kind; by[c].push(i); if (hold[kind]) hold[kind][m ? 0 : 1].push(i); if (kind !== 'sign') r.sign = -1; setRow(T.image.data, ((i / ROWW | 0) * ROWW + i % ROWW) * TX * 4, r);
     });
     const near = person({ w: 4, lod: 0, u }), mid = person({ w: 2, lod: 1, u }), dep = shadowMat(); dep.userData.u = u;
-    this.L = by.map((ids, c) => { if (!ids.length) return null; return S.stand[c].geo.map((g, l) => { const G = listGeo(g, ids.length), o = add(group, G, l ? mid : near, 'crowd'); if (l === 2) { o.castShadow = true; o.customDepthMaterial = dep; o.onBeforeShadow = () => { G.instanceCount = G.userData.all || 0; }; o.onAfterShadow = () => { G.instanceCount = G.userData.main || 0; }; } return o; }); });
+    this.L = by.map((ids, c) => { if (!ids.length) return null; return S.cast[c].geo.map((g, l) => { const G = listGeo(g, ids.length), o = add(group, G, l ? mid : near, 'crowd'); if (l === 2) { o.castShadow = true; o.customDepthMaterial = dep; o.onBeforeShadow = () => { G.instanceCount = G.userData.all || 0; }; o.onAfterShadow = () => { G.instanceCount = G.userData.main || 0; }; } return o; }); });
     this.far = add(group, listGeo(quad(), N), farMat(u), 'crowdfar'); this.foot = add(group, listGeo(flat(), N), footMat(u), 'crowdfoot'); this.foot.renderOrder = 1; this.foot.receiveShadow = false;
     const pu = { ...u, pSigns: { value: atlas ? atlas.t : S.u.pDigits.value }, pGrid: { value: new THREE.Vector2(atlas ? atlas.cols : 1, atlas ? atlas.rows : 1) } }, pm = person({ w: 1, prop: 'prop', u: pu }); this.H = [];
     for (const k in hold) hold[k].forEach((ids, s) => { if (ids.length && (k !== 'sign' || atlas)) this.H.push({ ids, k, me: add(group, listGeo(S.props[k + '_' + 'mf'[s]], ids.length), pm, 'crowd' + k) }); });
