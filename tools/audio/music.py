@@ -57,7 +57,7 @@ def menu():
 
 
 def jan():
-    """Storm Elli: the Carol of the Bells (Leontovych, 1916) racing through a blizzard."""
+    """Storm Elli: Shchedryk, the Carol of the Bells (Leontovych, 1916), racing through a blizzard."""
     s = Song('jan', 188, 40, 3, hall={'sec': 2.4})
     low = 'Dm | C | Bb | A |' * 2
     ch = chords(low + 'Dm | Dm/C | Gm/Bb | A7 |' * 2 + 'Gm | Gm | Dm | Dm | Gm | Gm | A | A7 |' + low + 'Dm | Dm/C | Bb | A7 | Dm | C | Bb | A7', 3)
