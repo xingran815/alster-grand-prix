@@ -11,16 +11,23 @@ A = os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + '/../../../asse
 AW, AH = 4096, 2048
 # name: per sex (file, from, to, blend frames at the seam), arms held off the coat
 CL = dict(idle=[('idle_neutral_01', 12, 132, 10)] * 2, idle2=[('idle_look_around_01', 0, 70, 0), ('idle_look_around_01', 0, 67, 0)], talk=[('gestic_talk_neutral_01', 20, 160, 10), ('gestic_talk_neutral_01', 70, 190, 10)], listen=[('gestic_listen_accept_01', 0, 56, 0), ('gestic_listen_accept_01', 0, 30, 0)],
-  clap=[('claphands_01', 14, 68, 6), ('claphands_01', 24, 114, 6)], clap2=[('claphands_02', 20, 110, 6), ('claphands_02', 18, 108, 6)], cheer=[('cheer_04', 18, 64, 6), ('cheer_01', 24, 100, 8)], fist=[('cheer_02', 26, 146, 8), ('cheer_05', 16, 72, 6)], wave=[('wave_02', 22, 78, 6), ('wave_02', 70, 116, 6)],
-  dance=[('dancing_neutral', 30, 170, 10), ('dancing_neutral', 40, 180, 10)], dance2=[('dancing_cool', 20, 160, 10), ('dancing_cool', 190, 330, 10)], sign=[('umbrella_idle_01', 20, 120, 10)] * 2, mug=[('drink_idle', 20, 130, 10)] * 2, drink=[('drink_drinking', 60, 130, 10), ('drink_drinking', 12, 176, 10)],
+  clap=[('claphands_01', 14, 68, 6), ('claphands_01', 24, 114, 6)], clap2=[('claphands_02', 20, 110, 6), ('claphands_02', 18, 108, 6)], cheer=[('cheer_01', 120, 250, 10), ('cheer_01', 20, 66, 6)], fist=[('cheer_05', 38, 94, 6), ('cheer_05', 16, 70, 6)], wave=[('cheer_03', 0, 63, 0), ('cheer_02', 128, 270, 10)],
+  dance=[('dancing_neutral', 30, 170, 10), ('dancing_neutral', 40, 180, 10)], dance2=[('dancing_silly', 46, 158, 10), ('dancing_silly', 100, 240, 10)], sign=[('umbrella_idle_01', 20, 120, 10)] * 2, mug=[('drink_idle', 20, 130, 10)] * 2, drink=[('drink_drinking', 60, 130, 10), ('drink_drinking', 12, 176, 10)],
   walk=[('walk_neutral', 0, 0, 0)] * 2, stroll=[('walk_stroll_01', 0, 0, 0)] * 2, run=[('run_neutral', 0, 0, 0)] * 2, runf=[('run_fast_01', 0, 0, 0)] * 2)
+def stiff_arm(d):   # an arm straight out and raised can be read as a salute: no movement may contain it
+    bad = np.zeros(len(d), bool)
+    for k in 'LR': S, E, H = (d[:, B[k + x], :3] for x in (' UpperArm', ' Forearm', ' Hand')); v = H - S; L = np.linalg.norm(v, axis=1); el = np.degrees(np.arcsin(v[:, 1] / L)); bad |= (L / (np.linalg.norm(E - S, axis=1) + np.linalg.norm(H - E, axis=1)) > .80) & (el > -8) & (el < 66)
+    return bad.any()
 def clip(sex, spec, name):
-    f, a, b, n = spec; d = np.load(f'{WORK}/an/{sex}_{f}.npz')['fr'].copy(); fps = 15; v = 0
+    f, a, b, n = spec; src = sex
+    if f[1] == ':': src, f = f.split(':')
+    d = np.load(f'{WORK}/an/{src}_{f}.npz')['fr'].copy(); d[..., 1] += 0 if src == sex else .02; fps = 15; v = 0
     if name in ('walk', 'stroll', 'run', 'runf'):   # one step pair on the spot; the way covered is kept as a number
         fps = 30; T = len(d) - 1; dz = d[-1, 0, 2] - d[0, 0, 2]; dx = d[-1, 0, 0] - d[0, 0, 0]; t = np.arange(len(d))[:, None]; d[:, :, 2] -= t / T * dz; d[:, :, 0] -= t / T * dx; d = d[:-1]; v = dz / T * fps; return d, fps, v
-    s = d[a:b].copy()
+    s = d[a:b].copy(); assert not stiff_arm(s), (sex, f)
     if n:
         pre = d[a - n:a]; e = s[-n:]; w = ((np.arange(n) + 1) / (n + 1))[:, None, None]; w = w * w * (3 - 2 * w); q = pre.copy(); sg = np.sign((q[..., 3:] * e[..., 3:]).sum(-1, keepdims=True)); q[..., 3:] *= np.where(sg == 0, 1, sg); m = e * (1 - w) + q * w; m[..., 3:] = unit(m[..., 3:]); s[-n:] = m
+    assert not stiff_arm(s), (sex, f)
     return s, fps, v
 def solve(fr, rest, coat, sex, hold=1):   # joint turns on this skeleton -> turn and shift of every skin point
     n = len(fr); Q = fr[..., 3:].copy(); pos = np.zeros((n, NB, 3)); Rr = Ro.from_quat(rest[:, 3:])
@@ -119,7 +126,7 @@ def main():
     def signs(g, a, b, t, hp):
         up = unit(np.array([.03, 1, .05])); top = g + up * 1.32; st = tube(g - up * .30, top, .0115, 6, WOOD); w, h = 1.0, .72; m = 7; x = np.linspace(-.5, .5, m); G = []; 
         for sd in (0, 1):
-            for yy in (-.5, .5): G.append(np.stack([x * w, np.full(m, yy * h), .055 * (4 * x * x) - .03 + (0.034 if not sd else 0.028) + .012 * yy], -1))
+            for yy in (-.5, .5): G.append(np.stack([x * w, np.full(m, yy * h), .055 * (4 * x * x) - .03 + (0.054 if not sd else 0.048) + .012 * yy], -1))
         P = np.concatenate(G); bend = P[:, 2]; c = top - up * h * .40; f = unit(np.array([0, -up[2], 1.])); P = c + np.stack([P[:, 0], P[:, 1] * up[1], P[:, 1] * up[2] + bend], -1); N = np.zeros_like(P); N[:, 0] = -np.tile(x, 4) * .4; N[:, 2] = 1; N[2 * m:] *= -1; T = []
         for i in range(m - 1): T += [(i, i + 1, m + i + 1), (i, m + i + 1, m + i), (2 * m + i, 3 * m + i + 1, 2 * m + i + 1), (2 * m + i, 3 * m + i, 3 * m + i + 1)]
         UV = np.concatenate([np.stack([x + .5, 0 * x], -1), np.stack([x + .5, 0 * x + 1], -1)] * 2); bd = (P, unit(N), UV, np.array(T), np.full(len(P), BOARD), np.r_[np.ones(2 * m), np.zeros(2 * m)]); return dict(sign=merge([st, bd]))

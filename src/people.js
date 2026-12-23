@@ -47,7 +47,7 @@ void person(out vec3 oP,out vec3 oN){
   vec3 P=position/12000., N=normal; vRest=P; float seed=vHa.w;
   // nobody is quite like the next: face, build
   vec3 h=fract(seed*vec3(13.7,29.3,47.9))-.5; float hd=aJ.x==5.?aW.x:0.; if(vPart<9.5){ vec3 c=vec3(0.,1.60,.03); P=c+(P-c)*(1.+hd*h*vec3(.13,.10,.10)); P+=N*(1.-hd)*(vPart==1.?h.x*.016+.002:0.); }
-  float t=uTime+vCo.w*97., e=B.w*(.35+uCheer)*(.62+.38*sin(uTime*.45+vCo.w*50.)), k=smoothstep(.42,.60,e); if(B.w<-1.5) k=1.; else if(B.w<0.) k=smoothstep(.55,.75,sin(uTime*.23+vCo.w*60.));
+  float t=uTime+vCo.w*97., e=B.w*(.35+uCheer)*(.62+.38*sin(uTime*.45+vCo.w*50.)), k=smoothstep(.49,.53,e); if(B.w<-1.5) k=1.; else if(B.w<0.) k=smoothstep(.60,.70,sin(uTime*.23+vCo.w*60.));
   float ts=B.w<-2.5?-3.-B.w:t*B.z; vec3 cE=vec3(E.xy,D.w);
   if(k<=.001) pose(D.xyz,ts,P,N,oP,oN); else if(k>=.999) pose(cE,ts,P,N,oP,oN); else { vec3 p2,n2; pose(D.xyz,ts,P,N,oP,oN); pose(cE,ts,P,N,p2,n2); oP=mix(oP,p2,k); oN=normalize(mix(oN,n2,k)); }
 #ifdef PROP
@@ -63,29 +63,29 @@ const FRAG_PARS = `
 varying vec2 vU; varying vec3 vRest; flat varying vec4 vCo,vHa; flat varying vec3 vFw; varying vec3 vM; flat varying float vPart; uniform sampler2D pPhoto,pPhotoN,pCloth,pDigits; uniform float uNight; float pRough,pSkin,pSheen; vec3 pN;
 mat3 pTan(vec3 e,vec3 n,vec2 u){ vec3 q0=dFdx(e),q1=dFdy(e); vec2 s0=dFdx(u),s1=dFdy(u); vec3 a=cross(q1,n),b=cross(n,q0); vec3 T=a*s0.x+b*s1.x,B=a*s0.y+b*s1.y; float d=max(dot(T,T),dot(B,B)); float k=d<1e-20?0.:inversesqrt(d); return mat3(T*k,B*k,n); }`;
 const ALBEDO = `
-  vec2 gx=dFdx(vU), gy=dFdy(vU); float pt=floor(vPart+.5); pSkin=0.; pSheen=0.; pRough=.85; pN=vec3(0.,0.,1.); vec3 al; float seed=vHa.w;
+  vec3 vm=clamp(vM,vec3(0.),vec3(1.,1.,3.)); vec2 gx=dFdx(vU), gy=dFdy(vU); float pt=floor(vPart+.5); pSkin=0.; pSheen=0.; pRough=.85; pN=vec3(0.,0.,1.); vec3 al; float seed=vHa.w;
   if(pt==0.||pt==4.||pt==5.||pt==6.||pt==7.||pt==9.){ vec4 c=textureGrad(pPhoto,vU,gx,gy), n=textureGrad(pPhotoN,vU,gx,gy); al=c.rgb; pN=vec3(n.xy*2.-1.,0.); float lu=dot(al,vec3(.3,.6,.1));
     if(pt==0.){ pSkin=1.; al*=mix(vec3(.90,.86,.84),vec3(1.06,1.03,1.02),fract(seed*7.3)); al=mix(al,al*vec3(1.10,.90,.88),.5*fract(seed*3.1)); pRough=.62-n.b*.34; }
     else if(pt==5.){ if(c.a<.42) discard; al*=mix(.55,1.15,fract(seed*5.7)); pRough=.55; }
     else if(pt==7.){ pRough=.12; al*=.9; }
     else if(pt==6.){ al=(fract(seed*17.)<.6?vec3(.018,.019,.022):vHa.rgb*.6)*clamp(lu*2.6,.35,1.4); pRough=.9; pN*=.6; pSheen=.5; }
-    else if(pt==9.){ float l=clamp(lu*3.2+.55,.45,1.25); l=mix(1.,l,.6); if(vM.y>.5){ al=vCo.rgb*l; } else al=vec3(.016,.017,.022)*l*1.2; pRough=.6; pSheen=.25; pN*=.8;
-      vec2 b=(vRest.xy-vec2(0.,1.27))/vec2(.115,.085); if(vM.y>.5&&vRest.z>.02&&abs(b.x)<1.&&abs(b.y)<1.&&vFw.y<.5){ al=vec3(.82); pRough=.5; if(b.y>.62) al=vHa.rgb; vec2 q=vec2((b.x*.5+.5)*1.12-.06,(b.y*.5+.5)/.62-.12); float k=floor(q.x*4.); if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){ float d=floor(fract(seed*pow(10.,k)*3.17)*10.); al*=texture2D(pDigits,vec2((d+fract(q.x*4.)*.8+.1)/10.,q.y)).rgb; } } }
+    else if(pt==9.){ float l=mix(1.,clamp(lu*3.2+.55,.45,1.25),.14); bool top=vRest.y>.885; if(top){ al=vCo.rgb*l; al=mix(al,vHa.rgb*l,step(abs(abs(vRest.x)-.19+.25*(vRest.y-1.3)),.012)*step(1.1,vRest.y)); } else al=(fract(seed*19.)<.75?vec3(.016,.017,.022):vHa.rgb*.35)*l; pRough=.6; pSheen=.25; pN*=.8;
+      vec2 b=(vRest.xy-vec2(0.,1.27))/vec2(.115,.085); if(top&&vRest.z>.02&&abs(b.x)<1.&&abs(b.y)<1.){ al=vec3(.82); pRough=.5; if(b.y>.62) al=vHa.rgb; vec2 q=vec2((b.x*.5+.5)*1.12-.06,(b.y*.5+.5)/.62-.12); float k=floor(q.x*4.); if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){ float d=floor(fract(seed*pow(10.,k)*3.17)*10.); al*=texture2D(pDigits,vec2((d+fract(q.x*4.)*.8+.1)/10.,q.y)).rgb; } } }
     else { al*=mix(vec3(.55,.56,.60),vec3(1.05),fract(seed*11.)); pRough=.88; pSheen=.15; }
   } else { vec4 c=textureGrad(pCloth,vU,gx,gy); vec2 n=c.xy*2.-1.; float l=c.b*2.; pN=vec3(n,0.); l=mix(l,l*l,.35);
-    if(pt==1.){ al=vCo.rgb*(.82+.36*fract(seed*23.))*l*mix(.12,1.,vM.y); if(vU.y>.75){ pRough=.54; pSheen=.12; } else if(vU.y>.5){ pRough=.95; pSheen=.7; } else { pRough=.74; pSheen=.2; } }
+    if(pt==1.){ al=vCo.rgb*(.82+.36*fract(seed*23.))*(fract(seed*61.)<.35?.5:1.)*l*mix(.12,1.,vm.y); if(vU.y>.75){ pRough=.54; pSheen=.12; } else if(vU.y>.5){ pRough=.95; pSheen=.7; } else { pRough=.74; pSheen=.2; } }
     else if(pt==2.){ al=vHa.rgb*l; pRough=.95; pSheen=.8; }
     else if(pt==3.){ vec3 k=fract(seed*31.)<.45?vHa.rgb:fract(seed*31.)<.75?mix(vCo.rgb,vec3(.55,.5,.42),.7):vec3(.09,.09,.10); if(fract(seed*41.)<.35) k=mix(k,vec3(.62,.6,.54),step(.5,fract(vU.y*48.))); al=k*l; pRough=.95; pSheen=.8; }
-    else { al=vM.y<.5?vec3(.02,.019,.018)*l:mix(vec3(.30,.22,.15),vec3(.42,.38,.33),fract(seed*9.))*l; pRough=vM.y<.5?.35:.95; pSheen=vM.y<.5?0.:.8; } }
+    else { al=vm.y<.5?vec3(.02,.019,.018)*l:mix(vec3(.30,.22,.15),vec3(.42,.38,.33),fract(seed*9.))*l; pRough=vm.y<.5?.35:.95; pSheen=vm.y<.5?0.:.8; } }
   #ifdef PROP
   pN=vec3(0.,0.,1.); pSheen=0.; if(pt==10.){ al=vec3(.42,.29,.17)*(.8+.3*sin(vRest.y*160.+sin(vRest.x*300.))); pRough=.8; }
   else if(pt==12.){ al=mix(vec3(.45,.03,.03),vec3(.03,.07,.20),step(.5,fract(seed*3.))); float r=fract(vU.x*6.); al=mix(al,vec3(.8,.76,.66),step(abs(vU.y-.55),.10)*step(.3,r)); pRough=.22; }
   else if(pt==13.){ al=vec3(.10,.015,.012); pRough=.1; }
   else if(pt==14.){ float r=floor(vU.x*10.); al=mix(vec3(.9,.55,.12),mix(vHa.rgb,vec3(.9,.8,.5),.3),step(.5,fract(r*.5))); pRough=.8; }
-  else if(pt==11.){ al=vM.y>.5?texture2D(pSigns,(vU*.985+.0075)/pGrid+pCell).rgb:vec3(.44,.33,.21); pRough=.85; }
+  else if(pt==11.){ al=vm.y>.5?texture2D(pSigns,(vU*.985+.0075)/pGrid+pCell).rgb:vec3(.44,.33,.21); pRough=.85; }
   #endif
   if(pt==1.||pt==2.||pt==3.) al=mix(vec3(dot(al,vec3(.25,.65,.1))),al,.86);
-  float ao=vM.x*vM.x; diffuseColor.rgb=al*mix(.62,1.,ao);`;
+  float ao=vm.x*vm.x; diffuseColor.rgb=al*mix(.62,1.,ao);`;
 function person(o) { // o: weights, prop, signs
   const m = new THREE.MeshStandardMaterial({ roughness: 0.9, side: o.lod === 0 || o.prop ? THREE.DoubleSide : THREE.FrontSide }), def = (o.prop ? '#define PROP\n' : '') + (o.near ? '#define NEAR\n' : '');
   m.onBeforeCompile = (s) => {
@@ -110,7 +110,7 @@ function farMat(u) {
         float e=B.w*(.35+uCheer)*(.62+.38*sin(uTime*.45+vCo.w*50.)); float ps=E.w<-.5?3.:((e>.5||B.w<-1.5)?1.+step(0.,sin(uTime*2.4+vCo.w*70.)):0.); float hop=ps>0.&&ps<3.?abs(sin(uTime*3.+vCo.w*30.))*.05:0.; vec3 objectNormal=vec3(0.,1.,0.);`)
       .replace('#include <begin_vertex>', 'vec3 transformed=A.xyz+(rt*position.x*1.2+vec3(0.,position.y*2.4-.05+hop,0.))*B.y; float cl=A.w*32.+ps*8.+dir; vU=(vec2(mod(cl,32.),15.-floor(cl/32.))+vec2(position.x+.5,position.y))/vec2(32.,16.); vM=vec3(1.,1.,position.y*2.4);');
     s.fragmentShader = light(s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vU; flat varying vec4 vCo,vHa; flat varying vec3 vFw,vR,vT; varying vec3 vM; uniform sampler2D pFar,pFarN; uniform float uNight; float pSkin,pSheen;')
-      .replace('#include <map_fragment>', 'vec4 c=texture2D(pFar,vU); if(c.a<.4) discard; vec4 n=texture2D(pFarN,vU); float cm=clamp(n.b*2.-1.,0.,1.), hm=clamp(1.-n.b*2.,0.,1.), ao=1.; pSkin=0.; pSheen=.3; float seed=vHa.w; vec3 al=c.rgb; al=mix(al,vCo.rgb*(.82+.36*fract(seed*23.))*c.g*2.,cm); al=mix(al,vHa.rgb*c.g*2.,hm); diffuseColor.rgb=al;')
+      .replace('#include <map_fragment>', 'vec4 c=texture2D(pFar,vU); if(c.a<.4) discard; vec4 n=texture2D(pFarN,vU); float cm=clamp(n.b*2.-1.,0.,1.), hm=clamp(1.-n.b*2.,0.,1.), ao=1.; pSkin=0.; pSheen=.3; float seed=vHa.w; vec3 al=c.rgb; al=mix(al,vCo.rgb*(.82+.36*fract(seed*23.))*(fract(seed*61.)<.35?.5:1.)*c.g*2.,cm); al=mix(al,vHa.rgb*c.g*2.,hm); diffuseColor.rgb=al;')
       .replace('#include <normal_fragment_maps>', 'vec2 q=n.xy*2.-1.; normal=normalize((viewMatrix*vec4(vR*q.x+vec3(0.,1.,0.)*q.y+vT*sqrt(max(.03,1.-dot(q,q))),0.)).xyz);'), '');
   }; m.customProgramCacheKey = () => 'personfar'; return m;
 }

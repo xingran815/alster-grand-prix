@@ -21,6 +21,8 @@ def relief(k):
         f = f'{WORK}/drape/{k}.npz'; d = np.load(f) if os.path.exists(f) else None
         if d is None: RELIEF[k] = np.zeros((8, 8))
         else: G = d['G']; c = G.mean(1, keepdims=True); n = unit((G - c) * [1, 1, 0]); h = ((d['P'] - G) * n).sum(-1); h -= g1(g1(h, h.shape[1] * .3, axis=1, mode='wrap'), h.shape[0] * .3, axis=0); RELIEF[k] = g1(g1(h, 3, axis=1, mode='wrap'), 2, axis=0)
+        if 'puffer' in k:   # round tubes: seams in, middle out
+            h = RELIEF[k]; l = 1.0 if 'body' in k else .62; p = np.sin(np.pi * (((np.arange(len(h)) / (len(h) - 1) * l - .046) / .092) % 1)); RELIEF[k] = (h - h.mean(1, keepdims=True)) * .5 + (p[:, None] ** .6 - .6) * .016
     return RELIEF[k]
 def rel_at(k, u, v): h = relief(k); return h[np.clip((v * (h.shape[0] - 1)).round().astype(int), 0, h.shape[0] - 1), (u * h.shape[1]).round().astype(int) % h.shape[1]]
 
@@ -119,7 +121,7 @@ class Dress:
         o = s.o; kind = o['coat']; nu = [22, 14, 8][lod]; end = s.dist[-1]; u = cols(nu); part = COAT; seam = .092
         if kind == 'puffer': st = [seam / 2, seam, seam * 2][lod]; d = np.arange(0, end, st); d = np.append(d[:-1], end) if len(d) > 1 else d
         else: d = np.unique(np.r_[np.linspace(0, .22, [6, 4, 2][lod]), np.linspace(.22, end, [8, 5, 3][lod])])
-        G = s.at(s.G, d, u); W = s.at(s.W, d, u); U, V = np.meshgrid(u, d); n = G - np.stack([0 * V, G[..., 1], np.interp(d, s.dist, s.G[:, :, 2].mean(1))[:, None] + 0 * U], -1); n[..., 1] = np.where(d < .2, .1, 0)[:, None]; n = unit(n); amp = dict(puffer=1.15, wool=.9, parka=1.0)[kind] * [1, .8, .4][lod]
+        G = s.at(s.G, d, u); W = s.at(s.W, d, u); U, V = np.meshgrid(u, d); n = G - np.stack([0 * V, G[..., 1], np.interp(d, s.dist, s.G[:, :, 2].mean(1))[:, None] + 0 * U], -1); n[..., 1] = np.where(d < .2, .1, 0)[:, None]; n = unit(n); amp = dict(puffer=1.15, wool=.35, parka=.6)[kind] * [1, .8, .4][lod]
         G = G + n * (np.clip(rel_at(kind + '_body', U % 1, 1 - V), -.010, .018) * amp * (1 if kind == 'puffer' else ss(end, end - .15, V)))[..., None]; uv = puv(kind + '_body', U, 1 - V)
         # the hem turns in
         e = G[-1:].copy(); c = e[:, :-1].mean(1, keepdims=True); inn = c + (e - c) * .93; inn[..., 1] += .012; inn2 = c + (e - c) * .80; inn2[..., 1] += .07; G = np.concatenate([G, e * [1, 1, 1] + [0, -.004, 0], inn, inn2] if lod < 2 else [G, inn]); k = 3 if lod < 2 else 1; W = np.concatenate([W] + [W[-1:]] * k); uv = np.concatenate([uv] + [uv[-1:]] * k); mk = np.ones(G.shape[:2]); mk[-(k - 1 or 1):] = .25; out.grid(G, uv, W, part, flip='ring', mask=mk)
@@ -255,7 +257,11 @@ def person(name, o):
             if g == 'head' and name != 'Male_Adult_17': part[(pu[:, 0] > .19) & (pu[:, 0] < .33) & (pu[:, 1] < .15)] = EYE
             if g == 'hand' and o.get('gloves'): pv = pv + N * .0022
             if g == 'hair': cv = np.cross(pv[T2[:, 1]] - pv[T2[:, 0]], pv[T2[:, 2]] - pv[T2[:, 0]])
-            out.add(pv, N, pu, W, T2, part, photo=vm)
+            mk = np.ones(len(pv))
+            if run and g == 'body':   # long-sleeved running top over tights; the shoes stay as photographed
+                dm = W.argmax(1); foot = np.isin(dm, [B[q] for q in ('L Foot', 'R Foot', 'L Toe0', 'R Toe0')]) & (pv[:, 1] < .13); arm = np.isin(dm, [B[k + q] for k in 'LR' for q in (' UpperArm', ' Forearm', ' Clavicle')]); part[~foot] = SHIRT; mk = np.where(arm, 1, np.clip((pv[:, 1] - (J['L Thigh'][1] - .035)) / .10 + .5, 0, 1)); ft = foot[T2].any(1) & ~foot[T2].all(1)
+                add = T2[ft]; new = len(pv) + np.arange(add.size); pv = np.vstack([pv, pv[add.ravel()]]); N = np.vstack([N, N[add.ravel()]]); pu = np.vstack([pu, pu[add.ravel()]]); W = np.vstack([W, W[add.ravel()]]); vm = np.r_[vm, vm[add.ravel()]]; mk = np.r_[mk, np.zeros(add.size)]; part = np.r_[part, np.full(add.size, SHIRT)]; T2 = T2.copy(); T2[ft] = new.reshape(-1, 3)
+            out.add(pv, N, pu, W, T2, part, photo=vm, mask=mk)
         if coat: D.emit_coat(out, lod)
         D.emit_hat(out, lod); D.emit_scarf(out, lod); lods.append(out)
     # soft shade where cloth and body come close, from rays over the finest mesh
