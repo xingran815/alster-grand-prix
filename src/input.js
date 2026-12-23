@@ -8,7 +8,7 @@ export class Input {
     this.down = new Set(); this.steer = 0; this.touch = { x: 0, drift: false, item: false, brake: false, back: false }; this.on = on; this.isTouch = false; this.active = false;
     addEventListener('keydown', (e) => {
       const a = KEYS[e.code]; if (e.code === 'KeyP' || e.code === 'Escape') { if (!e.repeat) on('pause'); return; } if (e.code === 'KeyM') { if (!e.repeat) on('mute'); return; }
-      if (!a) return; if (this.active) e.preventDefault(); if (!e.repeat) { this.down.add(e.code); this.setTouch(false); }
+      if (!a) return; if (this.active) e.preventDefault(); if (!e.repeat || (this.active && e.code !== 'Enter' && !this.down.has(e.code))) { this.down.add(e.code); this.setTouch(false); } // a key held through a pause counts again
     });
     addEventListener('keyup', (e) => this.down.delete(e.code)); addEventListener('blur', () => this.clear());
     addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') this.setTouch(true); }, true);

@@ -45,3 +45,21 @@ export const DRIVERS = [
   { name: 'Ole', role: 'Tree seller', body: 0x2f7d3a, trim: 0xf3f3f3, coat: 0x2f7d3a, hat: 'santa' },
   { name: 'Möwe', role: 'Lunch thief', body: 0xdfe6ea, trim: 0xf08a1c, coat: 0xf4f6f8, hat: 'gull' },
 ];
+
+// Hidden finds: what to look for (shown until it is found), and the true story behind it.
+export const FINDS = [
+  { id: 'late', name: 'No rush', hint: 'Everybody drives off at once. Must you?', text: 'In the snowstorm of January 2026 hardly a train left Hamburg on time.' },
+  { id: 'swan', name: 'Your Majesty', hint: 'Mind your manners on the frozen Alster.', text: 'The Alster swans have been under protection for centuries. A rule from 1664 even punished those who insulted them.', src: 'https://www.hamburg-tourism.de/sehen-erleben/sehenswuerdigkeiten/alsterschwaene/' },
+  { id: 'slip', name: 'Caught in 1960', hint: 'The speed display on the Reeperbahn smiles at slow drivers. What does it do at 142?', text: 'In August 1960 five young musicians from Liverpool played their first night in the Grosse Freiheit. They called themselves the Beatles.', src: 'https://en.wikipedia.org/wiki/The_Beatles_in_Hamburg' },
+  { id: 'trumpet', name: 'The tower keeper', hint: 'At the harbour birthday, slow down and listen to the Michel.', text: 'A trumpeter plays a hymn from the tower of the Michel twice a day, to all four points of the compass.', src: 'https://www.evangelisch.de/inhalte/145226/01-08-2017/michel-tuermer-horst-huhn-und-josef-thoene-choral-hamburg' },
+  { id: 'porpoise', name: 'Visitor from the sea', hint: 'Cross the Elbe with a trick and land in the very middle.', text: 'In spring, harbour porpoises follow the smelt up the Elbe, some as far as the harbour.', src: 'https://de.wikipedia.org/wiki/Schweinswale' },
+  { id: 'rat', name: 'Tile rat', hint: 'Be polite, even upside down.', text: 'Glazed tiles in the old Elbe tunnel of 1911 show the life of the river: fish, crabs, and rats around an old boot.', src: 'https://en.wikipedia.org/wiki/Old_Elbe_tunnel' },
+  { id: 'hossa', name: 'Hossa!', hint: 'Party trucks have roofs. Three in a row.', text: 'Every summer trucks full of music roll through St. Pauli, and half the city sings along.' },
+  { id: 'gulls', name: 'Right of way', hint: 'Someone wants to cross the Grosse Freiheit. Let them.', text: 'Four of them, one behind the other, on a crossing. Hamburg has always had an ear for bands.' },
+  { id: 'melody', name: 'Street music', hint: 'The festival street has eight keys. Play them all.', text: 'For four days in September hundreds of bands play in the bars and clubs around the Reeperbahn.', src: 'https://www.reeperbahnfestival.com/en/' },
+  { id: 'bananas', name: 'Bananas, bananas!', hint: 'Before the auction hall, three crates are a bargain.', text: 'On the Fischmarkt early on Sundays, market criers sell fruit by the basket, very loudly.', src: 'https://www.hamburg-tourism.de/sehen-erleben/hamburg-maritim/fischmarkt/' },
+  { id: 'button', name: 'Press here', hint: 'Small world, green button.', text: 'Visitors of the model world in the Speicherstadt can press about 200 buttons and set something in motion.', src: 'https://en.wikipedia.org/wiki/Miniatur_Wunderland' },
+  { id: 'mors', name: 'Hummel, Hummel', hint: 'Greet the driver with the most famous name in town.', text: 'Children teased the water carrier Hummel with his nickname. His answer, "Mors, Mors!", was not polite. Today it is how people from Hamburg greet each other far from home.', src: 'https://en.wikipedia.org/wiki/Hans_Hummel' },
+  { id: 'everyone', name: 'One Moin each', hint: 'Seven rivals, one word.', text: 'Moin works all day and all night. Said twice it already counts as chatter.' },
+  { id: 'bread', name: 'Fresh from the oven', hint: 'The name of the game sounds best five times in a row.', text: 'The Franzbrötchen, flat, sweet and full of cinnamon, comes from Hamburg.', src: 'https://en.wikipedia.org/wiki/Franzbr%C3%B6tchen' },
+];
