@@ -91,7 +91,7 @@ export class Ctx {
   trees(a, b, gap, off, o = {}) { for (const sd of o.side ? [o.side] : [-1, 1]) for (let s = a + this.r() * gap; s < b; s += gap * this.r.range(0.75, 1.3)) { this.at(s, sd * (this.hw(s) + off + this.r() * (o.spread || 1)), 0); (o.fir && this.r() < o.fir) ? P.fir(this.b, this.r.range(4, 9), o.lights !== false, this.r) : P.bare(this.b, this.r.range(8, 11.5), this.r, o); } }
   people(a, b, side, off, depth, per, o = {}) {
     const r = this.r, coats = o.coats || [0x2a3550, 0x7a2a2a, 0x3a4a3a, 0x8a6a3a, 0x222428, 0x5a3a6a, 0xb8b2a4, 0x2a6a7a, 0xa8421e], hats = o.hats || [0xc8322a, 0xf0ece0, 0x2f5a8a, 0x222222, 0xe0a030, 0x4a8a5a], n = Math.round((b - a) * per * Q.crowd);
-    for (let i = 0; i < n; i++) { const s = a + ((i + r()) / n) * (b - a), row = r() * r() * depth, x = side * (this.hw(s) + off + row), m = this.mat(s, x, o.y || 0, (side > 0 ? -1 : 1) * Math.PI / 2 + (r() < (o.turn || 0) ? Math.PI : 0) + r.range(-1, 1) * (o.turn ? 1.1 : 0.4)); if (this.T.fl[Math.floor(this.s0 + s)] & F.GAP) continue; const sc = r.range(0.88, 1.1); m.scale(V.set(sc, sc, sc)); const c = o.pair ? r.pick(o.pair) : [r.pick(coats), r.pick(hats)]; const sg = o.signs && r() < o.signs, kind = !sg && o.mix && r.pick(o.mix); this.crowd.add(m, c[0], c[1], o.amp ?? 1, sg ? r.int(0, (o.nSigns || 8) - 1) : -1, kind ? { kind } : {}); if (o.lightsP && r() < o.lightsP) { this.b.at(m); this.b.light(0.25, 1.5, 0.35, 0.34, o.lightCol || 0xffc070, 1.5, r()); } }
+    for (let i = 0; i < n; i++) { const s = a + ((i + r()) / n) * (b - a), row = r() * r() * depth, x = side * (this.hw(s) + off + row), m = this.mat(s, x, o.y || 0, (side > 0 ? -1 : 1) * Math.PI / 2 + (r() < (o.turn || 0) ? Math.PI : 0) + r.range(-1, 1) * (o.turn ? 1.1 : 0.4)); if (this.T.fl[Math.floor(this.s0 + s)] & F.GAP) continue; const sc = r.range(0.88, 1.1); m.scale(V.set(sc, sc, sc)); const c = o.pair ? r.pick(o.pair) : [r.pick(coats), r.pick(hats)]; const sg = o.signs && r() < o.signs, kind = !sg && o.mix && r.pick(o.mix); this.crowd.add(m, c[0], c[1], o.amp ?? 1, sg ? (o.sign0 || 0) + r.int(0, (o.nSigns || 8) - 1) : -1, kind ? { kind } : {}); if (o.lightsP && r() < o.lightsP) { this.b.at(m); this.b.light(0.25, 1.5, 0.35, 0.34, o.lightCol || 0xffc070, 1.5, r()); } }
   }
   sign(tex, w, h, s, x, y, ry = 0, o = {}) { const m = sign(tex, w, h, o); this.obj(m, s, x, y, ry); return m; }
   // Overhead gantry across the road.
@@ -109,7 +109,7 @@ function buildRoad(c, o) {
     prev = T.fl[Math.min(si, T.len - 1)] & F.GAP ? -1 : row;
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('rd', new THREE.Float32BufferAttribute(rd, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); if (o.blue) g.setAttribute('bx', new THREE.Float32BufferAttribute(bx, 1)); g.setIndex(idx);
-  const m = new THREE.Mesh(g, roadMaterial(o)); m.receiveShadow = true; m.name = 'road'; m.material.side = THREE.DoubleSide; c.g.add(m); c.road = m; return m;
+  const m = new THREE.Mesh(g, roadMaterial(o)); m.receiveShadow = true; m.name = 'road'; if (o.rainbow) m.renderOrder = -1; m.material.side = THREE.DoubleSide; c.g.add(m); c.road = m; return m;
 }
 
 // Advent calendar door between two months.
