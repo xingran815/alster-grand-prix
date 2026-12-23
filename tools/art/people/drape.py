@@ -11,7 +11,6 @@ J = {
  'wool_sleeve':   dict(c=.50, l=.62, nu=176, nv=220, slack=0.075, press=0, seam=0, fr=46, ten=18, bend=.9, g=.6, arm=1),
  'parka_body':    dict(c=1.22, l=1.0, nu=320, nv=280, slack=0.055, press=.5, seam=0, fr=46, ten=14, bend=.25, g=1, waist=.55),
  'parka_sleeve':  dict(c=.54, l=.62, nu=192, nv=224, slack=0.11, press=.5, seam=0, fr=46, ten=14, bend=.16, g=.6, arm=1),
- 'jersey_leg':    dict(c=.46, l=.95, nu=160, nv=320, slack=0.05, press=0, seam=0, fr=40, ten=14, bend=.3, g=.8, arm=1),
 }
 def grid(nu, nv, c, l, arm, bulge=0):
     th = np.arange(nu) / nu * 2 * np.pi; t = np.linspace(0, 1, nv); T, H = np.meshgrid(t, th, indexing='ij'); asp = 1 if arm else .74
