@@ -52,7 +52,7 @@ def drape(name, fat=.012, kind='puffer', quilt=.062, frames_=28, **bs):
     """kind puffer: seams held, chambers blown up; coat: extra cloth between collar, belt and cuffs crumples"""
     f = f'{CACHE}{name}.npz'; key = repr((fat, kind, quilt, frames_, sorted(bs.items())))
     if os.path.exists(f):
-        z = np.load(f, allow_pickle=True)
+        z = np.load(f)
         if str(z['key']) == key: return G(z['v'], z['f']), z['seam']
     g = remesh(base_shape(fat, **bs), .0085, 6); P = g.v
     cp, tq = [], []

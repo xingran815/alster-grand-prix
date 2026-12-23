@@ -1,7 +1,7 @@
 // Keyboard, touch and gamepad, merged into the one input object that the race reads.
 import { clamp, damp } from './util.js';
 
-const KEYS = { ArrowUp: 'gas', KeyW: 'gas', ArrowDown: 'brake', KeyS: 'brake', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'drift', ShiftLeft: 'drift', ShiftRight: 'drift', KeyE: 'item', Enter: 'item', ControlLeft: 'item', KeyC: 'look' };
+const KEYS = { ArrowUp: 'gas', KeyW: 'gas', ArrowDown: 'brake', KeyS: 'brake', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'drift', ShiftLeft: 'drift', ShiftRight: 'drift', KeyE: 'item', Enter: 'item', KeyC: 'look' };
 
 export class Input {
   constructor(on) {
@@ -31,14 +31,17 @@ export class Input {
     }
     document.getElementById('btn-pause').addEventListener('click', () => this.on('pause'));
   }
+  pad() { return navigator.getGamepads ? [...navigator.getGamepads()].find((p) => p && p.connected && p.mapping === 'standard') : null; }
+  // In menus: true once when the gamepad's A or Start button goes down.
+  press() { const p = this.pad(), d = !!p && [0, 9].some((i) => p.buttons[i]?.pressed), hit = d && !this.was; this.st = this.was = d; return hit; }
   // Steering eases in on the keyboard, so that short taps make small corrections.
   read(dt, clock) {
     const has = (a) => { for (const c of this.down) if (KEYS[c] === a) return true; return false; }, T = this.touch; let steer, gas = has('gas') ? 1 : 0, brake = has('brake') || T.brake ? 1 : 0, drift = has('drift') || T.drift, item = has('item'), look = has('look');
     const kx = (has('right') ? 1 : 0) - (has('left') ? 1 : 0); this.steer = kx && Math.sign(kx) !== Math.sign(this.steer) ? damp(this.steer, kx, 16, dt) : damp(this.steer, kx, kx ? 8.5 : 14, dt); if (!kx && Math.abs(this.steer) < 0.02) this.steer = 0; steer = kx || this.steer ? this.steer : T.x;
     if (this.isTouch && !brake) gas = clock > -0.9 ? 1 : 0; if (this.tap > 0) { this.tap--; item = true; }
     let back = has('brake') || T.back; if (!this.tap) T.back = false;
-    const pad = this.active && navigator.getGamepads ? [...navigator.getGamepads()].find((p) => p && p.connected && p.mapping === 'standard') : null;
-    if (pad) { const b = (i) => pad.buttons[i] && pad.buttons[i].value > 0.3, ax = pad.axes[0]; if (Math.abs(ax) > 0.14) steer = Math.sign(ax) * Math.pow((Math.abs(ax) - 0.14) / 0.86, 1.3); if (b(14)) steer = -1; if (b(15)) steer = 1; gas = Math.max(gas, b(0) || b(7) ? 1 : 0); brake = Math.max(brake, b(1) || b(6) ? 1 : 0); drift = drift || b(5) || b(4); item = item || b(2) || b(3); back = back || pad.axes[1] > 0.6; const s = b(9); if (s && !this.st) this.on('pause'); this.st = s; }
+    const pad = this.active && this.pad();
+    if (pad) { const b = (i) => pad.buttons[i] && pad.buttons[i].value > 0.3, ax = pad.axes[0]; if (Math.abs(ax) > 0.14) steer = Math.sign(ax) * Math.pow((Math.abs(ax) - 0.14) / 0.86, 1.3); if (b(14)) steer = -1; if (b(15)) steer = 1; gas = Math.max(gas, b(0) || b(7) ? 1 : 0); brake = Math.max(brake, b(1) || b(6) ? 1 : 0); drift = drift || b(5) || b(4); item = item || b(2) || b(3); back = back || pad.axes[1] > 0.6; const s = b(9); if (s && !this.st) this.on('pause'); this.st = s; this.was = s || b(0); }
     return { steer: clamp(steer, -1, 1), gas, brake, drift, item, back, look };
   }
 }

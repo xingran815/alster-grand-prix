@@ -43,7 +43,7 @@ export class Race {
     this.cruise = !!o.cruise; this.assist = o.assist ?? 0.3;
     this.events = []; this.t = 0; this.clock = -3.9; this.state = 'grid';
     this.startS = o.startS ?? 60; this.finishS = this.track.finishS;
-    this.shots = []; this.drops = []; this.gulls = [];
+    this.rubs = []; this.shots = []; this.drops = []; this.gulls = [];
     // Fast lookup of course entities by 10 m cell.
     this.ents = this.src.map((e) => ({ ...e, s0: e.s, x0: e.x, off: 0, taken: 0, dead: false }));
     this.cells = new Map(); this.movers = []; this.zones = [];
@@ -386,7 +386,7 @@ export class Race {
   collide(dt) {
     const K = this.karts;
     for (let i = 0; i < K.length; i++) {
-      const a = K[i]; a.drafting = false;
+      const a = K[i]; a.drafting = false; if (a.shove) { a.x += a.shove * dt; a.shove *= 1 - 4 * dt; }
       for (let j = 0; j < K.length; j++) {
         if (i === j) continue; const b = K[j], ds = b.s - a.s;
         if (ds > 3 && ds < 17 && Math.abs(b.x - a.x) < 1.5 && a.v > 26 && b.v > 22 && !a.air) a.drafting = true;
@@ -397,7 +397,8 @@ export class Race {
         const push = (KART_W * 2 - 0.2 - Math.abs(dx)) * 0.5 * sign(dx || i - j);
         a.x -= push * 0.35; b.x += push * 0.35;
         const dv = a.v - b.v; if (ds > 1 && dv > 0) { a.v -= dv * 0.25; b.v += dv * 0.2; } else if (ds < -1 && dv < 0) { b.v += dv * 0.25; a.v -= dv * 0.2; }
-        if (!(a.touchT > this.t)) { a.touchT = this.t + 0.4; this.emit('kartBump', a, { other: b.id, hard: Math.abs(dv) + 2 }); }
+        // One bump for each contact, however long the two rub along each other; another only for a hard knock.
+        const c = i * 8 + j, q = this.rubs[c] || (this.rubs[c] = { t: -9, e: -9 }); if (this.t - q.t > 0.6 || (Math.abs(dv) > 7 && this.t - q.e > 0.8)) { q.e = this.t; this.emit('kartBump', a, { other: b.id, hard: Math.abs(dv) + 2 }); a.shove = -3.5 * sign(push); b.shove = -a.shove; } q.t = this.t;
       }
       if (a.drafting) { a.draft = Math.min(2, a.draft + dt); if (a.draft > 1.5 && a.boost <= 0) { this.boost(a, 0.7, 0.95, 'draft'); a.draft = 0; } } else a.draft = Math.max(0, a.draft - dt * 2);
     }
@@ -434,6 +435,8 @@ export class Race {
     }
     const avoid = (s, x, r) => { const ds = s - k.s; if (ds > 0 && ds < 14 + k.v * 0.7 && Math.abs(x - tx) < r + 1.5) tx = x + (r + 2) * (Math.abs(x + (r + 2)) < hw + 1 && (k.x > x || x < -hw + r + 1) ? 1 : -1); };
     if (k.star <= 0) { for (const m of this.movers) if (m.on && !m.gone) avoid(m.s, m.x, m.r); for (const d of this.drops) avoid(d.s, d.x, 0.7); }
+    // Rivals keep a kart's width from each other and stay out of the space right behind the player, where the camera is.
+    if (!k.human) for (const q of this.karts) { const ds = q.s - k.s; if (q === k || ds < -3 || ds > (q.human ? 13 : 8) || Math.abs(q.x - tx) > 2.9) continue; const a = q.x + 3 * sign(k.x - q.x), b = q.x - 3 * sign(k.x - q.x); tx = Math.abs(a) < hw + 0.6 ? a : b; }
     tx = clamp(tx, -hw - 0.4, hw + 0.4);
     const want = Math.atan2((tx - k.x) * 1.15, 11 + k.v * 0.42);
     inp.steer = clamp((want - k.phi) * 3.4, -1, 1); inp.brake = 0; inp.gas = 1;
@@ -446,7 +449,7 @@ export class Race {
     if (!k.human) {
       const gap = this.me.s - k.s, L = this.level;
       const spread = (4 - k.id) * 9;
-      k.perf = L.top * k.skill + clamp((gap + spread) / 260, -1, 1.2) * L.band;
+      k.perf = L.top * k.skill + clamp((gap + spread) / 260, -1, 1.2) * L.band; if (Math.abs(this.me.x - k.x) < 2.6 && Math.abs(gap) < 10) k.perf *= gap > 1 ? 0.94 : gap < -1 ? 1.03 : 1;
     } else k.perf = 1;
     inp.item = false;
     if (k.item) {
