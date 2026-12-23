@@ -1,15 +1,17 @@
 // Everything written on the screen during a race and on the results.
-import { MONTHS, DRIVERS } from './content.js';
+import { MONTHS, DRIVERS, FINDS } from './content.js';
 import { ITEMS } from './race.js';
 import { ICONS } from './icons.js';
+import { chainOf } from './style.js';
 
 const $ = (id) => document.getElementById(id), css = (n) => '#' + n.toString(16).padStart(6, '0');
 export const time = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 const TH = ['', 'st', 'nd', 'rd'], el = (tag, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; e.className = cls; return e; };
 const again = (e, cls = 'hit') => { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); };
 const HELP = [
-  ['Keyboard', [['Up or W', 'Gas. Hold it from "1" for a rocket start'], ['Down or S', 'Brake and reverse'], ['Left, Right or A, D', 'Steer'], ['Space or Shift', 'Hold in a bend to drift, let go for a boost. Press in the air for a trick'], ['E or Enter', 'Use the item. Hold Down to throw it backwards'], ['C', 'Look back'], ['P or Esc, M', 'Pause, sound']]],
-  ['Phone', [['Left thumb', 'Slide to steer. The gas is always on'], ['Drift', 'Hold in a bend, let go for a boost. Tap in the air for a trick'], ['Item', 'Tap to use it. Swipe down to throw it backwards']]],
+  ['Keyboard', [['Up or W', 'Gas. Hold it from "1" for a rocket start'], ['Down or S', 'Brake and reverse'], ['Left, Right or A, D', 'Steer'], ['Space or Shift', 'Hold in a bend to drift, let go for a boost. Press in the air for a trick, steer to choose which, press again for another'], ['E or Enter', 'Use the item. Hold Down to throw it backwards. Without an item: say Moin'], ['C', 'Look back'], ['P or Esc, M', 'Pause, sound']]],
+  ['Phone', [['Left thumb', 'Slide to steer. The gas is always on'], ['Drift', 'Hold in a bend, let go for a boost. Tap in the air for a trick, steer to choose which, tap again for another'], ['Item', 'Tap to use it. Swipe down to throw it backwards. Without an item: say Moin']]],
+  ['Driving with style', [['The ring', 'Drifts, tricks, close passes, high fives, roofs and anything you knock over fill it. One after the other counts more'], ['Volle Fahrt', 'When the ring is full, the next drift, trick or pad sets it off'], ['Moin', 'Greet a rival close by and you both get a push'], ['Hidden finds', `There are ${FINDS.length}. Some want speed, some want manners`]]],
   ['On the road', [['Red boxes', 'Hold an item'], ['Coins', 'Up to ten make you faster'], ['Glowing pads', 'Give a boost'], ['Golden stars', 'One on each stretch of the year, on the road or high above a jump. Can you find all eleven?']]],
 ];
 
@@ -17,12 +19,12 @@ export class Hud {
   constructor() {
     this.year = $('year'); this.marks = []; this.last = {};
     for (const [h, list] of HELP) { const d = document.createElement('dl'); for (const [a, b] of list) d.append(el('dt', a), el('dd', b)); $('help-body').append(el('h3', h), d); }
-    for (const m of MONTHS) { const s = document.createElement('section'), link = (src) => { const a = el('a', 'Source'); a.href = src; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; }; s.append(el('h3', m.name)); for (const c of m.cards) { s.append(el('p', `${c.date}: ${c.title}. ${c.text}`)); if (c.src) s.append(link(c.src)); } if (m.src) s.append(link(m.src)); $('facts-body').append(s); }
+    this.found = new Set(); this.done = {}; for (const m of MONTHS) { const s = document.createElement('section'), link = (src) => { const a = el('a', 'Source'); a.href = src; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; }; s.append(el('h3', m.name)); for (const c of m.cards) { s.append(el('p', `${c.date}: ${c.title}. ${c.text}`)); if (c.src) s.append(link(c.src)); } if (m.src) s.append(link(m.src)); $('facts-body').append(s); }
   }
   // Writes to the page only when something changed.
   set(id, v, how = (e, x) => { e.textContent = x; }) { if (this.last[id] === v) return false; this.last[id] = v; how($(id), v); return true; }
   start(G) {
-    this.last = {}; this.count = 9; $('hands').className = ''; for (const e of [$('toast'), $('count')]) { e.classList.remove('hit'); e.textContent = ''; }
+    this.last = {}; this.count = 9; $('hands').className = ''; for (const id of ['hint', 'say']) $(id).className = ''; this.tip = null; this.sayT = 0; for (const e of [$('toast'), $('count')]) { e.classList.remove('hit'); e.textContent = ''; }
     this.marks.forEach((d) => d.remove()); this.dots = G.order.map((o, i) => { const d = el('s', '', i ? '' : 'me'); d.style.setProperty('--c', css(DRIVERS[o].body)); return d; }).slice(0, G.race.karts.length); this.marks = [...this.dots]; this.year.append(...this.dots);
     $('place').hidden = G.race.cruise; this.got = new Set(); this.pos = G.race.me.pos; this.len = G.race.finishS;
   }
@@ -31,14 +33,39 @@ export class Hud {
     if (e.id !== 0) return;
     if (e.type === 'memory') { this.got.add(e.month); this.toast(`Golden star ${this.got.size} of ${MONTHS.length}`); const t = el('b'); t.style.left = this.along(e.s); this.year.append(t); this.marks.push(t); }
     else if (e.type === 'highfive') { this.set('hands', e.n, (d, n) => { d.children[1].textContent = n; }); again($('hands')); $('hands').classList.add('on'); }
+    else if (e.type === 'land' && e.n > 1) this.toast(`${['', '', 'Double', 'Triple'][Math.min(e.n, 3)]} trick`);
     else if (e.type === 'land' && e.air > 1.6) this.toast(`${e.air.toFixed(1)} s in the air`);
+    else if (e.type === 'fahrt') { this.done.full = 9; this.toast('Volle Fahrt!'); }
+    else if (e.type === 'row') this.toast('All three roofs!');
+    else if (e.type === 'egg') { const f = FINDS.find((q) => q.id === e.name), fresh = !this.found.has(e.name); this.found.add(e.name); if (f) this.toast(fresh ? `Found: ${f.name}` : f.name); }
+    else if (e.type === 'moin') { this.done.moin = 9; this.say(0, 'Moin!'); if (e.to === 'kart') this.reply = [0.45, e.who]; }
+    else if (e.type === 'gesabbel') this.say(0, 'Moin!', 'Gesabbel!');
+    else if (e.type === 'moinAll') this.toast(e.n ? 'Moin!' : 'Moin moin!');
+    else if (e.type === 'trick') this.done.trick = (this.done.trick || 0) + 1;
+    else if (e.type === 'driftLevel') this.done.drift = (this.done.drift || 0) + 1;
+    else if (e.type === 'use') this.done.item = (this.done.item || 0) + 1;
     else if (e.type === 'boost' && e.why === 'start') this.toast('Rocket start');
     else if (e.type === 'gullNear') this.toast('Seagull!');
     else if (e.type === 'finish') this.toast('Finish!');
   }
+  // A word from a driver, over the kart. then: what somebody by the road thinks of it.
+  say(who, text, then) { this.who = who; this.sayT = 1.1; $('say').textContent = text; $('say').className = 'on'; if (then) this.reply = [0.5, 0, then]; }
+  words(G, dt) {
+    if (this.reply && (this.reply[0] -= dt) <= 0) { const [, who, t] = this.reply; this.reply = null; this.say(who, t || (G.race.karts[who].mors ? 'Mors, Mors!' : 'Moin!')); }
+    if (this.sayT <= 0) return; this.sayT -= dt; const p = G.screenOf(this.who); if (this.sayT <= 0 || !p) { this.sayT = 0; $('say').className = ''; return; } $('say').style.transform = `translate(${Math.round(p[0])}px, ${Math.round(p[1])}px)`;
+  }
+  // Short hints exactly when they are of use, gone as soon as the player has done it twice. Not for those who have a best time.
+  hints(G, dt) {
+    const R = G.race, k = R.me, T = R.track, D = this.done, touch = document.body.classList.contains('touch'), key = (a, b) => (touch ? b : a), at = Math.floor(k.s + 12), bend = Math.abs(T.k[Math.min(at, T.len - 1)]) > 0.009;
+    const want = R.state !== 'race' || k.spin > 0 ? '' : k.air && k.trickOk && k.airT > 0.1 && !k.tricks && !k.trick && !(D.trick > 1) && !R.level.help ? 'trick' : k.full && !(D.full > 1) ? 'full' : k.item && !k.air && !(D.item > 1) ? 'item' : bend && !k.air && k.v > 20 && !(D.drift > 1) && !R.level.help ? 'drift' : !k.item && k.roll <= 0 && !(D.moin > 0) && D.item && R.karts.some((q) => q !== k && Math.abs(q.s - k.s - 3) < 9) ? 'moin' : '';
+    if (this.tip && (this.tip.t += dt) < (want === this.tip.k ? 3.6 : 0.9)) return; if (this.tip) { $('hint').className = ''; (this.seen ||= {})[this.tip.k] = R.t; this.tip = null; }
+    if (!want || this.veteran || R.t - (this.seen?.[want] ?? -99) < 9 || R.cruise && want === 'full') return; const [a, b] = { trick: [key('Space', 'Drift'), ' in the air: trick'], full: ['Ring full:', ' drift, jump or hit a pad'], item: [key('E', 'Item'), ' to use it'], drift: ['Hold ' + key('Space', 'Drift'), ' in the bend, then let go'], moin: [key('E', 'Item'), ' to say Moin'] }[want];
+    $('hint').replaceChildren(el('b', a), b); $('hint').className = 'on'; this.tip = { k: want, t: 0 };
+  }
   along(s) { return `${Math.min(1, s / this.len) * 100}%`; }
-  frame(G, countSound) {
-    const R = G.race, me = R.me;
+  frame(G, countSound, dt = 0.016) {
+    const R = G.race, me = R.me; this.words(G, dt); this.hints(G, dt);
+    this.set('ring', Math.round(me.swing), (e, v) => { e.style.setProperty('--p', v); }); const mul = chainOf(me.chain), st = me.fahrt > 0 ? 'fahrt' : me.full ? 'full' : ''; if (this.st !== st) { this.st = st; $('ring').className = st; } if (this.mul !== mul) { this.mul = mul; $('ring').lastElementChild.textContent = mul > 1 ? `×${mul}` : ''; if (mul > 1) again($('ring')); }
     if (this.set('place', me.pos, (e, v) => { e.children[0].textContent = v; e.children[1].textContent = TH[v] || 'th'; }) && me.pos < this.pos) again($('place'), 'up'); this.pos = me.pos;
     R.karts.forEach((k, i) => { this.dots[i].style.left = this.along(k.s); }); this.year.firstChild.style.width = this.along(me.s);
     this.set('clock', time(me.time), (e, v) => { e.children[0].textContent = v; }); this.set('coins', me.coins); this.set('stars', this.got.size); this.set('speed', Math.round(Math.abs(me.v) * 3.6), (e, v) => { e.children[0].textContent = v; });
@@ -50,6 +77,14 @@ export class Hud {
   results(G, best) {
     const R = G.race, me = R.me, i = me.finishPos; $('res-head').textContent = R.cruise ? 'That was 2026' : i === 1 ? 'You won the year' : `You finished ${i}${TH[i] || 'th'}`; $('res-sub').textContent = `${time(me.time)}${best ? ', your best time on this level' : ''}. ${me.coins} coins, ${this.got.size} of ${MONTHS.length} stars.`;
     $('res-stars').replaceChildren(...MONTHS.map((m, k) => el('span', `${m.short || m.name.slice(0, 3)} ${this.got.has(k) ? '★' : '☆'}`, this.got.has(k) ? 'got' : ''))); this.table(G);
+  }
+  style(G, photo) {
+    const k = G.race.me, p = k.points, i = [0, 220, 450, 750, 1100].findLastIndex((q) => p >= q); $('res-rank').textContent = ['Quiddje', 'Moin-Sager', 'Nordlicht', 'Käpt’n', 'Hamburger Original'][i]; const bits = [`${Math.round(p)} style points`, k.bestChain > 3 && `${k.bestChain} moves in a row`, k.fahrten && `${k.fahrten} × Volle Fahrt`, G.race.met.size && `${G.race.met.size} × Moin`].filter(Boolean); $('res-moves').textContent = `${i ? '' : 'Newcomer. '}${bits.join(', ')}.`;
+    $('shot').hidden = !photo; if (photo) { $('shot').firstElementChild.getContext('2d').drawImage(photo.canvas, 0, 0); $('shot').lastElementChild.textContent = photo.text; }
+  }
+  finds() {
+    const n = this.found.size; $('finds-sum').textContent = n ? `${n} of ${FINDS.length} found. The rest is still out there.` : `${FINDS.length} things are hidden along the way. Here is where to start.`; if (n === FINDS.length) $('finds-sum').textContent = 'All of them. You know this city better than most.';
+    $('finds-body').replaceChildren(...FINDS.map((f) => { const got = this.found.has(f.id), d = el('div', '', got ? 'got' : ''); d.append(el('b', got ? f.name : '?'), got ? f.text : f.hint); if (got && f.src) { const a = el('a', ' Source'); a.href = f.src; a.target = '_blank'; a.rel = 'noopener noreferrer'; d.append(a); } return d; }));
   }
   table(G) { $('res-list').replaceChildren(...(G.race.cruise ? [] : G.race.order.map((k, n) => { const li = el('li', '', k.human ? 'me' : ''); li.append(el('b', n + 1), el('span', k.human ? `${DRIVERS[G.order[k.id]].name} (you)` : DRIVERS[G.order[k.id]].name), el('span', k.done ? time(k.time) : 'driving')); return li; }))); }
 }

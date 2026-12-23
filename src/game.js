@@ -8,6 +8,8 @@ import { makeKart, poseKart, loadModels, S as PROP } from './models.js';
 import { loadPeople } from './people.js';
 import { loadBuildings, setSnow } from './buildings.js';
 import { loadGround } from './light.js';
+import { egg } from './style.js';
+import { Finds, bread } from './finds.js';
 import { Show } from './show.js';
 import { sweat, hiss, boil } from './heat.js';
 import { Particles, Tracks, Things, Flame } from './fx.js';
@@ -24,7 +26,7 @@ const DRIFT_COL = [0xffc890, 0x4aa8ff, 0xff8a20, 0xd860ff];
 export class Game {
   constructor(pic, course) { this.inWater = false; this.pic = pic; this.course = course; this.T = course.track; this.world = new World(course, pic.scene); this.karts = []; this.t = 0; this.acc = 0; this.hooks = []; this.cam = { yaw: 0, dist: 5.4, shake: 0, roll: 0, fov: 66, p: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), mode: 'chase' }; this.light = new THREE.Color(1, 1, 1); this.slow = this.clear = 0; this.shake = 1; }
   async load(step, begin) {
-    this.parts = new Particles(this.pic.scene); this.tracks = new Tracks(this.pic.scene); this.things = new Things(this.pic.scene, this.course); this.show = new Show(this.pic.scene, this.course, this.parts); const n = this.T.sections.length, clock = this.clock = { build: [], ready: [], warm: [] };
+    this.parts = new Particles(this.pic.scene); this.tracks = new Tracks(this.pic.scene); this.things = new Things(this.pic.scene, this.course); this.show = new Show(this.pic.scene, this.course, this.parts); this.finds = new Finds(this.pic.scene, this.course, this.parts); const n = this.T.sections.length, clock = this.clock = { build: [], ready: [], warm: [] };
     const bl = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false, alphaMap: blob(), polygonOffset: true, polygonOffsetFactor: -5 })); this.blob = bl; bl.visible = false;
     // December first, because the title stands there. begin() has to start a race on it.
     for (const i of [n - 1, ...Array(n - 1).keys()]) {
@@ -43,8 +45,8 @@ export class Game {
   // Files that every month needs. Call it once, before load().
   static files(step = () => {}) { let n = 0; const all = [loadGround(), loadBuildings(), loadPeople(), loadModels()]; return Promise.all(all.map((p) => p.then(() => step(++n / all.length)))); }
   start(o) {
-    this.opt = o; this.old = this.karts.flatMap((k) => [k, k.near, k.far].filter(Boolean)); for (const k of this.old) this.pic.scene.remove(k.g, k.shadow || k.g); this.things.clear(); this.show.reset(this.world); this.race = new Race(this.course, o); const order = [o.driver || 0]; for (let i = 0; i < 8; i++) if (i !== order[0]) order.push(i); this.order = order; this.karts = this.race.karts.map((k, i) => { const mk = (lod) => { const q = makeKart(DRIVERS[order[i]], lod); q.g.visible = false; q.flame = new Flame(q.body); this.pic.scene.add(q.g); return q; }, m = mk(i ? 1 : 0); m.near = i && Q.level ? mk(0) : null; k.name = DRIVERS[order[i]].name; k.def = order[i]; m.shadow = this.blob.clone(); m.shadow.visible = true; this.pic.scene.add(m.shadow); return m; });
-    if (o.month || o.at) { this.race.warp(this.T.sections[o.month || 0].s0 + (o.at ?? 14)); this.race.state = 'race'; this.race.clock = 0; this.race.me.time = 0; } this.sec = -1; this.inWater = false; this.clear = 0; this.acc = 0; this.t = 0; this.card = -1; this.enter(this.T.sectionAt(this.race.me.s), true); this.cam.mode = 'chase'; this.camera(0, true); this.slow = 0; this.finished = 0;
+    this.opt = o; this.old = this.karts.flatMap((k) => [k, k.near, k.far].filter(Boolean)); for (const k of this.old) this.pic.scene.remove(k.g, k.shadow || k.g); this.things.clear(); this.show.reset(this.world); this.finds.reset(); this.race = new Race(this.course, o); const order = [o.driver || 0]; for (let i = 0; i < 8; i++) if (i !== order[0]) order.push(i); this.order = order; this.karts = this.race.karts.map((k, i) => { const mk = (lod) => { const q = makeKart(DRIVERS[order[i]], lod); q.g.visible = false; q.flame = new Flame(q.body); this.pic.scene.add(q.g); if (this.bread) bread(q); return q; }, m = mk(i ? 1 : 0); m.near = i && Q.level ? mk(0) : null; k.name = DRIVERS[order[i]].name; k.def = order[i]; m.shadow = this.blob.clone(); m.shadow.visible = true; this.pic.scene.add(m.shadow); return m; });
+    if (o.month || o.at) { this.race.warp(this.T.sections[o.month || 0].s0 + (o.at ?? 14)); this.race.state = 'race'; this.race.clock = 0; this.race.me.time = 0; } this.sec = -1; this.inWater = false; this.clear = 0; this.acc = 0; this.t = 0; this.card = -1; this.enter(this.T.sectionAt(this.race.me.s), true); this.cam.mode = 'chase'; this.camera(0, true); this.slow = 0; this.finished = 0; this.hello = 0;
   }
   enter(i, cut) {
     if (i === this.sec) return; this.sec = i; if (this.inWunder) { this.inWunder = false; if (!cut) this.emit('grow'); } this.emit('month', { i }); this.card = -1;
@@ -59,11 +61,14 @@ export class Game {
   emit(type, d = {}) { for (const h of this.hooks) h(type, d); }
   // dt in real seconds. Long frames are cut, never skipped.
   update(dt, input) {
+    if (this.hello > 0 && (this.hello -= dt) <= 0) { const n = this.race.met.size; for (const k of this.race.karts) k.wave = 1.8; this.show.hype = 1; this.emit('ev', { type: 'moinAll', id: 0, n, s: this.race.me.s, x: this.race.me.x }); } // the square answers
     const R = this.race, me = R.me; dt = Math.min(dt, 0.05); this.slow = damp(this.slow, me.big && me.airT > 0.12 && me.airT < 1.25 ? 1 : 0, 5, dt); const sp = lerp(1, 0.62, this.slow); this.acc += dt * sp; this.simDt = dt * sp;
     while (this.acc >= DT) { if (this.acc < DT * 2) this.keep(R); R.step(input); this.acc -= DT; for (const e of R.events) this.react(e); R.events.length = 0; }
     this.clear = damp(this.clear, me.air && !me.hop && !(this.T.at(me.s, {}).fl & F.STICK) ? 1 : 0, 9, dt); /* time to look around: no blur in the air */ this.t += dt * sp; const back = this.between(R, this.acc / DT); this.draw(dt * sp, dt); back(); return R;
   }
   // The race runs in fixed steps, the picture does not: show everybody between the last two steps.
+  // Where a driver's head is on the screen, or null.
+  screenOf(i) { const m = this.karts[i]; if (!m || !m.g.visible) return null; V.copy(m.g.position).addScaledVector(this.cam.up, 1.55).project(this.pic.cam); return V.z > 1 || Math.abs(V.x) > 1 || Math.abs(V.y) > 1 ? null : [(V.x + 1) / 2 * this.pic.w + 14, (1 - V.y) / 2 * this.pic.h - 44]; }
   keep(R) { for (const l of [R.karts, R.movers, R.shots]) for (const k of l) { const o = k.was || (k.was = {}); for (const p of POSE) o[p] = k[p]; } }
   between(R, a) {
     const l = [...R.karts, ...R.movers, ...R.shots].filter((k) => k.was && Math.abs(k.s - k.was.s) < 3), now = l.map((k) => POSE.map((p) => k[p])); for (const k of l) for (const p of POSE) if (k[p] !== undefined && k.was[p] !== undefined) k[p] = lerp(k.was[p], k[p], a);
@@ -74,12 +79,12 @@ export class Game {
     if (MONTHS[i].id === 'nov') { const inn = ls > c.mark('shrink') - 4; if (inn !== this.inWunder) { this.inWunder = inn; this.emit(inn ? 'shrink' : 'grow'); } }
     const cards = MONTHS[i].cards; let ci = 0; cards.forEach((q, k) => { if (ls >= q.at) ci = k; }); if (ci !== this.card) { this.card = ci; this.emit('card', { i, k: ci }); }
     this.world.update(this.t, dt, me.s); this.light.copy(this.pic.env.hs).multiplyScalar(0.45 * this.pic.env.hemi).add(new THREE.Color(0.35, 0.35, 0.36).multiplyScalar(0.6 + Math.min(2, this.pic.env.sunI) * 0.35)); this.parts.tick(this.t, this.light);
-    R.karts.forEach((k, n) => { this.detail(k, n); const m = this.karts[n]; const vis = Math.abs(k.s - me.s) < 320 && this.world.on.includes(T.sectionAt(Math.min(k.s, T.len - 1))); m.g.visible = vis; m.shadow.visible = vis; if (!vis) return; this.model(k, m); if (n && Math.abs(k.s - me.s) < 14) m.glance = damp(m.glance || 0, clamp((k.x - me.x) * 0.2, -0.7, 0.7) * (Math.sin(this.t * 0.7 + n) > 0.3 ? 1 : 0), 4, dt); poseKart(m, k, T, dt, this.t); m.flame.set(k.boost > 0 || k.santa > 0 ? 1 : 0, dt); this.under(k, m); this.trail(k, m, dt); });
-    this.show.update(this, dt); this.things.sync(R, this.pic.cam, this.t, dt); U.cheer.value = 0.45 + 0.25 * Math.sin(this.t * 0.5) + (this.finished ? 0.8 : 0);
+    R.karts.forEach((k, n) => { this.detail(k, n); const m = this.karts[n]; const vis = Math.abs(k.s - me.s) < 320 && this.world.on.includes(T.sectionAt(Math.min(k.s, T.len - 1))); m.g.visible = vis; m.shadow.visible = vis; if (!vis) return; this.model(k, m); if (n && Math.abs(k.s - me.s) < 14) m.glance = damp(m.glance || 0, clamp((k.x - me.x) * 0.2, -0.7, 0.7) * (Math.sin(this.t * 0.7 + n) > 0.3 ? 1 : 0), 4, dt); poseKart(m, k, T, dt, this.t); m.flame.set(k.fahrt > 0 ? 1.7 : k.boost > 0 || k.santa > 0 ? 1 : 0, dt); this.under(k, m); this.trail(k, m, dt); });
+    this.show.update(this, dt); this.finds.update(this, dt); this.things.sync(R, this.pic.cam, this.t, dt); U.cheer.value = 0.45 + 0.25 * Math.sin(this.t * 0.5) + (this.finished ? 0.8 : 0);
     if (this.pic.env.storm && Math.random() < dt * 0.22) { this.pic.flash = 1; this.emit('thunder'); }
     this.camera(dt, false, real); const eye = this.pic.cam.position, wet = me.s > T.marks.dive && me.s < T.marks.rise;
     if (wet !== this.inWater) { this.inWater = wet; this.emit(wet ? 'dive' : 'surface'); this.pic.fx.drops = wet ? 0.5 : 1; this.cam.shake = Math.max(this.cam.shake, 0.7); const d = this.pic.cam.getWorldDirection(W), r = () => Math.random() - 0.5; for (let i = 0; i < 70; i++) this.parts.add(V.copy(eye).addScaledVector(d, 3 + Math.random() * 5).add(O.set(r() * 6, r() * 3, r() * 6)), O.set(r() * 5, wet ? 2 : 4 * Math.random(), r() * 5), 0.5 + Math.random() * 0.4, 0xd8fff6, wet ? 2 : 0, 0.05, wet ? 0.12 : 0.22, wet ? 2 : -9, 1); }
-    const fx = this.pic.fx; fx.speed = damp(fx.speed, (me.boost > 0 ? 0.75 : 0) + clamp((me.v - 40) / 30) * 0.5, 6, real || dt) * (1 - this.clear); fx.slow = this.slow; fx.drops = Math.max(0, (fx.drops || 0) - dt * 0.5); this.pic.tick(dt, this.camV || V.set(0, 0, 0), Math.sin(this.t * 0.9) * this.pic.env.wind); this.pic.shadowAt(this.karts[0].g.position); this.pic.headlight(this.karts[0]); this.pic.focus(T, me.s, this.world.on.map((q) => this.world.sec[q]), Math.max(this.cam.mode === 'orbit' ? 0.4 : 0, this.clear)); this.world.lod(this.pic.cam.position, this.pic.cam, me.s);
+    const fx = this.pic.fx; fx.white = Math.max(0, (fx.white || 0) - (real || dt) * 1.6); fx.speed = damp(fx.speed, (me.fahrt > 0 ? 1.1 : me.boost > 0 ? 0.75 : 0) + clamp((me.v - 40) / 30) * 0.5, 6, real || dt) * (1 - this.clear); fx.slow = this.slow; fx.drops = Math.max(0, (fx.drops || 0) - dt * 0.5); this.pic.tick(dt, this.camV || V.set(0, 0, 0), Math.sin(this.t * 0.9) * this.pic.env.wind); this.pic.shadowAt(this.karts[0].g.position); this.pic.headlight(this.karts[0]); this.pic.focus(T, me.s, this.world.on.map((q) => this.world.sec[q]), Math.max(this.cam.mode === 'orbit' ? 0.4 : 0, this.clear)); this.world.lod(this.pic.cam.position, this.pic.cam, me.s);
   }
   render() { const [y, hide, k] = this.world.mirror(this.race.me.s); this.pic.render(y, [...hide, this.tracks.mesh], k);
     if (this.old) { for (const k of this.old) k.g.traverse((o) => { if (o.skeleton) o.skeleton.dispose(); if (o.material?.type === 'MeshStandardMaterial') o.material.dispose(); }); this.old = null; } // the last race's bones and paint, once the new karts have taken over their shaders
@@ -93,7 +98,7 @@ export class Game {
     const m = this.karts[n], q = m.near || m.far; if (!q) return; const d = k.s - this.race.me.s, close = d > -9 && d < (m.far ? 14 : 12); if (close === !!m.far) return;
     q.shadow = m.shadow; q.near = m.far ? m : null; q.far = m.far ? null : m; q.glance = m.glance; m.near = m.far = null; m.g.visible = false; this.karts[n] = q;
   }
-  under(k, m) { const f = m.f; if (f.fl & F.GAP) { m.shadow.visible = false; return; } const g = this.race.ground(k.s, k.x), h = Math.max(0, k.h - (g ? g.h : 0)); m.shadow.position.set(f.p[0] + f.r[0] * k.x + f.u[0] * 0.05, f.p[1] + f.r[1] * k.x + f.u[1] * 0.05 + (g ? g.h : 0), f.p[2] + f.r[2] * k.x + f.u[2] * 0.05); m.shadow.quaternion.copy(m.g.quaternion); const s = 1 + h * 0.14; m.shadow.scale.set(s, 1, s); m.shadow.material.opacity = 0.42; m.shadow.visible = h < 7; }
+  under(k, m) { const f = m.f; if (f.fl & F.GAP) { m.shadow.visible = false; return; } const g = this.race.ground(k.s, k.x, k.h), h = Math.max(0, k.h - (g ? g.h : 0)); m.shadow.position.set(f.p[0] + f.r[0] * k.x + f.u[0] * 0.05, f.p[1] + f.r[1] * k.x + f.u[1] * 0.05 + (g ? g.h : 0), f.p[2] + f.r[2] * k.x + f.u[2] * 0.05); m.shadow.quaternion.copy(m.g.quaternion); const s = 1 + h * 0.14; m.shadow.scale.set(s, 1, s); m.shadow.material.opacity = 0.42; m.shadow.visible = h < 7; }
   wheel(m, i, o) { return m.wheels[i].h.getWorldPosition(o); }
   trail(k, m, dt) {
     const near = Math.abs(k.s - this.race.me.s) < 60, f = m.f, me = k.human; if (!near) return; m.g.updateMatrixWorld(true); const v = Math.max(0, k.v), id = MONTHS[this.sec].id, dry = id === 'jun' || (f.fl & (F.INDOOR | F.STICK | F.RAINBOW)), wet = f.fl & (F.WET | F.FLOOD), back = W.set(f.t[0], f.t[1], f.t[2]).clone(), rate = (me ? 1 : 0.4) * [0.5, 0.8, 1][this.pic.q];
@@ -143,7 +148,7 @@ export class Game {
       case 'use': if (e.item === 'horn') for (let i = 0; i < 46; i++) { const a = (i / 46) * 6.283; this.parts.add(p, V.set(Math.cos(a) * 30, 1.5, Math.sin(a) * 30), 0.6, 0xe8f0ff, 0, 0.6, 3, 0, 1.4); } break;
       case 'finish': if (me) { for (let i = 0; i < 5; i++) this.parts.burst(p.clone().add(V.set((i - 2) * 4, 5, 0)), 60, 12, 3.4, [0xd8322a, 0xffd040, 0x2f8a4a, 0xffffff, 0x3a80d8], 3, 0.13, 0.1, -3.4, 1.6); this.finished = 1; } break;
     }
-    this.show.react(e, this); this.emit('ev', e);
+    this.show.react(e, this); this.finds.react(e, this); this.emit('ev', e); if (e.type === 'finish' && me) this.hello = 1.7; if (e.type === 'greeted' && [k, this.race.karts[e.who]].some((q) => q.name === 'Hummel')) { this.race.karts[e.who].mors = 2; egg(this.race, 'mors'); }
   }
 }
 function blob() { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 4, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(0.55, '#aaa'); r.addColorStop(1, '#000'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }
