@@ -244,7 +244,7 @@ export class GameAudio {
       case 'flagpass': this.shot('flag', 0.9); this.crowd(0.8, 0.2); break;
       case 'toss': this.shot('use-snowball', 0.5); this.crowd(0.5); break;
       case 'snow': this.shot('use-snowball', 0.6); this.shot('snow-hit', 0.8, { delay: 0.45 }); break;
-      case 'cool': if (e.why === 'water') play('cool', me ? 0.6 + 0.4 * e.strength : 0.4); break;
+      case 'cool': if (me) this.last.cool = -9; if (e.why === 'water') play('cool', me ? 0.6 + 0.4 * e.strength : 0.4); break;
       case 'overheat': play('overheat', me ? 1 : 0.4); break;
       case 'icecrack': play(Math.random() < 0.5 ? 'ice-1' : 'ice-2', 1, { rate: 0.85 + Math.random() * 0.3 }); break;
       case 'finish': if (me) this.results(e.place); break;

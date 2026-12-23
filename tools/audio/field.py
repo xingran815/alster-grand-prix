@@ -5,7 +5,7 @@ from real import CACHE
 from dsp import *
 
 CDN = 'https://cdn.freesound.org/previews/'
-TAPES = {  # name: (number on Freesound or address, sha256); recordists and titles are in README.md
+TAPES = {  # name: (number on Freesound or address, sha256); recordists and titles are in audio/CREDITS.md
     'hauptbahnhof': ('741736_2332564', '50223b119230913a424a6bfe62511f45dc5e26f9739ab81227e4d8c4935b1d58'),
     'storm': ('876000_19205925', '568fcadaec0770c99e247f36476c71fcb08073081d51b1df473cb62d01ef1890'),
     'skaters': ('260707_4539217', '516bb669cd3f43f8177fe874a10ac2acb972e2ffac6c604f8643da8197afe890'),
