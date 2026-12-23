@@ -89,8 +89,8 @@ function loop(now) {
 async function start() {
   if (!window.DecompressionStream) throw new Error('no DecompressionStream');
   const text = $('load-text'), bar = (p, t) => { $('load').style.setProperty('--p', `${p}%`); if (t) text.textContent = t; return new Promise((r) => setTimeout(r)); };
-  const small = matchMedia('(pointer: coarse)').matches; Q.level = H.has('q') ? pick(H.get('q'), 2) : small ? 1 : 2; Q.phone = small; Q.crowd = [0.45, 0.75, 1][Q.level]; Q.tex = Q.level ? 1024 : 512;
-  document.body.classList.toggle('low', innerHeight < 460); pic = new Picture($('view')); if (small) { pic.scale = pace.first = 0.8; Q.near = 0.9; } setAniso(small ? 4 : Q.level ? 8 : 2); initMaterials(); await Game.files((p) => bar(p * 45, 'Opening the calendar')); pic.init();
+  const small = matchMedia('(pointer: coarse)').matches; Q.level = H.has('q') ? pick(H.get('q'), 2) : small ? 0 : 2; Q.phone = small; Q.crowd = [0.45, 0.75, 1][Q.level]; Q.tex = Q.level ? 1024 : 512;
+  document.body.classList.toggle('low', innerHeight < 460); pic = new Picture($('view')); if (small) { pic.scale = pace.first = Q.level ? 0.8 : 1; Q.near = 0.9; } setAniso(small ? 4 : Q.level ? 8 : 2); initMaterials(); await Game.files((p) => bar(p * 45, 'Opening the calendar')); pic.init();
   G = new Game(pic, buildCourse()); G.hooks.push((type, d) => { if (type === 'ev') { hud.event(d); if (d.type === 'memory' && d.id === 0 && !save.stars.includes(CAL[d.month])) { save.stars.push(CAL[d.month]); store(); } } if (G.screen !== 'title') audio.on(type, d); });
   await G.load((p, name) => bar(45 + p * 45, name)); hud = new Hud(); menus(); sound();
   addEventListener('resize', () => { document.body.classList.toggle('low', innerHeight < 460); pic.resize(); if (G.screen === 'pause') G.render(); }); window.G = G; title(); screen('load'); await G.warm((p) => bar(90 + p * 10, 'Lighting the lamps')); screen('title'); if (H.has('go')) race(H.has('cruise')); window.ready = 1; requestAnimationFrame(loop);
