@@ -329,4 +329,4 @@ class Song:
         for stem, x in out.items():
             k = n_(PAD)
             save(f'music/{self.name}' + ('' if stem == 'base' else '-hot'), np.concatenate([x[-k:], x, x[:k]]), q=5 if stem == 'base' else 6)
-        return {'len': self.n / SR, 'hot': 'hot' in out}
+        return {'len': self.n / SR, 'hot': 'hot' in out, 'bar': self.bar * 60 / self.bpm}

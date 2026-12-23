@@ -5,6 +5,7 @@
 import json, sys
 from multiprocessing import Pool
 from sfx import *
+from field import tape
 from voice import applause, variant
 
 SEC = 16
@@ -212,15 +213,17 @@ def may():
 
 
 def harbour():
-    b = Bed(20).noise([(150, 900, 1)], 0.45, [(4, 0.35), (7, 0.25)], 'hw')
-    b.x += murmur(20, 30) * 0.3
-    b.put(horn(65.4, 2.6), 0.5, 0.7, -0.6, 0.6).put(horn(87.3, 2.0), 4.2, 0.55, 0.6, 0.6).put(horn(110, 1.4), 7.4, 0.45, 0.1, 0.6).put(horn(73.4, 2.2), 13, 0.55, -0.3, 0.7)
-    b.scatter(firework, 7, 0.75, 'hf', 0.4).scatter(gull, 5, 0.2, 'hg', 0.4)
-    return b.scatter(lambda i: cheer(2.2, 30, ('hafen', i)), 4, 0.35, 'hc', 0.3)
+    """The ships really greeting at the port birthday."""
+    b = Bed(30)
+    b.x += tape('hafengeburtstag', 1, 30)
+    return b.scatter(gull, 4, 0.03, 'hg', 0.6)
 
 
 def pauli():
-    return _stadium(['Wir kommen wieder!', 'Sankt Pauli!', 'Wir kommen wieder!', 'Sankt Pauli!'], 'fcsp', 0.3)
+    """The real Millerntor."""
+    b = Bed(30)
+    b.x += tape('millerntor', 109, 30, even=0.4)
+    return b
 
 
 def vote():
@@ -337,14 +340,10 @@ def demo():
 
 
 def market():
-    b = Bed(20)
-    b.x += murmur(20, 40) * 0.6
-    b.scatter(lambda i: sleigh(0.25, i), 8, 0.35, 'xs', 0.3).put(church(50), 1, 0.35, 0.6, 0.8).put(church(53), 2.6, 0.3, 0.6, 0.8).put(church(50), 4.2, 0.3, 0.6, 0.8).put(church(53), 5.8, 0.25, 0.6, 0.8)
-    b.put(crowdify(say('Ho! Ho! Ho! Frohe Weihnachten!'), 1, (-6, -6), 0, 0.3), 8.5, 0.6, -0.2, 0.5)  # Santa overhead
-    carousel = [(i * 0.28, 0.24, m, 84) for i, m in enumerate((74, 78, 81, 86, 81, 78, 76, 79, 83, 88, 83, 79, 74, 78, 81, 86, 90, 86))]
-    b.put(inst(20, carousel), 12.5, 0.25, -0.8, 0.5)
-    b.scatter(lambda i: metal(('mug', i), 0.2, 2100, 7, 0.05), 9, 0.2, 'xm', 0.1).scatter(lambda i: cheer(1.4, 10, ('kids', i)), 4, 0.3, 'xk', 0.3)
-    return b.noise([(3000, 9000, 1)], 0.05, [(5, 0.4)], 'xf')
+    """People at a real Hamburg Christmas market, with the bells of the church next door."""
+    b = Bed(40)
+    b.x += tape('weihnachtsmarkt', 20, 40)
+    return b.put(church(50), 1, 0.03, 0.6, 0.9).put(church(53), 2.6, 0.026, 0.6, 0.9).put(church(50), 4.2, 0.026, 0.6, 0.9).put(church(53), 5.8, 0.02, 0.6, 0.9)
 
 
 BEDS = {f.__name__.strip('_'): f for f in (menu, jan, feb, mar, apr, may, harbour, pauli, vote, jun, tunnel, jul, aug, sep, oct_, nov, wunder, demo, market)}
