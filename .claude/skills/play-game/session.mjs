@@ -52,7 +52,7 @@ export class Session {
         const R = G.race, e = type === 'ev' ? d : { type, i: d.i };
         const kart = type === 'ev' ? e.id : 0;
         if (play.race !== R) { play.race = R; play.races++; }
-        play.log.push({ ...e, kart, at: performance.now(), race: play.races, t: +R.clock.toFixed(2), month: R.track.sections[R.track.sectionAt(R.me.s)].id });
+        play.log.push({ ...e, kart, screen: G.screen, at: performance.now(), race: play.races, t: +R.clock.toFixed(2), month: R.track.sections[R.track.sectionAt(R.me.s)].id });
       });
       // CSS runs on the browser's own clock: hold its animations and move them with the page's clock.
       let last = performance.now();
@@ -179,7 +179,7 @@ export class Session {
   async shot(name = 'shot') {
     await this.page.evaluate(() => { play.drawing = true; });
     await this.advance(FRAME);
-    await this.page.evaluate(() => { play.drawing = false; });
+    await this.page.evaluate(() => { if (G.screen === 'pause') G.render(); play.drawing = false; }); // a paused game does not redraw itself
     this.shots = (this.shots || 0) + 1;
     const path = join(this.o.out, `${String(this.shots).padStart(3, '0')}-${name.replace(/[^\w-]/g, '_')}.png`);
     await this.page.screenshot({ path });
@@ -207,7 +207,8 @@ export class Session {
       }
       const R = G.race;
       return {
-        racesStarted: play.races, mine: count, months,
+        racesStarted: new Set(play.log.filter((e) => e.screen !== 'title').map((e) => e.race)).size, // the title screen has a race of its own behind it
+        mine: count, months,
         leaps: mine.filter((e) => e.type === 'land' && e.big).map((e) => ({ month: e.month, air: +e.air.toFixed(2), impact: +e.impact.toFixed(1), trick: e.trick })),
         rescues: log.filter((e) => e.type === 'rescue').map((e) => { const m = R.track.sections[R.track.sectionAt(e.s)]; return { kart: e.kart, month: m.id, metres: Math.round(e.s - m.s0) }; }),
         rivalItems: log.filter((e) => e.type === 'use' && e.kart > 0).length,
