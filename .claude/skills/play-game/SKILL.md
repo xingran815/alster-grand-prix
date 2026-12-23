@@ -51,6 +51,7 @@ Use one session each for keyboard, phone and sound. If a menu or button named he
 
 - **Broken:** anything in `problems`, a race that does not finish, `racesStarted` higher than you started, a kart stuck, falling, or rescued (`rescues`) without having made a mistake, controls that do nothing.
 - **Looks wrong:** the kart or road hidden, objects floating or cutting through each other, unreadable or overlapping text, black or missing surfaces, a scene that does not say which event of 2026 it is.
+- **Below the bar:** the user wants realistic visuals with very good detail in buildings, people and lighting. Judge pictures taken at `q=2` against that, month by month, and name what looks like a toy or a placeholder.
 - **Feels wrong:** compare months in `report`. The user asked for a mix: calm months with room to look around, exciting ones with huge stunts (leaps of 2 s or more), items that matter, a close race that a good driver can win and a novice is not lapped in.
 - **Against the brief:** months out of order (January to December), a landmark missing (Alster, Rathaus Christmas market, Miniatur Wunderland, Reeperbahn), no winter or Christmas mood.
 
