@@ -43,7 +43,7 @@ sl = acg('RoofingTiles003'); sl[0] = np.clip(sl[0] * 1.9 * np.array([.95, 1, 1.1
 L.append(gain(acg('RoofingTiles012B'), [.86, .8, .8]))                                        # 6 clay pantiles 3 m
 # 7 copper: patina over standing seams, brown where the rain does not reach
 m = acg('Metal014'); g = m[0].mean(2); g = (g - g.min()) / (g.max() - g.min()); n1 = noise(3); st = np.repeat(noise(5, 6, 8).mean(0)[None], N, 0); st = (st - st.min()) / (st.max() - st.min())
-pat = smooth(.25, .8, g * .45 + n1 * .35 + st * .35)[..., None]; c = np.array([.20, .30, .27]) * (1 - pat) + np.array([.50, .72, .63]) * pat; c *= (.86 + .28 * noise(9)[..., None])
+pat = smooth(.12, .62, g * .45 + n1 * .35 + st * .35)[..., None]; c = np.array([.33, .45, .40]) * (1 - pat) + np.array([.55, .75, .66]) * pat; c *= (.86 + .28 * noise(9)[..., None])
 q = np.abs(((xx / N * 5) % 1) - .5) * N / 5; seam = smooth(4.5, 2, q); hz = smooth(1.6, .4, np.abs(((yy / N * 2 + np.floor(xx / N * 5 + .5) * .37) % 1) - .5) * N / 2); h = seam * 7 - hz * 1.2
 c = c * (1 - .35 * smooth(7, 4, q) * (1 - seam))[..., None]; L.append([c.astype(np.float32), addn(m[1], nrm(h, .8)), np.clip(.55 + .25 * n1, 0, 1)])  # 7 copper 3 m
 n = noise(21, 6, 8); L.append([np.repeat((.92 + .08 * n)[..., None], 3, 2), nrm(n * 1.2, 1), .42 + .2 * n])  # 8 paint 1.5 m
@@ -67,4 +67,3 @@ for i, (c, nn, r) in enumerate(L):
     p = ((i % 4) * N, (i // 4) * N); t8 = lambda a: Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8))
     C.paste(t8(c), p); R.paste(t8(np.stack([nn[..., 0], nn[..., 1], r], 2)), p)
 C.save(f'{OUT}/tiles_c.webp', quality=84, method=6); R.save(f'{OUT}/tiles_n.webp', quality=86, method=6)
-C.save('/tmp/b/tiles_c.png'); R.save('/tmp/b/tiles_n.png')
