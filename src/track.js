@@ -2,7 +2,7 @@
 // height above), which is what lets the road loop, corkscrew and leap without special physics.
 import { clamp, lerp, smooth } from './util.js';
 
-export const F = { GAP: 1, STICK: 2, ICE: 4, WET: 8, FLOOD: 16, BRIDGE: 32, INDOOR: 64, RAINBOW: 128 };
+export const F = { GAP: 1, STICK: 2, ICE: 4, WET: 8, FLOOD: 16, BRIDGE: 32, INDOOR: 64, RAINBOW: 128, TURF: 256 };
 
 export class Track {
   constructor() {
@@ -22,7 +22,7 @@ export class Track {
   road(len, turn = 0, dy = 0, o = {}) {
     if (o.w) this.wTarget = o.w;
     const w0 = this.w, w1 = o.w ?? this.w, y0 = this.pos[1], tot = (turn * Math.PI) / 180;
-    const ease = Math.min(0.35, 26 / len), peak = tot / (1 - ease) / len; // trapezoid curvature
+    const ease = o.ease ?? Math.min(0.35, 26 / len), peak = tot / (1 - ease) / len; // trapezoid curvature
     const bankMul = o.bank ?? 1;
     for (let i = 0; i < len; i++) {
       const t = (i + 0.5) / len;

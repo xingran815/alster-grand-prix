@@ -141,6 +141,7 @@ export class Race {
     if (k.star > 0) vmax *= 1.17;
     if (k.off && k.star <= 0 && k.santa <= 0) vmax *= 0.8;
     if (flood && k.star <= 0) vmax *= 0.955;
+    if (o.fl & F.TURF && k.star <= 0) vmax *= 0.86; // grass is slow, so that hairpins can be driven without a drift
     if (k.draft > 0.8) vmax *= 1.07;
     let acc = 19 * gas * Math.max(0, 1 - k.v / vmax) + (gas ? 2.2 : 0);
     if (k.boost > 0) { vmax = Math.max(vmax, BOOST_V * k.boostK * (k.cls || 1)); acc = 62 * clamp((vmax - k.v) / 9); }

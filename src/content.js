@@ -7,9 +7,9 @@ export const MONTHS = [
   { id: 'apr', name: 'April', de: 'April', place: 'Marathon route', cards: [{ at: 0, date: '26 April', title: 'The 40th Hamburg Marathon', text: 'Brillian Kipkoech sets a women’s course record of 2:17:05. Follow the blue line for a boost.' }], src: 'https://haspa-marathon-hamburg.de/othmane-el-goumri-gewinnt-vor-samuel-fitwi-in-hamburg-brillian-kipkoech-laeuft-streckenrekord-in-hamburg/' },
   { id: 'may', name: 'May', de: 'Mai', place: 'Landungsbrücken', cards: [
     { at: 0, date: '3 May', title: 'HSV stay up', text: 'Back in the Bundesliga, and staying there: HSV are safe.' },
-    { at: 395, date: '8–10 May', title: '837th Hafengeburtstag', text: '1.1 million guests, a record floating stage and more than 1,100 drones.' },
-    { at: 1076, date: '16 May', title: 'St. Pauli go down', text: 'FC St. Pauli are relegated on the last day of the season.' },
-    { at: 1366, date: '31 May', title: 'Hamburg says no to Olympia', text: '54.9% vote against bidding for the Games.' }], src: 'https://hamburg.t-online.de/region/hamburg/id_101249182/hafengeburtstag-hamburg-millionen-besucher-und-ein-weltrekord-bilanz.html' },
+    { at: 581, date: '8–10 May', title: '837th Hafengeburtstag', text: '1.1 million guests, a record floating stage and more than 1,100 drones.' },
+    { at: 1163, date: '16 May', title: 'St. Pauli go down', text: 'FC St. Pauli are relegated on the last day of the season.' },
+    { at: 1687, date: '31 May', title: 'Hamburg says no to Olympia', text: '54.9% vote against bidding for the Games.' }], src: 'https://hamburg.t-online.de/region/hamburg/id_101249182/hafengeburtstag-hamburg-millionen-besucher-und-ein-weltrekord-bilanz.html' },
   { id: 'jun', name: 'June', de: 'Juni', place: 'Old Elbe Tunnel', cards: [{ at: 0, date: '27 June', title: '39.1 °C at the airport', text: 'The heatwave melts even this winter. Cool down in the Old Elbe Tunnel.' }], src: 'https://www.hamburg.de/politik-und-verwaltung/behoerden/bukea/aktuelles/pressemeldungen/klimaanpassung-und-vorsorge-vor-extremwetter-1214752' },
   { id: 'jul', name: 'July', de: 'Juli', place: 'St. Pauli', cards: [{ at: 0, date: '4 July', title: 'Schlagermove in the rain', text: '200,000 people dance behind about 50 party trucks. The weather does not matter.' }], src: 'https://hamburg.t-online.de/region/hamburg/id_101328328/schlagermove-2026-200000-menschen-feiern-in-hamburg-weniger-als-2025.html' },
   { id: 'aug', name: 'August', de: 'August', place: 'Binnenalster', cards: [{ at: 0, date: '1 August', title: 'The biggest Hamburg Pride yet', text: 'About 300,000 people march for a future without fear.' }], src: 'https://www.ggg.at/2026/08/03/hamburg-300-000-menschen-beim-csd-eine-woche-nach-anschlag-in-berlin/' },
@@ -17,10 +17,10 @@ export const MONTHS = [
   { id: 'oct', name: 'October', de: 'Oktober', place: 'Fischmarkt', cards: [{ at: 0, date: '26 October', title: 'Storm surge', text: 'At half past three in the morning the Elbe stands at 4.31 m. The Fischmarkt is under water.' }], src: 'https://www.news5.de/news/news/read/43707' },
   { id: 'nov', name: 'November', de: 'November', place: 'Speicherstadt', cards: [
     { at: 0, date: '6 November', title: 'The Winterdom lights up', text: 'The fair is back on the Heiligengeistfeld, seen here across the Speicherstadt roofs.' },
-    { at: 440, date: '9 November', title: 'A rainforest in Miniatur Wunderland', text: 'Almost four years of work, 30,000 handmade trees. You are now 2 cm tall.' }], src: 'https://www.hamburg-magazin.de/artikel/amazonas-regenwald-im-miniatur-wunderland' },
+    { at: 290, date: '9 November', title: 'A rainforest in Miniatur Wunderland', text: 'Almost four years of work, 30,000 handmade trees. You are now 2 cm tall.' }], src: 'https://www.hamburg-magazin.de/artikel/amazonas-regenwald-im-miniatur-wunderland' },
   { id: 'dec', name: 'December', de: 'Dezember', place: 'Rathausmarkt', cards: [
     { at: 0, date: '12 December', title: '25,000 march against the AfD', text: 'Families, unions and theatres walk through the city centre together.' },
-    { at: 500, date: '23 November – 23 December', title: 'Christmas market at the Rathaus', text: 'Santa flies over the stalls three times a day. The finish line is waiting.' }], src: 'https://www.tageblatt.de/Nachrichten/Tausende-demonstrieren-in-Hamburg-gegen-rechts-796074.html' },
+    { at: 330, date: '23 November – 23 December', title: 'Christmas market at the Rathaus', text: 'Santa flies over the stalls three times a day. The finish line is waiting.' }], src: 'https://www.tageblatt.de/Nachrichten/Tausende-demonstrieren-in-Hamburg-gegen-rechts-796074.html' },
 ];
 export const DEMO_SIGNS = [
   ['#ffffff', '#111111', 'RECHTS-', 'EXTREMISMUS', 'STOPPEN'], ['#f4c81a', '#111111', 'DEMOKRATIE', 'VERTEIDIGEN'], ['#d8322a', '#ffffff', 'ZEIT ZUM', 'HANDELN'], ['#1f6f4a', '#ffffff', 'VIELFALT', 'STATT', 'EINFALT'],

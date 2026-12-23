@@ -123,16 +123,16 @@ export class World {
       if (e.s < c.sec.s0 || e.s >= c.sec.s1) continue;
       if (e.type === 'pad') { const n = 8, p = [], uv = [], ix = []; for (let i = 0; i <= n; i++) { T.at(e.s + (i / n) * e.l, W); for (const sx of [-0.5, 0.5]) { const x = e.x + sx * e.w; for (let k = 0; k < 3; k++) p.push(W.p[k] + W.r[k] * x + W.u[k] * 0.04); uv.push(sx + 0.5, i / n); } if (i < n) { const a = i * 2; ix.push(a, a + 1, a + 3, a, a + 3, a + 2); } } const m = new THREE.Mesh(buffers({ position: p, uv }, ix), padM); m.renderOrder = 2; c.g.add(m); }
       if (e.type === 'kicker') {
-        const n = 10, sk = e.skin, mat = sk === 'snow' ? 'snow' : 'plain', bt = c.b, col = sk === 'truck' ? 0xff5aa8 : sk === 'stage' ? 0x2a2a30 : 0xffffff; const s = e.s - c.s0;
-        for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, h = (t) => e.h * t * t * (1.6 - 0.6 * t), y0 = h(t0), y1 = h(t1), l = e.l / n; c.at(s + (i + 0.5) * l, e.x, 0); const a = Math.atan2(y1 - y0, l); bt.box(mat, 0, (y0 + y1) / 2 - 0.12, 0, e.w, 0.14, l / Math.cos(a) + 0.06, i % 2 && sk !== 'snow' ? (sk === 'truck' ? 0xffd21a : 0x44444c) : col, 0, 1, a); bt.box(mat, 0, -0.3, 0, e.w - 0.1, (y0 + y1) / 2 + 0.2, l + 0.02, sk === 'snow' ? 0xe6eefb : sk === 'truck' ? 0x7a2a90 : 0x1c1c20); }
+        const n = 10, sk = e.skin, mat = sk === 'snow' ? 'snow' : 'plain', bt = c.b, col = sk === 'truck' ? 0xff5aa8 : sk === 'stage' ? 0x2a2a30 : sk === 'club' ? 0x0a4ab8 : 0xffffff; const s = e.s - c.s0;
+        for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, h = (t) => e.h * t * t * (1.6 - 0.6 * t), y0 = h(t0), y1 = h(t1), l = e.l / n; c.at(s + (i + 0.5) * l, e.x, 0); const a = Math.atan2(y1 - y0, l); bt.box(mat, 0, (y0 + y1) / 2 - 0.12, 0, e.w, 0.14, l / Math.cos(a) + 0.06, i % 2 && sk !== 'snow' ? (sk === 'truck' ? 0xffd21a : sk === 'club' ? 0xf4f7fa : 0x44444c) : col, 0, 1, a); bt.box(mat, 0, -0.3, 0, e.w - 0.1, (y0 + y1) / 2 + 0.2, l + 0.02, sk === 'snow' ? 0xe6eefb : sk === 'truck' ? 0x7a2a90 : sk === 'club' ? 0x0a2a6a : 0x1c1c20); }
         c.at(s + e.l, e.x, 0); for (let k = 0; k <= 10; k++) bt.light((k / 10 - 0.5) * e.w, e.h + 0.12, 0.05, 0.4, sk === 'truck' ? [0xff4aa0, 0xffe04a, 0x40d0ff][k % 3] : 0xffa040, 2, k / 10); for (const x of [-e.w / 2, e.w / 2]) { bt.box('plain', x, 0, 0, 0.14, e.h + 1.6, 0.14, 0x222222); bt.box('glow', x + (x < 0 ? -0.35 : 0.35), e.h + 1.15, 0, 0.42, 0.26, 0.04, 0xff7a20, 0, 1.8); }
       }
     }
   }
-  // Two months with water of different heights: each keeps to its side of the border.
+  // The water of a month keeps to its side of the border.
   cut(a, b) {
-    if (!a || !b || !a.waterMesh || !b.waterMesh) return; const o = this.T.at(b.s0, {}), h = Math.hypot(o.t[0], o.t[2]) || 1, x = o.t[0] / h, z = o.t[2] / h;
-    a.waterMesh.material.userData.u.uCutB.value.set(o.p[0], o.p[2], x, z); b.waterMesh.material.userData.u.uCutA.value.set(o.p[0], o.p[2], -x, -z);
+    if (!a || !b) return; const o = this.T.at(b.s0, {}), h = Math.hypot(o.t[0], o.t[2]) || 1, x = o.t[0] / h, z = o.t[2] / h;
+    a.waterMesh?.material.userData.u.uCutB.value.set(o.p[0], o.p[2], x, z); b.waterMesh?.material.userData.u.uCutA.value.set(o.p[0], o.p[2], -x, -z);
   }
   // Shows the month at s and, near its borders, the neighbour as well.
   show(s) {
@@ -142,7 +142,7 @@ export class World {
   // The neighbour starts with its first houses and opens up while the player comes closer, so that nothing pops up at the border.
   lod(p, cam, s) {
     cam.getWorldDirection(V); const D = V.clone();
-    for (const i of this.on) { const c = this.sec[i], reach = i === this.cur ? Infinity : i < this.cur ? 500 : AHEAD + 60 + (AHEAD - c.s0 + s) * 2.6; c.crowd.lod(cam); c.houses.lod(cam, reach); c.props.lod(p, D); c.cells ??= cellsIn(c.g); for (const q of c.cells) q.visible = W.copy(q.geometry.boundingSphere.center).distanceTo(p) - q.geometry.boundingSphere.radius < reach; }
+    for (const i of this.on) { const c = this.sec[i], reach = i === this.cur ? c.reach ?? Infinity : i < this.cur ? 500 : AHEAD + 60 + (AHEAD - c.s0 + s) * 2.6; c.crowd.lod(cam); c.houses.lod(cam, reach); c.props.lod(p, D); c.cells ??= cellsIn(c.g); for (const q of c.cells) q.visible = W.copy(q.geometry.boundingSphere.center).distanceTo(p) - q.geometry.boundingSphere.radius < reach; }
   }
   // Height of the mirror, what it must not show, and its strength. It fades where only one of two neighbours has one.
   mirror(s) {

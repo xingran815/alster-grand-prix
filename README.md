@@ -1,6 +1,6 @@
 # Karting City: Hamburg 2026
 
-A 3D winter kart race for the browser, on the keyboard, a gamepad or a phone's touch screen. One race of about five and a half minutes goes through Hamburg from January to December 2026, past the events of each month. Race against seven rivals, or take a quiet drive alone.
+A 3D winter kart race for the browser, on the keyboard, a gamepad or a phone's touch screen. One race of about four and a half minutes goes through Hamburg from January to December 2026, past the events of each month. Race against seven rivals, or take a quiet drive alone.
 
 A free fan project, not affiliated with any club, venue, festival, show or company that appears in it.
 
