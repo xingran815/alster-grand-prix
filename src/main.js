@@ -65,9 +65,9 @@ function menus() {
 // The number of pixels follows the pace: fewer at once when pictures come late, a few more after a calm while. Simpler effects come
 // only after that. When the browser itself holds the pace at 30 pictures a second (low power mode), fewer pixels change nothing:
 // then the first size comes back.
-const pace = { n: 0, t: 0, tries: 0, held: false, good: 0, top: 1, first: 1 };
+const pace = { n: 0, t: 0, tries: 0, held: false, good: 0, top: 1, first: 1, late: 0 };
 function ease(dt) {
-  const p = pace; if (dt > 0.12 || H.has('q')) return; p.n++; p.t += dt; if (p.t < 1.5) return; const ms = (p.t / p.n) * 1000, low = Q.phone ? 0.45 : 0.6, size = (v) => { if (Math.abs(v - pic.scale) > 0.01) { pic.scale = v; pic.resize(); } Q.near = clamp(v / 0.8, 0.6, 1) * (Q.phone ? 0.9 : 1); }; p.n = p.t = 0;
+  const p = pace; p.late = dt > 0.12 ? p.late + 1 : 0; if (p.late === 1 || p.late === 2 || H.has('q')) return; /* a single hitch says nothing */ p.n++; p.t += Math.min(dt, 0.3); if (p.t < 1.5) return; const ms = (p.t / p.n) * 1000, low = Q.phone ? 0.45 : 0.6, size = (v) => { if (Math.abs(v - pic.scale) > 0.01) { pic.scale = v; pic.resize(); } Q.near = clamp(v / 0.8, 0.6, 1) * (Q.phone ? 0.9 : 1); }; p.n = p.t = 0;
   if (ms > (p.held ? 38 : 19)) {
     p.tries = ms > 31 && ms < 36 ? p.tries + 1 : 0; if (p.good < 0) p.top = pic.scale * 0.94; p.good = 0;
     if (p.tries === 4) { p.held = true; size(p.first); } else if (pic.scale > low) size(Math.max(low, pic.scale * clamp(Math.sqrt(16 / ms), 0.72, 0.95))); else if (pic.q && ms > 24) { pic.scale = 1; pic.quality(pic.q - 1); }
