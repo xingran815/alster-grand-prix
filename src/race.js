@@ -180,8 +180,8 @@ export class Race {
     if (press && k.air && k.airT > 0.12 && !k.hop) { if (!k.trick) this.trick(k, st); else if (k.trickT > 0.45) k.trickQ = true; } // pressed a little early: the next one follows on
     if (k.trick) { k.trickT += dt / (k.big ? 0.62 : 0.5); if (k.trickT >= 1) { k.trick = 0; k.tricks++; gain(this, k, 'trick'); if (k.trickQ) this.trick(k, st); } }
     if (human && this.level.help && k.air && !k.hop && !k.tricks && !k.trick && k.airT > (k.big ? 0.4 : 0.15)) this.trick(k, st); // Easy: one trick for each jump comes by itself
-    // Easy: a long bend turns into a drift without a button. Whoever uses the button lets go for the boost as usual.
-    if (own) k.selfDrift = false; k.bend = human && !own && this.level.help && !stick && Math.abs(st) > 0.5 && Math.abs(o.k) > 0.006 && o.k * st > 0 ? k.bend + dt : 0; const slide = (!!inp.drift || k.bend > 0.7 || (k.selfDrift && st * k.drift > 0.25)) && !(away && k.drift * k.x > 0); // a drift ends when the player steers off the edge it leads into k.selfDrift = slide && !inp.drift;
+    // Easy: a long bend turns into a drift without a button, until the player steers the other way. Whoever uses the button lets go for the boost as usual.
+    if (own) k.selfDrift = false; k.bend = human && !own && this.level.help && !stick && Math.abs(st) > 0.5 && Math.abs(o.k) > 0.006 && o.k * st > 0 ? k.bend + dt : 0; const slide = !!inp.drift || k.bend > 0.7 || (k.selfDrift && st * k.drift > 0.25); k.selfDrift = slide && !inp.drift;
     if (slide && !k.drift && !k.air && Math.abs(k.steer) > 0.25 && k.v > 14 && k.spin <= 0) {
       k.drift = sign(k.steer); k.driftT = 0; k.driftLv = 0; this.emit('driftStart', k);
     }
@@ -197,9 +197,9 @@ export class Race {
     }
     const vv = Math.max(0, k.v), bite = clamp(vv / 9);
     let yaw;
-    if (k.drift) yaw = k.drift * (0.62 + 0.62 * k.steer * k.drift) * 1.16 * (0.75 + 0.25 * (36 / Math.max(28, vv)));
+    if (k.drift && !away) yaw = k.drift * (0.62 + 0.62 * k.steer * k.drift) * 1.16 * (0.75 + 0.25 * (36 / Math.max(28, vv)));
     else yaw = k.steer * bite * lerp(1.7, 0.86, clamp((vv - 8) / 30)) * (vv > 42 ? 42 / vv : 1);
-    if (k.v < 0) yaw = -k.steer * 0.9; else if (away && !k.drift) yaw += k.steer * 0.9 * (1 - bite * 0.5);
+    if (k.v < 0) yaw = -k.steer * 0.9; else if (away && k.v > 0) yaw += k.steer * 0.9 * (1 - bite);
     const grip = k.air ? 2.2 : slick ? 3.4 : flood ? 5 : this.t < k.tarT ? 5.5 : 11;
     if (k.air) yaw *= k.big ? 0.12 : 0.35; // in a leap left and right choose the trick, the flight itself holds its line
     k.yawV = damp(k.yawV, yaw, grip, dt);
@@ -365,7 +365,7 @@ export class Race {
       } else if (e.type === 'deck') {
         // From the road a roof is a wall: slide along its side.
         if (ds < 0 || ds > e.l || dx > e.w / 2 + 0.75) continue; let sd = sign(k.x - e.x || 1); const shut = this.shut(e, sd);
-        if (k.h > e.h - 0.7) { if (shut && dx > e.w / 2 - 0.2) k.x = e.x + sd * (e.w / 2 - 0.2); continue; }
+        if (k.h > e.h - 0.7) { if (shut && dx > e.w / 2 - 0.2) k.x -= sd * Math.min(dx - e.w / 2 + 0.2, 12 * dt); continue; }
         if (ds < 1.2 && (dx < e.w / 2 || shut) && k.v > 0) { // into its front: off to the side with room, and on
           if (k.bump <= 0) { this.emit('wall', k, { hard: 8, side: -sd }); k.v *= 0.35; k.bump = 0.5; }
           if (shut) sd = -sd; k.s = e.s - 0.02; k.x += sd * 12 * dt; k.v = Math.min(k.v, 12); if (k.phi * sd < 0) k.phi = 0;
