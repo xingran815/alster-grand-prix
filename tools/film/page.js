@@ -9,16 +9,16 @@ const V = () => new THREE.Vector3(), clamp = (v, a = 0, b = 1) => Math.min(b, Ma
 const random = (a) => () => { a |= 0; a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 let shot, fps, hud, now = 0, on = false, keep = null, frame = {}, still = null;
 
-// The game thinks its own camera is still there; ours is put in its place at the end, before the game decides what is in view.
+// `tall` films in place of `cam` when the picture is upright. The game thinks its own camera is still there; ours is put in its place at the end, before the game decides what is in view.
 const chase = G.camera.bind(G), focus = G.pic.focus.bind(G.pic);
 G.camera = (dt, cut, real) => {
   const c = G.pic.cam; if (keep) { c.position.copy(keep.p); c.quaternion.copy(keep.q); c.fov = keep.fov; c.near = 0.12; }
-  chase(dt, cut, real); keep = null; if (!shot?.cam) return;
+  chase(dt, cut, real); keep = null; const film = c.aspect < 1 && shot?.tall || shot?.cam; if (!film) return;
   keep = { p: c.position.clone(), q: c.quaternion.clone(), fov: c.fov };
-  const me = G.race.me, T = G.T, f = T.at(me.s, frame), o = G.karts[0].g.position, t = Math.max(0, now), a = shot.cam({ t, u: clamp(t / shot.dur), me, T, smooth, G }), tall = c.aspect < 1;
+  const me = G.race.me, T = G.T, f = T.at(me.s, frame), o = G.karts[0].g.position, t = Math.max(0, now), a = film({ t, u: clamp(t / shot.dur), me, T, smooth, G }), tall = c.aspect < 1;
   const stick = shot.stick, fw = V().fromArray(f.t), r = V().fromArray(f.r), up = stick ? V().fromArray(f.u) : new THREE.Vector3(0, 1, 0); if (!stick) { fw.y *= shot.slope ?? 1; fw.normalize(); }
   const put = (q) => q[3] === 'road' ? V().fromArray(T.world(q[0], q[1], q[2])) : o.clone().addScaledVector(r, q[0]).addScaledVector(up, q[1]).addScaledVector(fw, q[2]);
-  c.position.copy(put(tall && a.tall ? a.tall : a.p)); c.up.copy(up); c.lookAt(put(a.look || [0, 0.8, 0])); if (a.roll) c.rotateZ(a.roll); c.fov = tall ? 2 * Math.atan(Math.tan(a.fov * Math.PI / 360) * (a.wide ?? 1.32)) * 180 / Math.PI : a.fov; c.updateProjectionMatrix(); c.updateMatrixWorld();
+  c.position.copy(put(a.p)); c.up.copy(up); c.lookAt(put(a.look || [0, 0.8, 0])); if (a.roll) c.rotateZ(a.roll); c.fov = tall ? 2 * Math.atan(Math.tan(a.fov * Math.PI / 360) * (a.wide ?? 1.32)) * 180 / Math.PI : a.fov; c.updateProjectionMatrix(); c.updateMatrixWorld();
 };
 G.pic.focus = (T, s, secs, all) => focus(T, s, secs, Math.max(all, shot?.sharp ?? 0));
 
