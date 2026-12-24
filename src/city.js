@@ -4,11 +4,12 @@ import * as THREE from '../vendor/three.module.min.js';
 import { Batch, Q, U } from './gfx.js';
 import * as TX from './textures.js';
 import { TAU, clamp, lerp, smooth } from './util.js';
+import { CANALS, reserved, sights } from './sights.js';
 
 const X0 = -1000, X1 = 1300, F0 = -300, F1 = 1700, SH = 1.1, ARM = 74, EAST = -165, WEST = -95; // the piece of ground that is drawn, and the height of the quay
 export const SPOTS = { michel: [-178, 55], rathaus: [172, 262], nikolai: [186, 92], petri: [300, 310], jacobi: [400, 330], katharinen: [270, 12], tower: [-110, 600], station: [560, 420], chilehaus: [410, 165], bunker: [-250, 330] };
 const BIN = [235, 470, 98, 82], AUS = [280, 940, 210, 330]; // the two Alster lakes: middle, half width, half length
-const FLEETS = [[[230, 420], [262, 340], [182, 190], [178, 60], [180, -24]], [[60, -24], [180, -24], [400, -18], [640, 10], [900, 60]], [[640, 10], [690, -80], [720, -190]]];
+const FLEETS = [[[230, 420], [262, 340], [182, 190], [178, 60], [180, -24]], [[60, -24], [180, -24], [400, -18], [640, 10], [900, 60]], [[640, 10], [690, -80], [720, -190]], ...CANALS];
 const lake = (x, f, [a, b, rx, rf], pad = 0) => Math.abs((x - a) / (rx + pad)) ** 3 + Math.abs((f - b) / (rf + pad)) ** 3 < 1;
 const toLine = (x, f, L) => { let m = 1e9; for (let i = 0; i + 1 < L.length; i++) { const [a, b] = L[i], [c, d] = L[i + 1], u = clamp(((x - a) * (c - a) + (f - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2)); m = Math.min(m, Math.hypot(x - a - (c - a) * u, f - b - (d - b) * u)); } return m; };
 const warp = (x, f) => [x + 34 * Math.sin(f / 210 + 0.6) + 12 * Math.sin(f / 71), f + 26 * Math.sin(x / 230 + 0.4) + 9 * Math.sin(x / 83)];
@@ -40,6 +41,7 @@ function build(g, H, L, u, from) {
 
 /** Builds the city beyond the leap. shore: metres from the landing to the quay. busy(x, f, r): true where the race itself needs the room. */
 export function city(c, s0, shore, busy) {
+  { const road = busy; busy = (x, f, p) => road(x, f, p) || reserved(x, f); }
   const r = c.r, g = c.group(s0, 0, 0, 0, true), u = airOf(), { H, L, house, light } = plan(r);
   const river = (x, f, p) => f < (x > ARM + p ? EAST : x < -ARM - p ? WEST : shore) + p, wet = (x, f, p = 0) => river(x, f, p) || lake(x, f, BIN, p) || lake(x, f, AUS, p) || FLEETS.some((L) => toLine(x, f, L) < 13 + p), spot = (x, f) => Object.values(SPOTS).some(([a, b], i) => Math.hypot(x - a, f - b) < [46, 62, 22, 26, 24, 26, 40, 74, 56, 44][i]) || (x > 78 && x < 392 && ((f > -72 && f < -34) || (f > -138 && f < -100))) || Math.hypot(x - 116, f + 112) < 40 || (x < -ARM && x > -ARM - 36 && f > -56 && f < 96), park = (x, f) => (Math.abs(x + 90) < 115 && f > 430 && f < 740) || (lake(x, f, AUS, 34) && x < AUS[0]);
   // Blocks with a courtyard, as in Hamburg. Their streets are what is left between them.
@@ -68,7 +70,7 @@ export function city(c, s0, shore, busy) {
     g.add(new THREE.Mesh(p, new THREE.ShaderMaterial({ uniforms: { ...u, uMap: { value: t }, uShore: { value: shore } }, vertexShader: 'varying vec2 vU; varying vec3 vW,vL; varying float vD; void main(){ vU=uv; vL=position; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vec4 e=viewMatrix*w; vD=-e.z; gl_Position=projectionMatrix*e; }', fragmentShader: `${W2} void main(){ if(-vL.z<(vL.x>${ARM}.?${EAST}.:vL.x<-${ARM}.?${WEST}.:uShore)) discard; vec4 m=texture2D(uMap,vU); float on=smoothstep(0.,1.,clamp((uOn*2300.+vL.z-300.)/200.,0.,1.)); vec3 v=normalize(cameraPosition-vW); vec3 land=vec3(.42,.47,.6)*uSky*.75+m.rgb*m.rgb*on*2.1; float w=texture2D(uNoise,vW.xz*.02+uT*.01).g-.5; float fr=pow(1.-max(0.,v.y+w*.2),3.); vec3 sea=mix(vec3(.012,.03,.07),uHaze*1.1,.18+.72*fr)+vec3(1.,.62,.28)*on*pow(max(0.,texture2D(uNoise,vec2(vW.x*.03,vW.z*.004)).r-.35),2.)*1.6; gl_FragColor=vec4(haze(mix(sea,land,m.a),vD),1.); }` })));
   }
   { const b = new Batch(); for (const [a, e, f] of [[X0, -ARM, WEST], [ARM, X1, EAST]]) { b.box('stone', (a + e) / 2, -4, -f, e - a, SH + 4.1, 1.6, 0xa89880); b.box('stone', a < 0 ? e : a, -4, -(f + shore) / 2, 1.6, SH + 4.1, shore - f, 0xa89880); } b.build(g); }
-  sights(c, s0, g);
+  sights(c, s0, g, SH);
   c.anims.push((t, dt, s) => { g.visible = s > s0 - 620 && s < s0 + shore + 40; if (!g.visible) return; breathe(u, c.sky); u.uOn.value = clamp(c.glowing ?? 1); });
   return g;
 }
@@ -78,25 +80,6 @@ function houseShape() { // a box one metre in every direction, with a gable roof
   q([[h, 1, h], [h, 1, -h], [h, 1, 0]], [1, 0, 0], [0, 0, 1]); q([[-h, 1, -h], [-h, 1, h], [-h, 1, 0]], [-1, 0, 0], [0, 0, 1]); q([[-h, 1, h], [h, 1, h], [h, 1, 0], [-h, 1, 0]], [0, 0.7, 0.7], [0, 0, 1, 1]); q([[h, 1, -h], [-h, 1, -h], [-h, 1, 0], [h, 1, 0]], [0, 0.7, -0.7], [0, 0, 1, 1]);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('top', new THREE.Float32BufferAttribute(t, 1)); g.setIndex(ix); return g;
 }
-// The landmarks among the roofs.
-function sights(c, s0, g) {
-  const at = ([x, f], ry = 0) => c.mat(s0, 0, 0, 0, true).clone().multiply(new THREE.Matrix4().makeRotationY(ry).setPosition(x, SH, -f)), big = (name, p, k, ry, ...a) => { const o = c.land(name, at(p, ry).scale(new THREE.Vector3(k, k, k)), ...a), h = o.parent; g.updateMatrix(); c.g.remove(h); h.matrix.premultiply(g.matrix.clone().invert()); g.add(h); return o; };
-  big('michel', SPOTS.michel, 1.35, -0.35); big('rathaus', SPOTS.rathaus, 1.3, 0.25); big('tvTower', SPOTS.tower, 1.15, 0); big('hauptbahnhof', SPOTS.station, 1.2, 0.5); big('dancingTowers', [-262, 200], 1, 0.2); big('landungsbruecken', [-ARM - 14, 20], 1, Math.PI / 2, 130);
-  for (let i = 0; i < 9; i++) { const x = 124 + (i % 5) * 47, f = i < 5 ? -52 : -118; big('speicher', [x + (i < 5 ? 0 : 52), f], 1, 0, 44, 26); }
-  const b = new Batch(), GREEN = 0x5fa68c, RED = 0x9a4a36, STONE = 0xc8b890, warm = 1.15; b.ctx = c;
-  const steeple = ([x, f], w, h, spire, brick, roof, nave = 44) => { const z = -f; b.box('plain', x + nave * 0.5, SH, z, nave, 20, 19, brick, 0, warm); b.roof('plain', x + nave * 0.5, SH + 20, z, 19, 12, nave, roof, Math.PI / 2); b.box('plain', x - w / 2, SH, z, w, h, w, brick, 0, warm); for (const y of [0.45, 0.68, 0.88]) for (const [dx, dz] of [[0, w / 2], [0, -w / 2], [w / 2, 0], [-w / 2, 0]]) b.box('glow', x - w / 2 + dx, SH + h * y, z + dz, dx ? 0.3 : w * 0.34, h * 0.1, dz ? 0.3 : w * 0.34, 0xffb860, 0, 0.9); b.box('plain', x - w / 2, SH + h, z, w + 1, 1, w + 1, STONE); spire(x - w / 2, SH + h + 1, z, w); for (let i = 0; i < 5; i++) b.light(x + 6 + i * 8, SH + 3, z + 11, 7, 0xffa050, 0.9); b.light(x - w / 2, SH + h * 0.5, z + w / 2 + 2, 16, 0xffb060, 0.8); };
-  const cone = (x, y, z, r0, h, col, seg = 8, k = 1.7) => b.cone('plain', x, y, z, r0, h, col, seg, k), helm = (x, y, z, w, parts) => { for (const [a, h0, r0, r1, h, col] of parts) { b.cyl(a, x, y + h0, z, r0 * w, r1 * w, h, col, 12, 1.7); } };
-  steeple(SPOTS.petri, 13, 62, (x, y, z, w) => { cone(x, y, z, w * 0.62, 70, GREEN); b.light(x, y + 71, z, 4, 0xffe0a0, 1.5); }, RED, 0x4a8070); steeple(SPOTS.jacobi, 13, 60, (x, y, z, w) => { helm(x, y, z, w, [['plain', 0, 0.55, 0.45, 14, GREEN], ['plain', 14, 0.32, 0.3, 6, STONE]]); cone(x, y + 20, z, w * 0.42, 44, GREEN); }, RED, 0x7a3a2a);
-  steeple(SPOTS.katharinen, 14, 56, (x, y, z, w) => { helm(x, y, z, w, [['plain', 0, 0.62, 0.36, 12, GREEN], ['plain', 12, 0.36, 0.36, 9, STONE], ['plain', 21, 0.5, 0.2, 10, GREEN], ['plain', 31, 0.22, 0.22, 7, STONE]]); b.torus('gloss', x, y + 34, z, 3.4, 0.7, 0xffc850, 1.6, 0, Math.PI / 2, 20); cone(x, y + 38, z, 2.6, 22, GREEN); }, RED, 0x7a3a2a);
-  { const [x, f] = SPOTS.nikolai, z = -f, D = 0x5a4a40; b.box('plain', x, SH, z, 13, 58, 13, D, 0, 1.1); for (const a of [-1, 1]) for (const e of [-1, 1]) { b.box('plain', x + a * 6.5, SH, z + e * 6.5, 2.6, 62, 2.6, D); cone(x + a * 6.5, SH + 62, z + e * 6.5, 1.8, 14, D, 4); } for (const y of [18, 36]) for (const e of [-1, 1]) { b.box('glow', x, SH + y, z + e * 6.6, 3, 12, 0.3, 0x70a0ff, 0, 0.7); b.box('glow', x + e * 6.6, SH + y, z, 0.3, 12, 3, 0x70a0ff, 0, 0.7); } b.cyl('plain', x, SH + 58, z, 6.2, 4.6, 20, D, 8, 1.1); cone(x, SH + 78, z, 4.8, 70, D, 8, 1.1); b.light(x, SH + 30, z + 9, 20, 0x6a90ff, 0.8); } // the tower of the ruined church, a memorial
-  { const [x, f] = SPOTS.chilehaus, N = 26; for (let i = 0; i < N; i++) { const t = i / (N - 1), w = 34 * (1 - t) ** 0.7 + 1.4; for (const e of [-1, 1]) b.box('plain', x + 48 - t * 96, SH, -(f + e * w / 2 * 1.1), 4, 34 + t * 3, 5, 0x7a3426, -e * 0.17); for (let y = 4; y < 32; y += 4) for (const e of [-1, 1]) if ((i * 7 + y * 3) % 5 < 3) b.box('glow', x + 48 - t * 96, SH + y, -(f + e * (w / 2 * 1.1 + 2.6)), 2, 1.9, 0.3, 0xffc070, -e * 0.17, 1); if (t < 0.85) b.box('snow', x + 48 - t * 96, SH + 33, -f, 4, 0.8, w, 0xffffff); } } // the office house shaped like a ship's bow
-  { const [x, f] = SPOTS.bunker; b.box('plain', x, SH, -f, 66, 36, 66, 0x8a8a88); for (let k = 0; k < 4; k++) b.box('lawn', x, SH + 36 + k * 5, -f, 58 - k * 13, 5, 58 - k * 13, 0x4a7038, 0, 1.2); for (let i = 0; i < 70; i++) { const a = c.r() * TAU, k = c.r.int(0, 3), q = 29 - k * 6.5; b.light(x + Math.cos(a) * q, SH + 41 + k * 5, -f + Math.sin(a) * q, 1.4, 0xffd890, 1.4); } } // the bunker with a garden on its roof
-  { const x = 116, z = 112, R = 27, y = SH + R + 5; for (const e of [-1, 1]) { b.torus('gloss', x, y, z + e * 1.6, R, 0.35, 0xf4f0e8, 1.3, 0, 0, 40); for (const q of [-1, 1]) b.box('gloss', x + q * 8, SH, z + e * 4, 1, 33, 1, 0xd8dce0, 0, 1.2, 0, q * 0.25); } // a big wheel on the quay
-    for (let i = 0; i < 20; i++) { const a = (i / 20) * TAU, X = Math.cos(a), Y = Math.sin(a); b.box('gloss', x + X * R / 2 , y + Y * R / 2 - 0.15, z, R, 0.3, 0.3, 0xe8e4dc, 0, 1.2, 0, a); b.ball('gloss', x + X * R, y + Y * R - 1.6, z, 1.7, [0xd2342a, 0xf2c040, 0x2a62b8, 0xf4efe4][i % 4], 1.5, 0.9, 8); for (let k = 3; k <= 10; k++) b.light(x + X * R * k / 10, y + Y * R * k / 10, z + 1.9, 1.5, [0xffd070, 0xff6a50, 0xffffff][k % 3], 2, (i / 10) % 1); } }
-  for (let i = 0; i < 46; i++) { const e = i % 2 ? 1 : -1, f = EAST + 12 + (i >> 1) * 13.6; if (e < 0 && f > -62 && f < 100) continue; const x = e * (ARM + 9), h = 8 + (i % 3) * 1.4; if (e < 0 && f < WEST + 5) continue; b.cone('plain', x, SH + 1, -f, 2.7, h, 0x1f4a34, 8, 1.2); b.cone('snow', x, SH + h * 0.55, -f, 1.5, h * 0.48, 0xffffff, 8); for (let k = 0; k < 16; k++) { const u = k / 16, a = k * 2.4; b.light(x + Math.cos(a) * 2.7 * (1 - u), SH + 1.2 + u * h, -f + Math.sin(a) * 2.7 * (1 - u), 0.8, 0xffd890, 2); } b.box('plain', x + e * 9, SH, -f + 6, 6, 3, 4, [0x8a2a22, 0x2f5a44, 0x7a5230][i % 3]); b.roof('snow', x + e * 9, SH + 3, -f + 6, 5, 1.8, 7, 0xffffff, Math.PI / 2); b.box('glow', x + e * 5.9, SH + 1.2, -f + 6, 0.2, 1.4, 3.2, 0xffb860, 0, 1.6); b.light(x + e * 5, SH + 2, -f + 6, 5, 0xffa850, 1.2); } // firs and stalls along both quays
-  b.build(g);
-}
-
 /** Clouds that the player bursts through on the way up. path(u) gives a spot of the flight, u from 0 to 1. */
 export function clouds(c, path, only) {
   const n = Q.level ? 60 : 34, a = new Float32Array(n * 4), r = c.r, V = new THREE.Vector3(); for (let i = 0; i < n; i++) { const p = path(lerp(0.1, 0.2, r()), r.range(-1, 1) ** 3 * 90 + r.range(-10, 10), V); a.set([p.x, p.y + r.range(-9, 5), p.z, r.range(9, 20)], i * 4); }
