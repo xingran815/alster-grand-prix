@@ -20,6 +20,7 @@ G.camera = (dt, cut, real) => {
   const put = (q) => q[3] === 'road' ? V().fromArray(T.world(q[0], q[1], q[2])) : o.clone().addScaledVector(r, q[0]).addScaledVector(up, q[1]).addScaledVector(fw, q[2]);
   c.position.copy(put(a.p)); c.up.copy(up); c.lookAt(put(a.look || [0, 0.8, 0])); if (a.roll) c.rotateZ(a.roll); c.fov = tall ? 2 * Math.atan(Math.tan(a.fov * Math.PI / 360) * (a.wide ?? 1.32)) * 180 / Math.PI : a.fov; c.updateProjectionMatrix(); c.updateMatrixWorld();
 };
+{ const m = G.pic.rain.material; m.fragmentShader = m.fragmentShader.replace('(1.-abs(v.x))*(1.-abs(v.y))', 'max(0.,1.-abs(v.x))*max(0.,1.-abs(v.y))'); m.needsUpdate = true; } // smoothed edges reach a little beyond a drop: without this it turns dark there
 G.pic.focus = (T, s, secs, all) => focus(T, s, secs, Math.max(all, shot?.sharp ?? 0));
 
 function hudTime(ms) { for (const a of document.getAnimations()) { if (a.playAt === undefined) { a.playAt = 0; a.pause(); } a.playAt += ms; if (a.playAt >= a.effect.getComputedTiming().endTime) a.finish(); else a.currentTime = a.playAt; } }
@@ -54,6 +55,7 @@ window.film = {
     shot = SHOTS[id]; if (!shot) throw new Error(`no shot ${id}`); fps = rate; on = false; keep = null; Math.random = random(shot.seed || 7); film.log = []; now = -(shot.pre ?? 1);
     const month = MONTHS.findIndex((m) => m.id === shot.month); G.screen = 'race'; document.body.dataset.screen = shot.hud ? 'race' : 'film'; G.lookBack = false; G.pic.fx.drops = 0; G.pic.fx.speed = 0; G.pic.flash = 0;
     G.start({ month, at: shot.at, driver: shot.driver || 0, level: 'normal', seed: shot.seed || 3 }); if (shot.clock) G.race.clock = shot.clock;
+    if (innerWidth < innerHeight && shot.tall || shot.cam) Object.defineProperty(G.leap, 'k', { get: () => 0, set() {} }); // over the Elbe and the Alster the game would put its own camera back
     if (shot.hud) { hud = film.hud ||= new Hud(); hud.found = new Set(); hud.veteran = true; hud.start(G); } else hud = null;
     let packed = !shot.pack; while (now < -lead - 1e-6) { if (!packed && now >= -shot.pack[0]) { pack(shot.pack[1]); packed = true; } step(1 / 60); now += 1 / 60; }
     dress(); if (!lead) now = 0; on = true; return film.state();
