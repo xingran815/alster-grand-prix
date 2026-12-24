@@ -36,10 +36,8 @@ const GAP = { 'smash-parcel': 0.15, 'smash-cone': 0.15, near: 0.5, sloppy: 0.5, 
 function opener() {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* the silent sound does it */ }
   if (!('GestureEvent' in window) || !(navigator.maxTouchPoints > 1) || (self === top && navigator.audioSession?.type === 'playback')) return null;
-  const n = 16000, v = new DataView(new ArrayBuffer(44 + n)), tag = (at, s) => { for (let i = 0; i < 4; i++) v.setUint8(at + i, s.charCodeAt(i)); }; // two seconds of nothing, as a WAV file
-  tag(0, 'RIFF'); v.setUint32(4, 36 + n, true); tag(8, 'WAVE'); tag(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
-  tag(36, 'data'); v.setUint32(40, n, true); new Uint8Array(v.buffer, 44).fill(128);
-  const a = new Audio(URL.createObjectURL(new Blob([v], { type: 'audio/wav' }))); a.loop = true; a.disableRemotePlayback = true; return a;
+  const a = new Audio('data:audio/wav;base64,UklGRqQ+AABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YYA+AACA' + 'gICA'.repeat(5333)); // two seconds of nothing
+  a.loop = true; a.disableRemotePlayback = true; return a;
 }
 
 export class GameAudio {
@@ -55,7 +53,7 @@ export class GameAudio {
   }
 
   // The silent sound runs only while the game may be heard; it starts within a tap or key press
-  hold() { const a = this.silence; if (!a) return; if (document.hidden || !(this.vol.music || this.vol.sfx)) a.pause(); else if (a.paused) a.play().catch(() => {}); }
+  hold() { const a = this.silence; if (!a) return; if (document.hidden || !(this.vol.music || this.vol.sfx)) a.pause(); else if (a.paused) a.play().catch(() => { if (a.error) this.silence = opener(); }); }
   // Call from the first tap or key press; browsers keep sound off until then.
   async unlock() {
     const fresh = !this.out;
