@@ -1,5 +1,6 @@
 // Ties simulation, picture and sound together for one race.
 import * as THREE from '../vendor/three.module.min.js';
+import { aimShadows } from './lean.js';
 import { U, Q } from './gfx.js';
 import { World } from './world.js';
 import { SCENES } from './scenes.js';
@@ -84,7 +85,7 @@ export class Game {
     if (this.pic.env.storm && Math.random() < dt * 0.22) { this.pic.flash = 1; this.emit('thunder'); }
     this.camera(dt, false, real); const eye = this.pic.cam.position, wet = me.s > T.marks.dive && me.s < T.marks.rise;
     if (wet !== this.inWater) { this.inWater = wet; this.emit(wet ? 'dive' : 'surface'); this.pic.fx.drops = wet ? 0.5 : 1; this.cam.shake = Math.max(this.cam.shake, 0.7); const d = this.pic.cam.getWorldDirection(W), r = () => Math.random() - 0.5; for (let i = 0; i < 70; i++) this.parts.add(V.copy(eye).addScaledVector(d, 3 + Math.random() * 5).add(O.set(r() * 6, r() * 3, r() * 6)), O.set(r() * 5, wet ? 2 : 4 * Math.random(), r() * 5), 0.5 + Math.random() * 0.4, 0xd8fff6, wet ? 2 : 0, 0.05, wet ? 0.12 : 0.22, wet ? 2 : -9, 1); }
-    const fx = this.pic.fx; fx.white = Math.max(0, (fx.white || 0) - (real || dt) * 1.6); fx.speed = damp(fx.speed, (me.fahrt > 0 ? 1.1 : me.boost > 0 ? 0.75 : 0) + clamp((me.v - 40) / 30) * 0.5, 6, real || dt) * (1 - this.clear); fx.slow = this.slow; fx.drops = Math.max(0, (fx.drops || 0) - dt * 0.5); this.pic.tick(dt, this.camV || V.set(0, 0, 0), Math.sin(this.t * 0.9) * this.pic.env.wind); this.pic.shadowAt(this.karts[0].g.position); this.pic.headlight(this.karts[0]); this.pic.focus(T, me.s, this.world.on.map((q) => this.world.sec[q]), Math.max(this.cam.mode === 'orbit' ? 0.4 : 0, this.clear)); this.world.lod(this.pic.cam.position, this.pic.cam, me.s);
+    const fx = this.pic.fx; fx.white = Math.max(0, (fx.white || 0) - (real || dt) * 1.6); fx.speed = damp(fx.speed, (me.fahrt > 0 ? 1.1 : me.boost > 0 ? 0.75 : 0) + clamp((me.v - 40) / 30) * 0.5, 6, real || dt) * (1 - this.clear); fx.slow = this.slow; fx.drops = Math.max(0, (fx.drops || 0) - dt * 0.5); this.pic.tick(dt, this.camV || V.set(0, 0, 0), Math.sin(this.t * 0.9) * this.pic.env.wind); this.pic.shadowAt(this.karts[0].g.position); this.pic.headlight(this.karts[0]); this.pic.focus(T, me.s, this.world.on.map((q) => this.world.sec[q]), Math.max(this.cam.mode === 'orbit' ? 0.4 : 0, this.clear)); aimShadows(this.pic.cam, this.pic.sun); this.world.lod(this.pic.cam.position, this.pic.cam, me.s);
   }
   render() { const [y, hide, k] = this.world.mirror(this.race.me.s); this.pic.render(y, [...hide, this.tracks.mesh], k);
     if (this.old) { for (const k of this.old) k.g.traverse((o) => { if (o.skeleton) o.skeleton.dispose(); if (o.material?.type === 'MeshStandardMaterial' && !o.material.userData.shared) o.material.dispose(); }); this.old = null; } // the last race's bones and paint, once the new karts have taken over their shaders

@@ -5,6 +5,7 @@ import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
 import { U, Q, points, send } from './gfx.js';
 import { pen, image, once, free } from './textures.js';
 import { racer, RACER } from './racer.js';
+import { cone, casts } from './lean.js';
 import { bytes, clamp, damp, TAU } from './util.js';
 
 const lib = {}, tex = {}; // model name -> {groups, lights}, shared textures
@@ -31,7 +32,7 @@ async function loadPack(url) {
         const id = new Uint8Array(q.i * q.w); MeshoptDecoder.decodeIndexBuffer(id, q.i, q.w, src(q.x)); b.setIndex(new THREE.BufferAttribute(q.w === 2 ? new Uint16Array(id.buffer) : new Uint32Array(id.buffer), 1)); b.computeBoundingSphere(); return b;
       });
     }
-    lib[name] = { ...m, groups: G };
+    for (const g in G) G[g].forEach((b, l) => { if (G[g][l + 1]) b.userData.low = { g: G[g][l + 1], sh: !l, far: Infinity }; }); lib[name] = { ...m, groups: G };
   }
 }
 
@@ -181,24 +182,24 @@ export class Props {
     for (const n in this.items) {
       const L = lib[n], list = this.items[n], far = FAR[n.replace(/\d$/, '')] || FAR.default, set = { list, far, mesh: [] };
       for (const g in L.groups) L.groups[g].forEach((geo, l) => {
-        const c = g === 'snow' ? list.filter((i) => i.o.snow !== false).length : list.length; if (!c || !geo.index.count) return; const me = new THREE.InstancedMesh(geo, mat, c); me.name = `${n}.${g}.${l}`; me.frustumCulled = false; me.castShadow = l < 2; me.receiveShadow = true; me.count = 0; if (g !== 'snow') me.customDepthMaterial = depthMat(); if (g === 'body' && list.some((i) => i.o.color !== undefined)) { me.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(c * 3).fill(1), 3); }
+        const c = g === 'snow' ? list.filter((i) => i.o.snow !== false).length : list.length; if (!c || !geo.index.count) return; const me = new THREE.InstancedMesh(geo, mat, c); me.name = `${n}.${g}.${l}`; me.userData.all = true; me.castShadow = l < 2; me.receiveShadow = true; me.count = 0; if (g !== 'snow') me.customDepthMaterial = depthMat(); if (g === 'body' && list.some((i) => i.o.color !== undefined)) { me.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(c * 3).fill(1), 3); }
         group.add(me); set.mesh.push({ me, g, l });
       });
-      set.max = Math.max(...Object.values(L.groups).map((x) => x.length)) - 1; this.sets.push(set);
+      set.max = Math.max(...Object.values(L.groups).map((x) => x.length)) - 1; this.sets.push(set); for (const i of list) { i.r = 0; for (const g in L.groups) { const b = L.groups[g][0]; if (!b.boundingSphere) b.computeBoundingSphere(); i.r = Math.max(i.r, (b.boundingSphere.center.length() + b.boundingSphere.radius) * i.m.getMaxScaleOnAxis()); } }
       for (const i of list) if (i.o.lights !== false) for (const q of L.lights || []) { LV.set(q[0], q[1], q[2]).applyMatrix4(i.m); P.push(LV.x, LV.y, LV.z); LC.setRGB(q[4], q[5], q[6], THREE.SRGBColorSpace); C.push(LC.r * q[7], LC.g * q[7], LC.b * q[7]); A.push(q[3], q[3] < 0.4 ? Math.random() : -1); if (q[3] >= 0.5 && q[7] > 0) this.lamps.push({ p: LV.clone(), color: LC.clone(), size: q[3] }); }
     }
     if (P.length) group.add(points(P, C, A)); this.lod(new THREE.Vector3());
   }
   // Call every frame; it only works when the viewer has moved 3 m. dir (optional, unit) drops what lies far behind.
-  lod(p, dir) {
-    if (this.last && this.last.distanceToSquared(p) < 9) return; this.last = (this.last || new THREE.Vector3()).copy(p); const k = [0.6, 1, 1.15][Q.level ?? 1];
+  lod(p, cam) {
+    if (cam) { cam.getWorldDirection(LV); if (this.view?.same(cam, LV)) return; this.view = cone(cam, 3); } else if (this.last && this.last.distanceToSquared(p) < 9) return; this.last = (this.last || new THREE.Vector3()).copy(p); const k = [0.6, 1, 1.15][Q.level ?? 1];
     for (const s of this.sets) {
       const close = [0, 0, 0, 0]; for (const q of s.mesh) q.me.count = 0;
-      for (const i of s.list) {
-        const d = i.p.distanceTo(p); if (d > s.far[2] * k) continue; if (dir && d > 25 && LV.copy(i.p).sub(p).dot(dir) < -12) continue; const l = Math.min(s.max, d < s.far[0] * k ? 0 : d < s.far[1] * k ? 1 : 2); if (d < 110) close[l] = 1;
+      for (const hid of cam ? [false, true] : [false]) { if (hid) for (const q of s.mesh) q.n = q.me.count; for (const i of s.list) { // first those in view, then those that only throw a shadow into it
+        const d = i.p.distanceTo(p); if (d > s.far[2] * k) continue; if (cam && this.view.holds(i.p.x, i.p.y, i.p.z, i.r) === hid) continue; const l = Math.min(s.max, d < s.far[0] * k ? 0 : d < s.far[1] * k ? 1 : 2); if (hid && (l > 1 || !casts(i.p.x, i.p.y, i.p.z, i.r))) continue; if (d < 110) close[l] = 1;
         for (const q of s.mesh) { if (q.l !== l || (q.g === 'snow' && i.o.snow === false)) continue; const n = q.me.count++; q.me.setMatrixAt(n, i.m); if (q.me.instanceColor) q.me.setColorAt(n, LC.set(i.o.color ?? 0xffffff)); }
-      }
-      for (const q of s.mesh) { q.me.visible = q.me.count > 0; q.me.castShadow = q.l < 2 && !!close[q.l]; if (!q.me.count) continue; send(q.me.instanceMatrix, q.me.count); if (q.me.instanceColor) send(q.me.instanceColor, q.me.count); }
+      } }
+      for (const q of s.mesh) { const n = q.me.count; q.me.visible = n > 0; q.me.castShadow = q.l < 2 && !!close[q.l]; if (!n) continue; send(q.me.instanceMatrix, n); if (q.me.instanceColor) send(q.me.instanceColor, n); q.me.userData.sc = n; if (cam) q.me.count = q.n; }
     }
   }
 }

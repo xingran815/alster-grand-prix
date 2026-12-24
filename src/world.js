@@ -148,7 +148,7 @@ export class World {
   // The neighbour starts with its first houses and opens up while the player comes closer, so that nothing pops up at the border.
   lod(p, cam, s) {
     cam.getWorldDirection(V); const D = V.clone();
-    for (const i of this.on) { const c = this.sec[i], reach = i === this.cur ? c.reach ?? Infinity : i < this.cur ? 500 : AHEAD + 60 + (AHEAD - c.s0 + s) * 2.6; c.crowd.lod(cam); c.houses.lod(cam, reach); c.props.lod(p, D); c.cells ??= cellsIn(c.g); for (const q of c.cells) q.visible = W.copy(q.geometry.boundingSphere.center).distanceTo(p) - q.geometry.boundingSphere.radius < reach; }
+    for (const i of this.on) { const c = this.sec[i], reach = i === this.cur ? c.reach ?? Infinity : i < this.cur ? 500 : AHEAD + 60 + (AHEAD - c.s0 + s) * 2.6; c.crowd.lod(cam); c.houses.lod(cam, reach); c.props.lod(p, cam); c.cells ??= cellsIn(c.g); for (const q of c.cells) q.visible = W.copy(q.geometry.boundingSphere.center).distanceTo(p) - q.geometry.boundingSphere.radius < reach; }
   }
   // Height of the mirror, what it must not show, and its strength. It fades where only one of two neighbours has one.
   mirror(s) {
