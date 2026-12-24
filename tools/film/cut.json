@@ -5,7 +5,7 @@
     { "song": "may", "bar": 1.7142857, "from": 8, "bars": 6, "hot": [[1, 1.6], [2, 3], [5.5, 6]], "under": [3, 5.5] },
     { "song": "aug", "bar": 1.9047619, "from": 3, "bars": 3, "hot": [[1, 3]], "tune": -1, "gain": 1.04 },
     { "song": "oct", "bar": 1.6666667, "from": 0, "bars": 3.5, "hot": [[0, 0.5], [2.5, 3.5]], "under": [0.5, 2.5], "tune": -1, "gain": 1.07 },
-    { "song": "wunder", "bar": 2.0, "tempo": 1.0344827586206897, "from": 0, "bars": 2, "gain": 0.95 },
+    { "song": "wunder", "bar": 2.0, "tempo": 1.0344827586206897, "from": 0, "bars": 3.5, "gain": 0.95 },
     { "song": "market", "bar": 1.6666667, "from": 8, "bars": 2.5, "hot": [[0, 2.5]], "gain": 1.15 },
     { "song": "win", "bar": 1.6666667, "from": 0, "bars": 5.08, "gain": 1.15 }
   ],
@@ -25,8 +25,8 @@
     { "shot": "tunnel", "bars": 1, "tune": -3, "say": "Down the Old Elbe Tunnel" },
     { "shot": "loop", "bars": 2, "tune": -1, "say": "Up the rainbow loop" },
     { "shot": "dive", "bars": 2.5, "hit": [0.84, 0.5, 0.8, 1.2], "say": "Under the storm surge" },
-    { "shot": "shrink", "bars": 1.75, "hit": [1.68, 0.5, 0.7, 1.6], "say": "Into Miniatur<br>Wunderland" },
-    { "shot": "giants", "bars": 1.25, "sound": 0.6, "light": 1.15, "say": "The world’s largest<br>model railway" },
+    { "shot": "shrink", "bars": 2.25, "hit": [1.68, 0.5, 0.7, 1.6], "say": "Into Miniatur<br>Wunderland" },
+    { "shot": "giants", "bars": 2.25, "sound": 0.8, "say": "The world’s largest<br>model railway", "hit": [4.07, 0.25, 0.75, 1.5] },
     { "shot": "market", "bars": 1.5, "say": "Home to the<br>Christmas market" },
     { "shot": "finish", "bars": 2, "hit": [1.667, 2.2, 0.9, 1.8] },
     { "shot": "end", "bars": 4.08, "text": "end" }
