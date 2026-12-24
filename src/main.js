@@ -12,6 +12,7 @@ import { GameAudio } from './audio.js';
 import { Check } from './check.js';
 import { clamp } from './util.js';
 
+// The key keeps the game's first name, so that saves still load.
 const $ = (id) => document.getElementById(id), KEY = 'karting-city', H = new URLSearchParams(location.hash.slice(1)), pick = (v, n) => clamp(Math.floor(+v) || 0, 0, n);
 let save = { v: 1, best: {}, stars: [], eggs: [], opts: { driver: 0, level: 'normal', sound: true } };
 try { // take over only what makes sense, so that a damaged save cannot block the game

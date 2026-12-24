@@ -1,4 +1,4 @@
-# Karting City: Hamburg 2026
+# Alster Grand Prix: Hamburg 2026
 
 A 3D winter kart race for the browser, on the keyboard, a gamepad or a phone's touch screen. One race of about four minutes goes through Hamburg from January to December 2026, past the events of each month. Race against seven rivals, or take a quiet drive alone.
 
@@ -38,7 +38,7 @@ For tests, the address takes options, for example `#month=may&go=1&seed=3&q=0`.
 
 ## Saved data
 
-The browser keeps stars, best times in seconds and options in `localStorage`, under `karting-city`. Nothing leaves the device.
+The browser keeps stars, best times in seconds and options in `localStorage`, under `karting-city`, the name the game had first. Nothing leaves the device.
 
 ```json
 { "v": 1, "best": { "normal": 331.2 }, "stars": [0, 4], "opts": { "driver": 0, "level": "normal", "sound": true } }

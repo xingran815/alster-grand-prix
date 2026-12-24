@@ -1,6 +1,6 @@
 ---
 name: play-game
-description: Play Karting City (Hamburg 2026) the way a player would, with keyboard or phone touch, and report whether it works and feels right. Use after changing the game, before sharing a build, or when asked to play, test or verify the game.
+description: Play Alster Grand Prix (Hamburg 2026) the way a player would, with keyboard or phone touch, and report whether it works and feels right. Use after changing the game, before sharing a build, or when asked to play, test or verify the game.
 argument-hint: "[what to check, e.g. 'the May jump on a phone'; empty = full check]"
 context: fork
 agent: general-purpose
