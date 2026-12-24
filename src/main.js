@@ -106,7 +106,7 @@ const pace = { n: 0, t: 0, cuts: 0, limit: 19, good: 0, top: 1, first: 1, late: 
 function fall(size) { const p = pace; p.calm = p.cuts = p.slow = 0; p.from = null; p.limit = 19; if (++p.falls > 1) p.best = pic.q - 1; /* back and forth is worse than staying */ pic.quality(pic.q - 1); size(p.first); }
 function ease(dt) {
   if (G.screen !== 'race' || H.has('q')) { pace.n = pace.t = pace.late = 0; return; } const p = pace; if (dt > 0.05 && ++p.late < 3) return; if (dt <= 0.05) p.late = 0; /* a single hitch says nothing */ p.n++; p.t += Math.min(dt, 0.3); if (p.t < 1) return;
-  const ms = (p.t / p.n) * 1000, low = Q.phone ? (pic.q ? 0.58 : 0.5) : 0.6, size = (v) => { if (Math.abs(v - pic.scale) > 0.01) { pic.scale = v; pic.resize(); } Q.near = clamp(v / 0.8, 0.6, 1) * (Q.phone ? 0.9 : 1); }; p.n = p.t = 0;
+  const ms = (p.t / p.n) * 1000, low = Q.phone ? (pic.q ? 0.58 : 0.62) : 0.6, size = (v) => { if (Math.abs(v - pic.scale) > 0.01) { pic.scale = v; pic.resize(); } Q.near = clamp(v / 0.8, 0.6, 1) * (Q.phone ? 0.9 : 1); }; p.n = p.t = 0;
   if (ms > p.limit) {
     const f = p.from; if (f && pic.scale < f.v * 0.82) { p.from = null; if (ms > f.ms * 0.9 && ms > 17.4) { // a third of the pixels gone and nothing won
       p.good = p.cuts = 0; if (pic.q && ms > 24) return fall(size); p.limit = ms * 1.2; size(f.v); return;
