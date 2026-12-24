@@ -102,6 +102,14 @@ class Ctx {
   arch(s, lines, o = {}) { const w = this.hw(s) + 0.9, h = o.h || 7; const bt = this.at(s, 0, 0); for (const x of [-w, w]) { bt.box(o.mat || 'plain', x, 0, 0, 0.9, h + 2, 0.9, o.col || 0xb8322a); bt.box('snow', x, h + 2, 0, 1, 0.2, 1); } bt.box(o.mat || 'plain', 0, h, 0, w * 2, 2.1, 0.7, o.col || 0xb8322a); bt.box('snow', 0, h + 2.1, 0, w * 2, 0.22, 0.85); bt.string([-w, h - 0.05, 0.4], [w, h - 0.05, 0.4], 34, 0, P.FAIRY, 0.24, 1.7); const t = TX.textTexture(lines, { w: 1024, h: 128, bg: o.bg, fg: o.fg || '#fff' }); const m = this.sign(t, w * 1.86, 1.8, s, 0, h + 1.05, 0, { glow: o.glow || 1.1 }); m.position.addScaledVector(V.set(0, 0, 1).applyQuaternion(m.quaternion), 0.4); return m; }
 }
 
+// The far side of a leap: a chequered edge with lights, to aim for in the air. The rainbow is one already.
+function targets(c) {
+  for (const g of c.T.gaps) {
+    const s = g.s1 - c.s0; if (s < 0 || s > c.len || c.id === 'aug') continue; const b = c.at(s - 0.3, 0, 0), w = c.hw(s) + 0.4, n = 16, k = (w * 2) / n;
+    if (c.id !== 'nov') b.box('plain', 0, -7, 0, w * 2, 5.5, 0.3, 0x15171d); for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) b.box('gloss', -w + (i + 0.5) * k, -1.6 + j * 0.8, 0, k, 0.8, 0.35, (i + j) % 2 ? 0xf6f2e8 : 0x15171d);
+    for (let i = 0; i <= 20; i++) { const x = (i / 10 - 1) * w; b.light(x, -1.75, 0.4, 0.6, 0xffc060, 2.2, i / 20); } for (let r = 0; r < 3; r++) for (let i = -4; i <= 4; i++) b.light(i * 0.55, -2.8 - r * 1.3 - Math.abs(i) * 0.3, 0.4, 0.5, 0xff7a2a, 2.2, r / 3);
+  }
+}
 function buildRoad(c, o) {
   const near = (k) => { const n = T.sections[c.i + k], r = n && SCENES[n.id].road; return r && k < 0 && r.end ? { ...r, ...r.end } : r || undefined; };
   const NO = F.GAP | F.ICE; // the lake is its own surface
@@ -122,7 +130,7 @@ export class World {
   constructor(course, scene) { this.course = course; this.T = course.track; this.scene = scene; this.sec = []; this.cur = this.near = -1; this.on = []; }
   build(i) {
     const c = new Ctx(this.T, i, this.course), sc = SCENES[c.id];
-    sc.build(c); dress(c); buildRoad(c, sc.road); this.furniture(c); for (const h of c.houses.list) h.worth = worth(c.stars, h.p.x, h.p.y + 8, h.p.z); for (const q of c.crowd.p) q.worth = Math.min(1, worth(c.stars, q.x, q.y, q.z)); c.b.build(c.g); c.houses.build(c.g); c.props.build(c.g); c.crowd.build(c.g, c.signAtlas); for (const l of c.props.lamps) { const m = Math.max(l.color.r, 0.01); c.lampList.push({ p: l.p, color: l.color.clone().multiplyScalar(Math.min(1, 1.15 / m)), r: 3.5 + l.size * 1.8 }); } c.lampMap = lampMap(c.lampList); c.g.visible = false; this.scene.add(c.g); towers(c); this.sec[i] = c; this.cut(this.sec[i - 1], c); this.cut(c, this.sec[i + 1]);
+    sc.build(c); dress(c); targets(c); buildRoad(c, sc.road); this.furniture(c); for (const h of c.houses.list) h.worth = worth(c.stars, h.p.x, h.p.y + 8, h.p.z); for (const q of c.crowd.p) q.worth = Math.min(1, worth(c.stars, q.x, q.y, q.z)); c.b.build(c.g); c.houses.build(c.g); c.props.build(c.g); c.crowd.build(c.g, c.signAtlas); for (const l of c.props.lamps) { const m = Math.max(l.color.r, 0.01); c.lampList.push({ p: l.p, color: l.color.clone().multiplyScalar(Math.min(1, 1.15 / m)), r: 3.5 + l.size * 1.8 }); } c.lampMap = lampMap(c.lampList); c.g.visible = false; this.scene.add(c.g); towers(c); this.sec[i] = c; this.cut(this.sec[i - 1], c); this.cut(c, this.sec[i + 1]);
   }
   furniture(c) { // boost pads and ramps that belong to the road surface
     const T = this.T, W = {}; const padM = this.padM || (this.padM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, uniforms: { uTime: U.time }, vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; uniform float uTime; void main(){ float y=v.y*2.6-uTime*2.4+abs(v.x-.5)*1.5; float c=smoothstep(.42,.5,fract(y))*smoothstep(1.,.9,fract(y)); float e=smoothstep(.0,.05,v.x)*smoothstep(1.,.95,v.x)*smoothstep(0.,.06,v.y)*smoothstep(1.,.94,v.y); float b=1.-smoothstep(.0,.05,min(v.x,1.-v.x)); vec3 col=mix(vec3(1.,.36,.03),vec3(1.,.85,.25),c); gl_FragColor=vec4(col*(.3+c*1.7+b*1.1),(.5+c*.5)*max(e,b*.9)); }' }));

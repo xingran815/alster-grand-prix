@@ -5,7 +5,7 @@ const KEYS = { ArrowUp: 'gas', KeyW: 'gas', ArrowDown: 'brake', KeyS: 'brake', A
 
 export class Input {
   constructor(on) {
-    this.down = new Set(); this.steer = 0; this.touch = { x: 0, drift: false, item: false, brake: false, back: false }; this.on = on; this.isTouch = false; this.active = false;
+    this.down = new Set(); this.steer = 0; this.touch = { x: 0, drift: false, item: false, brake: false, back: false }; this.on = on; this.isTouch = false; this.active = false; this.sense = 1; // how strongly the kart answers, 0.5 to 1.5
     addEventListener('keydown', (e) => {
       const a = KEYS[e.code]; if (e.code === 'KeyP' || e.code === 'Escape') { if (!e.repeat) on('pause'); return; } if (e.code === 'KeyM') { if (!e.repeat) on('mute'); return; }
       if (!a) return; if (this.active) e.preventDefault(); if (!e.repeat || (this.active && e.code !== 'Enter' && !this.down.has(e.code))) { this.down.add(e.code); this.setTouch(false); } // a key held through a pause counts again
@@ -37,11 +37,11 @@ export class Input {
   // Steering eases in on the keyboard, so that short taps make small corrections.
   read(dt, clock) {
     const has = (a) => { for (const c of this.down) if (KEYS[c] === a) return true; return false; }, T = this.touch; let steer, gas = has('gas') ? 1 : 0, brake = has('brake') || T.brake ? 1 : 0, drift = has('drift') || T.drift, item = has('item'), look = has('look');
-    const kx = (has('right') ? 1 : 0) - (has('left') ? 1 : 0); this.steer = kx && Math.sign(kx) !== Math.sign(this.steer) ? damp(this.steer, kx, 16, dt) : damp(this.steer, kx, kx ? 8.5 : 14, dt); if (!kx && Math.abs(this.steer) < 0.02) this.steer = 0; steer = kx || this.steer ? this.steer : T.x;
+    const kx = (has('right') ? 1 : 0) - (has('left') ? 1 : 0); this.steer = kx && Math.sign(kx) !== Math.sign(this.steer) ? damp(this.steer, kx, 16 * this.sense, dt) : damp(this.steer, kx, kx ? 8.5 * this.sense : 14, dt); if (!kx && Math.abs(this.steer) < 0.02) this.steer = 0; steer = kx || this.steer ? this.steer : T.x;
     if (this.isTouch && !brake) gas = clock > -0.9 ? 1 : 0; if (this.tap > 0) { this.tap--; item = true; }
     let back = has('brake') || T.back; if (!this.tap) T.back = false;
     const pad = this.active && this.pad();
     if (pad) { const b = (i) => pad.buttons[i] && pad.buttons[i].value > 0.3, ax = pad.axes[0]; if (Math.abs(ax) > 0.14) steer = Math.sign(ax) * Math.pow((Math.abs(ax) - 0.14) / 0.86, 1.3); if (b(14)) steer = -1; if (b(15)) steer = 1; gas = Math.max(gas, b(0) || b(7) ? 1 : 0); brake = Math.max(brake, b(1) || b(6) ? 1 : 0); drift = drift || b(5) || b(4); item = item || b(2) || b(3); back = back || pad.axes[1] > 0.6; const s = b(9); if (s && !this.st) this.on('pause'); this.st = s; this.was = s || b(0); }
-    return { steer: clamp(steer, -1, 1), gas, brake, drift, item, back, look };
+    return { steer: clamp(steer, -1, 1), turn: 0.4 + 0.6 * this.sense, gas, brake, drift, item, back, look };
   }
 }
