@@ -115,10 +115,10 @@ function targets(c) {
 function runway(c, s) {
   const w = c.hw(s), warm = c.id === 'oct' ? 0xffb050 : 0xffe0a8; let b = c.at(s, 0, 0); b.box('plain', 0, -0.5, 0.05, w * 2 + 0.8, 0.5, 0.5, 0x3a4048); b.box('glow', 0, -0.16, 0.32, w * 2 + 0.8, 0.14, 0.08, warm, 0, 2.2); for (let i = 0; i <= 24; i++) b.light((i / 12 - 1) * (w + 0.3), 0.05, 0.36, 0.45, warm, 2);
   b = c.at(s, 0, 0, 0, true); const y = c.T.p[Math.floor(c.s0 + s)][1] - 1; for (const x of [-0.7, 0.7]) b.box('metal', x, y, 15, 0.16, 0.16, 30, 0x3f8f84); for (let d = 4; d <= 30; d += 5.2) { const h = 1.6 + (30 - d) * 0.13; b.box('metal', 0, y, d, h * 2, 0.14, 0.2, 0x3f8f84); for (let k = -3; k <= 3; k++) b.light(k * h / 3, y + 0.25, d, 1, k ? warm : 0xffffff, 2.3, 1 - d / 34); }
+  for (let d = 1; d < 60; d += 4) for (const e of [-1, 1]) c.at(s + d, e * (w + 0.1), 0.3).light(0, 0, 0, 0.55, warm, 2, d / 30 % 1); if (c.id === 'aug') return; // the rainbow is bright enough
   const on = (d, x) => { const o = c.T.at(c.s0 + s + d, {}), v = (a, k = 1) => new THREE.Vector3(...a).multiplyScalar(k); return c.b.at(new THREE.Matrix4().makeBasis(v(o.r), v(o.u), v(o.t, -1)).setPosition(v(o.p).addScaledVector(v(o.r), x).addScaledVector(v(o.u), 0.03))); }; // flat on the sloping road
   for (let i = 0; i < 12; i++) on(7, (i < 6 ? i - 6.4 : i - 4.6) * (w - 0.6) / 6.6).box('glow', 0, 0, 0, (w - 0.6) / 11, 0.015, 9, 0xf4f0e4, 0, 0.55);
   for (let k = 0; k < 4; k++) for (const e of [-1, 1]) on(18 + k * 8, e * 1.15).box('glow', 0, 0, 0, 0.42, 0.015, 3.2, warm, e * 0.7, 0.9);
-  for (let d = 1; d < 60; d += 4) for (const e of [-1, 1]) c.at(s + d, e * (w + 0.1), 0.3).light(0, 0, 0, 0.55, warm, 2, d / 30 % 1);
 }
 function buildRoad(c, o) {
   const near = (k) => { const n = T.sections[c.i + k], r = n && SCENES[n.id].road; return r && k < 0 && r.end ? { ...r, ...r.end } : r || undefined; };
