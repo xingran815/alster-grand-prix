@@ -130,16 +130,12 @@ def pictures(folder, titles, work):
         long = n / FPS
         words = []  # name, seconds until it shows, slides in from, stays past the cut
         t = s.get('text')
-        if isinstance(t, list):
-            goes_on = lambda j: 0 <= j < len(shots) and isinstance(shots[j].get('text'), list) and shots[j]['text'][0] == t[0]  # the month stays, only the event changes
-            words.append((f"c-{s['shot']}", 0.08, None if goes_on(k - 1) else 'side', goes_on(k + 1)))
+        if 'say' in s:
+            words.append((f"c-{s['shot']}", 0.08, 'side', False))
         elif t == 'end':
             words += [('end1', 0.15, 'up', True), ('end2', 0.95, 'up', True), ('end3', 1.6, None, True)]
         elif t:
             words.append((t, 0.05 if k else 0, None if not k or shots[k - 1].get('text') == t else 'up', k + 1 < len(shots) and shots[k + 1].get('text') == t))
-        if 'month' in s:
-            words.append((f"y-{s['month']}", 0, None, True))
-        first_year = next(i for i, x in enumerate(shots) if 'month' in x)
         inputs, chain, last = [], [f"[0:v]trim=start_frame={s.get('skip', 0)}:end_frame={s.get('skip', 0) + n},setpts=N/{FPS}/TB,scale=flags=lanczos,format=yuv444p[v0]"], 'v0'
         if 'light' in s:
             chain.append(f"[{last}]eq=gamma={s['light']}[light]")
@@ -150,7 +146,7 @@ def pictures(folder, titles, work):
         for i, (name, wait, way, stays) in enumerate(words, 1):
             x, y = at[name]
             inputs += ['-loop', 1, '-framerate', FPS, '-t', f'{long:.4f}', '-i', titles / f'{name}.png']
-            fades = [] if (way is None and name != 'end3' and not (name[0] == 'y' and k == first_year)) else [f'fade=in:st={wait}:d=0.22:alpha=1']
+            fades = [] if (way is None and name != 'end3') else [f'fade=in:st={wait}:d=0.22:alpha=1']
             if not stays:
                 fades.append(f'fade=out:st={long - 0.18:.3f}:d=0.16:alpha=1')
             chain.append(f"[{i}:v]{','.join(['format=yuva444p', *fades])}[w{i}]")

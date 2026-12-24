@@ -7,14 +7,13 @@ await page.route('**/*', (r) => { const p = new URL(r.request().url()).pathname;
 const br = tall ? '<br>' : '', NAME = tall ? 'Alster<br>Grand Prix' : 'Alster Grand Prix', mid = (y, html, cls = '') => `<div class="t center ${cls}" style="top:${Math.round(y * height)}px">${html}</div>`;
 const title = (h) => logo ? `<div class="logo"><img src="${logo}" style="height:${h}px">Hamburg 2026</div>` : `<div class="name">${NAME}<small>Hamburg 2026</small></div>`;
 const all = {
-  hook1: mid(tall ? 0.1 : 0.06, `<div class="big">Hamburg’s ${br}whole year 2026</div>`), hook2: mid(tall ? 0.1 : 0.06, `<div class="big">in one free ${br}kart game</div>`),
+  ...Object.fromEntries(['Race over Hamburg', 'upside down', 'and under water'].map((w, i) => [`hook${i + 1}`, mid(tall ? 0.1 : 0.06, `<div class="big">${w.replace(' Ham', tall ? '<br>Ham' : ' Ham')}</div>`)])),
   name: mid(logo ? (tall ? 0.075 : 0.02) : tall ? 0.1 : 0.13, title(500)),
   end1: mid(tall ? 0.04 : 0.01, title(500)),
   end2: mid(tall ? 0.6 : 0.6, `<div class="go">Play it free in your browser<b>Link in the post</b><small>On a phone or computer, nothing to install</small></div>`),
   end3: mid(tall ? 0.84 : 0.885, `<div class="fine">A free fan project, not affiliated with ${br}any club, venue, festival, show or company in it.<br>Piano recordings: Salamander Grand Piano by Alexander Holm, CC BY 3.0</div>`),
 };
-for (const s of cut.shots) if (Array.isArray(s.text)) all[`c-${s.shot}`] = `<div class="t caption"><div class="month">${s.text[0]}</div><div class="what">${s.text[1]}</div></div>`;
-for (let m = 0; m < 12; m++) all[`y-${m}`] = `<div class="t center year">${[...'JFMAMJJASOND'].map((l, i) => `<i class="${i < m ? 'past' : i === m ? 'now' : ''}">${l}</i>`).join('')}</div>`;
+for (const s of cut.shots) if (s.say) all[`c-${s.shot}`] = `<div class="t caption">${s.say}</div>`;
 const at = {};
 for (const [id, html] of Object.entries(all)) {
   await page.evaluate(([h, tall]) => { document.body.className = tall ? 'tall' : ''; document.body.innerHTML = h; }, [html, tall]); await page.evaluate(async () => { await document.fonts.ready; for (const i of document.images) await i.decode(); });
