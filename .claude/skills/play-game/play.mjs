@@ -13,8 +13,8 @@ const HELP = `node play.mjs <command>
   key <code>                 press a key once, e.g. Enter, Escape, KeyC
   tap <css selector>         click or tap a button, e.g. "#btn-pause"
   drive <actions> <seconds> [--shot]  hold actions, e.g. "gas,left,drift" 1.5   (gas brake left right drift item look, or none)
-  auto <seconds|month|finish> [--skill good|novice] [--shots]           play by itself with real input
-  listen <seconds> [--skill good|novice]                                same, in real time, and measure the sound
+  auto <seconds|month|finish> [--skill good|novice|curious] [--shots]           play by itself with real input
+  listen <seconds> [--skill good|novice|curious]                                same, in real time, and measure the sound
   mash <action> <seconds>    press one key again and again, and list which screens that led to
   chaos <seconds> [--seed n]            play wrong on purpose and check every frame for impossible states
   simulate [races] [--seed n]           the same for the driving rules alone: many races, no browser, up to a minute; only for code you trust
@@ -30,7 +30,7 @@ const options = () => parseArgs({
 let parsed; try { parsed = options(); } catch (e) { fail(e.message); }
 const { values: o, positionals: [cmd, ...args] } = parsed;
 if (!/^[\w-]{1,30}$/.test(o.session)) fail('--session takes letters, digits, - and _');
-if (!['good', 'novice'].includes(o.skill)) fail('--skill is good or novice');
+if (!['good', 'novice', 'curious'].includes(o.skill)) fail('--skill is good, novice or curious');
 if (!/^\d{1,9}$/.test(o.seed)) fail('--seed is a whole number');
 const uid = process.getuid?.(), home = join(tmpdir(), `karting-play-${uid ?? 'user'}`), sock = join(home, `${o.session}.sock`);
 

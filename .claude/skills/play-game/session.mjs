@@ -191,7 +191,7 @@ export class Session {
   async steer(want) { await this.hold(ACTIONS.filter((a) => want?.[a] && !(this.o.phone && a === 'gas'))); }
   // Plays by itself until the given number of seconds, a month id, or 'finish'.
   async auto({ until, skill = 'good', shots = false }) {
-    const limit = Number(until) || 900, tick = skill === 'good' ? FRAME * 3 : FRAME * 15, due = [];
+    const limit = Number(until) || 900, tick = skill === 'novice' ? FRAME * 15 : FRAME * 3, due = [];
     let seen = 0, begin, home, why = 'time is up';
     try {
       for (let t = 0; t < limit; t += tick / 1000) {
