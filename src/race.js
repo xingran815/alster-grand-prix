@@ -170,6 +170,7 @@ export class Race {
       k.v += acc * dt;
     } else if (k.boost > 0) k.v += clamp((BOOST_V * (k.cls || 1) - k.v) / 9) * 20 * dt;
     k.v = clamp(k.v, brake ? -7 : 0, 68);
+    if (k.s > T.marks.sink + 5 && k.s < T.marks.dive + 3 && k.v < 8) k.v = Math.min(8, Math.max(0, k.v) + 24 * dt); // the flood pulls karts under: nobody stops half in the water
     k.top = Math.max(k.top, k.v);
 
     // --- steering and drifting
@@ -260,9 +261,7 @@ export class Race {
     if (!k.air) {
       const sl = o.sl + (k.gsl || 0);
       if (gap) {
-        k.air = true; k.airT = 0; k.hop = false; k.big = 1; k.lsl = o.sl;
-        k.v = Math.max(k.v, o.vmin * 0.985); k.vy = k.v * Math.sin(Math.atan(o.sl)); k.trickOk = true;
-        this.emit('leap', k);
+        k.air = true; k.vy = 0;
       } else {
         if (g?.deck && k.deck !== g.deck) k.vyG = 0; // up a ramp and onto the roof: the wheels stay down
         const dropped = k.y + (k.vyG || 0) * dt - 0.5 * G * dt * dt;
@@ -271,6 +270,9 @@ export class Race {
           if (k.vy > 3) this.emit('jump', k);
         } else { k.vyG = (fy - k.y) / dt; if (Math.abs(k.vyG) > 40) k.vyG = 0; k.y = fy; k.h = g ? g.h : 0; this.onDeck(k, g); }
       }
+    }
+    if (gap && k.air && !k.big) { // rolled or hopped over the lip: still a full leap
+      k.big = 1; k.hop = false; k.airT = 0; k.lsl = o.sl; k.v = Math.max(k.v, o.vmin * 0.985); k.vy = Math.max(k.vy, k.v * Math.sin(Math.atan(o.sl))); k.trickOk = true; this.emit('leap', k);
     }
     if (k.air) {
       k.airT += dt;
