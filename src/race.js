@@ -89,10 +89,10 @@ export class Race {
     const list = this.cells.get(Math.floor(s / 10));
     if (list) for (const e of list) {
       if (s < e.s || s > e.s + e.l || Math.abs(x - e.x) > (e.w / 2)) continue;
-      if (e.type === 'deck') { if (h > e.h - 1.1) { return { h: nose(e, s - e.s), sl: e.kick * Math.max(0, s - e.s - e.l + 5) / 5, deck: e }; } continue; } // a roof: only from above. Its last metres lift the nose
+      if (e.type === 'deck') { if (h > e.h - 0.7) { return { h: nose(e, s - e.s), sl: e.kick * Math.max(0, s - e.s - e.l + 5) / 5, deck: e }; } continue; } // a roof: only from above. Its last metres lift the nose
       if (e.type !== 'kicker') continue;
-      const t = (s - e.s) / e.l;
-      return { h: lift(e, t), sl: (e.h / e.l) * (e.flat ? 1.15 - 0.45 * t * t : 3.2 * t - 1.8 * t * t) };
+      const t = (s - e.s) / e.l, top = lift(e, t); if (top > h + 0.9) continue; // from the side a ramp is a wall, see touch()
+      return { h: top, sl: (e.h / e.l) * (e.flat ? 1.15 - 0.45 * t * t : 3.2 * t - 1.8 * t * t) };
     }
     return null;
   }
@@ -170,7 +170,7 @@ export class Race {
       k.v += acc * dt;
     } else if (k.boost > 0) k.v += clamp((BOOST_V * (k.cls || 1) - k.v) / 9) * 20 * dt;
     k.v = clamp(k.v, brake ? -7 : 0, 68);
-    if (k.s > T.marks.sink + 5 && k.s < T.marks.dive + 3 && k.v < 8) k.v = Math.min(8, Math.max(0, k.v) + 24 * dt); // the flood pulls karts under: nobody stops half in the water
+    if (k.s > T.marks.sink + 5 && k.s < T.marks.dive + 3 && k.v < 8) k.v = Math.min(8, Math.max(0, k.v) + (24 + 40 * brake) * dt); // the flood pulls karts under: nobody stops half in the water
     k.top = Math.max(k.top, k.v);
 
     // --- steering and drifting
@@ -355,9 +355,13 @@ export class Race {
         if (ds > 0 && ds < e.l && dx < e.w && !k.air) k.tarT = this.t + 0.06;
       } else if (e.type === 'star') {
         if (k.human && !e.dead && Math.abs(ds) < 2 && dx < 1.8 && k.h > e.h - 3.6) { e.dead = true; k.stars.add(this.track.sectionAt(e.s)); this.emit('memory', k, { i: e.i, month: this.track.sectionAt(e.s) }); this.boost(k, 0.7, 1, 'star'); gain(this, k, 'star'); }
+      } else if (e.type === 'kicker') {
+        if (ds < 0 || ds > e.l || dx > e.w / 2 + 0.75 || lift(e, ds / e.l) < k.h + 0.9) continue;
+        const sd = sign(k.x - e.x || 1), out = e.w / 2 + 0.75; k.x = e.x + sd * Math.min(out, Math.max(dx, e.w / 2 + 0.01) + 6 * dt);
+        if (k.phi * sd < 0) { if (k.bump <= 0 && !k.air) this.emit('wall', k, { hard: 3, side: -sd }); k.bump = 0.35; k.phi *= -0.2; }
       } else if (e.type === 'deck') {
         // From the road a roof is a wall: slide along its side.
-        if (ds < 0 || ds > e.l || dx > e.w / 2 + 0.75 || k.h > e.h - 1.1) continue;
+        if (ds < 0 || ds > e.l || dx > e.w / 2 + 0.75 || k.h > e.h - 0.7) continue;
         const sd = sign(k.x - e.x || 1); if (ds < 1.2 && dx < e.w / 2 && k.v > 0) { k.v *= 0.35; k.s = e.s - 0.4; k.x += sd * 0.4; if (k.bump <= 0) this.emit('wall', k, { hard: 8, side: -sd }); k.bump = 0.35; } else { k.x = e.x + sd * (e.w / 2 + 0.75); if (k.phi * sd < 0) { if (k.bump <= 0) this.emit('wall', k, { hard: 3, side: -sd }); k.bump = 0.35; k.phi *= -0.2; } }
       } else if (e.type === 'toy') {
         if (e.dead || Math.abs(ds) > 1.5 || dx > 1.3 || k.h > 2.6 || k.h < -1 || (e.egg && k !== this.me)) continue; e.dead = true; this.emit('smash', k, { i: e.i, kind: e.kind, side: sign(e.x - k.x), v: k.v }); gain(this, k, 'smash');
@@ -524,11 +528,11 @@ export class Race {
     let best = 1e9;
     for (let c = Math.floor(k.s / 10); c < Math.floor((k.s + 55) / 10); c++) for (const e of this.cells.get(c) || []) {
       const ds = e.s - k.s; if (ds < 3 || Math.abs(e.x - k.x) > ds * 0.3 + 1) continue;
-      const want = e.type === 'pad' ? 0 : e.type === 'box' && !k.item && e.taken < this.t ? 4 : e.type === 'kicker' && (k.id % 2 || k.auto) ? 6 : e.type === 'star' && k.auto && !e.dead ? 1 : e.type === 'coin' && !e.dead && k.auto ? 14 : e.type === 'spray' && k.hot > 0.15 ? 2 : e.type === 'deck' && k.h > e.h - 1.1 ? 0 : (e.type === 'key' || e.type === 'toy' || e.type === 'button') && k.auto && !e.dead ? 8 : -1;
+      const want = e.type === 'pad' ? 0 : e.type === 'box' && !k.item && e.taken < this.t ? 4 : e.type === 'kicker' && (k.id % 2 || k.auto) ? 6 : e.type === 'star' && k.auto && !e.dead ? 1 : e.type === 'coin' && !e.dead && k.auto ? 14 : e.type === 'spray' && k.hot > 0.15 ? 2 : e.type === 'deck' && k.h > e.h - 0.7 ? 0 : (e.type === 'key' || e.type === 'toy' || e.type === 'button') && k.auto && !e.dead ? 8 : -1;
       if (want >= 0 && ds + want * 3 + Math.abs(e.x - k.x) * 3 < best) { best = ds + want * 3 + Math.abs(e.x - k.x) * 3; tx = e.x + (e.type === 'pad' || e.type === 'kicker' || e.type === 'deck' ? clamp(k.lane, -1, 1) * 0.6 : e.type === 'spray' ? clamp(k.lane, -2, 2) * 0.8 : 0); }
     }
     const avoid = (s, x, r, l = 0) => { const ds = s - k.s; if (ds > -l && ds < l + 14 + k.v * 0.7 && Math.abs(x - tx) < r + 1.5) tx = x + (r + 2) * (Math.abs(x + (r + 2)) < hw + 1 && (k.x > x || x < -hw + r + 1) ? 1 : -1); };
-    for (const e of this.decks) if (k.h < e.h - 1.1 && !(this.ground(k.s, k.x, k.h) && Math.abs(k.x - e.x) < e.w / 2)) avoid(e.s + e.l / 2, e.x, e.w / 2, e.l / 2);
+    for (const e of this.decks) if (k.h < e.h - 0.7 && !(this.ground(k.s, k.x, k.h) && Math.abs(k.x - e.x) < e.w / 2)) avoid(e.s + e.l / 2, e.x, e.w / 2, e.l / 2);
     if (k.star <= 0) { for (const m of this.movers) if (m.on && !m.gone) avoid(m.s, m.x, m.r, m.len / 2); for (const d of this.drops) avoid(d.s, d.x, 0.7); }
     // Rivals keep a kart's width from each other and stay out of the space right behind the player, where the camera is.
     if (!k.human) for (const q of this.karts) { const ds = q.s - k.s; if (q === k || ds < -3 || ds > (q.human ? 13 : 8) || Math.abs(q.x - tx) > 2.9) continue; const a = q.x + 3 * sign(k.x - q.x), b = q.x - 3 * sign(k.x - q.x); tx = Math.abs(a) < hw + 0.6 ? a : b; }
