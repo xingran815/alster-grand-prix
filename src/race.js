@@ -198,7 +198,7 @@ export class Race {
     const vv = Math.max(0, k.v), bite = clamp(vv / 9);
     let yaw;
     if (k.drift && !away) yaw = k.drift * (0.62 + 0.62 * k.steer * k.drift) * 1.16 * (0.75 + 0.25 * (36 / Math.max(28, vv)));
-    else yaw = k.steer * bite * lerp(1.7, 0.86, clamp((vv - 8) / 30)) * (vv > 42 ? 42 / vv : 1);
+    else yaw = k.steer * bite * lerp(1.7, 0.86, clamp((vv - 8) / 30)) * (vv > 42 ? 42 / vv : 1) * (human ? inp.turn ?? 1 : 1);
     if (k.v < 0) yaw = -k.steer * 0.9; else if (away && k.v > 0) yaw += k.steer * 0.9 * (1 - bite);
     const grip = k.air ? 2.2 : slick ? 3.4 : flood ? 5 : this.t < k.tarT ? 5.5 : 11;
     if (k.air) yaw *= k.big ? 0.12 : 0.35; // in a leap left and right choose the trick, the flight itself holds its line

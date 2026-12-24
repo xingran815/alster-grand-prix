@@ -11,7 +11,7 @@
 <body data-screen="load">
 <canvas id="view" aria-label="Game view"></canvas>
 
-<div id="load" role="status"><div><img src="assets/logo.webp" width="1080" height="664" alt="Alster Grand Prix" draggable="false"><span id="load-text">Opening the calendar</span><i></i></div></div>
+<div id="load" role="status"><div><img src="assets/logo.webp" width="1080" height="664" alt="Alster Grand Prix" draggable="false"><span id="load-text">Loading the race</span><i></i></div></div>
 
 <main id="title">
   <div class="panel">
@@ -21,7 +21,7 @@
     <fieldset id="month" class="debug"><legend>Start in</legend></fieldset>
     <div class="go"><button id="start" class="big">Race the year</button><button id="cruise">Just drive</button></div>
     <p id="best"></p>
-    <div class="opts"><button id="sound" aria-pressed="true">Sound on</button><button id="show-help">How to play</button><button id="show-finds">Hidden finds</button><button id="show-year">What happened</button><button id="check-on" class="debug" aria-pressed="false">Performance check off</button></div>
+    <div class="opts"><button id="sound" aria-pressed="true">Sound on</button><button id="show-set">Settings</button><button id="show-help">How to play</button><button id="show-finds">Hidden finds</button><button id="show-year">What happened</button><button id="check-on" class="debug" aria-pressed="false">Performance check off</button></div>
   </div>
 </main>
 
@@ -36,6 +36,8 @@
   <div id="speed"><b>0</b><span>km/h</span></div>
   <div id="ring"><i></i><b></b></div>
   <div id="hint"></div>
+  <div id="keys"></div>
+  <div id="fly"><b></b> m</div>
   <div id="say"></div>
 </div>
 
@@ -47,8 +49,13 @@
   <button id="btn-drift">Drift</button>
 </div>
 
-<div id="pause" class="sheet" role="dialog" aria-label="Paused"><div class="panel"><h2>Paused</h2><button id="resume" class="big">Keep driving</button><button id="restart">Start again</button><button id="sound2">Sound on</button><button id="check-now">Performance check</button><button id="quit">Back to the title</button></div></div>
+<div id="pause" class="sheet" role="dialog" aria-label="Paused"><div class="panel"><h2>Paused</h2><button id="resume" class="big">Keep driving</button><button id="restart">Start again</button><button id="set2">Settings</button><button id="sound2">Sound on</button><button id="check-now">Performance check</button><button id="quit">Back to the title</button></div></div>
 <div id="results" class="sheet" role="dialog" aria-label="Results"><div class="panel"><h2 id="res-head"></h2><p id="res-sub"></p><div id="res-style"><figure id="shot" hidden><canvas width="640" height="360"></canvas><figcaption></figcaption></figure><p><b id="res-rank"></b><span id="res-moves"></span></p></div><ol id="res-list"></ol><div id="res-stars"></div><div class="go"><button id="again" class="big">Race again</button><button id="res-finds">Hidden finds</button><button id="res-year">What happened</button><button id="check-end">Check</button><button id="menu">Title</button></div></div></div>
+<div id="settings" class="sheet" role="dialog" aria-label="Settings"><div class="panel"><h2>Settings</h2>
+  <label for="set-steer">Steering sensitivity</label><div class="slide"><input id="set-steer" type="range" min="50" max="150" step="10"><output for="set-steer"></output></div>
+  <label for="set-music">Music</label><div class="slide"><input id="set-music" type="range" min="0" max="100" step="5"><output for="set-music"></output></div>
+  <label for="set-sfx">Sounds</label><div class="slide"><input id="set-sfx" type="range" min="0" max="100" step="5"><output for="set-sfx"></output></div>
+  <button class="close">Close</button></div></div>
 <div id="help" class="sheet" role="dialog" aria-label="How to play"><div class="panel"><h2>How to play</h2><div id="help-body"></div><button class="close">Close</button></div></div>
 <div id="finds" class="sheet" role="dialog" aria-label="Hidden finds"><div class="panel"><h2>Hidden finds</h2><p id="finds-sum"></p><div id="finds-body"></div><button class="close">Close</button></div></div>
 <div id="facts" class="sheet" role="dialog" aria-label="What happened in Hamburg in 2026"><div class="panel"><h2>What happened</h2><div id="facts-body"></div><p>A free fan project. Not affiliated with any club, venue, festival, show or company that appears in it. </p><button id="show-credits">Credits and licences</button><button class="close">Close</button></div></div>

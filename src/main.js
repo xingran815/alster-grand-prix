@@ -7,7 +7,7 @@ import { Game } from './game.js';
 import { LEVELS } from './race.js';
 import { MONTHS, DRIVERS, CAL, FINDS } from './content.js';
 import { Input } from './input.js';
-import { Hud } from './hud.js';
+import { Hud, TIPS } from './hud.js';
 import { GameAudio } from './audio.js';
 import { Check } from './check.js';
 import { clamp } from './util.js';
@@ -22,6 +22,9 @@ try { // take over only what makes sense, so that a damaged save cannot block th
   } } catch { /* storage is off or damaged: start fresh */ }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private window: nothing is kept */ } };
 const keep = (id) => { if (!save.eggs.includes(id)) { save.eggs.push(id); store(); } };
+// Steering and volume in percent. They lie beside the save, which stays as it is.
+const SET = { steer: [50, 150], music: [0, 100], sfx: [0, 100] }, tune = { steer: 100, music: 100, sfx: 100 };
+try { const s = JSON.parse(localStorage.getItem(`${KEY}-settings`)); for (const n in SET) if (Number.isFinite(s?.[n])) tune[n] = clamp(s[n], ...SET[n]); } catch { /* as above */ }
 const opts = save.opts; if (H.has('driver')) opts.driver = H.get('driver'); opts.driver = pick(opts.driver, 7); if (Object.hasOwn(LEVELS, H.get('level'))) opts.level = H.get('level'); if (!Object.hasOwn(LEVELS, opts.level)) opts.level = 'normal';
 let month = Math.max(0, MONTHS.findIndex((m) => m.id === H.get('month'))), at = H.has('at') ? pick(H.get('at'), 3000) : undefined, G, pic, hud, how = {}, last = 0, wait = 0;
 
@@ -37,7 +40,7 @@ function expose() { const v = $('view'); if (!v.width || !v.height) return; cons
 function snap(dt) {
   const q = photo.due; if (!q || (q[1] -= dt) > 0) return; photo.due = null; photo.best = q[0]; photo.text = q[2]; expose();
 }
-const check = new Check(), audio = new GameAudio('audio/'), sound = () => { audio.set(opts.sound ? { music: 1, sfx: 1 } : { music: 0, sfx: 0 }); for (const id of ['sound', 'sound2']) { $(id).textContent = opts.sound ? 'Sound on' : 'Sound off'; $(id).setAttribute('aria-pressed', opts.sound); } };
+const check = new Check(), audio = new GameAudio('audio/'), sound = () => { const v = (n) => (opts.sound ? (tune[n] / 100) ** 1.6 : 0); /* to the ear half is half */ audio.set({ music: v('music'), sfx: v('sfx') }); for (const id of ['sound', 'sound2']) { $(id).textContent = opts.sound ? 'Sound on' : 'Sound off'; $(id).setAttribute('aria-pressed', opts.sound); } };
 const mute = () => { opts.sound = !opts.sound; sound(); store(); };
 for (const t of ['click', 'keydown', 'pointerup']) addEventListener(t, () => audio.unlock(), true);
 
@@ -66,8 +69,8 @@ async function credits() {
   })));
 }
 const MISSING = 'is missing here.';
-const SHEETS = ['help', 'facts', 'finds', 'credits', 'check'];
-function sheet(id) { for (const s of ['title', 'pause', 'results']) $(s).inert = !!id; /* no Tab to what lies behind */ for (const s of SHEETS) $(s).classList.toggle('open', s === id); if (id) { $(id).firstElementChild.scrollTop = 0; $(id).querySelector('.close').focus({ preventScroll: true }); } else if (G?.screen === 'results') $('again').focus(); }
+const SHEETS = ['settings', 'help', 'facts', 'finds', 'credits', 'check'];
+function sheet(id) { for (const s of ['title', 'pause', 'results']) $(s).inert = !!id; /* no Tab to what lies behind */ for (const s of SHEETS) $(s).classList.toggle('open', s === id); if (id) { $(id).firstElementChild.scrollTop = 0; $(id).querySelector('.close').focus({ preventScroll: true }); } else if (G?.screen === 'results') $('again').focus(); else if (G?.screen === 'pause') $('resume').focus(); }
 
 function title() {
   screen('title'); G.start({ month: MONTHS.length - 1, at: G.T.marks.finish - G.T.sections.at(-1).s0 + 78, driver: opts.driver, level: opts.level, seed: 3 }); for (const k of G.race.karts) k.v = 0; G.cam.mode = 'orbit'; audio.menu();
@@ -92,10 +95,18 @@ function choice(id, list, now, set) {
   const box = $(id); box.setAttribute('role', 'radiogroup'); list.forEach(([label, color], i) => { const b = document.createElement('button'); b.textContent = label; b.type = 'button'; b.setAttribute('role', 'radio'); if (color) b.style.setProperty('--c', '#' + color.toString(16).padStart(6, '0')); b.addEventListener('click', () => { mark(i); set(i); audio.ui('move'); }); box.append(b); });
   const all = [...box.querySelectorAll('button')], mark = (n) => all.forEach((b, i) => b.setAttribute('aria-checked', i === n)); mark(now);
 }
+function sliders() {
+  for (const n in SET) {
+    const e = $(`set-${n}`), show = () => { e.value = tune[n]; e.style.setProperty('--p', `${((tune[n] - SET[n][0]) / (SET[n][1] - SET[n][0])) * 100}%`); e.nextElementSibling.textContent = `${tune[n]} %`; };
+    const set = (v) => { tune[n] = v; show(); input.sense = tune.steer / 100; if (n !== 'steer') sound(); }; set(tune[n]); show();
+    e.addEventListener('input', () => { if (n !== 'steer' && !opts.sound) { opts.sound = true; store(); } set(+e.value); });
+    e.addEventListener('change', () => { if (n === 'sfx') audio.ui('select'); try { localStorage.setItem(`${KEY}-settings`, JSON.stringify(tune)); } catch { /* private window */ } });
+  }
+}
 function menus() {
   const lv = Object.keys(LEVELS); choice('driver', DRIVERS.map((d) => [d.name, d.body]), opts.driver, (i) => { opts.driver = i; store(); title(); }); choice('level', lv.map((l) => [LEVELS[l].name]), lv.indexOf(opts.level), (i) => { opts.level = lv[i]; store(); title(); }); choice('month', MONTHS.map((m) => [m.short || m.name.slice(0, 3)]), month, (i) => { month = i; at = undefined; });
   const on = (id, fn) => $(id).addEventListener('click', () => { audio.ui('select'); fn(); });
-  on('start', () => race()); on('cruise', () => race(true)); on('sound', mute); on('sound2', mute); on('check-on', () => { check.on = !check.on; $('check-on').textContent = `Performance check ${check.on ? 'on' : 'off'}`; $('check-on').setAttribute('aria-pressed', check.on); document.body.classList.toggle('checking', check.on); }); for (const id of ['check-now', 'check-end']) on(id, report); on('show-help', () => sheet('help')); for (const id of ['show-finds', 'res-finds']) on(id, () => { hud.finds(); sheet('finds'); }); let taps = [], hold; const h1 = document.querySelector('h1'); h1.addEventListener('pointerdown', () => { clearTimeout(hold); hold = setTimeout(() => { audio.ui('select'); debug(!document.body.classList.contains('debugging')); }, 5000); }); for (const e of ['pointerup', 'pointerleave', 'pointercancel']) h1.addEventListener(e, () => clearTimeout(hold)); h1.addEventListener('click', (e) => { taps = [...taps.filter((t) => e.timeStamp - t < 4000), e.timeStamp]; if (taps.length < 5) return; taps = []; G.bread = !G.bread; if (G.bread) { hud.found.add('bread'); keep('bread'); } audio.ui('select'); title(); }); for (const id of ['show-year', 'res-year']) on(id, () => sheet('facts')); on('show-credits', credits); on('reload', () => location.reload()); on('resume', resume); on('restart', () => race(how.cruise)); on('again', () => { if (performance.now() - shown > 700) race(how.cruise); }); on('quit', title); on('menu', title); for (const b of document.querySelectorAll('.close')) b.addEventListener('click', () => sheet(null));
+  on('start', () => race()); on('cruise', () => race(true)); on('sound', mute); on('sound2', mute); on('check-on', () => { check.on = !check.on; $('check-on').textContent = `Performance check ${check.on ? 'on' : 'off'}`; $('check-on').setAttribute('aria-pressed', check.on); document.body.classList.toggle('checking', check.on); }); for (const id of ['check-now', 'check-end']) on(id, report); on('show-help', () => sheet('help')); for (const id of ['show-set', 'set2']) on(id, () => sheet('settings')); sliders(); for (const id of ['show-finds', 'res-finds']) on(id, () => { hud.finds(); sheet('finds'); }); let taps = [], hold; const h1 = document.querySelector('h1'); h1.addEventListener('pointerdown', () => { clearTimeout(hold); hold = setTimeout(() => { audio.ui('select'); debug(!document.body.classList.contains('debugging')); }, 5000); }); for (const e of ['pointerup', 'pointerleave', 'pointercancel']) h1.addEventListener(e, () => clearTimeout(hold)); h1.addEventListener('click', (e) => { taps = [...taps.filter((t) => e.timeStamp - t < 4000), e.timeStamp]; if (taps.length < 5) return; taps = []; G.bread = !G.bread; if (G.bread) { hud.found.add('bread'); keep('bread'); } audio.ui('select'); title(); }); for (const id of ['show-year', 'res-year']) on(id, () => sheet('facts')); on('show-credits', credits); on('reload', () => location.reload()); on('resume', resume); on('restart', () => race(how.cruise)); on('again', () => { if (performance.now() - shown > 700) race(how.cruise); }); on('quit', title); on('menu', title); for (const b of document.querySelectorAll('.close')) b.addEventListener('click', () => sheet(null));
   addEventListener('keydown', (e) => { if (e.code === 'Enter' && !e.repeat && G.screen === 'title' && (document.activeElement === document.body || document.activeElement.matches('[role=radio]')) && !document.querySelector('.sheet.open')) { audio.ui('select'); e.stopImmediatePropagation(); race(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 }
@@ -146,11 +157,11 @@ async function start() {
   if (Q.phone = matchMedia('(pointer: coarse)').matches) { const ago = Date.now() - note('left'), hold = (H.has('wait') ? pick(H.get('wait'), 60) : 3) * 1000; Q.tiny = !!note('left'); if (ago >= 0 && ago < hold) await new Promise((r) => setTimeout(r, hold - ago)); } // loaded again: Safari keeps the old page's memory as long as the tab lives, so this time with smaller pictures
   if (note('loading')) note('light', '1'); note('loading', '1'); const light = note('light');
   if (!window.DecompressionStream) throw new Error('no DecompressionStream');
-  const text = $('load-text'), bar = (p, t) => { $('load').style.setProperty('--p', `${p}%`); if (t) text.textContent = t; return new Promise((r) => { if (!lost.now) setTimeout(r); }); }; // without its picture the load stops here
+  const tips = TIPS(Q.phone), t0 = performance.now(), bar = (p) => { $('load').style.setProperty('--p', `${p}%`); if (!lost.now) $('load-text').textContent = tips[Math.floor((performance.now() - t0) / 3500) % tips.length]; return new Promise((r) => { if (!lost.now) setTimeout(r); }); }; // without its picture the load stops here
   const small = Q.phone; Q.level = H.has('q') ? pick(H.get('q'), 2) : (small ? 1 : 2) - (light ? 1 : 0); Q.crowd = [0.45, 0.75, 1][Q.level];
-  Q.tiny ||= small && !!light; document.body.classList.toggle('low', innerHeight < 460); pic = new Picture($('view')); if (small) { pic.scale = pace.first = Q.level ? 0.75 : 1; Q.near = 0.9; } setAniso(small ? 4 : Q.level ? 8 : 2); pace.best = Q.level; initMaterials(); await Game.files((p) => bar(p * 45, 'Opening the calendar')); pic.init();
-  G = new Game(pic, buildCourse()); G.hooks.push((type, d) => { if (type === 'ev') { hud.event(d); if (d.type === 'egg') keep(d.name); if (d.type === 'memory' && d.id === 0 && !save.stars.includes(CAL[d.month])) { save.stars.push(CAL[d.month]); store(); } } if (G.screen === 'race') moment(type, d); if (G.screen !== 'title') audio.on(type, d); });
-  hud = new Hud(); hud.found = new Set(save.eggs); menus(); sound(); window.G = G; await G.load((p, name) => bar(45 + p * 55, name), () => { title(); screen('load'); }); G.render(); expose(); /* the first photo costs a phone a second: not in the race */
+  Q.tiny ||= small && !!light; document.body.classList.toggle('low', innerHeight < 460); pic = new Picture($('view')); if (small) { pic.scale = pace.first = Q.level ? 0.75 : 1; Q.near = 0.9; } setAniso(small ? 4 : Q.level ? 8 : 2); pace.best = Q.level; initMaterials(); await Game.files((p) => bar(p * 45)); pic.init();
+  G = new Game(pic, buildCourse()); G.hooks.push((type, d) => { if (type === 'shrink' || type === 'grow') hud.size(type); if (type === 'ev') { hud.event(d); if (d.type === 'egg') keep(d.name); if (d.type === 'memory' && d.id === 0 && !save.stars.includes(CAL[d.month])) { save.stars.push(CAL[d.month]); store(); } } if (G.screen === 'race') moment(type, d); if (G.screen !== 'title') audio.on(type, d); });
+  hud = new Hud(); hud.found = new Set(save.eggs); menus(); sound(); window.G = G; await G.load((p) => bar(45 + p * 55), () => { title(); screen('load'); }); G.render(); expose(); /* the first photo costs a phone a second: not in the race */
   const resize = () => { document.body.classList.toggle('low', innerHeight < 460); pic.resize(); if (G.screen === 'pause') G.render(); }; addEventListener('resize', resize); resize(); screen('title'); if (H.has('go')) race(H.has('cruise')); window.ready = 1; note('loading', ''); requestAnimationFrame(loop);
 }
 start().catch((e) => { console.error(e); note('loading', ''); if (lost.now || pic?.r.getContext().isContextLost()) return; $('load-text').textContent = 'The game could not start. It needs a current browser: Chrome, Edge, Firefox, or Safari from iOS 16.4 or macOS 13.3. If yours is current, check your connection and load the page again.'; });
