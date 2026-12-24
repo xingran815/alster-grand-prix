@@ -13,6 +13,7 @@ import { dress, clear } from './show.js';
 import { lampMap, useLamps } from './light.js';
 import { worth, towers } from './focus.js';
 import { drawRoof, lift } from './roofs.js';
+import { sights } from './leaps.js';
 
 const AHEAD = 400, BEHIND = 150; // metres in which two months are drawn together
 const V = new THREE.Vector3(), W = new THREE.Vector3(), HOUSE = Object.fromEntries(KINDS.map((k) => [k.name, k]));
@@ -67,7 +68,7 @@ class Ctx {
   // Crowd barriers, for marches and races.
   fence(a, b, side = 0) { for (const sd of side ? [side] : [-1, 1]) for (const [u, v] of clear(this, a, b)) for (let s = u; s < v; s += 2.5) this.put('barrier', s, sd * (this.hw(s) + 0.4)); }
   // Bridge deck: thickness and parapet under the road.
-  deck(a, b, o = {}) { this.both('plain', a, b, [[0.35, 0.0], [0.4, -1.5]], o.col || 0x6b6f73, { frame: o.frame, step: o.step || 3 }); this.strip('plain', a, b, 1, [[-this.hw(a) * 2 - 0.4, -1.5], [0.4, -1.5]], 0x3c4044, { frame: o.frame, step: o.step || 3, flip: true }); if (o.piers) for (let s = a + 12; s < b - 5; s += o.piers) { const y = this.T.p[Math.floor(this.s0 + s)][1]; this.at(s, 0, 0).box('plain', 0, -(y + 9), 0, this.hw(s) * 1.5, y + 7.6, 2.4, 0x6f6a63); } }
+  deck(a, b, o = {}) { this.both('plain', a, b, [[0.35, 0.0], [0.4, -1.5]], o.col || 0x6b6f73, { frame: o.frame, step: o.step || 3 }); this.strip('plain', a, b, 1, [[-this.hw(a) * 2 - 0.4, -1.5], [0.4, -1.5]], 0x3c4044, { frame: o.frame, step: o.step || 3, flip: true }); if (o.piers) for (let s = a + 12; s < b - 5; s += o.piers) { const y = this.T.p[Math.floor(this.s0 + s)][1]; this.at(s, 0, 0).box('plain', 0, -(y + 9), 0, this.hw(s) * 1.5, y + 7.6, 2.4, o.pier || 0x6f6a63); } }
   water(y, col, o = {}) { const g = new THREE.PlaneGeometry(1600, 1600, 1, 1).rotateX(-Math.PI / 2), m = new THREE.Mesh(g, waterMaterial({ color: col, ...o })), c = this.T.at(this.s0 + this.len / 2, {}); m.position.set(c.p[0], y, c.p[2]); m.receiveShadow = true; m.name = 'water'; this.g.add(m); this.mirrorY = y; this.waterMesh = m; return m; }
 
   // A continuous street front of modelled houses. o.kinds: names from buildings.js
@@ -130,7 +131,7 @@ export class World {
   constructor(course, scene) { this.course = course; this.T = course.track; this.scene = scene; this.sec = []; this.cur = this.near = -1; this.on = []; }
   build(i) {
     const c = new Ctx(this.T, i, this.course), sc = SCENES[c.id];
-    sc.build(c); dress(c); targets(c); buildRoad(c, sc.road); this.furniture(c); for (const h of c.houses.list) h.worth = worth(c.stars, h.p.x, h.p.y + 8, h.p.z); for (const q of c.crowd.p) q.worth = Math.min(1, worth(c.stars, q.x, q.y, q.z)); c.b.build(c.g); c.houses.build(c.g); c.props.build(c.g); c.crowd.build(c.g, c.signAtlas); for (const l of c.props.lamps) { const m = Math.max(l.color.r, 0.01); c.lampList.push({ p: l.p, color: l.color.clone().multiplyScalar(Math.min(1, 1.15 / m)), r: 3.5 + l.size * 1.8 }); } c.lampMap = lampMap(c.lampList); c.g.visible = false; this.scene.add(c.g); towers(c); this.sec[i] = c; this.cut(this.sec[i - 1], c); this.cut(c, this.sec[i + 1]);
+    sc.build(c); sights(c); dress(c); targets(c); buildRoad(c, sc.road); this.furniture(c); for (const h of c.houses.list) h.worth = worth(c.stars, h.p.x, h.p.y + 8, h.p.z); for (const q of c.crowd.p) q.worth = Math.min(1, worth(c.stars, q.x, q.y, q.z)); c.b.build(c.g); c.houses.build(c.g); c.props.build(c.g); c.crowd.build(c.g, c.signAtlas); for (const l of c.props.lamps) { const m = Math.max(l.color.r, 0.01); c.lampList.push({ p: l.p, color: l.color.clone().multiplyScalar(Math.min(1, 1.15 / m)), r: 3.5 + l.size * 1.8 }); } c.lampMap = lampMap(c.lampList); c.g.visible = false; this.scene.add(c.g); towers(c); this.sec[i] = c; this.cut(this.sec[i - 1], c); this.cut(c, this.sec[i + 1]);
   }
   furniture(c) { // boost pads and ramps that belong to the road surface
     const T = this.T, W = {}; const padM = this.padM || (this.padM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, uniforms: { uTime: U.time }, vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; uniform float uTime; void main(){ float y=v.y*2.6-uTime*2.4+abs(v.x-.5)*1.5; float c=smoothstep(.42,.5,fract(y))*smoothstep(1.,.9,fract(y)); float e=smoothstep(.0,.05,v.x)*smoothstep(1.,.95,v.x)*smoothstep(0.,.06,v.y)*smoothstep(1.,.94,v.y); float b=1.-smoothstep(.0,.05,min(v.x,1.-v.x)); vec3 col=mix(vec3(1.,.36,.03),vec3(1.,.85,.25),c); gl_FragColor=vec4(col*(.3+c*1.7+b*1.1),(.5+c*.5)*max(e,b*.9)); }' }));
