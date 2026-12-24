@@ -31,6 +31,17 @@ const CRASH = { sack: 'sandbag', banana: 'smash-parcel' }; // toys on the road t
 const KEYS = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]; // five notes that agree in any order, in semitones
 const GAP = { 'smash-parcel': 0.15, 'smash-cone': 0.15, near: 0.5, sloppy: 0.5, deck: 0.5,  go: 1, bump: 0.15, box: 0.1, cheer: 2, smash: 0.4, boost: 0.25 }; // least seconds between two of the same
 
+// iPhone: the silent switch mutes the Web Audio API unless the page counts as playing media. Safari lets a page say so, but not a page
+// inside another page's frame; there a silent sound that plays on in an ordinary audio element does it. Null everywhere else.
+function opener() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* the silent sound does it */ }
+  if (!('GestureEvent' in window) || !(navigator.maxTouchPoints > 1) || (self === top && navigator.audioSession?.type === 'playback')) return null;
+  const n = 16000, v = new DataView(new ArrayBuffer(44 + n)), tag = (at, s) => { for (let i = 0; i < 4; i++) v.setUint8(at + i, s.charCodeAt(i)); }; // two seconds of nothing, as a WAV file
+  tag(0, 'RIFF'); v.setUint32(4, 36 + n, true); tag(8, 'WAVE'); tag(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+  tag(36, 'data'); v.setUint32(40, n, true); new Uint8Array(v.buffer, 44).fill(128);
+  const a = new Audio(URL.createObjectURL(new Blob([v], { type: 'audio/wav' }))); a.loop = true; a.disableRemotePlayback = true; return a;
+}
+
 export class GameAudio {
   // `context` lets a test or a recording render through an OfflineAudioContext.
   constructor(base = 'audio/', context = null) {
@@ -43,22 +54,24 @@ export class GameAudio {
     this.now = new Map(); // last value sent to each continuously updated parameter
   }
 
+  // The silent sound runs only while the game may be heard; it starts within a tap or key press
+  hold() { const a = this.silence; if (!a) return; if (document.hidden || !(this.vol.music || this.vol.sfx)) a.pause(); else if (a.paused) a.play().catch(() => {}); }
   // Call from the first tap or key press; browsers keep sound off until then.
   async unlock() {
     const fresh = !this.out;
     if (fresh) {
       try {
-        if (navigator.audioSession) navigator.audioSession.type = 'playback'; // iPhone: play with the ring switch off
+        if (!this.ctx) this.silence = opener();
         this.ctx = this.ctx || new AudioContext({ latencyHint: 'interactive' });
         this.graph();
       } catch { this.out = null; return; }
-      const wake = () => { if (!document.hidden && this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); };
+      const wake = () => { this.hold(); if (!document.hidden && this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); };
       if (!this.ctx.startRendering) {
-        document.addEventListener('visibilitychange', () => (document.hidden ? this.ctx.suspend().catch(() => {}) : wake()));
+        document.addEventListener('visibilitychange', () => { if (document.hidden) { this.hold(); this.ctx.suspend().catch(() => {}); } else wake(); });
         for (const e of ['pointerup', 'touchend', 'keydown']) addEventListener(e, wake);
       }
     }
-    if (!this.ctx.startRendering) this.ctx.resume().catch(() => {});
+    this.hold(); if (!this.ctx.startRendering) this.ctx.resume().catch(() => {});
     if (!fresh) return;
     this.pause(this.paused); // may have been asked for while sound was off
     await this.info; this.sync(); await this.effects();
@@ -397,6 +410,7 @@ export class GameAudio {
   }
   set(o) {
     for (const n of ['music', 'sfx']) if (Number.isFinite(o?.[n])) { this.vol[n] = clamp(o[n]); if (this.out) this[`${n}Vol`].gain.setTargetAtTime(this.vol[n], this.ctx.currentTime, 0.03); }
+    this.hold();
   }
 }
 
