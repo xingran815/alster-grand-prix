@@ -5,6 +5,7 @@
 Tonal effects are written in D. The game shifts them to the key of the music that is playing.
 """
 import json
+import pedalboard as pb
 from score import *
 from field import cut
 from real import note, player
@@ -255,11 +256,6 @@ def goal(sec):
     return fade(norm(cut('stadium', 2.1, sec)), 0.02, 0.6)
 
 
-def toot(f, sec):
-    """The small horn of a kart."""
-    return fade(svf(np.tanh(1.5 * (saw(f, sec) + saw(f * 1.26, sec, 0.4))), 2400, 1.4), 0.008, 0.03)
-
-
 def band():
     """The main theme in six seconds, by everybody."""
     q = 0.375  # seconds per beat
@@ -287,7 +283,11 @@ def bit(name, start, sec):
 
 def finds():
     """Heard once or twice in a race. Each has its own file, so that it takes no memory until it is played."""
+    m, k = [fade(norm(cut(n, at, sec)), 0.005, 0.05) for n, at, sec in (('moin-m', 0.45, 0.72), ('moin-k', 0.1, 0.56))]
+    crowd = lambda n, spread, key: norm(mix(1.8, (many('moin-m', 0.45, 0.72, n, spread, key), 0, 1.0), (many('moin-k', 0.1, 0.56, n, spread, key), 0.08, 0.8)))
     return {
+        # the word in these files stays under CC BY-SA 4.0, see audio/CREDITS.md
+        'moin-1': m, 'moin-2': k, 'moin-3': fx(m, pb.PitchShift(-3)), 'moin-crowd': wet(crowd(7, 0.35, 1), SMALL, 0.3), 'moin-all': wet(crowd(45, 0.22, 2), HALL, 0.35),
         'melody': band(),
         'swan': mix(2.4, (filt(bit('swan', 0, 2.1), 'band', (140, 1400)), 0, 1.0), *[(whoosh(0.2, 400, 900, 0.5, 2.5, 50 + i), 0.1 + i * 0.36, 0.5) for i in range(5)]),
         'mors': wet(mix(1.6, (many('hey', 0.02, 0.5, 40, 0.07), 0, 1.0), (many('hey', 0.02, 0.5, 40, 0.07, 1), 0.52, 1.0)), SMALL, 0.3),
@@ -383,8 +383,6 @@ def shots():
         'flag': mix(1.6, (bit('flag', 1.38, 0.35), 0, 1.0), (bit('flag', 2.4, 0.45), 0.4, 0.8), (whoosh(1.4, 200, 1400, 0.4, key=11), 0, 0.6)),
         'snow-hit': mix(0.4, (bit('snowball', 0.19, 0.25), 0, 1.0), (snow(0.25, 11), 0, 0.5)),
         'wave-stadium': swell('stadium', 34), 'wave-run': swell('marathon', 8), 'wave-party-1': swell('cheers', 73), 'wave-party-2': swell('cheers', 124), 'wave-quiet': swell('millerntor', 112),
-        # saying hello without a word
-        'toot': mix(0.5, *[(toot(f, 0.11 if i == 0 else 0.2), i * 0.16, 0.7) for i, f in enumerate((392,) * 2)]), 'toot-back': mix(0.5, *[(toot(f, 0.11 if i == 0 else 0.22), i * 0.16, 0.7) for i, f in enumerate((294,) * 2)]),
         # the keys in the snow; the game tunes them to eight notes that always agree
         **{f'note-{i}': wet(mix(1.0, (played('marimba', [(0, 0.6, m)]), 0, 0.8), (played('glockenspiel', [(0, 0.7, m)]), 0, 0.35), (played('harp', [(0, 0.7, m)]), 0, 0.5)), SMALL, 0.2) for i, m in enumerate(('D5', 'B5'))},
         'egg': wet(mix(1.7, (played('glockenspiel', [(0, 0.3, 'D6'), (0.14, 0.3, 'A5'), (0.28, 0.3, 'D6'), (0.42, 0.9, 'F#6')]), 0, 0.5), (played('harp', [(0, 0.5, 'D5'), (0.14, 0.5, 'A4'), (0.28, 0.5, 'D5'), (0.42, 0.9, 'F#5'), (0.42, 0.9, 'D4')]), 0, 0.9)), PLATE, 0.3),
@@ -396,7 +394,7 @@ def shots():
 
 
 # Loudness in LUFS over the loudest 0.4 s; anything not listed gets -17
-LOUD = {'swing': -26, 'swing-full': -19, 'fahrt': -14, 'fahrt-end': -23, 'sloppy': -21, 'near': -20, 'deck': -17, 'melody': -13, 'egg': -18, 'grumble': -20, 'toot': -19, 'toot-back': -20, 'mors': -14, 'late': -18, 'rat': -23, 'swan': -20, 'trumpet': -18,
+LOUD = {'moin-1': -16, 'moin-2': -18, 'moin-3': -18, 'moin-crowd': -18, 'moin-all': -13, 'swing': -26, 'swing-full': -19, 'fahrt': -14, 'fahrt-end': -23, 'sloppy': -21, 'near': -20, 'deck': -17, 'melody': -13, 'egg': -18, 'grumble': -20, 'mors': -14, 'late': -18, 'rat': -23, 'swan': -20, 'trumpet': -18,
         'note-0': -18, 'note-1': -18, 'ui-move': -26, 'ui-back': -22, 'ui-select': -20, 'roll': -28, 'hop': -23, 'skid': -23, 'bump': -20, 'coin': -20, 'coin-max': -19, 'blocked': -22, 'land': -18, 'land-big': -12,
         'leap': -14, 'use-horn': -12, 'boost-big': -14, 'thunder-1': -14, 'thunder-2': -16, 'memory': -15, 'use-star': -14, 'go': -14, 'applause': -19, 'cheer': -20, 'hit': -15,
         'goal': -13, 'dive': -13, 'surface': -14, 'shoal': -19, 'ice-1': -15, 'ice-2': -15, 'wave-stadium': -16, 'wave-quiet': -20, 'five-1': -18, 'five-2': -18, 'five-3': -18, 'flag': -20, 'snow-hit': -20}

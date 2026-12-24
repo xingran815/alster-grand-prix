@@ -85,23 +85,24 @@ def jan():
     return s
 
 
-class Live:
-    """A stretch of a live recording that comes back to the same place in the tune, without a hot layer or a steady bar."""
-    def __init__(self, name, tape, start, sec, lufs, blend=0.6):
-        x = cut(tape, start - 4, sec + 4)  # four seconds ahead, for the blend and to let the filters settle
-        k, w = n_(blend), np.sin(np.linspace(0, np.pi / 2, n_(blend)))[:, None]
-        x[-k:] = x[-k:] * w[::-1] + x[n_(4) - k:n_(4)] * w
-        x = fx(x, pb.HighpassFilter(34), pb.Compressor(threshold_db=-20, ratio=1.6, attack_ms=40, release_ms=400))[n_(4):]
-        self.name, self.x = name, limit(x * db(lufs - loudness(x)), -1.5)
-
-    def finish(self):
-        save_loop('music/' + self.name, self.x, q=4)
-        return {'len': len(self.x) / SR, 'hot': False}
-
-
 def feb():
-    """The frozen Alster: a concert band plays Stille Nacht, one verse handing over to the next."""
-    return Live('feb', 'silent-nights', 22.3, 58.203, -18.5)
+    """The frozen Alster: Stille Nacht (Gruber, 1818) for a small band and strings, in an arrangement of our own."""
+    s = Song('feb', 88, 24, bar=3, hall={'sec': 3.0}, lufs=-18.5)
+    mel = tune('G4:1.5 A4:.5 G4:1 | E4:3 | G4:1.5 A4:.5 G4:1 | E4:3 | D5:2 D5:1 | B4:3 | C5:2 C5:1 | G4:3 | A4:2 A4:1 | C5:1.5 B4:.5 A4:1 | G4:1.5 A4:.5 G4:1 | E4:3 |'
+               'A4:2 A4:1 | C5:1.5 B4:.5 A4:1 | G4:1.5 A4:.5 G4:1 | E4:3 | D5:2 D5:1 | F5:1.5 D5:.5 B4:1 | C5:3 | E5:3 | C5:1.5 G4:.5 E4:1 | G4:1.5 F4:.5 D4:1 | C4:3 | r:3', tr=3)
+    second = tune('E4:3 | C4:3 | E4:3 | C4:3 | F4:3 | D4:3 | E4:3 | E4:3 | F4:3 | A4:2 F4:1 | E4:3 | C4:3 | F4:3 | A4:2 F4:1 | E4:3 | C4:3 | F4:3 | D4:2 F4:1 | E4:3 | G4:3 | E4:2 C4:1 | B3:3 | C4:3 | C4:3', tr=3)
+    ch = [(i * 3, 3, _moved(Chord(c), 3)) for i, c in enumerate('C C C C G G C C F F C C F F C C G G7 C C C G7 C C'.split())]
+    a, b = [q for q in mel if q[0] < 36], [q for q in mel if q[0] >= 36]
+    s.real('horn', a, 0.75, -0.15, 0.4, tied=True)
+    s.real('clarinet', a, 0.35, 0.2, 0.4, tied=True)
+    s.real('trumpet', b, 0.6, 0.1, 0.45, tied=True)
+    s.real('violins', shift(b, 0, 12, 0.7), 0.5, -0.35, 0.45, tied=True)
+    s.real('trombone', shift(second, 0, 0, 0.75), 0.4, 0.3, 0.4, tied=True)
+    s.real('strings', pads(ch, 60, 62, 4), 0.45, 0, 0.45)
+    s.real('tuba', bassline(ch, [(0, 2.8, 0, 0.8)], 31, bar=3), 0.4, 0.2, 0.3)
+    s.real('harp', arp(ch, 0.5, 51, 82, 58, 'updown'), 0.4, 0.35, 0.4)
+    s.real('glockenspiel', shift(mel, 0, 24, 0.5), 0.1, 0.4, 0.55)
+    return s
 
 
 def mar():

@@ -1,5 +1,5 @@
 """Recordings of real places and people, all CC0 from Freesound (https://freesound.org/s/<number before the underscore>/),
-and of a live band."""
+and two voices, CC BY-SA 4.0 from Wikimedia Commons."""
 import hashlib, os, urllib.request
 from real import CACHE
 from dsp import *
@@ -50,8 +50,9 @@ TAPES = {  # name: (number on Freesound or address, sha256); recordists and titl
     'grumble': ('680092_11924731', '8e5671c31e9ff979369b681a4d90891e1dca0606a6558538f933ea5cc14e9a66'),
     'blow': ('533985_3554998', 'f7f37d6dae4a32cf77204293850621f7e1720f655cca960f5702bf22092aeda5'),
     'hey': ('527740_6652872', '702b5a70275146eb75db7fe1ba0b81f247015ef29e5ebebb31a254f2e8d4e2c1'),
-    # "Silent Nights" (Gruber, 1818) by the Concert Band of the United States Air Force Band of the Rockies, from "Holiday Brass", 2000
-    'silent-nights': ('https://upload.wikimedia.org/wikipedia/commons/7/7e/Silent_Nights_-_Concert_Band_-_United_States_Air_Force_Band_of_the_Rockies.mp3', 'b756ddff568c03260455429de5b63bd350cffe577df4982ab8735eb48f94a49a'),
+    # Wikimedia turns scripts away: open the address in a browser and save the file as <cache>/field/<name>.mp3
+    'moin-m': ('https://upload.wikimedia.org/wikipedia/commons/4/4a/De-moin.ogg', 'a9c416d3e06f3f30e2bf8923d1483af3fc147640d640a333a56d89dfc39d73d9'),
+    'moin-k': ('https://upload.wikimedia.org/wikipedia/commons/2/21/De-moin-2026.ogg', '8feb293979bd945a8e07638143b5e1f52e948090ad7f19ab69168914c913677b'),
 }
 
 
