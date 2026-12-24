@@ -21,7 +21,7 @@ const V = new THREE.Vector3(), W = new THREE.Vector3(), HOUSE = Object.fromEntri
 class Ctx {
   constructor(track, i, course) {
     this.T = track; this.sec = track.sections[i]; this.i = i; this.id = this.sec.id; this.s0 = this.sec.s0; this.len = this.sec.s1 - this.sec.s0;
-    this.g = new THREE.Group(); this.b = new Batch(); this.r = rng(1000 + i * 77); this.anims = []; this.crowd = new Crowd(); this.houses = new Houses(); this.unmirrored = []; this.landmarks = []; this.props = new Props(); this.lampList = []; this.stars = []; this.b.ctx = this; this.course = course; this.mx = new THREE.Matrix4(); this.f = {}; this.base = -1; this.mirrorY = null;
+    this.g = new THREE.Group(); this.b = new Batch(); this.r = rng(1000 + i * 77); this.anims = []; this.crowd = new Crowd(); this.houses = new Houses(); this.unmirrored = []; this.landmarks = []; this.props = new Props(); this.lampList = []; this.stars = []; this.fields = []; this.b.ctx = this; this.course = course; this.mx = new THREE.Matrix4(); this.f = {}; this.base = -1; this.mirrorY = null;
   }
   mark(n) { return this.T.marks[n] - this.s0; }
   // Height of the ground beside a banked road: it leans with the road and levels out within 16 m.
@@ -149,7 +149,7 @@ export class World {
   // The neighbour starts with its first houses and opens up while the player comes closer, so that nothing pops up at the border.
   lod(p, cam, s) {
     cam.getWorldDirection(V); const D = V.clone();
-    for (const i of this.on) { const c = this.sec[i], reach = i === this.cur ? c.reach ?? Infinity : i < this.cur ? 500 : AHEAD + 60 + (AHEAD - c.s0 + s) * 2.6; c.crowd.lod(cam); stretch(c.road, cam); c.houses.lod(cam, reach); c.props.lod(p, cam); c.cells ??= cellsIn(c.g); for (const q of c.cells) { const d = W.copy(q.geometry.boundingSphere.center).distanceTo(p) - q.geometry.boundingSphere.radius, l = q.userData.lod; q.visible = d < reach; if (l) q.geometry = l[d > 26 ? 1 : 0]; } }
+    for (const i of this.on) { const c = this.sec[i], reach = i === this.cur ? c.reach ?? Infinity : i < this.cur ? 500 : AHEAD + 60 + (AHEAD - c.s0 + s) * 2.6; c.crowd.lod(cam); stretch(c.road, cam); c.houses.lod(cam, reach); for (const f of c.fields) f.lod(cam); c.props.lod(p, cam); c.cells ??= cellsIn(c.g); for (const q of c.cells) { const d = W.copy(q.geometry.boundingSphere.center).distanceTo(p) - q.geometry.boundingSphere.radius, l = q.userData.lod; q.visible = d < reach; if (l) q.geometry = l[d > 26 ? 1 : 0]; } }
   }
   // Height of the mirror, what it must not show, and its strength. It fades where only one of two neighbours has one.
   mirror(s) {
