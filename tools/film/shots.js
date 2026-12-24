@@ -18,7 +18,7 @@ const whole = (at, fov) => ({ T, u }) => ({ p: [from(T, 'aug') + 566, -31 + u * 
 
 const gap = (T, id) => T.gaps.find((g) => g.s0 > from(T, id));
 const lip = (d, x, h, fov) => ({ T }) => ({ p: [gap(T, 'may').s0 + d, x, h, 'road'], look: [0, 0.6, 0], fov }); // the player leaps past the camera
-const JUMP = (pre, dur, cam) => ({ month: 'may', at: 14, pre, dur, pack: [pre - 19.2, HUNT], sharp: 1, front: 0xffa040, clean: 1, cam }); // front: the lit edge of the ramp they leave from
+const JUMP = (pre, dur, cam, tall) => ({ month: 'may', at: 14, pre, dur, pack: [pre - 19.2, HUNT], sharp: 1, front: 0xffa040, clean: 1, cam, tall }); // front: the lit edge of the ramp they leave from
 
 export const SHOTS = {
   // the first seconds
@@ -35,8 +35,8 @@ export const SHOTS = {
   marathon: { month: 'apr', at: 14, pre: 2, dur: 2.55, pack: [1.8, TRAIL], sharp: 0.7, cam: go([2.8, 0.8, 4], [2.2, 1.2, 6], [-0.6, 0.8, -1], [0, 0.8, -2], 52) },
   stadium: { month: 'may', at: 14, pre: 5.42, dur: 3.5, pack: [4.22, AROUND], sharp: 1, clean: 1 },
   launch: JUMP(23.65, 1.75, lip(12, -3.6, 1.2, 50)),
-  flight: JUMP(25.35, 3.05, go([-4.4, -1.2, 2.6], [-3.4, 1.6, -4.8], [0, 0.3, 0.6], [0.6, 0.6, 5], 58)),
-  landing: JUMP(28.05, 2.6),
+  flight: JUMP(25.35, 2.65, go([-4.4, -1.2, 2.6], [-3.4, 1.6, -4.8], [0, 0.3, 0.6], [0.6, 0.6, 5], 58), go([-4.8, -1.2, 2], [-3.2, 1.7, -5], [0, 0.3, 0.1], [0, 0.7, 2.6], 60)),
+  landing: JUMP(27.92, 2.65),
   heat: { month: 'jun', at: 14, pre: 2, dur: 1.95, clean: 1, pack: [1.8, AROUND], sharp: 0.5 },
   tunnel: { month: 'jun', at: 14, pre: 11.4, dur: 1.95, clean: 1, stick: 1, pack: [2.5, AROUND], sharp: 0.5 },
   trucks: { month: 'jul', at: 14, pre: 5.45, dur: 1.95, pack: [3.45, TRAIL], sharp: 1, clean: 1, cam: go([2.2, 0.8, 4.6], [1.9, 0.8, 4.8], [-0.4, 0.4, -2], [-0.4, 0.4, -2], 62) },
