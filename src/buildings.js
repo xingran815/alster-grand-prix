@@ -432,12 +432,14 @@ function depthMat() { const d = new THREE.MeshDepthMaterial({ depthPacking: THRE
 async function pixels(url, size) { const b = await image(url); const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, size, size); b.close(); return x; }
 const flip = (d, w, h) => { const o = new Uint8Array(w * h * 4); for (let y = 0; y < h; y++) o.set(d.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); return o; };
 function array(data, size, n, srgb) { const t = new THREE.DataArrayTexture(data, size, size, n); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = Q.level ? 8 : 2; t.unpackAlignment = 4; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; return t; }
+export const FRONTS = { c: { value: null }, e: { value: null }, i: { value: null } }; // photographs of all houses, for src/town.js
 export async function loadBuildings(base = 'assets/buildings/') {
   if (MAT) return; const S = Q.big ? 512 : 256, P = Q.big ? 2048 : 1024;
   const sheet = async (f) => { const x = await pixels(base + f, S * 4), o = new Uint8Array(S * S * 4 * 16); for (let i = 0; i < 16; i++) o.set(flip(x.getImageData((i % 4) * S, (i >> 2) * S, S, S).data, S, S), i * S * S * 4); free(x.canvas); return o; };
   const [c, n, orns, ao, ...ph] = await Promise.all([sheet('tiles_c.webp'), sheet('tiles_n.webp'), pixels(base + 'ornaments.webp', P), bytes(base + 'ao.bin').then((b) => b.buffer).catch(() => null), ...['rooms', 'shops', 'signs', 'fronts'].map((f) => pixels(base + f + '.webp', P))]);
   TEX.tC.value = array(c, S, 16, true); TEX.tN.value = array(n, S, 16, false); const all = new Uint8Array(P * P * 4 * 4); ph.forEach((x, i) => { all.set(flip(x.getImageData(0, 0, P, P).data, P, P), i * P * P * 4); free(x.canvas); }); TEX.tP.value = array(all, P, 4, true);
   const o = once(new THREE.CanvasTexture(orns.canvas)); o.colorSpace = THREE.NoColorSpace; o.wrapS = THREE.RepeatWrapping; o.anisotropy = Q.level ? 8 : 2; TEX.tO.value = o; setAO(ao); MAT = material(); DEPTH = depthMat();
+  for (const k of ['c', 'e', 'i']) { const t = once(new THREE.CanvasTexture((await pixels(`${base}city_${k}.webp`, k === 'i' ? 1024 : P)).canvas)); t.colorSpace = k === 'i' ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = Q.level ? 8 : 2; FRONTS[k].value = t; }
 }
 // ao.bin: header length, JSON { name: [offset, count] }, then one byte per vertex.
 function setAO(buf) { if (!buf) return; const n = new DataView(buf).getUint32(0, true); AO = { dir: JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), data: new Uint8Array(buf, 4 + n) }; }
