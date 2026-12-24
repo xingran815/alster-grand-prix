@@ -29,7 +29,7 @@ const copter = () => { const g = solid((B) => { oval(B, 0, 0, 0, 0.42, 0.42, 0.6
 // Wheels straight from the bakery: a Franzbrötchen for each corner of the kart.
 let _roll; export function bread(m) {
   _roll ||= shape((B) => { B.cyl('plain', -0.12, 0, 0, 0.93, 0.93, 0.62, 0xb8712e, 22, 1, 0, -PI / 2); for (const x of [-0.13, 0.51]) for (let i = 0; i < 44; i++) { const a = i * 0.34, r = 0.06 + i * 0.0195; B.ball('plain', x, Math.sin(a) * r, Math.cos(a) * r, 0.085, i % 3 ? 0xd8964a : 0x5a2a10, 1, 1, 6); } for (let i = 0; i < 16; i++) B.ball('plain', 0.2, Math.sin(i / 16 * TAU) * 0.9, Math.cos(i / 16 * TAU) * 0.9, 0.13, 0xe0a050, 1, 1, 6); });
-  _rollM ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38 }); for (const { w } of m.wheels) { for (const q of w.children) q.visible = false; const r = new THREE.Mesh(_roll, _rollM); r.scale.set(0.36, 0.34, 0.34); r.position.x = -0.07; r.castShadow = true; w.add(r); }
+  _rollM ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38 }); _rollM.userData.shared = true; for (const { w } of m.wheels) { for (const q of w.children) q.visible = false; const r = new THREE.Mesh(_roll, _rollM); r.scale.set(0.36, 0.34, 0.34); r.position.x = -0.07; r.castShadow = true; w.add(r); }
 }
 let _rollM;
 
@@ -72,12 +72,12 @@ export class Finds {
     const R = G.race, me = R.me, T = this.T, s = me.s, near = (q, a = 60, b = 260) => q > s - a && q < s + b;
     for (const k in this.toys) {
       const { m, list } = this.toys[k]; let live = false; list.forEach((e, i) => {
-        if (!near(e.s)) { m.setMatrixAt(i, GONE); return; } live = true; const q = R.ents[e.i], f = this.fly.get(e.i); this.place(e.s, e.x, e.on || 0, MX); if (!q.dead) { if (e.kind !== 'parcel' && e.kind !== 'banana') MX.multiply(new THREE.Matrix4().makeRotationY((e.seed - 0.5) * 1.2)); m.setMatrixAt(i, MX); return; }
+        if (!near(e.s)) { m.setMatrixAt(i, GONE); return; } live = true; const q = R.ents[e.i], f = this.fly.get(e.i); this.place(e.s, e.x, 0, MX); if (!q.dead) { if (e.kind !== 'parcel' && e.kind !== 'banana') MX.multiply(new THREE.Matrix4().makeRotationY((e.seed - 0.5) * 1.2)); m.setMatrixAt(i, MX); return; }
         if (!f || f.t > 2.6) { m.setMatrixAt(i, GONE); return; } f.t += dt; f.v.y -= 21 * dt; f.p.addScaledVector(f.v, dt); if (f.p.y < f.y && f.v.y < 0) { f.p.y = f.y; f.v.y *= -0.42; f.v.x *= 0.7; f.v.z *= 0.7; f.w *= 0.6; } f.a += f.w * dt; QT.setFromAxisAngle(f.axis, f.a); const u = clamp((2.6 - f.t) * 3); m.setMatrixAt(i, MX.compose(f.p, QT, V.set(u, u, u)));
       }); m.visible = live; if (live) m.instanceMatrix.needsUpdate = true;
     }
     this.keyM.visible = near(this.keys[0].s, 140); if (this.keyM.visible) { let d = false; for (let i = 0; i < this.keys.length; i++) { const v = this.lit.getY(i); if (v > 0.001) { this.lit.setY(i, Math.max(0, v - dt * (this.band ? 0.25 : 0.9))); d = true; } } if (d) this.lit.needsUpdate = true; }
-    const c = this.cam.s - s; if (c > 0 && c < 110 && !(this.tick > this.now)) { this.now = this.now || 0; const v = Math.round(me.v * 3.6); if (v !== this.kmh) { this.kmh = v; this.paint(v); } this.tick = this.now + 0.12; } this.now = (this.now || 0) + dt;
+    const c = this.cam.s - s; if (c > 0 && c < 110 && (this.tick = (this.tick || 0) - dt) <= 0) { const v = Math.round(me.v * 3.6); if (v !== this.kmh) { this.kmh = v; this.paint(v); } this.tick = 0.12; }
     this.t60 = damp(this.t60, me.slip60 > 0 ? 1 : 0, 5, dt); G.pic.fx.old = this.t60;
     this.geese(R, me, dt, G);
     for (const n in this.on) { const q = this.on[n]; q.t += dt; if (q.t > q.life) { q.g.visible = false; delete this.on[n]; continue; } this[n](q, me, dt, G); }

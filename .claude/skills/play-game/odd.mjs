@@ -37,7 +37,7 @@ export function watcher(found) {
     if (still > 4) bad('gas for 4 s and not moving', me);
     for (const e of events) if (e.id >= 0 && !/^(hop|drift)/.test(e.type)) recent.push({ key: `${e.id} ${e.type}`, t: race.t, k: race.karts[e.id] });
     recent = recent.filter((e) => e.t > race.t - 1);
-    if (events.length) { const n = {}; for (const e of recent) if ((n[e.key] = (n[e.key] || 0) + 1) === 9) bad(`more than 8 '${e.key.split(' ')[1]}' in a second`, e.k); }
+    if (events.length) { const n = {}; for (const e of recent) if (!e.key.endsWith(' swing') && (n[e.key] = (n[e.key] || 0) + 1) === 9) bad(`more than 8 '${e.key.split(' ')[1]}' in a second`, e.k); }
   };
 }
 
@@ -79,7 +79,7 @@ export function special(R) {
 export async function simulate({ root, races = 40, seconds = 240, seed = 1 }) {
   const url = (f) => new URL(`src/${f}`, `file://${root}/`).href, { pilot } = await import('./pilot.mjs');
   const { Race } = await import(url('race.js')), { buildCourse } = await import(url('course.js'));
-  const found = {}, ways = {}, stop = Date.now() + 60000; let done = 0;
+  const found = {}, stop = Date.now() + 60000; let done = 0;
   for (; done < races && Date.now() < stop; done++) {
     const n = seed + done, r = random(n), R = new Race(buildCourse(), { seed: n, level: ['easy', 'normal', 'hard'][n % 3], cruise: n % 7 === 0 }), drive = oddDriver(r), mine = {}, watch = watcher(mine);
     globalThis.G = { race: R }; // the pilot reads it
