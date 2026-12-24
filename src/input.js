@@ -31,7 +31,7 @@ export class Input {
     }
     document.getElementById('btn-pause').addEventListener('pointerup', () => this.on('pause')); document.getElementById('btn-pause').addEventListener('click', (e) => { if (!e.detail) this.on('pause'); }); // from a keyboard or a screen reader
   }
-  pad() { return navigator.getGamepads ? [...navigator.getGamepads()].find((p) => p && p.connected && p.mapping === 'standard') : null; }
+  pad() { try { return [...navigator.getGamepads()].find((p) => p && p.connected && p.mapping === 'standard'); } catch { return null; } } // a page around the game may forbid gamepads
   // In menus: true once when the gamepad's A or Start button goes down.
   press() { const p = this.pad(), d = !!p && [0, 9].some((i) => p.buttons[i]?.pressed), hit = d && !this.was; this.st = this.was = d; return hit; }
   // Steering eases in on the keyboard, so that short taps make small corrections.

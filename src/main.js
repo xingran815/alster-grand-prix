@@ -32,7 +32,7 @@ debug(['debug', 'month', 'at'].some((k) => H.has(k)));
 const photo = { canvas: Object.assign(document.createElement('canvas'), { width: 640, height: 360 }), best: 0, due: null, text: '' };
 const MOMENT = { leap: [2, 1.1, 'Over the rooftops'], fahrt: [3, 0.7, 'Volle Fahrt'], dive: [4, 1.6, 'Under water at the Fischmarkt'], row: [5, 0.7, 'Three roofs in one go'], goal: [6, 0.5, 'Goal!'], slip: [6, 0.9, 'Hamburg, 1960'], melody: [6, 0.4, 'The street plays along'], porpoise: [8, 1, 'Someone else jumped too'], swan: [7, 0.9, 'Her Majesty was not amused'], rat: [7, 0.9, 'A friend in the tunnel'], hossa: [7, 0.5, 'Hossa!'] };
 function moment(type, d) { const m = type === 'dive' ? MOMENT.dive : type === 'ev' && d.id === 0 && MOMENT[d.type === 'egg' ? d.name : d.type]; if (m && m[0] > Math.max(photo.best, photo.due?.[0] || 0)) photo.due = [...m]; }
-function expose() { const v = $('view'), a = 16 / 9, w = Math.min(v.width, v.height * a), h = w / a; photo.canvas.getContext('2d').drawImage(v, (v.width - w) / 2, (v.height - h) / 2, w, h, 0, 0, 640, 360); }
+function expose() { const v = $('view'); if (!v.width || !v.height) return; const a = 16 / 9, w = Math.min(v.width, v.height * a), h = w / a; photo.canvas.getContext('2d').drawImage(v, (v.width - w) / 2, (v.height - h) / 2, w, h, 0, 0, 640, 360); }
 function snap(dt) {
   const q = photo.due; if (!q || (q[1] -= dt) > 0) return; photo.due = null; photo.best = q[0]; photo.text = q[2]; expose();
 }
@@ -55,14 +55,15 @@ function screen(s) { shown = performance.now(); keyed.clear(); G.screen = s; doc
 // The credit files as they lie beside the pictures and sounds, with their links.
 const CREDITS = ['audio/CREDITS.md', ...['buildings', 'people', 'props', 'ground'].map((d) => `assets/${d}/CREDITS.md`), 'audio/LICENSE-soundfont.txt', 'assets/fonts/LICENSE.txt', 'vendor/three-LICENSE.txt', 'vendor/meshoptimizer-LICENSE.txt'];
 async function credits() {
-  sheet('credits'); const box = $('credits-body'); if (box.childElementCount) return;
-  const texts = await Promise.all(CREDITS.map((f) => fetch(f).then((r) => (r.ok ? r.text() : `${f} is missing here.`)).catch(() => `${f} is missing here.`)));
+  sheet('credits'); const box = $('credits-body'); if (box.firstChild && !box.textContent.includes(MISSING)) return;
+  const texts = await Promise.all(CREDITS.map((f) => fetch(f).then((r) => (r.ok ? r.text() : `${f} ${MISSING}`)).catch(() => `${f} ${MISSING}`)));
   box.replaceChildren(...texts.flatMap((text) => text.split(/\n\s*\n|\n(?=[-#] )|(?<=^#[^\n]*)\n/m).filter((s) => s.trim()).map((part) => {
     const e = document.createElement(part.startsWith('#') ? 'h3' : 'p'); let at = 0; part = part.replace(/^(#+|-) /, '');
-    for (const m of part.matchAll(/\[([^\]]+)\]\((https:[^)\s]+)\)|https:\/\/[^\s,;)>]+/g)) { const a = document.createElement('a'); a.textContent = m[1] || m[0]; a.href = m[2] || m[0]; a.target = '_blank'; a.rel = 'noopener noreferrer'; e.append(part.slice(at, m.index), a); at = m.index + m[0].length; }
+    for (const m of part.matchAll(/\[([^\]]+)\]\((https:[^)\s]+)\)|https:\/\/[^\s,;)>]*[^\s,;)>.]/g)) { const a = document.createElement('a'); a.textContent = m[1] || m[0]; a.href = m[2] || m[0]; a.target = '_blank'; a.rel = 'noopener noreferrer'; e.append(part.slice(at, m.index), a); at = m.index + m[0].length; }
     e.append(part.slice(at)); return e;
   })));
 }
+const MISSING = 'is missing here.';
 const SHEETS = ['help', 'facts', 'finds', 'credits', 'check'];
 function sheet(id) { for (const s of ['title', 'pause', 'results']) $(s).inert = !!id; /* no Tab to what lies behind */ for (const s of SHEETS) $(s).classList.toggle('open', s === id); if (id) { $(id).firstElementChild.scrollTop = 0; $(id).querySelector('.close').focus({ preventScroll: true }); } else if (G?.screen === 'results') $('again').focus(); }
 
@@ -104,14 +105,14 @@ const pace = { n: 0, t: 0, cuts: 0, limit: 19, good: 0, top: 1, first: 1, late: 
 function fall(size) { const p = pace; p.calm = p.cuts = p.slow = 0; p.from = null; p.limit = 19; if (++p.falls > 1) p.best = pic.q - 1; /* back and forth is worse than staying */ pic.quality(pic.q - 1); size(p.first); }
 function ease(dt) {
   if (G.screen !== 'race' || H.has('q')) { pace.n = pace.t = pace.late = 0; return; } const p = pace; if (dt > 0.05 && ++p.late < 3) return; if (dt <= 0.05) p.late = 0; /* a single hitch says nothing */ p.n++; p.t += Math.min(dt, 0.3); if (p.t < 1) return;
-  const ms = (p.t / p.n) * 1000, low = Q.phone ? (pic.q ? 0.5 : 0.62) : 0.6, size = (v) => { if (Math.abs(v - pic.scale) > 0.01) { pic.scale = v; pic.resize(); } Q.near = clamp(v / 0.8, 0.6, 1) * (Q.phone ? 0.9 : 1); }; p.n = p.t = 0;
+  const ms = (p.t / p.n) * 1000, low = Q.phone ? (pic.q ? 0.58 : 0.5) : 0.6, size = (v) => { if (Math.abs(v - pic.scale) > 0.01) { pic.scale = v; pic.resize(); } Q.near = clamp(v / 0.8, 0.6, 1) * (Q.phone ? 0.9 : 1); }; p.n = p.t = 0;
   if (ms > p.limit) {
     const f = p.from; if (f && pic.scale < f.v * 0.82) { p.from = null; if (ms > f.ms * 0.9 && ms > 17.4) { // a third of the pixels gone and nothing won
       p.good = p.cuts = 0; if (pic.q && ms > 24) return fall(size); p.limit = ms * 1.2; size(f.v); return;
     } }
     if (p.good < 0) { p.top = Math.max(low, pic.scale * 0.94); p.wait *= 4; } p.good = 0; if (ms < 23 && !p.slip++) return; /* a new size costs a pause itself: not for one uneven second */ p.slip = 0; p.cuts++; const held = !p.fast && (Math.abs(ms / 33.4 - 1) < 0.04 || Math.abs(ms / 20 - 1) < 0.03);
     if (p.cuts > 2 && held) { p.limit = ms * 1.15; p.cuts = p.slow = 0; size(p.first); } // two cuts changed nothing
-    else if (pic.scale > low + 0.01) { p.from ||= { v: pic.scale, ms }; size(Math.max(low, pic.scale * clamp(Math.sqrt(16 / ms), 0.72, 0.9))); } else if (pic.q && ms > (Q.phone ? 25 : 28) && (p.slow += ms > 45 ? 2 : 1) > 3) fall(size);
+    else if (pic.scale > low + 0.01) { p.from ||= { v: pic.scale, ms }; size(Math.max(low, pic.scale * clamp(Math.sqrt(16 / ms), 0.72, 0.9))); } else if (pic.q && ms > (Q.phone ? 25 : 28) && (p.slow += ms > 45 ? 2 : 1) > (Q.phone ? 1 : 3)) fall(size);
   } else {
     p.cuts = p.slip = 0; p.from = null; p.slow = Math.max(0, p.slow - 1); if (ms > 17.4) return; p.limit = 19; p.fast = true; p.good++; p.calm++; p.top = Math.min(1, p.top + 0.012);
     if (pic.q < p.best && p.calm > p.rest) { p.good = p.calm = 0; p.rest *= 2; pic.quality(p.best); size(low); } else if (p.good > p.wait && pic.scale < p.top - 0.02) { p.good = -2; size(Math.min(p.top, pic.scale * 1.1)); }
