@@ -106,7 +106,7 @@ class Ctx {
 function targets(c) {
   for (const g of c.T.gaps) {
     const s = g.s1 - c.s0; if (s < 0 || s > c.len || c.id === 'aug') continue; const b = c.at(s - 0.3, 0, 0), w = c.hw(s) + 0.4, n = 16, k = (w * 2) / n;
-    b.box('plain', 0, -7, 0, w * 2, 5.5, 0.3, 0x15171d); for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) b.box('gloss', -w + (i + 0.5) * k, -1.6 + j * 0.8, 0, k, 0.8, 0.35, (i + j) % 2 ? 0xf6f2e8 : 0x15171d);
+    if (c.id !== 'nov') b.box('plain', 0, -7, 0, w * 2, 5.5, 0.3, 0x15171d); for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) b.box('gloss', -w + (i + 0.5) * k, -1.6 + j * 0.8, 0, k, 0.8, 0.35, (i + j) % 2 ? 0xf6f2e8 : 0x15171d);
     for (let i = 0; i <= 20; i++) { const x = (i / 10 - 1) * w; b.light(x, -1.75, 0.4, 0.6, 0xffc060, 2.2, i / 20); } for (let r = 0; r < 3; r++) for (let i = -4; i <= 4; i++) b.light(i * 0.55, -2.8 - r * 1.3 - Math.abs(i) * 0.3, 0.4, 0.5, 0xff7a2a, 2.2, r / 3);
   }
 }

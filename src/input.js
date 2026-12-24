@@ -20,7 +20,7 @@ export class Input {
   clear() { this.down.clear(); Object.assign(this.touch, { x: 0, drift: false, item: false, brake: false, back: false }); for (const b of document.querySelectorAll('#touch .on')) b.classList.remove('on'); }
   pads() {
     const st = document.getElementById('stick'), knob = st.firstElementChild; let id = null, x0 = 0;
-    const move = (e) => { if (e.pointerId !== id) return; const d = clamp(e.clientX - x0, -56, 56); if (Math.abs(e.clientX - x0) > 80) x0 = e.clientX - Math.sign(e.clientX - x0) * 80; const a = Math.abs(d) < 5 ? 0 : clamp(((d - Math.sign(d) * 5) / 51) * this.sense, -1, 1); this.touch.x = Math.sign(a) * Math.pow(Math.abs(a), 1.25); knob.style.setProperty('--x', d * 0.8 + 'px'); };
+    const move = (e) => { if (e.pointerId !== id) return; const d = clamp(e.clientX - x0, -56, 56); if (Math.abs(e.clientX - x0) > 80) x0 = e.clientX - Math.sign(e.clientX - x0) * 80; const a = Math.abs(d) < 5 ? 0 : (d - Math.sign(d) * 5) / 51; this.touch.x = Math.sign(a) * Math.pow(Math.abs(a), 1.25); knob.style.setProperty('--x', d * 0.8 + 'px'); };
     const end = (e) => { if (e.pointerId !== id) return; id = null; this.touch.x = 0; st.classList.remove('on'); knob.style.cssText = ''; };
     st.addEventListener('pointerdown', (e) => { if (id !== null) return; id = e.pointerId; x0 = e.clientX; try { st.setPointerCapture(id); } catch { /* the finger is already gone */ } st.classList.add('on'); const r = st.getBoundingClientRect(); knob.style.left = e.clientX - r.left + 'px'; knob.style.bottom = r.bottom - e.clientY + 'px'; e.preventDefault(); });
     st.addEventListener('pointermove', move); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) st.addEventListener(t, end);

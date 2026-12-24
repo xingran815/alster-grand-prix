@@ -50,7 +50,7 @@ let press = null, tapped = -1e9; // in input time, so that slow handlers do not 
 addEventListener('pointerdown', (e) => { press = e.pointerType === 'touch' ? e.target.closest?.('button') : null; if (press?.closest('#hud, #touch, #btn-pause')) press = null; }, true);
 addEventListener('pointercancel', () => { press = null; }, true); // it became a scroll
 addEventListener('pointerup', (e) => { const b = press; press = null; if (b && document.elementFromPoint(e.clientX, e.clientY)?.closest('button') === b) { tapped = e.timeStamp; b.click(); } }, true);
-addEventListener('click', (e) => { if (e.isTrusted && e.detail && e.timeStamp - tapped < 600) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+for (const t of ['mousedown', 'click']) addEventListener(t, (e) => { if (e.isTrusted && e.detail && e.timeStamp - tapped < 600) { e.preventDefault(); e.stopImmediatePropagation(); } }, true); // the tap must not reach a slider that has just opened under the finger
 // Space and Enter also drive. Held or hammered across a change of screen they must not press the button that has just appeared:
 // the results take them only after a pause in pressing.
 let shown = 0, struck = -1e4; const keyed = new Set(), PRESS = ['Space', 'Enter', 'NumpadEnter'];
@@ -98,7 +98,7 @@ function choice(id, list, now, set) {
 function sliders() {
   for (const n in SET) {
     const e = $(`set-${n}`), show = () => { e.value = tune[n]; e.style.setProperty('--p', `${((tune[n] - SET[n][0]) / (SET[n][1] - SET[n][0])) * 100}%`); e.nextElementSibling.textContent = `${tune[n]} %`; };
-    const set = (v) => { tune[n] = v; show(); input.sense = tune.steer / 100; if (n !== 'steer') sound(); }; set(tune[n]); show();
+    const set = (v) => { tune[n] = v; show(); input.sense = tune.steer / 100; if (n !== 'steer') sound(); }; set(tune[n]);
     e.addEventListener('input', () => { if (n !== 'steer' && !opts.sound) { opts.sound = true; store(); } set(+e.value); });
     e.addEventListener('change', () => { if (n === 'sfx') audio.ui('select'); try { localStorage.setItem(`${KEY}-settings`, JSON.stringify(tune)); } catch { /* private window */ } });
   }
