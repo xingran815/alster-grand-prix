@@ -11,7 +11,7 @@ const link = (src, text = 'Source') => { const a = el('a', text); a.href = src; 
 const again = (e, cls = 'hit') => { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); };
 const HELP = [
   ['Keyboard', [['Up or W', 'Gas. Hold it from "1" for a rocket start'], ['Down or S', 'Brake and reverse'], ['Left, Right or A, D', 'Steer'], ['Space or Shift', 'Hold in a bend to drift, let go for a boost. Press in the air for a trick, steer to choose which, press again for another'], ['E or Enter', 'Use the item. Hold Down to throw it backwards. Without an item: say Moin'], ['C', 'Look back'], ['P or Esc, M', 'Pause, sound']]],
-  ['Phone', [['Left thumb', 'Slide to steer. The gas is always on'], ['Drift', 'Hold in a bend, let go for a boost. Tap in the air for a trick, steer to choose which, tap again for another'], ['Item', 'Tap to use it. Swipe down to throw it backwards. Without an item: say Moin']]],
+  ['Phone', [['Left thumb', 'Slide to steer. The gas is always on'], ['Drift', 'Hold in a bend, let go for a boost. Tap in the air for a trick, steer to choose which, tap again for another'], ['Item', 'Tap to use it. Swipe down to throw it backwards. Without an item: say Moin'], ['Brake', 'Hold to slow down, for example to look around']]],
   ['Driving with style', [['The ring', 'Drifts, tricks, close passes, high fives, roofs and anything you knock over fill it. One after the other counts more'], ['Volle Fahrt', 'When the ring is full, the next drift, trick or pad sets it off'], ['Moin', 'Greet a rival close by and you both get a push'], ['Hidden finds', `There are ${FINDS.length}. Some want speed, some want manners`]]],
   ['On the road', [['Red boxes', 'Hold an item'], ['Coins', 'Up to ten make you faster'], ['Glowing pads', 'Give a boost'], ['Golden stars', 'One on each stretch of the year, on the road or high above a jump. Can you find all eleven?']]],
 ];
@@ -19,7 +19,7 @@ const HELP = [
 export class Hud {
   constructor() {
     this.year = $('year'); this.marks = []; this.last = {};
-    for (const [h, list] of HELP) { const d = document.createElement('dl'); for (const [a, b] of list) d.append(el('dt', a), el('dd', b)); $('help-body').append(el('h3', h), d); }
+    if (matchMedia('(pointer: coarse)').matches) [HELP[0], HELP[1]] = [HELP[1], HELP[0]]; for (const [h, list] of HELP) { const d = document.createElement('dl'); for (const [a, b] of list) d.append(el('dt', a), el('dd', b)); $('help-body').append(el('h3', h), d); }
     this.found = new Set(); this.done = {}; for (const m of MONTHS) { const s = document.createElement('section'); s.append(el('h3', m.name)); for (const c of m.cards) { s.append(el('p', `${c.date}: ${c.title}. ${c.text}`)); if (c.src) s.append(link(c.src)); } if (m.src) s.append(link(m.src)); $('facts-body').append(s); }
   }
   // Writes to the page only when something changed.
