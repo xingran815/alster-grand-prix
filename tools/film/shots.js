@@ -46,7 +46,7 @@ export const SHOTS = {
   trucks: { month: 'jul', at: 14, pre: 5.45, dur: 1.95, pack: [3.45, TRAIL], sharp: 1, clean: 1, cam: go([2.2, 0.8, 4.6], [1.9, 0.8, 4.8], [-0.4, 0.4, -2], [-0.4, 0.4, -2], 62) },
   pride: { month: 'aug', at: 14, pre: 0.85, dur: 1.95, pack: [0.85, AROUND], sharp: 0.7 },
   loop: { month: 'aug', at: 14, pre: 12.75, dur: 3.85, stick: 1, pack: [2.45, AROUND], sharp: 1 },
-  balloons: { month: 'aug', at: 14, pre: 17.72, dur: 5.75, speed: () => 1.06, pack: [2.95, AROUND], sharp: 1, clean: 1, cam: around([[0, 0, 5.2, 1.7, 6], [0.2, 0.5, 5.2, -0.9, 2], [0.42, 1.5, 5, 0.3, 0.4], [0.6, 1.7, 5.4, 1.6, 0.2], [0.8, 0.7, 7, 3.4, 3], [1, 0, 5.4, 2, 6]], 62) },
+  balloons: { month: 'aug', at: 14, pre: 17.72, dur: 5.75, speed: () => 1.06, pack: [2.95, AROUND], sharp: 1, clean: 1, cam: around([[0, 0.35, 5.2, 1.5, 4], [0.08, 0.85, 5, 0.4, 2], [0.2, 1.05, 5, -0.8, 1], [0.42, 1.5, 5, 0.3, 0.4], [0.6, 1.7, 5.4, 1.6, 0.2], [0.8, 0.7, 7, 3.4, 3], [1, 0, 5.4, 2, 6]], 62) },
   surge: { month: 'oct', at: 14, pre: 14.9, dur: 3.4, speed: () => 1.2, pack: [2.8, AROUND], sharp: 1, clean: 1, cam: around([[0, -0.4, 5.2, -0.6, 2], [0.35, -1.35, 5.2, 0.2, 0.4], [0.65, -1, 6, 1.6, 1], [1, 0, 5.6, 2.2, 6]], 62) },
   festival: { month: 'sep', at: 14, pre: 3.98, dur: 1.95, pack: [1.93, TRAIL], sharp: 0.7, clean: 1, cam: go([2.2, 1.2, 4], [-1.7, 1.5, 5], [0, 0.2, -1], [0, 0.1, -2], 56) },
   dive: { month: 'oct', at: 14, pre: 17.43, dur: 4.2, clean: 1, pack: [2.5, [[9, -3], [16, 2.6], [-20, 3.4], [24, 0.5], [-26, -2.4], [32, -3], [40, 3]]], sharp: 0.4 },
