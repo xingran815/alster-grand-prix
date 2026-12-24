@@ -28,7 +28,6 @@ const SOUNDS = {
   shieldPop: ['shield-pop', 1, 0.5], blocked: ['blocked', 0.5, 0], splat: ['splat', 1, 0.6], gullNear: ['gull-near', 1, 0.5], cheer: ['cheer', 0.8, 0], rescue: ['rescue', 0.9, 0],
 };
 const CRASH = { sack: 'sandbag', banana: 'smash-parcel' }; // toys on the road that sound like something else
-const MOINS = ['moin-1', 'moin-2', 'moin-3']; // recorded voices; without them the karts greet with their horns
 const KEYS = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]; // five notes that agree in any order, in semitones
 const GAP = { 'smash-parcel': 0.15, 'smash-cone': 0.15, near: 0.5, sloppy: 0.5, deck: 0.5,  go: 1, bump: 0.15, box: 0.1, cheer: 2, smash: 0.4, boost: 0.25 }; // least seconds between two of the same
 
@@ -238,17 +237,12 @@ export class GameAudio {
     const src = c.createBufferSource(), g = c.createGain(); src.buffer = buffer || this.bank; g.gain.value = vol;
     src.playbackRate.value = rate * (TONAL.test(name) ? 2 ** ((KEY[song] || 0) / 12) : 1);
     if (pan) { const p = c.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); src.connect(g).connect(p).connect(to); } else src.connect(g).connect(to);
-    this.voices++; src.onended = () => { this.voices--; }; if (buffer) { src.start(t); this.solo = { base: { src, gain: g } }; } else src.start(t, s[0] + this.offset, s[1]); return true;
+    this.voices++; src.onended = () => { this.voices--; }; if (buffer) { src.start(t); if (buffer.duration > 5) this.solo = { base: { src, gain: g } }; } else src.start(t, s[0] + this.offset, s[1]); return true;
   }
   // A crowd nearby cheers: the one of this place, or the two party crowds in turn
   crowd(vol, delay = 0, name = `wave-party-${this.take}`) {
     const t = this.ctx.currentTime; if (t - (this.cheered ?? -9) < 3 && vol < this.loud + 0.2) return; // let one cheer end before the next, unless that one is bigger
     if (this.shot(name, vol, { delay, rate: 0.94 + Math.random() * 0.12 })) { this.cheered = t; this.loud = vol; this.take = 3 - this.take; }
-  }
-  // "Moin": a recorded voice if there is one, or else the horn
-  moin(vol = 1, { answer = false, ...o } = {}) {
-    const said = MOINS.filter((n) => this.sfx?.[n]), rate = 0.94 + Math.random() * 0.12;
-    this.shot(said.length ? said[answer ? Math.floor(Math.random() * said.length) : 0] : answer ? 'toot-back' : 'toot', vol, { rate, ...o });
   }
   ui(kind) {
     const n = { move: 'ui-move', select: 'ui-select', back: 'ui-back', count: 'count', go: 'go' }[kind];
@@ -303,10 +297,10 @@ export class GameAudio {
       case 'near': if (me) play('near', 0.9, { pan: (e.side || 0) * 0.7 }); break;
       case 'smash': play(CRASH[e.kind] ?? (e.kind ? `smash-${e.kind}` : 'smash'), me ? 0.9 : 0.5); break;
       // greeting, and being greeted
-      case 'moin': if (!me) break; if (e.to === 'march') { this.crowd(0.4, 0.3, 'wave-quiet'); break; } this.moin(0.9); // nobody honks at the protest
-        if (e.to === 'kart') this.moin(0.7, { answer: true, delay: 0.55, pan: 0.4, own: false }); else if (e.to === 'crowd') this.crowd(0.7, 0.5); break;
+      case 'moin': if (!me) break; if (e.to === 'march') { this.crowd(0.4, 0.3, 'wave-quiet'); break; } this.shot('moin-1', 0.9, { rate: 0.97 + Math.random() * 0.06 }); // nobody shouts at the protest
+        if (e.to === 'kart') this.shot(`moin-${2 + ((e.who || 0) % 2)}`, 0.8, { delay: 0.6, pan: 0.4, rate: 0.92 + ((e.who || 0) % 5) * 0.04 }); else if (e.to === 'crowd') { this.shot('moin-crowd', 0.9, { delay: 0.6 }); this.crowd(0.35, 0.7); } break;
       case 'gesabbel': if (me) this.shot('grumble', 0.8, { delay: 0.45 }); break;
-      case 'moinAll': this.moin(1); for (let i = 0; i < 6; i++) this.moin(0.8, { answer: true, delay: 0.7 + i * 0.07, pan: ((i * 2) % 5) / 2.5 - 0.8, rate: 0.8 + i * 0.08, own: false }); this.crowd(1, 0.75); this.dip(0.4, 2); break;
+      case 'moinAll': this.shot('moin-1'); this.shot('moin-all', 1, { delay: 0.75 }); this.crowd(0.6, 1); this.dip(0.3, 2.2); break;
       case 'note': { const n = clamp(e.n || 0, 0, 7); if (me) this.shot(n < 4 ? 'note-0' : 'note-1', 0.9, { rate: 2 ** ((KEYS[n] - (n < 4 ? 0 : 9)) / 12) }); } break;
       case 'melody': this.shot('melody'); this.dip(0.06, 6 * this.stretch()); break;
       case 'slip': if (me) this.slip = true; break;
