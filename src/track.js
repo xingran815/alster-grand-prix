@@ -38,7 +38,9 @@ export class Track {
     this.w = w1; this.slope = 0;
   }
   // Ramp that ends at `deg`, a leap, then a matching landing slope.
-  leap({ ramp = 30, deg = 22, vmin = 44, g = 13, land = 80, turn = 0, w, drop = 0 }) {
+  // With `dip` the flight passes that many metres above the edge of the landing, whose first `flat` metres fall with a slope of
+  // `fall`; the kart sinks no steeper than `glide`. side: where the camera of a high leap looks a little. So the road lies below the player from afar, and nobody can miss it.
+  leap({ ramp = 30, deg = 22, vmin = 44, g = 13, land = 80, turn = 0, w, drop = 0, dip = 0, fall = 0, flat = 0, glide = 9, side = 0 }) {
     if (w) this.w = w;
     const base = this.pos[1] + drop;
     const a = Math.tan((deg * Math.PI) / 180), up = [0, 1, 0];
@@ -50,16 +52,17 @@ export class Track {
     const s0 = this.p.length, y0 = this.pos[1];
     const vh = vmin * Math.cos(Math.atan(a)), kk = ((turn * Math.PI) / 180) / 130;
     let sl = a, d = 0, y = y0;
-    while (sl > 0 || y + sl * land * 0.5 > base) { // stop where the landing slope reaches level ground
+    const down = (i) => fall * (1 - smooth((i + 1 - flat) / (land - flat))); let low = base + dip; if (dip) for (let i = 0; i < land; i++) low += down(i) / Math.hypot(1, down(i));
+    while (sl > 0 || (dip ? y > low : y + sl * land * 0.5 > base)) { // stop where the landing slope reaches level ground
       this.push(0, up, F.GAP, g, vmin);
       const dx = 1 / Math.hypot(1, sl);
-      y += sl * dx; d += dx; sl -= (g / (vh * vh)) * dx;
+      y += sl * dx; d += dx; sl -= (g / (vh * vh)) * dx * clamp((sl + glide) * 4);
       this.psi -= kk;
       this.pos[0] += Math.sin(this.psi) * dx; this.pos[2] += Math.cos(this.psi) * dx; this.pos[1] = y;
     }
-    this.gaps.push({ s0, s1: this.p.length, vmin, g });
-    const s1 = sl;
-    for (let i = 0; i < land; i++) { this.push(0, up, 0); this.adv(s1 * (1 - smooth((i + 1) / land))); }
+    this.gaps.push({ s0, s1: this.p.length, vmin, g, dip, high: glide < 9, side });
+    const s1 = sl; if (dip) this.pos[1] = low - dip;
+    for (let i = 0; i < land; i++) { this.push(0, up, 0); this.adv(dip ? -down(i) : s1 * (1 - smooth((i + 1) / land))); }
     this.pos[1] = base;
   }
   adv(sl) {
@@ -104,8 +107,9 @@ export class Track {
   finish() {
     const n = this.p.length;
     this.t = new Array(n); this.r = new Array(n); this.sl = new Float32Array(n);
+    const edge = new Set(this.gaps.filter((g) => g.dip).map((g) => g.s1)); // the course drops there: no slope across it
     for (let i = 0; i < n; i++) {
-      const a = this.p[Math.max(0, i - 1)], b = this.p[Math.min(n - 1, i + 1)];
+      const a = this.p[edge.has(i) ? i : Math.max(0, i - 1)], b = this.p[edge.has(i + 1) ? i : Math.min(n - 1, i + 1)];
       const t = norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
       const r = norm(cross(t, this.u[i])), u = cross(r, t);
       this.t[i] = t; this.r[i] = r; this.u[i] = u;
