@@ -34,6 +34,16 @@ G.hooks.length = 0; G.hooks.push((type, d) => {
   if (on) film.log.push([+now.toFixed(3), type, d.type || '', d.id ?? '']); film.heard?.on(type, d);
 });
 
+// clean: no coins, presents or stars flying past the camera. front: the bare end of the ramp the player lands on gets a dark face with a lit edge.
+let faces = null;
+function dress() {
+  const T = G.T, I = G.things.inst; for (const k in I) for (const m of I[k]) m.visible = !shot.clean; if (faces) { G.pic.scene.remove(faces); faces = null; } if (!shot.front) return;
+  const g = T.gaps.find((g) => g.s0 > G.race.me.s), f = T.at(g.s1, {}), q = document.createElement('canvas').getContext('2d'), w = f.hw * 2 + 1.4, at = (up, back) => V().fromArray(f.p).addScaledVector(V().fromArray(f.t), -back).add(V().set(0, up, 0));
+  q.canvas.width = 256; q.canvas.height = 256; const d = q.createLinearGradient(0, 0, 0, 256); d.addColorStop(0, '#10131c'); d.addColorStop(1, '#04060a'); q.fillStyle = d; q.fillRect(0, 0, 256, 256); q.fillStyle = '#1b2130'; for (let i = 0; i < 9; i++) q.fillRect(i * 31, 0, 3, 256); for (let i = 0; i < 48; i++) { q.fillStyle = (i + (i / 24 | 0)) % 2 ? '#0c0d10' : '#e8e4da'; q.fillRect(i % 24 * 10.7, (i / 24 | 0) * 11, 10.7, 11); }
+  faces = new THREE.Group(); const tex = new THREE.CanvasTexture(q.canvas); tex.colorSpace = THREE.SRGBColorSpace; const face = new THREE.Mesh(new THREE.PlaneGeometry(w, 16), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })), edge = new THREE.Mesh(new THREE.BoxGeometry(w, 0.12, 0.12), new THREE.MeshBasicMaterial({ color: new THREE.Color(shot.front).multiplyScalar(2.5) }));
+  face.position.copy(at(-8, 0.5)); edge.position.copy(at(0, 0.5)); for (const m of [face, edge]) { m.lookAt(m.position.clone().sub(V().set(f.t[0], 0, f.t[2]))); faces.add(m); } G.pic.scene.add(faces);
+}
+
 const sheet = (w, h) => { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d', { alpha: false }); c.imageSmoothingQuality = 'high'; return c; };
 
 window.film = {
@@ -44,7 +54,7 @@ window.film = {
     G.start({ month, at: shot.at, driver: shot.driver || 0, level: 'normal', seed: shot.seed || 3 }); if (shot.clock) G.race.clock = shot.clock;
     if (shot.hud) { hud = film.hud ||= new Hud(); hud.found = new Set(); hud.veteran = true; hud.start(G); } else hud = null;
     let packed = !shot.pack; while (now < -lead - 1e-6) { if (!packed && now >= -shot.pack[0]) { pack(shot.pack[1]); packed = true; } step(1 / 60); now += 1 / 60; }
-    if (!lead) now = 0; on = true; return film.state();
+    dress(); if (!lead) now = 0; on = true; return film.state();
   },
   state() { const m = G.race.me, i = G.T.sectionAt(m.s); return `${MONTHS[i].id} ${(m.s - G.T.sections[i].s0).toFixed(0)} m, x ${m.x.toFixed(1)}, ${(m.v * 3.6).toFixed(0)} km/h${m.air ? ', air' : ''}`; },
   next() { const dt = (shot.speed?.(now) ?? 1) / fps; step(dt); now += 1 / fps; },

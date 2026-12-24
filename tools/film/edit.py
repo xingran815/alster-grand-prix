@@ -49,16 +49,27 @@ def sound(folder, out):
         a, b = max(0, i), min(total, i + len(clip))
         mix[a:b] += clip[a - i:b - i]
 
-    def song(name):
-        raw = run('ffmpeg', '-v', 'error', '-i', MUSIC / f'{name}.mp3', '-ar', RATE, '-ac', 2, '-f', 'f32le', '-').stdout
+    def tuned(tempo, tune):  # faster, and moved by semitones
+        return ['-af', f'rubberband=tempo={tempo}:pitch={2 ** (tune / 12)}:pitchq=quality:channels=together'] if tempo != 1 or tune else []
+
+    def song(name, tempo=1, tune=0):
+        raw = run('ffmpeg', '-v', 'error', '-i', MUSIC / f'{name}.mp3', '-ar', RATE, '-ac', 2, *tuned(tempo, tune), '-f', 'f32le', '-').stdout
         return np.frombuffer(raw, np.float32).reshape(-1, 2)
+
+    def dips(n, which, at=0):  # at a hit the music steps back (which 2) and the sound comes forward (which 3)
+        g = np.ones((n, 1), np.float32)
+        for s, t in zip(CUT['shots'], starts):
+            if 'hit' in s:
+                b, hold, v = t + s['hit'][0] - at, s['hit'][1], s['hit'][which]
+                g *= ramp(n, [(b - 0.04, 1), (b - 0.005, v), (b + hold, v), (b + hold + 0.35, 1)])
+        return g
 
     X = 0.03  # songs change over across the bar line
     for k, s in enumerate(CUT['songs']):
-        length, start = s['bars'] * s['bar'], PAD + s['from'] * s['bar']
+        length, start = s['bars'] * s['bar'], PAD / s.get('tempo', 1) + s['from'] * s['bar']
         last = k == len(CUT['songs']) - 1
         i, n = round((start - X) * RATE), round((length + 2 * X) * RATE)
-        cut = lambda name: song(name)[i:i + n].copy()
+        cut = lambda name: song(name, s.get('tempo', 1), s.get('tune', 0))[i:i + n].copy()
         clip = cut(s['song'])
         if s.get('hot'):
             hot = cut(s['song'] + '-hot')
@@ -69,13 +80,15 @@ def sound(folder, out):
         if 'under' in s:  # under water the music goes dull
             f = np.fft.rfft(clip, axis=0)
             hz = np.fft.rfftfreq(len(clip), 1 / RATE)[:, None]
-            dull = np.fft.irfft(f / np.sqrt(1 + (hz / 420) ** 4), len(clip), axis=0).astype(np.float32) * 1.25
-            w = ramp(len(clip), [(s['under'] * s['bar'] + X, 0), (s['under'] * s['bar'] + X + 0.12, 1)])
+            dull = np.fft.irfft(f / np.sqrt(1 + (hz / 600) ** 4), len(clip), axis=0).astype(np.float32) * 1.15
+            a, b = [q * s['bar'] + X for q in s['under']]
+            w = ramp(len(clip), [(a, 0), (a + 0.12, 1), (b - 0.12, 1), (b, 0)])
             clip = clip * (1 - w) + dull * w
         end = len(clip) / RATE
-        clip *= ramp(len(clip), [(0, 0), (2 * X, 1), (end - (1.6 if last else 2 * X), 1), (end, 0)]) * s.get('gain', 1)
+        clip *= ramp(len(clip), [(0, 0), (X - 0.012, 1), (end - (0.6 if last else X + 0.045), 1), (end - (0 if last else X + 0.01), 0)]) * s.get('gain', 1)
         lay(clip, s['at'] - X)
 
+    mix *= dips(total, 2)
     shots = CUT['shots']
     for k, s in enumerate(shots):
         if s['shot'] == 'end':  # the finish rings on
@@ -83,16 +96,19 @@ def sound(folder, out):
         tail = shots[k + 1]['shot'] == 'end'
         length = (starts[-1] if tail else starts[k + 1]) - starts[k]
         clip = np.fromfile(Path(folder) / f"{s['shot']}.f32", np.float32).reshape(-1, 2)
+        if s.get('tune'):
+            clip = np.frombuffer(run('ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', RATE, '-ac', 2, '-i', '-', *tuned(1, s['tune']), '-f', 'f32le', '-', input=clip.tobytes()).stdout, np.float32).reshape(-1, 2)
+        clip = clip[round(s.get('skip', 0) / FPS * RATE):]
         clip = clip[:round((LEAD + length + (0 if tail else 0.3)) * RATE)]
-        clip = clip * ramp(len(clip), [(LEAD - 0.1, 0), (LEAD + 0.02, 1), (LEAD + length - (1.6 if tail else 0.02), 1), (LEAD + length + (0 if tail else 0.28), 0)])
-        lay(clip * CUT.get('sounds', 0.8) * s.get('sound', 1), starts[k] - LEAD)
+        clip = clip * ramp(len(clip), [(LEAD - 0.1, 0), (LEAD + 0.02, 1), (LEAD + length - (1.0 if tail else 0.02), 1), (LEAD + length + (0 if tail else 0.28), 0)])
+        lay(clip * CUT.get('sounds', 0.8) * s.get('sound', 1) * dips(len(clip), 3, starts[k] - LEAD), starts[k] - LEAD)
         print(f"{s['shot']:9s} {starts[k]:6.2f} s  sounds {20 * np.log10(np.sqrt((clip ** 2).mean()) + 1e-9):6.1f} dB")
 
     raw = ['-f', 'f32le', '-ar', RATE, '-ac', 2, '-i', '-']
     def loud(chain):
         log = run('ffmpeg', *raw, '-af', f'{chain}ebur128=peak=true', '-f', 'null', '-', input=mix.tobytes()).stderr.decode()
         return float(re.findall(r'I:\s+(-?[\d.]+) LUFS', log)[-1]), float(re.findall(r'Peak:\s+(-?[\d.]+) dBFS', log)[-1])
-    gain, limit = 0.0, 'alimiter=limit=0.82:attack=4:release=80:level=0,'
+    gain, limit = 0.0, 'alimiter=limit=0.78:attack=4:release=80:level=0,'
     for _ in range(3):
         gain += -14 - loud(f'volume={gain}dB,{limit}')[0]
     print('loudness, peak:', loud(f'volume={gain}dB,{limit}'), 'gain', round(gain, 1))
