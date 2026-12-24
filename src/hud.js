@@ -42,14 +42,13 @@ export class Hud {
   // The first time a player holds an item, one line says what it does. After that its name is enough.
   item(e, it) {
     e.className = ''; this.fresh = 0; if (!it) { e.textContent = ''; return; } if (this.known.has(it)) { e.textContent = ITEMS[it].name; return; }
-    this.known.add(it); this.learnt?.([...this.known]); this.fresh = 4.5; e.replaceChildren(el('b', ITEMS[it].name), el('span', ITEMS[it].hint), el('i', document.body.classList.contains('touch') ? 'Tap the red button to use it' : 'Press E to use it')); e.className = 'new';
+    this.fresh = 4.5; e.replaceChildren(el('b', ITEMS[it].name), el('span', ITEMS[it].hint), el('i', document.body.classList.contains('touch') ? 'Tap the red button to use it' : 'Press E to use it')); e.className = 'new';
   }
   event(e) {
     if (e.id !== 0) return; if (e.type === 'box') this.done.box = (this.done.box || 0) + 1;
     if (e.type === 'memory') { this.got.add(e.month); this.toast(`Golden star ${this.got.size} of ${MONTHS.length}`, 2); const t = el('b'); t.style.left = this.along(e.s); this.year.append(t); this.marks.push(t); }
     else if (e.type === 'highfive') { this.set('hands', e.n, (d, n) => { d.children[1].textContent = n; }); again($('hands')); $('hands').classList.add('on'); }
-    else if (e.type === 'land' && e.n > 1) this.toast(`${['', '', 'Double', 'Triple'][Math.min(e.n, 3)]} trick`, e.big ? 1 : 0);
-    else if (e.type === 'land' && e.big) this.toast(`${this.flown} metres!`);
+    else if (e.type === 'land' && (e.big || e.n > 1)) this.toast((e.big ? `${this.flown} metres! ` : '') + (e.n > 1 ? `${e.n > 2 ? 'Triple' : 'Double'} trick` : ''), e.big ? 3 : 0);
     else if (e.type === 'fahrt') { this.done.full = 9; this.toast('Volle Fahrt!', 2); }
     else if (e.type === 'row') this.toast('All three roofs!');
     else if (e.type === 'egg') { const f = FINDS.find((q) => q.id === e.name), fresh = !this.found.has(e.name); this.found.add(e.name); if (f) this.toast(fresh ? `Found: ${f.name}` : f.name, fresh ? 3 : 0); }
@@ -87,7 +86,7 @@ export class Hud {
     if (this.last.hands && R.t - me.handT > 2) this.set('hands', 0, (d) => d.classList.remove('on'));
     if (me.big && me.air) this.flown = Math.floor(G.flown);
     const rolling = me.roll > 0, it = rolling ? Object.keys(ITEMS)[Math.floor(R.t * 11) % 10] : me.item;
-    this.set('icon', it || '', (e, v) => { e.innerHTML = v ? ICONS[v] : ''; }); this.set('btn-item', it && !rolling ? it : '', (e, v) => { e.innerHTML = v ? `${ICONS[v]}Use` : 'Item'; e.classList.toggle('ready', !!v); }); this.set('item', rolling ? 'roll' : it ? 'full' : '', (e, v) => { e.className = v; }); this.set('uses', me.uses > 1 && it ? `×${me.uses}` : ''); this.set('item-name', it && !rolling ? it : '', (e, v) => this.item(e, v)); if (this.fresh <= 0 && $('item-name').className) { $('item-name').className = ''; $('item-name').textContent = ITEMS[it].name; }
+    this.set('icon', it || '', (e, v) => { e.innerHTML = v ? ICONS[v] : ''; }); this.set('btn-item', it && !rolling ? it : '', (e, v) => { e.innerHTML = v ? `${ICONS[v]}Use` : 'Item'; e.classList.toggle('ready', !!v); }); this.set('item', rolling ? 'roll' : it ? 'full' : '', (e, v) => { e.className = v; }); this.set('uses', me.uses > 1 && it ? `×${me.uses}` : ''); this.set('item-name', it && !rolling ? it : '', (e, v) => this.item(e, v)); if (this.fresh <= 0 && $('item-name').className) { $('item-name').className = ''; $('item-name').textContent = ITEMS[it].name; this.known.add(it); this.learnt?.([...this.known]); }
     const c = R.state === 'grid' ? Math.ceil(-R.clock) : 0; if (c < this.count && c < 4) { this.count = c; const e = $('count'); if (c || R.clock < 1) { e.textContent = c || 'Go!'; again(e); if (c) countSound(); } }
   }
   results(G, best) {

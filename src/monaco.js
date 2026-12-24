@@ -50,7 +50,7 @@ export function monaco(c, a, { loft, tribune, scatter, palm }) {
   for (const [x, d, l, ry] of [[14, 52, 38, 1.25], [34, 22, 30, 0.5], [46, 58, 34, -0.7], [-14, 74, 28, 1.5]]) yacht(b.at(ahead(x, d, WL, ry)), l, loft, l === 34 ? 0x18263c : 0);
   // far shore: the town climbs up the rock
   b.at(ahead(16, 100, WL - 2)); b.box('plain', 0, 0, 0, 96, 3.6, 20, 0xc8b898); for (let i = 0; i < 16; i++) { b.at(ahead(-30 + i * 6, 91, WL + 1.8)); b.ball('glow', 0, 3, 0, 0.3, 0xffe0a8, 1.4); b.light(0, 3, 0, 1.6, WARM, 1.2); }
-  for (const [d, y, x0, x1] of [[104, WL + 1.4, -28, 58]]) for (let x = x0, i = 0; x < x1; i++) { const w = r.range(14, 17); c.houses.add(KINDS[(i + (y > 0 ? 2 : 0)) % 5], ahead(x + w / 2, d, y), { width: w, seed: r(), xmas: false }); x += w; }
+  for (let x = -28, i = 0; x < 58; i++) { const w = r.range(14, 17); c.houses.add(KINDS[i % 5], ahead(x + w / 2, 104, WL + 1.4), { width: w, seed: r(), xmas: false }); x += w; }
   // left of the bend: the casino on its square, houses on both sides of it and above
   casino(c.at(a + 130, -(c.hw(a + 130) + 19), 0.1, Math.PI / 2)); for (const q of [-9, 0, 9]) c.glow(a + 130 + q * 0.6, -(c.hw(a + 130) + 9), 3, 0xffd090, 2, 9); c.street(a + 70, a + 100, -1, 9, { kinds: KINDS, xmas: false }); c.street(a + 158, t0 + 4, -1, 8, { kinds: KINDS, xmas: false }); c.street(t1 + 4, E, -1, 8, { kinds: KINDS, xmas: false });
   { const q = c.at(a + 130, -(c.hw(a + 130) + 6.6), 0.1); q.cyl('plain', 0, 0, 0, 2.6, 2.6, 0.5, 0xf2e8d0, 28); q.cyl('gloss', 0, 0.5, 0, 2.3, 2.3, 0.04, 0x3a8aa8, 28); for (let i = 0; i < 40; i++) { const u = i / 40 * TAU; q.ball('plain', Math.cos(u) * 3.2, 0.12, Math.sin(u) * 3.2, 0.3, [RED, WHITE, 0xffb0c8][i % 3], 1, 0.8, 6); } }

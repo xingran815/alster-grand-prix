@@ -19,7 +19,7 @@ export function peak(b, R, H, seed = 1, lean = 0.2) {
 }
 /** The mouth of a railway tunnel, open towards +z, with rock around it. */
 export function mouth(b, seed) {
-  const m = b.m.clone(); b.at(M4.copy(m).multiply(new THREE.Matrix4().makeTranslation(0, 0, -9))); peak(b, 15, 17, seed, 0); b.at(m);
+  const m = b.m.clone(); b.at(M4.copy(m).multiply(new THREE.Matrix4().makeTranslation(0, 0, -5.5))); peak(b, 7.2, 15, seed, 0); b.at(m);
   b.box('plain', 0, -0.5, 0.2, 4.6, 8.6, 0.2, 0x030303); for (const x of [-2.9, 2.9]) b.box('plain', x, -1, 0.2, 1.4, 8.6, 1.6, 0xa8a29a); b.box('plain', 0, 7.3, 0.2, 7.6, 1.5, 1.8, 0xb8b2aa); b.box('snow', 0, 8.8, 0.1, 7.9, 0.4, 2, 0xffffff);
 }
 export function chalet(b, r, w = 9) {
