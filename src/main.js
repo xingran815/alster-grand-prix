@@ -47,9 +47,10 @@ addEventListener('pointerdown', (e) => { press = e.pointerType === 'touch' ? e.t
 addEventListener('pointercancel', () => { press = null; }, true); // it became a scroll
 addEventListener('pointerup', (e) => { const b = press; press = null; if (b && document.elementFromPoint(e.clientX, e.clientY)?.closest('button') === b) { tapped = e.timeStamp; b.click(); } }, true);
 addEventListener('click', (e) => { if (e.isTrusted && e.detail && e.timeStamp - tapped < 600) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
-// Space and Enter also drive. Held or hammered across a change of screen they must not press the button that has just appeared.
-let shown = 0; const keyed = new Set(), PRESS = ['Space', 'Enter', 'NumpadEnter'];
-addEventListener('keydown', (e) => { if (!PRESS.includes(e.code) || input.active) return; if (e.repeat || performance.now() - shown < (G?.screen === 'results' ? 1600 : 250)) { e.preventDefault(); e.stopImmediatePropagation(); } else keyed.add(e.code); }, true);
+// Space and Enter also drive. Held or hammered across a change of screen they must not press the button that has just appeared:
+// the results take them only after a pause in pressing.
+let shown = 0, struck = -1e4; const keyed = new Set(), PRESS = ['Space', 'Enter', 'NumpadEnter'];
+addEventListener('keydown', (e) => { if (!PRESS.includes(e.code)) return; const now = performance.now(), end = G?.screen === 'results' && !document.querySelector('.sheet.open'), mash = end && now - struck < 700; struck = now; if (input.active) return; if (e.repeat || mash || now - shown < (end ? 1600 : 250)) { e.preventDefault(); e.stopImmediatePropagation(); } else keyed.add(e.code); }, true);
 addEventListener('keyup', (e) => { if (PRESS.includes(e.code) && !keyed.delete(e.code)) e.preventDefault(); }, true);
 function screen(s) { shown = performance.now(); keyed.clear(); G.screen = s; document.body.dataset.screen = s; input.active = s === 'race' || s === 'intro'; input.clear(); if (document.activeElement !== document.body) document.activeElement.blur(); }
 // The credit files as they lie beside the pictures and sounds, with their links.
