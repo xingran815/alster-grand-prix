@@ -63,7 +63,7 @@ export class Game {
   // dt in real seconds. Long frames are cut, never skipped.
   update(dt, input) {
     if (this.hello > 0 && (this.hello -= dt) <= 0) { const n = this.race.met.size; for (const k of this.race.karts) k.wave = 1.8; this.show.hype = 1; this.emit('ev', { type: 'moinAll', id: 0, n, s: this.race.me.s, x: this.race.me.x }); } // the square answers
-    const R = this.race, me = R.me; dt = Math.min(dt, 0.05); const gap = me.big && me.air && this.T.gaps.find((g) => me.s > g.s0 - 6 && me.s < g.s1); this.fly = gap ? clamp((me.s - gap.s0) / (gap.s1 - gap.s0), 0.01, 1) : 0; /* how far across a gap */ if (gap) this.flown = me.s - gap.s0; this.slow = damp(this.slow, this.fly > 0.14 && this.fly < 0.6 ? 1 : 0, 6, dt); const sp = lerp(1, 0.5, this.slow); this.acc += dt * sp; this.simDt = dt * sp;
+    const R = this.race, me = R.me; dt = Math.min(dt, 0.05); const gap = me.big && me.air && this.T.gaps.find((g) => me.s > g.s0 - 6 && me.s < g.s1); this.fly = gap ? clamp((me.s - gap.s0) / (gap.s1 - gap.s0), 0.01, 1) : 0; /* how far across a gap */ this.flown = gap ? me.s - gap.s0 : me.big ? this.flown : 0; this.slow = damp(this.slow, this.fly > 0.14 && this.fly < 0.6 ? 1 : 0, 6, dt); const sp = lerp(1, 0.5, this.slow); this.acc += dt * sp; this.simDt = dt * sp;
     while (this.acc >= DT) { if (this.acc < DT * 2) this.keep(R); R.step(input); this.acc -= DT; for (const e of R.events) this.react(e); R.events.length = 0; }
     this.clear = damp(this.clear, me.air && !me.hop && !(this.T.at(me.s, {}).fl & F.STICK) ? 1 : 0, 9, dt); /* time to look around: no blur in the air */ this.t += dt * sp; const back = this.between(R, this.acc / DT); this.draw(dt * sp, dt); back(); return R;
   }
@@ -131,7 +131,7 @@ export class Game {
     }
     c.shake = Math.max(0, c.shake - dt * 2.6); const sh = (c.shake * c.shake * 0.42 + (k.boost > 0 ? 0.018 : 0) + (k.off ? 0.03 : 0) + (k.s > 0 && !k.air ? vk * 0.004 : 0)) * this.shake, t = this.t * 38; const prev = cam.position.clone(); cam.position.copy(c.p); cam.position.x += Math.sin(t * 1.1) * sh; cam.position.y += Math.sin(t * 1.37 + 1) * sh; cam.position.z += Math.sin(t * 0.93 + 2) * sh; if (dt > 0 && !cut) this.camV = (this.camV || new THREE.Vector3()).copy(cam.position).sub(prev).divideScalar(dt).clampLength(0, 80);
     const look = o.clone().addScaledVector(fw, 5.5 + vk * 4).addScaledVector(c.up, 1.05 - big * 0.8 + c.see * 0.9); look.addScaledVector(new THREE.Vector3(...base.r), clamp(base.k * 170 + k.yawV * 0.9, -2.6, 2.6) + c.side * 1.6); if (q) look.lerp(V.copy(o).addScaledVector(c.up, 0.9), smooth(q * 2)); cam.up.copy(c.up); cam.lookAt(look); c.roll = cut ? 0 : damp(c.roll, clamp(-k.yawV * k.v * 0.0016, -0.07, 0.07), 4, dt); cam.rotateZ(c.roll + c.swing * 0.13);
-    const fov = (land ? 63 : 80) + vk * 9 + c.bk * 13 + big * 10 + c.kick * 12; cam.fov = cut ? fov : damp(cam.fov, fov, 5, dt); cam.updateProjectionMatrix();
+    const fov = (land ? 63 : 80) + vk * 9 + c.bk * 13 + big * 10 + (this.calm ? 0 : c.kick * 12); cam.fov = cut ? fov : damp(cam.fov, fov, 5, dt); cam.updateProjectionMatrix();
   }
   react(e) {
     const k = e.id >= 0 ? this.race.karts[e.id] : null, m = k ? this.karts[e.id] : null, me = k && k.human, near = k && Math.abs(k.s - this.race.me.s) < 70, p = m ? m.g.position.clone() : null; if (p) p.y += 0.5; const c = this.cam;

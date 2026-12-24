@@ -17,7 +17,7 @@ const HELP = [
 ];
 
 // What a newcomer has to know, while the race loads and at the start.
-export const TIPS = (touch) => (touch ? ['Loading the race', 'The kart drives by itself. Slide your left thumb to steer', 'Drive into a red box to get an item, then tap the Item button', 'Hold Drift in a bend, let go for a boost'] : ['Loading the race', 'Hold ↑ or W to accelerate, steer with ← →', 'Drive into a red box to get an item, then press E to use it', 'Hold Space in a bend to drift, let go for a boost']);
+export const TIPS = (touch) => (touch ? ['The kart drives by itself. Slide your left thumb to steer', 'Drive into a red box to get an item, then tap the Item button', 'Hold Drift in a bend, let go for a boost'] : ['Hold ↑ or W to accelerate, steer with ← →', 'Drive into a red box to get an item, then press E to use it', 'Hold Space in a bend to drift, let go for a boost']);
 const START = { touch: [['Gas', 'goes by itself'], ['Left thumb', 'slide to steer'], ['Drift', 'hold in a bend'], ['Item', 'use what a red box gave you']], keys: [['↑', 'accelerate'], ['← →', 'steer'], ['Space', 'hold in a bend to drift'], ['E', 'use what a red box gave you']] };
 
 export class Hud {
@@ -29,13 +29,13 @@ export class Hud {
   // Writes to the page only when something changed.
   set(id, v, how = (e, x) => { e.textContent = x; }) { if (this.last[id] === v) return false; this.last[id] = v; how($(id), v); return true; }
   start(G) {
-    this.last = {}; this.count = 9; $('hands').className = ''; for (const id of ['hint', 'say', 'fly', 'keys']) $(id).className = ''; if (!this.veteran && G.race.state === 'grid') { $('keys').className = 'on'; $('keys').replaceChildren(...START[document.body.classList.contains('touch') ? 'touch' : 'keys'].map(([a, b]) => { const d = el('span', ''); d.append(el('b', a), b); return d; })); } this.tip = null; this.sayT = 0; this.seen = {}; this.reply = null; for (const e of [$('toast'), $('count')]) { e.classList.remove('hit'); e.textContent = ''; }
+    this.last = {}; this.count = 9; $('hands').className = ''; for (const id of ['hint', 'say', 'fly', 'keys']) $(id).className = ''; if (!this.veteran && G.race.state === 'grid') { $('keys').className = 'on'; $('keys').replaceChildren(...START[document.body.classList.contains('touch') ? 'touch' : 'keys'].map(([a, b]) => { const d = el('span'); d.append(el('b', a), b); return d; })); } this.tip = null; this.sayT = 0; this.seen = {}; this.reply = null; for (const e of [$('toast'), $('count')]) { e.classList.remove('hit'); e.textContent = ''; }
     this.marks.forEach((d) => d.remove()); this.dots = G.order.map((o, i) => { const d = el('s', '', i ? '' : 'me'); d.style.setProperty('--c', css(DRIVERS[o].body)); return d; }).slice(0, G.race.karts.length); this.marks = [...this.dots]; this.year.append(...this.dots);
     $('place').hidden = G.race.cruise; this.got = new Set(); this.pos = G.race.me.pos; this.len = G.race.finishS;
   }
-  toast(t) { const e = $('toast'); e.textContent = t; again(e); }
+  toast(t, long) { const e = $('toast'); e.textContent = t; e.classList.toggle('long', !!long); again(e); }
   // Through the door of Miniatur Wunderland, and out again
-  size(type) { this.toast(type === 'shrink' ? 'Miniatur Wunderland: you are 2 cm tall!' : 'Back in the real Hamburg'); }
+  size(type) { this.toast(type === 'shrink' ? 'Miniatur Wunderland: you are 2 cm tall!' : 'Back in the real Hamburg', true); }
   event(e) {
     if (e.id !== 0) return; if (e.type === 'box') this.done.box = (this.done.box || 0) + 1;
     if (e.type === 'memory') { this.got.add(e.month); this.toast(`Golden star ${this.got.size} of ${MONTHS.length}`); const t = el('b'); t.style.left = this.along(e.s); this.year.append(t); this.marks.push(t); }
