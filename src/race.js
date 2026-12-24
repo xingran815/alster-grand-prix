@@ -1,5 +1,5 @@
 // Race simulation. Pure logic with no rendering, so it runs the same in the browser and in Node.
-import { clamp, damp, lerp, rng, sign } from './util.js';
+import { clamp, damp, lerp, rng, sign, smooth } from './util.js';
 import { F } from './track.js';
 import { lift, nose } from './roofs.js';
 import { gain, drop, surge, egg, stepStyle, moin, near, KEYS, SLIP_V } from './style.js';
@@ -28,10 +28,11 @@ const ODDS = [
   { punsch: 3, star: 4, gull: 2, ice: 2, santa: 2 },
   { star: 3, ice: 3, santa: 5, punsch: 2 },
 ];
+// lift: how much faster a player goes who has lost touch with the middle of the field
 export const LEVELS = {
-  easy: { name: 'Easy', top: 0.9, band: 0.05, items: 0.5, help: true },
-  normal: { name: 'Normal', top: 0.955, band: 0.055, items: 0.8 },
-  hard: { name: 'Storm', top: 0.995, band: 0.05, items: 1 },
+  easy: { name: 'Easy', top: 0.9, band: 0.05, items: 0.5, help: true, lift: 0.16 },
+  normal: { name: 'Normal', top: 0.955, band: 0.055, items: 0.8, lift: 0.13 },
+  hard: { name: 'Storm', top: 0.995, band: 0.05, items: 1, lift: 0.08 },
 };
 const VMAX = 36, BOOST_V = 51, G = 24, KART_W = 0.95;
 const DRIFT_T = [0.75, 1.75, 3.1];
@@ -101,6 +102,8 @@ export class Race {
     this.t += dt; this.clock += dt;
     if (this.state === 'grid' && this.clock >= 0) { this.state = 'race'; this.emit('go', null); this.launchAll(); }
     for (const m of this.movers) this.stepMover(m, dt);
+    // A tail wind for a player far behind: it starts 25 m behind the fourth kart, is full at 130 m, and is gone before the field is reached.
+    { const me = this.me, on = this.state === 'race' && !me.auto && !me.done, s4 = this.karts.map((k) => k.s).sort((a, b) => b - a)[3] ?? me.s; this.lift = damp(this.lift || 0, on ? this.level.lift * smooth((s4 - me.s - 25) / 105) : 0, 1.5, dt); }
     for (const k of this.karts) {
       const human = k.human && !k.auto && !k.done;
       const inp = human ? input : this.brain(k, dt);
@@ -148,7 +151,7 @@ export class Race {
     const row = this.t < k.sideT && k.x * k.side > 0; k.rim = damp(k.rim, row ? 0.4 : 0, 6, dt); // along a row of hands the edge is as good as the road
     k.off = edge && !k.air && !stick && !row;
     const pace = T.pace[Math.floor(clamp(k.s, 0, T.len - 1))]; // unhurried where there is something to see
-    let vmax = (VMAX + k.coins * 0.22) * (k.perf ?? 1) * (k.cls || 1) * pace;
+    let vmax = (VMAX + k.coins * 0.22) * (human ? 1 + this.lift : k.perf ?? 1) * (k.cls || 1) * pace;
     if (k.star > 0) vmax *= 1.17;
     if (k.off && k.star <= 0 && k.santa <= 0) vmax *= 0.8;
     if (flood && k.star <= 0) vmax *= 0.955;
