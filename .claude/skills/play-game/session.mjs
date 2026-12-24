@@ -49,6 +49,8 @@ export class Session {
       window.play = { log: [], drawing: true, races: 0 };
       const render = G.render;
       G.render = function () { if (play.drawing) render.call(this); }; // drawing is slow without a GPU
+      const copy = CanvasRenderingContext2D.prototype.drawImage; // the photo on the results page is copied from the game's picture: draw that first
+      CanvasRenderingContext2D.prototype.drawImage = function (from, ...rest) { if (from?.id === 'view') render.call(G); copy.call(this, from, ...rest); };
       G.hooks.push((type, d) => {
         const R = G.race, e = type === 'ev' ? d : { type, i: d.i };
         const kart = type === 'ev' ? e.id : 0;
