@@ -200,10 +200,10 @@ export class Race {
     else yaw = k.steer * bite * lerp(1.7, 0.86, clamp((vv - 8) / 30)) * (vv > 42 ? 42 / vv : 1);
     if (k.v < 0) yaw = -k.steer * 0.9;
     const grip = k.air ? 2.2 : slick ? 3.4 : flood ? 5 : this.t < k.tarT ? 5.5 : 11;
-    if (k.air) yaw *= 0.35;
+    if (k.air) yaw *= k.big ? 0.12 : 0.35; // in a leap left and right choose the trick, the flight itself holds its line
     k.yawV = damp(k.yawV, yaw, grip, dt);
     // Path following help: straight ahead means "along the road" in proportion to the assist.
-    const sdot = (k.v * Math.cos(k.phi)) / Math.max(0.35, 1 - o.k * k.x);
+    const sdot = (k.v * (k.big ? 1 : Math.cos(k.phi))) / Math.max(0.35, 1 - o.k * k.x);
     const help = stick || gap ? 1 : human ? this.assist : 1;
     k.phi += (k.yawV - o.k * sdot * (1 - help)) * dt;
     if (stick || gap) k.phi = damp(k.phi, 0, 2.2, dt);
@@ -238,7 +238,7 @@ export class Race {
     else if (use && k.item && !(k.calm && ATTACK.has(k.item)) && k.spin <= 0 && k.ice <= 0) this.useItem(k, !!inp.back);
 
     // --- lost or stuck: put the kart back on the road
-    if (gas > 0.5 && Math.abs(k.v) < 2.5 && k.spin <= 0 && k.ice <= 0) k.stuck += dt; else k.stuck = 0;
+    if (gas > 0.5 && !brake && Math.abs(k.v) < 2.5 && k.spin <= 0 && k.ice <= 0) k.stuck += dt; else k.stuck = 0;
     if (k.stuck > 2.2 || k.fallT > 0.9) this.rescue(k);
     if (!k.done && k.s >= this.finishS) {
       k.done = true; k.finishPos = this.karts.filter((q) => q.done).length; k.pos = k.finishPos;
@@ -309,7 +309,7 @@ export class Race {
     const lim = o.hw - 0.35 - k.rim;
     if (Math.abs(k.x) > lim) {
       const sd = sign(k.x), hard = Math.abs(k.v * Math.sin(k.phi));
-      k.x = sd * lim;
+      k.x = sd * lim; if (k.big) { k.phi *= -0.22; return; } // nothing to hit up here, and the leap keeps its speed
       if (k.phi * sd > 0) {
         if (hard > 3 && k.bump <= 0) { this.emit('wall', k, { side: sd, hard }); k.bump = 0.35; if (!(k.human && this.level.help)) k.v *= 1 - Math.min(0.3, hard * 0.016); }
         k.phi *= -0.22; k.yawV *= 0.3; k.v *= 1 - 0.5 * dt; if (hard > 6) drop(this, k);
