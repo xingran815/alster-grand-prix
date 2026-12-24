@@ -5,10 +5,11 @@ const cut = JSON.parse(readFileSync(join(HERE, 'cut.json'), 'utf8')), logo = exi
 const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width, height } });
 await page.route('**/*', (r) => { const p = new URL(r.request().url()).pathname; return r.fulfill({ path: join(ROOT, p === '/' ? 'tools/film/titles.html' : p) }); }); await page.goto('http://localhost:4173/');
 const br = tall ? '<br>' : '', NAME = tall ? 'Alster<br>Grand Prix' : 'Alster Grand Prix', mid = (y, html, cls = '') => `<div class="t center ${cls}" style="top:${Math.round(y * height)}px">${html}</div>`;
+const title = (h) => logo ? `<div class="logo"><img src="${logo}" style="height:${h}px">Hamburg 2026</div>` : `<div class="name">${NAME}<small>Hamburg 2026</small></div>`;
 const all = {
   hook1: mid(tall ? 0.1 : 0.06, `<div class="big">Hamburg’s ${br}whole year 2026</div>`), hook2: mid(tall ? 0.1 : 0.06, `<div class="big">in one free ${br}kart game</div>`),
-  name: mid(tall ? 0.1 : 0.13, `<div class="name">${NAME}<small>Hamburg 2026</small></div>`),
-  end1: mid(tall ? 0.04 : 0.05, logo ? `<img src="${logo}" style="height:${tall ? 640 : 560}px;display:block;margin:auto">` : `<div class="name">${NAME}<small>Hamburg 2026</small></div>`),
+  name: mid(logo ? (tall ? 0.075 : 0.02) : tall ? 0.1 : 0.13, title(500)),
+  end1: mid(tall ? 0.04 : 0.01, title(500)),
   end2: mid(tall ? 0.6 : 0.6, `<div class="go">Play it free in your browser<b>Link in the post</b><small>On a phone or computer, nothing to install</small></div>`),
   end3: mid(tall ? 0.84 : 0.885, `<div class="fine">A free fan project, not affiliated with ${br}any club, venue, festival, show or company in it.<br>Piano recordings: Salamander Grand Piano by Alexander Holm, CC BY 3.0</div>`),
 };
