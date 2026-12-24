@@ -237,7 +237,7 @@ export class GameAudio {
     const src = c.createBufferSource(), g = c.createGain(); src.buffer = buffer || this.bank; g.gain.value = vol;
     src.playbackRate.value = rate * (TONAL.test(name) ? 2 ** ((KEY[song] || 0) / 12) : 1);
     if (pan) { const p = c.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); src.connect(g).connect(p).connect(to); } else src.connect(g).connect(to);
-    this.voices++; src.onended = () => { this.voices--; }; if (buffer) { src.start(t); this.solo = { base: { src, gain: g } }; } else src.start(t, s[0] + this.offset, s[1]); return true;
+    this.voices++; src.onended = () => { this.voices--; }; if (buffer) { src.start(t); if (buffer.duration > 5) this.solo = { base: { src, gain: g } }; } else src.start(t, s[0] + this.offset, s[1]); return true;
   }
   // A crowd nearby cheers: the one of this place, or the two party crowds in turn
   crowd(vol, delay = 0, name = `wave-party-${this.take}`) {
