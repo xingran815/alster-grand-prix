@@ -1,0 +1,37 @@
+{
+  "songs": [
+    { "song": "jan", "bar": 0.9574468, "from": 4, "bars": 9, "hot": [[0, 4], [7, 9]] },
+    { "song": "feb", "bar": 2.0454545, "from": 0, "bars": 2, "gain": 0.92 },
+    { "song": "mar", "bar": 2.0, "from": 0, "bars": 4, "hot": [[1.75, 2.75]] },
+    { "song": "may", "bar": 1.7142857, "from": 0, "bars": 4, "hot": [[1, 1.6], [2.5, 4]] },
+    { "song": "aug", "bar": 1.9047619, "from": 0, "bars": 7, "hot": [[2, 3], [4, 6]] },
+    { "song": "oct", "bar": 1.6666667, "from": 0, "bars": 2.5, "hot": [[0, 0.5]], "under": 0.5 },
+    { "song": "market", "bar": 1.6666667, "from": 0, "bars": 6, "hot": [[1, 6]] },
+    { "song": "win", "bar": 1.6666667, "from": 0, "bars": 5.08 }
+  ],
+  "shots": [
+    { "shot": "leapHook", "bars": 2, "text": "hook1" },
+    { "shot": "loopHook", "bars": 1, "text": "hook2" },
+    { "shot": "diveHook", "bars": 1, "text": "hook2" },
+    { "shot": "grid", "bars": 3, "text": "name" },
+    { "shot": "storm", "bars": 2, "month": 0, "text": ["January", "Snowstorm Elli"] },
+    { "shot": "alster", "bars": 2, "month": 1, "text": ["February", "Frost on the Alster"] },
+    { "shot": "kiez", "bars": 1.25, "month": 2, "text": ["March", "Lights on the Reeperbahn"] },
+    { "shot": "jump88", "bars": 1.5, "month": 2 },
+    { "shot": "marathon", "bars": 1.25, "month": 3, "text": ["April", "The 40th Hamburg Marathon"] },
+    { "shot": "stadium", "bars": 2, "month": 4, "text": ["May", "HSV stay in the Bundesliga"] },
+    { "shot": "leap", "bars": 2, "month": 4, "text": ["May", "Port anniversary on the Elbe"] },
+    { "shot": "heat", "bars": 1, "month": 5, "text": ["June", "39.1 °C in the city"] },
+    { "shot": "tunnel", "bars": 1, "month": 5, "text": ["June", "The Old Elbe Tunnel"] },
+    { "shot": "trucks", "bars": 1, "month": 6, "text": ["July", "Schlagermove"] },
+    { "shot": "pride", "bars": 1, "skip": 4, "late": 2, "month": 7, "text": ["August", "Hamburg Pride"] },
+    { "shot": "loop", "bars": 2, "month": 7 },
+    { "shot": "festival", "bars": 1, "month": 8, "text": ["September", "Reeperbahn Festival"] },
+    { "shot": "dive", "bars": 2.5, "month": 9, "text": ["October", "Storm surge at the Fischmarkt"] },
+    { "shot": "shrink", "bars": 2, "month": 10, "text": ["November", "Miniatur Wunderland"] },
+    { "shot": "giants", "bars": 1.5, "month": 10 },
+    { "shot": "market", "bars": 1.5, "month": 11, "text": ["December", "Christmas market at the Rathaus"] },
+    { "shot": "finish", "bars": 2, "month": 11 },
+    { "shot": "end", "bars": 4.08, "text": "end" }
+  ]
+}
