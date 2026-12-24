@@ -111,8 +111,8 @@ export function buildCourse() {
     T.road(60, 0, 6, { f: BRIDGE });
     T.road(85, 52, 0, { f: BRIDGE });
     T.road(105, 0, -6, { f: BRIDGE });
-    const lip = T.len - base + 46;
-    T.leap({ ramp: 46, deg: 29, vmin: 50, g: 12.5, land: 110, w: 10 });
+    const lip = T.len - base + 64;
+    T.leap({ ramp: 64, deg: 40, vmin: 57, g: 9, land: 120, w: 10 });
     T.road(24, 0, 0, { f: BRIDGE, w: 8 });
     mark('pauli', T.len - base - 10);
     T.road(12, 0, 0, { w: 6.5 });
@@ -127,7 +127,7 @@ export function buildCourse() {
     roofs(q + 150, 5.5, 2.7, 3.2, 12.2, [q + 164, q + 188, q + 212], 'container');
     coins(q + 60, -4, 4, 8); sight(q + 10, q + 165);
     pad(lip - 130, 0, 6); pad(lip - 84, 0, 7); pad(lip - 46, 0, 9);
-    coins(lip + 24, 0, 0, 8, 10); star(lip + 79, -3, 3.5);
+    coins(lip + 40, 0, 0, 12, 18); star(lip + 170, -3, 3.5);
     boxes(D - 122, [-3.6, -1.2, 1.2, 3.6]); coins(D - 74, -2.6, -2.6, 7, 8); coins(D + 40, 2.6, 2.6, 7, 8); pad(v + 60, 2);
   });
   // ---- JUN: heatwave, then the Old Elbe Tunnel

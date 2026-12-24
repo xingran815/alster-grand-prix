@@ -9,7 +9,7 @@ const at = (T, s, x, y, v) => { const f = T.at(clamp(s, 0, T.len - 2), {}); retu
 /** How fast time runs, or null for the usual slow motion. */
 export function tempo(G) {
   const u = G.fly; if (G.idea === 'still') return u ? lerp(1, 0.09, smooth((u - 0.3) / 0.12) * smooth((0.56 - u) / 0.05)) : 1;
-  if (G.idea === 'raw') return 1; if (G.idea === 'wings') return u ? 0.62 : 1; if (G.idea === 'pack') return u ? lerp(1, 0.32, smooth((u - 0.12) / 0.12) * smooth((0.72 - u) / 0.12)) : 1; if (G.idea === 'city') return u ? lerp(1, 0.36, smooth((u - 0.12) / 0.12) * smooth((0.72 - u) / 0.12)) : 1; return null;
+  if (G.idea === 'raw') return 1; if (G.idea === 'grand') return u ? lerp(1, 0.42, smooth((u - 0.2) / 0.1) * smooth((0.68 - u) / 0.14)) : 1; if (G.idea === 'wings') return u ? 0.62 : 1; if (G.idea === 'pack') return u ? lerp(1, 0.32, smooth((u - 0.12) / 0.12) * smooth((0.72 - u) / 0.12)) : 1; if (G.idea === 'city') return u ? lerp(1, 0.36, smooth((u - 0.12) / 0.12) * smooth((0.72 - u) / 0.12)) : 1; return null;
 }
 function wing(G) { // a small canopy over the kart, in stripes, that opens like an umbrella
   const o = new THREE.Group(), p = [], c = [], n = 14, m = 4, at = (i, j) => { const a = (i / n - 0.5) * 2.1, k = j / m, R = 3.7 + 0.35 * Math.sin(k * Math.PI), taper = 1 - 0.35 * Math.abs(i / n * 2 - 1) ** 2; return [Math.sin(a) * R, 0.55 + Math.cos(a) * R + (0.5 - k) * 1.1, (k - 0.5) * 2.3 * taper]; };
@@ -51,6 +51,7 @@ export function draw(G, dt) {
 export function lens(G, real) {
   const cam = G.pic.cam, S = G.show1 || {}, T = G.T, me = G.race.me, p = G.karts[0].g.position, g = T.gaps.find((q) => me.s > q.s0 - 140 && me.s < q.s1 + 60); if (!g) return; const u = G.fly;
   if (G.idea === 'still') { S.z = damp(S.z || 0, S.k || 0, 3, real); cam.position.lerp(V.copy(p).setY(p.y + 0.8), S.z * 0.24); S.df = S.z * -10; }
+  if (G.idea === 'grand') { const k = S.g = damp(S.g || 0, u ? smooth((u - 0.06) / 0.2) * smooth((0.94 - u) / 0.2) : 0, 5, real), f = T.at(clamp(me.s, 0, T.len - 2), {}), h = Math.hypot(f.t[0], f.t[2]), fx = f.t[0] / h, fz = f.t[2] / h; cam.position.add(V.set(-fx * 3.2 * k, 1.9 * k, -fz * 3.2 * k)); const q0 = cam.quaternion.clone(); cam.lookAt(W.copy(p).add(V.set(fx * 60 + f.r[0] * 12, -20, fz * 60 + f.r[2] * 12))); cam.quaternion.copy(q0.slerp(cam.quaternion.clone(), k)); S.df = -8 * k; }
   if (G.idea === 'raw') { const run = smooth((me.s - g.s0 + 90) / 80) * (me.s < g.s1 ? 1 : Math.max(0, 1 - (S.land || 0) * 1.6)); cam.position.lerp(V.copy(p).setY(p.y + 0.35), run * 0.3); cam.position.y -= run * 0.75; if (S.land < 0.5) cam.position.y -= Math.sin(clamp(S.land / 0.5) * Math.PI) * 0.7; const f = T.at(clamp(me.s, 0, T.len - 2), {}); cam.lookAt(W.copy(p).add(V.set(f.t[0] * 14, 1.6 + (me.air ? clamp(me.vy * 0.12, -3.2, 2) : 0), f.t[2] * 14))); S.df = run * 22; }
   if (G.idea === 'wings' && u) { cam.position.y += 1.1 * smooth(u * 6); cam.position.addScaledVector(V.copy(cam.position).sub(p).setY(0).normalize(), 1.6 * smooth(u * 6)); S.df = 5; }
   cam.fov += S.df || 0; cam.updateProjectionMatrix(); cam.updateMatrixWorld();

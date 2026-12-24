@@ -165,7 +165,7 @@ export class World {
     const [c, n] = this.on.map((i) => this.sec[i]), has = (q) => q && !q.mirrorOff && q.mirrorY !== null, hide = this.on.flatMap((i) => [this.sec[i].waterMesh, this.sec[i].road, ...this.sec[i].unmirrored]); const small = (q) => (q.small ??= q.g.children.filter((o) => o.name === 'crowd' || o.name.includes('.'))); if (c.mirrorBare) hide.push(...small(c)); if (n && c.mirrorAlone) hide.push(n.g); else if (n) hide.push(...small(n));
     const left = c.s0 + c.len - s, next = n && n.i > c.i; if (has(c)) return [c.mirrorY, hide, next && !has(n) && !n.mirrorOff ? smooth(left / 90) : 1]; return next && has(n) && left < 150 ? [n.mirrorY, hide, smooth((150 - left) / 60)] : [null, hide, 0];
   }
-  update(t, dt, s) { for (const i of this.on) { const c = this.sec[i]; for (const f of c.anims) f(t, dt, s - c.s0); } }
+  update(t, dt, s) { for (const i of this.on) { const c = this.sec[i]; c.sky = this.sky; for (const f of c.anims) f(t, dt, s - c.s0); } }
 }
 // Only the piece of the road between the first and the last bit in view is drawn.
 const PM = new THREE.Matrix4(), FR = new THREE.Frustum(), BALL = new THREE.Sphere();
