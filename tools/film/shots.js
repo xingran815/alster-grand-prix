@@ -45,7 +45,7 @@ export const SHOTS = {
   festival: { month: 'sep', at: 14, pre: 3.98, dur: 1.95, pack: [1.93, TRAIL], sharp: 0.7, clean: 1, cam: go([2.2, 1.2, 4], [-1.7, 1.5, 5], [0, 0.2, -1], [0, 0.1, -2], 56) },
   dive: { month: 'oct', at: 14, pre: 17.43, dur: 4.2, clean: 1, pack: [2.5, [[9, -3], [16, 2.6], [-20, 3.4], [24, 0.5], [-26, -2.4], [32, -3], [40, 3]]], sharp: 0.4 },
   shrink: { month: 'nov', at: 14, pre: 7.98, dur: 3.4, pack: [2.5, AROUND], sharp: 0.5 },
-  giants: { month: 'nov', at: 14, pre: 16.35, dur: 2.55, pack: [4.06, [[12, -3.2], [18, 2.6], [-40, 3.4], [26, 0.5], [-48, -2.4], [34, -3], [42, 3]]], sharp: 1, clean: 1, cam: go([0.4, 1.9, -5.8], [-0.4, 1.2, -4.8], [0, 1.4, 6], [0, 1.6, 6], 74) },
+  giants: { month: 'nov', at: 14, pre: 16.35, dur: 2.55, pack: [4.06, [[12, -3.2], [18, 2.6], [-40, 3.4], [26, 0.5], [-48, -2.4], [34, -3], [42, 3]]], sharp: 1, clean: 1, cam: go([0.4, 1.9, -5.8], [-0.4, 1.2, -4.8], [0, 1.4, 6], [0, 1.6, 6], 74), tall: () => ({ p: [2.6, 1.9, -7.5], look: [-3.4, 1.9, 3], fov: 62 }) },
   market: { month: 'dec', at: 14, pre: 16.25, dur: 2.55, pack: [2, AROUND], sharp: 0.9, blur: 0.4, items: 1, act: use('santa', -0.7), cam: go([-2.6, 1.7, -6], [-1.2, 2.6, -7.6], [0.4, 2, 8], [0, 2.4, 9], 60) },
   finish: { month: 'dec', at: 14, pre: 21.63, dur: 3.4, pack: [3, BEHIND], sharp: 1 },
   end: { month: 'dec', at: 14, pre: 27, dur: 6.9, pack: [8, BEHIND], sharp: 1, cam: ({ T, u, smooth }) => ({ p: [T.marks.finish + 30, -2.5 + 2.5 * smooth(u), 2.4 + 8 * smooth(u), 'road'], look: [T.marks.finish + 150, 0, 15 + 3 * smooth(u), 'road'], fov: 60 }) },
