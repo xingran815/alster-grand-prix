@@ -6,16 +6,16 @@ import { gain, drop, surge, egg, stepStyle, moin, near, KEYS, SLIP_V } from './s
 
 export const DT = 1 / 120;
 export const ITEMS = {
-  franz: { name: 'Franzbrötchen', hint: 'Speed boost' },
-  punsch: { name: 'Triple punch', hint: 'Three small boosts' },
-  snowball: { name: 'Snowball', hint: 'Homes in on the kart ahead' },
-  fisch: { name: 'Fischbrötchen', hint: 'Drop it behind you' },
-  globe: { name: 'Snow globe', hint: 'Shield against one hit' },
-  horn: { name: 'Foghorn', hint: 'Blasts everyone near you' },
-  gull: { name: 'Seagull', hint: 'Robs the leader' },
-  star: { name: 'Christmas star', hint: 'Untouchable and faster' },
-  ice: { name: 'Black ice', hint: 'Freezes everyone ahead' },
-  santa: { name: 'Flying Santa', hint: 'Hitches you to the sleigh' },
+  franz: { name: 'Franzbrötchen', hint: 'A sweet push: fast for a moment' },
+  punsch: { name: 'Triple punch', hint: 'Three short pushes, one at a time' },
+  snowball: { name: 'Snowball', hint: 'Flies to the kart ahead of you' },
+  fisch: { name: 'Fischbrötchen', hint: 'Drop it. Who drives over it spins' },
+  globe: { name: 'Snow globe', hint: 'Protects you from one hit' },
+  horn: { name: 'Foghorn', hint: 'Blows away everyone close to you' },
+  gull: { name: 'Seagull', hint: 'Steals coins from the leader' },
+  star: { name: 'Christmas star', hint: 'Nothing can stop you, and you are faster' },
+  ice: { name: 'Black ice', hint: 'Freezes everyone ahead of you' },
+  santa: { name: 'Flying Santa', hint: 'His sleigh pulls you forward' },
 };
 // Weights by race position: front runners get defence, back markers get rockets.
 const ODDS = [
