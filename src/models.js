@@ -5,6 +5,7 @@ import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
 import { U, Q, points, send } from './gfx.js';
 import { pen, image, once, free } from './textures.js';
 import { racer, RACER } from './racer.js';
+import { cone, casts } from './lean.js';
 import { bytes, clamp, damp, TAU } from './util.js';
 
 const lib = {}, tex = {}; // model name -> {groups, lights}, shared textures
@@ -31,7 +32,7 @@ async function loadPack(url) {
         const id = new Uint8Array(q.i * q.w); MeshoptDecoder.decodeIndexBuffer(id, q.i, q.w, src(q.x)); b.setIndex(new THREE.BufferAttribute(q.w === 2 ? new Uint16Array(id.buffer) : new Uint32Array(id.buffer), 1)); b.computeBoundingSphere(); return b;
       });
     }
-    lib[name] = { ...m, groups: G };
+    for (const g in G) G[g].forEach((b, l) => { if (G[g][l + 1]) b.userData.low = { g: G[g][l + 1], sh: !l, far: Infinity }; }); lib[name] = { ...m, groups: G };
   }
 }
 
@@ -123,11 +124,11 @@ function makeDriver(d, mat, lod, swaps) {
   const uaD = S0.map((s, i) => E0[i].clone().sub(s).normalize()), faD = E0.map((e, i) => W0[i].clone().sub(e).normalize()), hub = new THREE.Vector3(0, 0.345, -0.38), axis = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(1, 0, 0), -0.86);
   const D = { dr, cheer: 0,
     // o: steer angle of the wheel, lean, yaw and pitch of the head, cheer 0..1, wind 0..1, t seconds
-    pose({ steer = 0, lean = 0, yaw = 0, nod = 0, cheer = 0, wind = 0, t = 0, brace = 0, reach = 0 } = {}) {
+    pose({ steer = 0, lean = 0, yaw = 0, nod = 0, cheer = 0, wave = 0, wind = 0, t = 0, brace = 0, reach = 0 } = {}) {
       const T = B[1]; T.rotation.set(-0.05 * brace, clamp(yaw * 0.32, -0.45, 0.45), lean, 'YXZ'); T.updateMatrix(); const inv = MI.copy(T.matrix).invert();
       B[2].rotation.set(nod, clamp(yaw * 0.72, -1.15, 1.15), -lean * 0.7, 'YXZ'); B[9].rotation.set(wind * (0.75 + 0.22 * Math.sin(t * 13)) , Math.sin(t * 7.3) * 0.25 * wind, Math.sin(t * 9.1) * 0.18 * wind);
       for (let i = 0; i < 2; i++) {
-        const s = i ? 1 : -1, c = cheer * (i ? 1 : 0.86); Q1.setFromAxisAngle(axis, steer); const g = V1.copy(G0[i]).sub(hub).applyQuaternion(Q1).add(hub), w = V2.copy(W0[i]).sub(G0[i]).applyQuaternion(Q1).add(g); w.applyMatrix4(inv); // wrist on the wheel
+        const s = i ? 1 : -1, c = Math.max(cheer * (i ? 1 : 0.86), i ? wave : 0); Q1.setFromAxisAngle(axis, steer); const g = V1.copy(G0[i]).sub(hub).applyQuaternion(Q1).add(hub), w = V2.copy(W0[i]).sub(G0[i]).applyQuaternion(Q1).add(g); w.applyMatrix4(inv); // wrist on the wheel
         if (c > 0.001) { V3.set(s * (0.30 + 0.03 * Math.sin(t * 12 + i)), 0.80 + 0.035 * Math.sin(t * 12 + i * 2), -0.06); w.lerp(V3, c); Q2.setFromEuler(EH.set(-1.9, 0, s * 0.25)); Q1.slerp(Q2, c); }
         if (reach * s > 0.01) { w.lerp(V3.set(s * 0.68, 0.5, -0.12), Math.abs(reach)); Q1.slerp(Q2.setFromEuler(EH.set(-1.2, 0, -s * 1.3)), Math.abs(reach)); } // a hand held out to the people
         const a = S0[i], dv = V3.copy(w).sub(a); let L = dv.length(); dv.divideScalar(L); const m = rest.ua + rest.fa - 0.003; if (L > m) { L = m; w.copy(a).addScaledVector(dv, L); } const k = (rest.ua * rest.ua - rest.fa * rest.fa + L * L) / (2 * L), h = Math.sqrt(Math.max(rest.ua * rest.ua - k * k, 0)); const p = V4.set(s * (0.75 + c), -1 + c * 0.6, 0.15 + c * 0.4); p.addScaledVector(dv, -p.dot(dv)).normalize(); const e = p.multiplyScalar(h).addScaledVector(dv, k).add(a);
@@ -145,14 +146,15 @@ export function poseKart(m, k, track, dt, t) {
   const f = track.at(k.s, m.f || (m.f = {})); const c = Math.cos(k.phi), s = Math.sin(k.phi); X.set(...f.r); Y.set(...f.u); Z.set(-f.t[0], -f.t[1], -f.t[2]);
   MX.makeBasis(X.clone().multiplyScalar(c).addScaledVector(Z, s), Y, Z.clone().multiplyScalar(c).addScaledVector(X, -s)); m.g.quaternion.setFromRotationMatrix(MX); const h = (f.fl & 2) ? k.h : 0; m.g.position.set(f.p[0] + f.r[0] * k.x + f.u[0] * h, (f.fl & 2) ? f.p[1] + f.r[1] * k.x + f.u[1] * h : k.y, f.p[2] + f.r[2] * k.x + f.u[2] * h);
   const v = Math.max(0, k.v); let turn = -k.slip, roll = clamp(k.yawV * v * 0.0052, -0.16, 0.16) + (k.drift ? k.drift * 0.05 : 0), pitch = 0; const slope = k.air && !k.hop ? clamp((k.vy / Math.max(12, v)) - f.sl, -0.5, 0.5) * 0.55 : !k.air && k.vyG ? clamp(k.vyG / Math.max(10, v) - f.sl, -0.1, 0.5) : 0; pitch += slope + (k.boost > 0 ? 0.075 : 0);
-  if (k.spin > 0) turn += (k.spinDir || 1) * (1 - Math.pow(1 - (1.05 - k.spin) / 1.05, 2)) * TAU * 1.5; m.trickA = k.trick > 0 ? Math.min(1, (m.trickA || 0) + dt * (k.big ? 0.72 : 1.7)) : 0; const e = m.trickA * m.trickA * (3 - 2 * m.trickA); if (k.trick > 0) { if (k.trickDir) { turn -= k.trickDir * e * TAU * (k.big ? 2 : 1); roll += Math.sin(e * Math.PI) * 0.4 * k.trickDir; } else pitch += e * TAU; }
+  if (k.spin > 0) turn += (k.spinDir || 1) * (1 - Math.pow(1 - (1.05 - k.spin) / 1.05, 2)) * TAU * 1.5; const e = k.trick > 0 ? k.trickT * (1.5 - 0.5 * k.trickT * k.trickT) : 0; let spun = 0; /* quick into it, calm out of it */ if (k.trick > 0) { if (k.trickDir && k.trickSpin) { turn -= k.trickDir * e * TAU; roll += Math.sin(e * Math.PI) * 0.4 * k.trickDir; } else if (k.trickDir) spun = k.trickDir * e * TAU; else pitch += e * TAU; }
+  if (k.wob > 0) { roll += Math.sin(k.wob * 26) * k.wob * 0.5; turn += Math.sin(k.wob * 21) * k.wob * 0.35; }
   if (k.santa > 0) { m.g.position.y += 1.1 + Math.sin(t * 3) * 0.2; pitch += 0.08; }
-  m.roll = damp(m.roll, roll, 9, dt); m.pitch = k.trick > 0 ? pitch : damp(m.pitch % TAU, pitch, 9, dt); const sq = k.squash > 0 ? Math.sin((k.squash / 0.35) * Math.PI) * 0.13 : 0, rough = !k.air && v > 3 ? Math.sin(t * 61 + k.id * 9) * 0.006 * (k.off ? 5 : 1) : 0; m.body.rotation.set(m.pitch, turn, -m.roll, 'YXZ'); m.body.position.y = rough + (k.trick > 0 && !k.trickDir ? 0.4 * Math.sin(e * Math.PI) : 0); m.body.scale.set(1 + sq * 0.7, 1 - sq, 1 + sq * 0.5);
+  m.roll = damp(m.roll, roll, 9, dt); m.pitch = k.trick > 0 ? pitch : damp(m.pitch % TAU, pitch, 9, dt); const sq = k.squash > 0 ? Math.sin((k.squash / 0.35) * Math.PI) * 0.13 : 0, rough = !k.air && v > 3 ? Math.sin(t * 61 + k.id * 9) * 0.006 * (k.off ? 5 : 1) : 0; m.body.rotation.set(m.pitch, turn, -m.roll - spun, 'YXZ'); m.body.position.y = rough + (spun ? 0.55 * (1 - Math.cos(spun)) : k.trick > 0 && !k.trickDir ? 0.4 * Math.sin(e * Math.PI) : 0); m.body.position.x = spun ? -0.5 * Math.sin(spun) : 0; m.body.scale.set(1 + sq * 0.7, 1 - sq, 1 + sq * 0.5);
   const stv = clamp(k.steer * 0.42 - (k.drift ? k.drift * 0.5 : 0), -0.6, 0.6); m.wheels.forEach((w, i) => { if (i < 2) w.h.rotation.y = -stv; w.w.rotation.x -= (v / 0.29) * dt * (k.boost > 0 && i > 1 ? 1.4 : 1); w.h.position.y = (i < 2 ? 0.27 : 0.29) + (k.air ? -0.07 : Math.sin(t * 47 + i * 2.1) * 0.009 * Math.min(1, v / 20)); });
   m.globe.visible = !!k.shield; m.ice.visible = k.ice > 0; if (k.shield) m.globe.rotation.y = t;
   const D = m.D, want = k.trick > 0 || k.done ? 1 : 0; D.cheer = damp(D.cheer, want, want ? 9 : 6, dt); const st = (D.st = damp(D.st || 0, k.steer, 14, dt)); m.sw.rotation.z = -st * 1.05;
   const yaw = -clamp(k.steer * 0.5 + (f.k || 0) * 16, -0.75, 0.75) + (m.glance || 0); D.yaw = damp(D.yaw || 0, yaw, 7, dt);
-  D.reach = damp(D.reach || 0, k.reach > 0 ? k.side : 0, 14, dt); D.pose({ reach: D.reach, steer: -st * 1.05, lean: -clamp(k.yawV * v * 0.0055, -0.24, 0.24), yaw: D.yaw, nod: (k.air && !k.hop ? -0.2 : 0) + Math.sin(t * 31 + k.id) * 0.006 * Math.min(1, v / 20), cheer: D.cheer, wind: clamp(v / 32), t: t + k.id, brace: k.boost > 0 ? 1 : 0 });
+  D.reach = damp(D.reach || 0, k.reach > 0 ? k.side : 0, 14, dt); D.pose({ reach: D.reach, steer: -st * 1.05, lean: -clamp(k.yawV * v * 0.0055, -0.24, 0.24), yaw: D.yaw, nod: (k.air && !k.hop ? -0.2 : 0) + Math.sin(t * 31 + k.id) * 0.006 * Math.min(1, v / 20), cheer: D.cheer, wave: (D.wave = damp(D.wave || 0, k.wave > 0 ? 1 : 0, 11, dt)), wind: clamp(v / 32), t: t + k.id, brace: k.boost > 0 ? 1 : 0 });
 }
 
 // ---- Street props ------------------------------------------------------------------
@@ -180,24 +182,24 @@ export class Props {
     for (const n in this.items) {
       const L = lib[n], list = this.items[n], far = FAR[n.replace(/\d$/, '')] || FAR.default, set = { list, far, mesh: [] };
       for (const g in L.groups) L.groups[g].forEach((geo, l) => {
-        const c = g === 'snow' ? list.filter((i) => i.o.snow !== false).length : list.length; if (!c || !geo.index.count) return; const me = new THREE.InstancedMesh(geo, mat, c); me.name = `${n}.${g}.${l}`; me.frustumCulled = false; me.castShadow = l < 2; me.receiveShadow = true; me.count = 0; if (g !== 'snow') me.customDepthMaterial = depthMat(); if (g === 'body' && list.some((i) => i.o.color !== undefined)) { me.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(c * 3).fill(1), 3); }
+        const c = g === 'snow' ? list.filter((i) => i.o.snow !== false).length : list.length; if (!c || !geo.index.count) return; const me = new THREE.InstancedMesh(geo, mat, c); me.name = `${n}.${g}.${l}`; me.userData.all = true; me.castShadow = l < 2; me.receiveShadow = true; me.count = 0; if (g !== 'snow') me.customDepthMaterial = depthMat(); if (g === 'body' && list.some((i) => i.o.color !== undefined)) { me.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(c * 3).fill(1), 3); }
         group.add(me); set.mesh.push({ me, g, l });
       });
-      set.max = Math.max(...Object.values(L.groups).map((x) => x.length)) - 1; this.sets.push(set);
+      set.max = Math.max(...Object.values(L.groups).map((x) => x.length)) - 1; this.sets.push(set); for (const i of list) { i.r = 0; for (const g in L.groups) { const b = L.groups[g][0]; if (!b.boundingSphere) b.computeBoundingSphere(); i.r = Math.max(i.r, (b.boundingSphere.center.length() + b.boundingSphere.radius) * i.m.getMaxScaleOnAxis()); } }
       for (const i of list) if (i.o.lights !== false) for (const q of L.lights || []) { LV.set(q[0], q[1], q[2]).applyMatrix4(i.m); P.push(LV.x, LV.y, LV.z); LC.setRGB(q[4], q[5], q[6], THREE.SRGBColorSpace); C.push(LC.r * q[7], LC.g * q[7], LC.b * q[7]); A.push(q[3], q[3] < 0.4 ? Math.random() : -1); if (q[3] >= 0.5 && q[7] > 0) this.lamps.push({ p: LV.clone(), color: LC.clone(), size: q[3] }); }
     }
     if (P.length) group.add(points(P, C, A)); this.lod(new THREE.Vector3());
   }
   // Call every frame; it only works when the viewer has moved 3 m. dir (optional, unit) drops what lies far behind.
-  lod(p, dir) {
-    if (this.last && this.last.distanceToSquared(p) < 9) return; this.last = (this.last || new THREE.Vector3()).copy(p); const k = [0.6, 1, 1.15][Q.level ?? 1];
+  lod(p, cam) {
+    if (cam) { cam.getWorldDirection(LV); if (this.view?.same(cam, LV)) return; this.view = cone(cam, 3); } else if (this.last && this.last.distanceToSquared(p) < 9) return; this.last = (this.last || new THREE.Vector3()).copy(p); const k = [0.6, 1, 1.15][Q.level ?? 1];
     for (const s of this.sets) {
       const close = [0, 0, 0, 0]; for (const q of s.mesh) q.me.count = 0;
-      for (const i of s.list) {
-        const d = i.p.distanceTo(p); if (d > s.far[2] * k) continue; if (dir && d > 25 && LV.copy(i.p).sub(p).dot(dir) < -12) continue; const l = Math.min(s.max, d < s.far[0] * k ? 0 : d < s.far[1] * k ? 1 : 2); if (d < 110) close[l] = 1;
+      for (const hid of cam ? [false, true] : [false]) { if (hid) for (const q of s.mesh) q.n = q.me.count; for (const i of s.list) { // first those in view, then those that only throw a shadow into it
+        const d = i.p.distanceTo(p); if (d > s.far[2] * k) continue; if (cam && this.view.holds(i.p.x, i.p.y, i.p.z, i.r) === hid) continue; const l = Math.min(s.max, d < s.far[0] * k ? 0 : d < s.far[1] * k ? 1 : 2); if (hid && (l > 1 || !casts(i.p.x, i.p.y, i.p.z, i.r))) continue; if (d < 110) close[l] = 1;
         for (const q of s.mesh) { if (q.l !== l || (q.g === 'snow' && i.o.snow === false)) continue; const n = q.me.count++; q.me.setMatrixAt(n, i.m); if (q.me.instanceColor) q.me.setColorAt(n, LC.set(i.o.color ?? 0xffffff)); }
-      }
-      for (const q of s.mesh) { q.me.visible = q.me.count > 0; q.me.castShadow = q.l < 2 && !!close[q.l]; if (!q.me.count) continue; send(q.me.instanceMatrix, q.me.count); if (q.me.instanceColor) send(q.me.instanceColor, q.me.count); }
+      } }
+      for (const q of s.mesh) { const n = q.me.count; q.me.visible = n > 0; q.me.castShadow = q.l < 2 && !!close[q.l]; if (!n) continue; send(q.me.instanceMatrix, n); if (q.me.instanceColor) send(q.me.instanceColor, n); q.me.userData.sc = n; if (cam) q.me.count = q.n; }
     }
   }
 }

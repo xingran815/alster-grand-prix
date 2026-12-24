@@ -1,13 +1,16 @@
 // Textures painted in code at load time: noise, far house fronts, signs, sprites and the skyline.
 import * as THREE from '../vendor/three.module.min.js';
 import { rng, clamp } from './util.js';
+import { Q } from './gfx.js';
 
 const canvas = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 export const pen = (w, h, o) => canvas(w, h).getContext('2d', o); // drawing context of a new canvas
 export async function image(url) { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }
 // A picture lives on the graphics card. The copy in memory goes as soon as it is there: a year of them is more than a phone can hold.
 export const free = (c) => { if (c.close) c.close(); else c.width = c.height = 0; };
-export const once = (t) => { t.onUpdate = () => { free(t.image); t.onUpdate = null; }; return t; };
+export const once = (t) => {
+  const im = t.image; if (Q.tiny && im?.width >= 512 && im.height >= 128) { const c = canvas(im.width >> 1, im.height >> 1); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); free(im); t.image = c; } // a phone that ran out of memory once
+  t.onUpdate = () => { free(t.image); t.onUpdate = null; }; return t; };
 let ANISO = 4;
 export const setAniso = (n) => { ANISO = n; };
 function tex(c, { srgb = true, repeat = true } = {}) {

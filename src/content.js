@@ -11,7 +11,7 @@ export const MONTHS = [
     { at: 0, date: '3 May', title: 'HSV stay up', text: 'Back in the Bundesliga, and staying there: HSV are safe.' },
     { at: 581, date: '8–10 May', title: '837th Hafengeburtstag', text: '1.1 million guests, a record floating stage and more than 1,100 drones.' },
     { at: 1163, date: '16 May', title: 'St. Pauli go down', text: 'FC St. Pauli are relegated on the last day of the season.' },
-    { at: 1687, date: '31 May', title: 'Hamburg says no to Olympia', text: '54.9% vote against bidding for the Games.' }], src: 'https://hamburg.t-online.de/region/hamburg/id_101249182/hafengeburtstag-hamburg-millionen-besucher-und-ein-weltrekord-bilanz.html' },
+    { at: 1687, date: '31 May', title: 'Hamburg says no to the Olympics', text: '54.9% vote against bidding for the Games.' }], src: 'https://hamburg.t-online.de/region/hamburg/id_101249182/hafengeburtstag-hamburg-millionen-besucher-und-ein-weltrekord-bilanz.html' },
   { id: 'jun', name: 'June', de: 'Juni', place: 'Old Elbe Tunnel', cards: [{ at: 0, date: '27 June', title: '39.1 °C at the airport', text: 'The heatwave melts even this winter. Cool down in the Old Elbe Tunnel.' }], src: 'https://www.hamburg.de/politik-und-verwaltung/behoerden/bukea/aktuelles/pressemeldungen/klimaanpassung-und-vorsorge-vor-extremwetter-1214752' },
   { id: 'jul', name: 'July', de: 'Juli', place: 'St. Pauli', cards: [{ at: 0, date: '4 July', title: 'Schlagermove in the rain', text: '200,000 people dance behind about 50 party trucks. The weather does not matter.' }], src: 'https://hamburg.t-online.de/region/hamburg/id_101328328/schlagermove-2026-200000-menschen-feiern-in-hamburg-weniger-als-2025.html' },
   { id: 'aug', name: 'August', de: 'August', place: 'Binnenalster', cards: [{ at: 0, date: '1 August', title: 'The biggest Hamburg Pride yet', text: 'About 300,000 people march for a future without fear.' }], src: 'https://www.ggg.at/2026/08/03/hamburg-300-000-menschen-beim-csd-eine-woche-nach-anschlag-in-berlin/' },
@@ -44,4 +44,22 @@ export const DRIVERS = [
   { name: 'Merle', role: 'Fair rider', body: 0x8a2f8f, trim: 0xffd15a, coat: 0x8a2f8f, hat: 'bobble' },
   { name: 'Ole', role: 'Tree seller', body: 0x2f7d3a, trim: 0xf3f3f3, coat: 0x2f7d3a, hat: 'santa' },
   { name: 'Möwe', role: 'Lunch thief', body: 0xdfe6ea, trim: 0xf08a1c, coat: 0xf4f6f8, hat: 'gull' },
+];
+
+// Hidden finds: what to look for (shown until it is found), and the true story behind it.
+export const FINDS = [
+  { id: 'late', name: 'No rush', hint: 'Everybody drives off at once. Must you?', text: 'In the snowstorm of January 2026 hardly a train left Hamburg on time.' },
+  { id: 'swan', name: 'Your Majesty', hint: 'Mind your manners on the frozen Alster.', text: 'The Alster swans have been under protection for centuries. A rule from 1664 even punished those who insulted them.', src: 'https://www.hamburg-tourism.de/sehen-erleben/sehenswuerdigkeiten/alsterschwaene/' },
+  { id: 'slip', name: 'Caught in 1960', hint: 'The speed display on the Reeperbahn smiles at slow drivers. What does it do at 142?', text: 'In August 1960 five young musicians from Liverpool played their first night in the Grosse Freiheit. They called themselves the Beatles.', src: 'https://en.wikipedia.org/wiki/The_Beatles_in_Hamburg' },
+  { id: 'trumpet', name: 'The tower keeper', hint: 'At the harbour birthday, slow down and listen to the Michel.', text: 'A trumpeter plays a hymn from the tower of the Michel twice a day, to all four points of the compass.', src: 'https://www.evangelisch.de/inhalte/145226/01-08-2017/michel-tuermer-horst-huhn-und-josef-thoene-choral-hamburg' },
+  { id: 'porpoise', name: 'Visitor from the sea', hint: 'Cross the Elbe with a trick and land in the very middle.', text: 'In spring, harbour porpoises follow the smelt up the Elbe, some as far as the harbour.', src: 'https://de.wikipedia.org/wiki/Schweinswale' },
+  { id: 'rat', name: 'Tile rat', hint: 'Be polite, even upside down.', text: 'Glazed tiles in the old Elbe tunnel of 1911 show the life of the river: fish, crabs, and rats around an old boot.', src: 'https://en.wikipedia.org/wiki/Old_Elbe_tunnel' },
+  { id: 'hossa', name: 'Hossa!', hint: 'Party trucks have roofs. Three in a row.', text: 'Every summer trucks full of music roll through St. Pauli, and half the city sings along.' },
+  { id: 'gulls', name: 'Right of way', hint: 'Someone wants to cross the Grosse Freiheit. Let them.', text: 'Four of them, one behind the other, on a crossing. Hamburg has always had an ear for bands.' },
+  { id: 'melody', name: 'Street music', hint: 'The festival street has eight keys. Play them all.', text: 'For four days in September hundreds of bands play in the bars and clubs around the Reeperbahn.', src: 'https://www.reeperbahnfestival.com/en/' },
+  { id: 'bananas', name: 'Bananas, bananas!', hint: 'Before the auction hall, three crates are a bargain.', text: 'On the Fischmarkt early on Sundays, market criers sell fruit by the basket, very loudly.', src: 'https://www.hamburg-tourism.de/sehen-erleben/hamburg-maritim/fischmarkt/' },
+  { id: 'button', name: 'Press here', hint: 'Small world, green button.', text: 'Visitors of the model world in the Speicherstadt can press about 200 buttons and set something in motion.', src: 'https://en.wikipedia.org/wiki/Miniatur_Wunderland' },
+  { id: 'mors', name: 'Hummel, Hummel', hint: 'Greet the driver with the most famous name in town.', text: 'Children teased the water carrier Hummel with his nickname. His answer, "Mors, Mors!", was not polite. Today it is how people from Hamburg greet each other far from home.', src: 'https://en.wikipedia.org/wiki/Hans_Hummel' },
+  { id: 'everyone', name: 'One Moin each', hint: 'Seven rivals, one word.', text: 'Moin works all day and all night. Said twice it already counts as chatter.' },
+  { id: 'bread', name: 'Fresh from the oven', hint: 'The name of the game sounds best five times in a row.', text: 'The Franzbrötchen, flat, sweet and full of cinnamon, comes from Hamburg.', src: 'https://en.wikipedia.org/wiki/Franzbr%C3%B6tchen' },
 ];

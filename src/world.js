@@ -12,6 +12,7 @@ import { Props } from './models.js';
 import { dress, clear } from './show.js';
 import { lampMap, useLamps } from './light.js';
 import { worth, towers } from './focus.js';
+import { drawRoof, lift } from './roofs.js';
 
 const AHEAD = 400, BEHIND = 150; // metres in which two months are drawn together
 const V = new THREE.Vector3(), W = new THREE.Vector3(), HOUSE = Object.fromEntries(KINDS.map((k) => [k.name, k]));
@@ -20,7 +21,7 @@ const V = new THREE.Vector3(), W = new THREE.Vector3(), HOUSE = Object.fromEntri
 class Ctx {
   constructor(track, i, course) {
     this.T = track; this.sec = track.sections[i]; this.i = i; this.id = this.sec.id; this.s0 = this.sec.s0; this.len = this.sec.s1 - this.sec.s0;
-    this.g = new THREE.Group(); this.b = new Batch(); this.r = rng(1000 + i * 77); this.anims = []; this.crowd = new Crowd(); this.houses = new Houses(); this.unmirrored = []; this.landmarks = []; this.props = new Props(); this.lampList = []; this.stars = []; this.b.ctx = this; this.course = course; this.mx = new THREE.Matrix4(); this.f = {}; this.base = -1; this.mirrorY = null;
+    this.g = new THREE.Group(); this.b = new Batch(); this.r = rng(1000 + i * 77); this.anims = []; this.crowd = new Crowd(); this.houses = new Houses(); this.unmirrored = []; this.landmarks = []; this.props = new Props(); this.lampList = []; this.stars = []; this.fields = []; this.b.ctx = this; this.course = course; this.mx = new THREE.Matrix4(); this.f = {}; this.base = -1; this.mirrorY = null;
   }
   mark(n) { return this.T.marks[n] - this.s0; }
   // Height of the ground beside a banked road: it leans with the road and levels out within 16 m.
@@ -104,16 +105,17 @@ class Ctx {
 function buildRoad(c, o) {
   const near = (k) => { const n = T.sections[c.i + k], r = n && SCENES[n.id].road; return r && k < 0 && r.end ? { ...r, ...r.end } : r || undefined; };
   const NO = F.GAP | F.ICE; // the lake is its own surface
-  const T = c.T, N = 14, pos = [], nor = [], rd = [], uv = [], bx = [], idx = [], S = c.sec, W = {}; let prev = -1;
+  const T = c.T, N = 6, STEP = 24, parts = [], pos = [], nor = [], rd = [], uv = [], bx = [], idx = [], S = c.sec, W = {}; let prev = -1;
   for (let s = S.s0; s <= S.s1; s++) {
     const si = Math.min(s, T.len - 1); if (T.fl[si] & NO && T.fl[Math.max(0, si - 1)] & NO) { prev = -1; continue; }
     T.at(si, W); const row = pos.length / 3; let blue = 0; if (o.blue) { let a = 0; for (let d = -45; d <= 45; d += 15) a += T.k[clamp(Math.floor(s + d), 0, T.len - 1)] || 0; blue = clamp((a / 7) * 330, -5, 5); }
     for (let j = 0; j <= N; j++) { const e = (j / N) * 2 - 1, x = e * (W.hw + 0.25); pos.push(W.p[0] + W.r[0] * x, W.p[1] + W.r[1] * x, W.p[2] + W.r[2] * x); nor.push(...W.u); rd.push(x, s, e); uv.push(x / 4, (s - S.s0) / 4); if (o.blue) bx.push(blue); }
+    if (prev >= 0 && (!parts.length || s - parts.at(-1).s >= STEP)) parts.push({ s, at: idx.length, x: W.p[0], y: W.p[1], z: W.p[2], r: STEP + W.hw + 6 });
     if (prev >= 0) for (let j = 0; j < N; j++) { const a = prev + j, b = row + j; idx.push(a, a + 1, b + 1, a, b + 1, b); }
     prev = T.fl[si] & NO ? -1 : row;
   }
   const g = buffers({ position: pos, normal: nor, rd, uv }, idx); if (o.blue) g.setAttribute('bx', new THREE.Float32BufferAttribute(bx, 1));
-  const m = new THREE.Mesh(g, roadMaterial({ ...o, ends: [S.s0, S.s1], from: near(-1), to: near(1) })); m.receiveShadow = true; m.name = 'road'; if (o.rainbow) m.renderOrder = -1; m.material.side = THREE.DoubleSide; c.g.add(m); c.road = m;
+  const m = new THREE.Mesh(g, roadMaterial({ ...o, ends: [S.s0, S.s1], from: near(-1), to: near(1) })); m.receiveShadow = true; m.name = 'road'; if (o.rainbow) m.renderOrder = -1; m.material.side = THREE.DoubleSide; c.g.add(m); c.road = m; m.userData.parts = parts; m.userData.n = idx.length;
 }
 
 export class World {
@@ -124,13 +126,13 @@ export class World {
   }
   furniture(c) { // boost pads and ramps that belong to the road surface
     const T = this.T, W = {}; const padM = this.padM || (this.padM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, uniforms: { uTime: U.time }, vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; uniform float uTime; void main(){ float y=v.y*2.6-uTime*2.4+abs(v.x-.5)*1.5; float c=smoothstep(.42,.5,fract(y))*smoothstep(1.,.9,fract(y)); float e=smoothstep(.0,.05,v.x)*smoothstep(1.,.95,v.x)*smoothstep(0.,.06,v.y)*smoothstep(1.,.94,v.y); float b=1.-smoothstep(.0,.05,min(v.x,1.-v.x)); vec3 col=mix(vec3(1.,.36,.03),vec3(1.,.85,.25),c); gl_FragColor=vec4(col*(.3+c*1.7+b*1.1),(.5+c*.5)*max(e,b*.9)); }' }));
-    for (const e of this.course.ents) {
-      if (e.s < c.sec.s0 || e.s >= c.sec.s1) continue;
+    let roofs = 0; for (const e of this.course.ents) {
+      if (e.s < c.sec.s0 || e.s >= c.sec.s1) continue; if (e.type === 'deck') drawRoof(c, e, roofs++);
       if (e.type === 'pad') { const n = 8, p = [], uv = [], ix = []; for (let i = 0; i <= n; i++) { T.at(e.s + (i / n) * e.l, W); for (const sx of [-0.5, 0.5]) { const x = e.x + sx * e.w; for (let k = 0; k < 3; k++) p.push(W.p[k] + W.r[k] * x + W.u[k] * 0.04); uv.push(sx + 0.5, i / n); } if (i < n) { const a = i * 2; ix.push(a, a + 1, a + 3, a, a + 3, a + 2); } } const m = new THREE.Mesh(buffers({ position: p, uv }, ix), padM); m.renderOrder = 2; c.g.add(m); }
       if (e.type === 'kicker') {
-        const n = 10, sk = e.skin, mat = sk === 'snow' ? 'snow' : 'plain', bt = c.b, col = sk === 'truck' ? 0xff5aa8 : sk === 'stage' ? 0x2a2a30 : sk === 'club' ? 0x0a4ab8 : 0xffffff; const s = e.s - c.s0;
-        for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, h = (t) => e.h * t * t * (1.6 - 0.6 * t), y0 = h(t0), y1 = h(t1), l = e.l / n; c.at(s + (i + 0.5) * l, e.x, 0); const a = Math.atan2(y1 - y0, l); bt.box(mat, 0, (y0 + y1) / 2 - 0.12, 0, e.w, 0.14, l / Math.cos(a) + 0.06, i % 2 && sk !== 'snow' ? (sk === 'truck' ? 0xffd21a : sk === 'club' ? 0xf4f7fa : 0x44444c) : col, 0, 1, a); bt.box(mat, 0, -0.3, 0, e.w - 0.1, (y0 + y1) / 2 + 0.2, l + 0.02, sk === 'snow' ? 0xe6eefb : sk === 'truck' ? 0x7a2a90 : sk === 'club' ? 0x0a2a6a : 0x1c1c20); }
-        c.at(s + e.l, e.x, 0); for (let k = 0; k <= 10; k++) bt.light((k / 10 - 0.5) * e.w, e.h + 0.12, 0.05, 0.4, sk === 'truck' ? [0xff4aa0, 0xffe04a, 0x40d0ff][k % 3] : 0xffa040, 2, k / 10); for (const x of [-e.w / 2, e.w / 2]) { bt.box('plain', x, 0, 0, 0.14, e.h + 1.6, 0.14, 0x222222); bt.box('glow', x + (x < 0 ? -0.35 : 0.35), e.h + 1.15, 0, 0.42, 0.26, 0.04, 0xff7a20, 0, 1.8); }
+        const n = 10, sk = e.skin, mat = sk === 'snow' ? 'snow' : 'plain', bt = c.b, col = sk === 'truck' ? 0xff5aa8 : sk === 'stage' ? 0x2a2a30 : sk === 'club' ? 0x0a4ab8 : sk === 'container' ? 0x8a9298 : sk === 'stall' ? 0x9a6a40 : 0xffffff; const s = e.s - c.s0;
+        for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, h = (t) => lift(e, t), y0 = h(t0), y1 = h(t1), l = e.l / n; c.at(s + (i + 0.5) * l, e.x, 0); const a = Math.atan2(y1 - y0, l); bt.box(mat, 0, (y0 + y1) / 2 - 0.12, 0, e.w, 0.14, l / Math.cos(a) + 0.06, i % 2 && sk !== 'snow' ? (sk === 'truck' ? 0xffd21a : sk === 'club' ? 0xf4f7fa : sk === 'container' ? 0xe0a020 : sk === 'stall' ? 0x7a5030 : 0x44444c) : col, 0, 1, a); bt.box(mat, 0, -0.3, 0, e.w - 0.1, (y0 + y1) / 2 + 0.2, l + 0.02, sk === 'snow' ? 0xe6eefb : sk === 'truck' ? 0x7a2a90 : sk === 'club' ? 0x0a2a6a : sk === 'stall' ? 0x4a2e1c : 0x1c1c20); }
+        if (e.flat) continue; c.at(s + e.l, e.x, 0); for (let k = 0; k <= 10; k++) bt.light((k / 10 - 0.5) * e.w, e.h + 0.12, 0.05, 0.4, sk === 'truck' ? [0xff4aa0, 0xffe04a, 0x40d0ff][k % 3] : 0xffa040, 2, k / 10); for (const x of [-e.w / 2, e.w / 2]) { bt.box('plain', x, 0, 0, 0.14, e.h + 1.6, 0.14, 0x222222); bt.box('glow', x + (x < 0 ? -0.35 : 0.35), e.h + 1.15, 0, 0.42, 0.26, 0.04, 0xff7a20, 0, 1.8); }
       }
     }
   }
@@ -147,7 +149,7 @@ export class World {
   // The neighbour starts with its first houses and opens up while the player comes closer, so that nothing pops up at the border.
   lod(p, cam, s) {
     cam.getWorldDirection(V); const D = V.clone();
-    for (const i of this.on) { const c = this.sec[i], reach = i === this.cur ? c.reach ?? Infinity : i < this.cur ? 500 : AHEAD + 60 + (AHEAD - c.s0 + s) * 2.6; c.crowd.lod(cam); c.houses.lod(cam, reach); c.props.lod(p, D); c.cells ??= cellsIn(c.g); for (const q of c.cells) q.visible = W.copy(q.geometry.boundingSphere.center).distanceTo(p) - q.geometry.boundingSphere.radius < reach; }
+    for (const i of this.on) { const c = this.sec[i], reach = i === this.cur ? c.reach ?? Infinity : i < this.cur ? 500 : AHEAD + 60 + (AHEAD - c.s0 + s) * 2.6; c.crowd.lod(cam); stretch(c.road, cam); c.houses.lod(cam, reach); for (const f of c.fields) f.lod(cam); c.props.lod(p, cam); c.cells ??= cellsIn(c.g); for (const q of c.cells) { const d = W.copy(q.geometry.boundingSphere.center).distanceTo(p) - q.geometry.boundingSphere.radius, l = q.userData.lod; q.visible = d < reach; if (l) q.geometry = l[d > 26 ? 1 : 0]; } }
   }
   // Height of the mirror, what it must not show, and its strength. It fades where only one of two neighbours has one.
   mirror(s) {
@@ -155,5 +157,11 @@ export class World {
     const left = c.s0 + c.len - s, next = n && n.i > c.i; if (has(c)) return [c.mirrorY, hide, next && !has(n) && !n.mirrorOff ? smooth(left / 90) : 1]; return next && has(n) && left < 150 ? [n.mirrorY, hide, smooth((150 - left) / 60)] : [null, hide, 0];
   }
   update(t, dt, s) { for (const i of this.on) { const c = this.sec[i]; for (const f of c.anims) f(t, dt, s - c.s0); } }
+}
+// Only the piece of the road between the first and the last bit in view is drawn.
+const PM = new THREE.Matrix4(), FR = new THREE.Frustum(), BALL = new THREE.Sphere();
+function stretch(m, cam) {
+  FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, PM.copy(cam.matrixWorld).invert())); const l = m.userData.parts; let a = -1, b = -1; for (let i = 0; i < l.length; i++) { const q = l[i]; BALL.center.set(q.x, q.y, q.z); BALL.radius = q.r; if (FR.intersectsSphere(BALL)) { if (a < 0) a = i; b = i; } }
+  m.visible = a >= 0; if (a >= 0) { const u = l[a].at; m.geometry.setDrawRange(u, (l[b + 1]?.at ?? m.userData.n) - u); }
 }
 const cellsIn = (g) => { const l = []; g.traverse((o) => { if (!o.userData.cell) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); l.push(o); }); return l; };

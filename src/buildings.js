@@ -449,6 +449,7 @@ export class Houses {
   build(group) {
     const by = {}; for (const h of this.list) (by[h.kind] = by[h.kind] || []).push(h);
     for (const k in by) this.sets[k] = [0, 1, 2].map((l) => { const { geo } = model(k, l), g = new THREE.BufferGeometry(); g.index = geo.index; for (const a in geo.attributes) g.setAttribute(a, geo.attributes[a]); const n = by[k].length; for (const a of ['iA', 'iB']) { const at = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); at.setUsage(THREE.DynamicDrawUsage); g.setAttribute(a, at); } const m = new THREE.InstancedMesh(g, MAT, n); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = l < 2; m.receiveShadow = l < 2; m.customDepthMaterial = DEPTH; m.name = 'house_' + k + l; this.group.add(m); return m; });
+    for (const k in this.sets) { const [a, b] = this.sets[k].map((m) => m.geometry), q = new THREE.BufferGeometry(); q.index = b.index; for (const n in b.attributes) q.setAttribute(n, (n === 'iA' || n === 'iB' ? a : b).attributes[n]); a.userData.low = { g: q, sh: true, far: Infinity }; /* their fine windows show in the water */ this.sets[k][0].frustumCulled = true; this.sets[k][0].userData.all = true; }
     const p = [], c = [], a = []; for (const h of this.list) { for (const [x, y, z, size, col, kk, tw, grp] of model(h.kind, 0).lights) { if (grp === 2 && !(h.fl & 2) || grp === 1 && !(h.fl & 1)) continue; SV.set(x, y, z).applyMatrix4(h.m); p.push(SV.x, SV.y, SV.z); COL.set(col); c.push(COL.r * kk, COL.g * kk, COL.b * kk); a.push(size, tw < 0 ? -1 : (tw + h.a[3]) % 1); } } this.group.add(points(p, c, a)); group.add(this.group);
   }
   // Call when the camera has moved. Houses outside the view (and too far to throw a shadow into it) are skipped.
@@ -467,8 +468,8 @@ const LAND = {};
 export function landmark(name, a, b, c) {
   if (name === 'fischhalle') return fischhalle(a, b); const K = LAND[name], grp = new THREE.Group(), lod = new THREE.LOD(); grp.name = name;
   const sx = K.len ? (a || K.len) / K.len : a || 1; grp.scale.set(sx, K.high && b ? b / K.high : K.len ? 1 : sx, K.len ? 1 : sx);
-  const f = K.flood || [0, 0, 0, 30], mat = K.mat || (K.mat = material(new THREE.Vector4(...f))), far = [0.55, 0.75, 1][Q.level ?? 2];
-  [0, 1, 2].forEach((l) => { const m = new THREE.Mesh(model(name, l).geo, mat); m.castShadow = true; m.receiveShadow = l < 2; m.customDepthMaterial = DEPTH; m.name = 'house_' + name + l; lod.addLevel(m, l ? K.lod[l - 1] * far : 0); }); grp.add(lod); grp.lod = lod;
+  const f = K.flood || [0, 0, 0, 30], g0 = model(name, 0).geo, g1 = model(name, 1).geo, mat = K.mat || (K.mat = material(new THREE.Vector4(...f))), far = [0.55, 0.75, 1][Q.level ?? 2];
+  [0, 1, 2].forEach((l) => { const m = new THREE.Mesh(model(name, l).geo, mat); m.castShadow = true; m.receiveShadow = l < 2; m.customDepthMaterial = DEPTH; m.name = 'house_' + name + l; lod.addLevel(m, l ? K.lod[l - 1] * far : 0); }); grp.add(lod); grp.lod = lod; g0.userData.low ||= { g: g1, sh: true, far: Infinity };
   const L = model(name, 0).lights; if (L.length) { const c = [], x = []; for (const [, , , size, col, kk, tw] of L) { COL.set(col); c.push(COL.r * kk, COL.g * kk, COL.b * kk); x.push(size, tw ?? 0); } grp.add(points(L.flatMap((l) => l.slice(0, 3)), c, x)); }
   if (name === 'speicher' && c && c.tower) { const t = landmark('speicherturm'); t.position.set(K.len / 2, 0, 9); grp.add(t); }
   return grp;

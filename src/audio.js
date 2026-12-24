@@ -14,7 +14,7 @@ const WAVES = { may: 'wave-stadium', apr: 'wave-run' };
 const CALM = { feb: 0.7, apr: 0.4, harbour: 0.5, pauli: 0.8, vote: 0.8, jun: 0.4, tunnel: 0.9, nov: 0.3, wunder: 0.6, demo: 0.9 };
 // Semitones that bring effects written in D into the key of each song
 const KEY = { jan: 3, feb: 1, mar: -2, apr: -2, jun: 3, jul: 5, aug: 1, sep: 5, oct: 1, nov: 3, wunder: 5, demo: -7 };
-const TONAL = /^(ui|coin|memory|box|ready|roll|trick|drift|use-(star|globe)|rescue)/;
+const TONAL = /^(ui|coin|memory|box|ready|roll|trick|drift|swing|note|melody|egg|trumpet|fahrt$|use-(star|globe)|rescue)/;
 const DRY = F.INDOOR | F.STICK | F.RAINBOW;
 const REV = [{ name: 'engine-low', f: 38 }, { name: 'engine-mid', f: 84 }, { name: 'engine-high', f: 152 }];
 const GEARS = [0, 11, 21, 31, 43, 70];
@@ -22,40 +22,54 @@ const GEARS = [0, 11, 21, 31, 43, 70];
 const CLIMB = [0, 2, 4, 7, 9, 12];
 // Race event to [sound, volume, volume for rivals]
 const SOUNDS = {
-  hop: ['hop', 0.8, 0], driftStart: ['skid', 0.5, 0], trick: ['trick', 0.8, 0], leap: ['leap', 1, 0], jump: ['jump', 0.7, 0],
+  full: ['swing-full', 0.7, 0], sloppy: ['sloppy', 0.9, 0], deck: ['deck', 0.9, 0], row: ['trick-3', 0.9, 0], measured: ['blocked', 0.4, 0],
+  hop: ['hop', 0.8, 0], driftStart: ['skid', 0.5, 0], leap: ['leap', 1, 0], jump: ['jump', 0.7, 0],
   kartBump: ['bump', 0.8, 0], memory: ['memory', 1, 0], box: ['box', 0.8, 0], itemReady: ['ready', 0.9, 0], hit: ['hit', 1, 0.6], frozen: ['frozen', 1, 0.3],
-  shieldPop: ['shield-pop', 1, 0.5], blocked: ['blocked', 0.5, 0], splat: ['splat', 1, 0.6], gullNear: ['gull-near', 1, 0.5], cheer: ['cheer', 0.8, 0], smash: ['smash', 1, 0.5], rescue: ['rescue', 0.9, 0],
+  shieldPop: ['shield-pop', 1, 0.5], blocked: ['blocked', 0.5, 0], splat: ['splat', 1, 0.6], gullNear: ['gull-near', 1, 0.5], cheer: ['cheer', 0.8, 0], rescue: ['rescue', 0.9, 0],
 };
-const GAP = { go: 1, bump: 0.15, box: 0.1, cheer: 2, smash: 0.4, boost: 0.25 }; // least seconds between two of the same
+const CRASH = { sack: 'sandbag', banana: 'smash-parcel' }; // toys on the road that sound like something else
+const KEYS = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]; // five notes that agree in any order, in semitones
+const GAP = { 'smash-parcel': 0.15, 'smash-cone': 0.15, near: 0.5, sloppy: 0.5, deck: 0.5,  go: 1, bump: 0.15, box: 0.1, cheer: 2, smash: 0.4, boost: 0.25 }; // least seconds between two of the same
+
+// iPhone: the silent switch mutes the Web Audio API unless the page counts as playing media. Safari lets a page say so, but not a page
+// inside another page's frame; there a silent sound that plays on in an ordinary audio element does it. Null everywhere else.
+function opener() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* the silent sound does it */ }
+  if (!('GestureEvent' in window) || !(navigator.maxTouchPoints > 1) || (self === top && navigator.audioSession?.type === 'playback')) return null;
+  const a = new Audio('data:audio/wav;base64,UklGRqQ+AABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YYA+AACA' + 'gICA'.repeat(5333)); // two seconds of nothing
+  a.loop = true; a.disableRemotePlayback = true; return a;
+}
 
 export class GameAudio {
   // `context` lets a test or a recording render through an OfflineAudioContext.
   constructor(base = 'audio/', context = null) {
     this.base = base; this.ctx = context; this.vol = { music: 0.8, sfx: 0.9 };
     this.files = new Map(); this.last = {}; this.voices = 0; this.take = 1; this.loops = {}; this.rivals = [];
-    this.song = null; this.want = null; this.under = this.racer = false; this.crossed = -9; this.beds = new Map(); this.mix = {}; this.at = null; this.special = null;
+    this.song = null; this.want = null; this.under = this.racer = this.slip = this.surge = false; this.crossed = -9; this.raw = new Map(); this.beds = new Map(); this.mix = {}; this.at = null; this.special = null;
     this.heat = 0; this.lead = 1; this.push = 1; this.rev = 34; this.v = 0; this.paused = false; this.sec = 0;
     this.info = Promise.all(['music', 'sfx', 'place'].map((n) => fetch(`${base}${n}.json`).then((r) => r.json()).catch(() => ({}))))
       .then(([music, sfx, place]) => { this.songs = music; this.sfx = sfx; this.places = place; });
     this.now = new Map(); // last value sent to each continuously updated parameter
   }
 
+  // The silent sound runs only while the game may be heard; it starts within a tap or key press
+  hold() { const a = this.silence; if (!a) return; if (document.hidden || !(this.vol.music || this.vol.sfx)) a.pause(); else if (a.paused) a.play().catch(() => { if (a.error) this.silence = opener(); }); }
   // Call from the first tap or key press; browsers keep sound off until then.
   async unlock() {
     const fresh = !this.out;
     if (fresh) {
       try {
-        if (navigator.audioSession) navigator.audioSession.type = 'playback'; // iPhone: play with the ring switch off
+        if (!this.ctx) this.silence = opener();
         this.ctx = this.ctx || new AudioContext({ latencyHint: 'interactive' });
         this.graph();
       } catch { this.out = null; return; }
-      const wake = () => { if (!document.hidden && this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); };
+      const wake = () => { this.hold(); if (!document.hidden && this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); };
       if (!this.ctx.startRendering) {
-        document.addEventListener('visibilitychange', () => (document.hidden ? this.ctx.suspend().catch(() => {}) : wake()));
+        document.addEventListener('visibilitychange', () => { if (document.hidden) { this.hold(); this.ctx.suspend().catch(() => {}); } else wake(); });
         for (const e of ['pointerup', 'touchend', 'keydown']) addEventListener(e, wake);
       }
     }
-    if (!this.ctx.startRendering) this.ctx.resume().catch(() => {});
+    this.hold(); if (!this.ctx.startRendering) this.ctx.resume().catch(() => {});
     if (!fresh) return;
     this.pause(this.paused); // may have been asked for while sound was off
     await this.info; this.sync(); await this.effects();
@@ -63,6 +77,7 @@ export class GameAudio {
   async effects() {
     const b = await this.fetch('sfx'); if (!b || this.bank) return;
     this.bank = b; this.offset = clickAt(b) - 0.1; this.startLoops();
+    for (const n in this.sfx) if (this.sfx[n].length === 1) await this.bytes(n); // one after the other, behind everything the race needs first
   }
   graph() {
     const c = this.ctx, gain = (v, to) => { const g = c.createGain(); g.gain.value = v; g.connect(to); return g; };
@@ -87,6 +102,14 @@ export class GameAudio {
       .then((b) => { if (!b) this.files.delete(name); return b; })); // a failed download may be tried again
     return this.files.get(name);
   }
+  // A rare sound waits as a small file and is decoded when it is played
+  bytes(name) {
+    if (!this.raw.has(name)) this.raw.set(name, fetch(`${this.base}find/${name}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null).then((b) => { if (!b) this.raw.delete(name); return b; }));
+    return this.raw.get(name);
+  }
+  async rare(name, vol, o) {
+    const t = this.ctx.currentTime, b = await this.bytes(name), buffer = b && await this.ctx.decodeAudioData(b.slice(0)).catch(() => null); if (buffer && this.ctx.currentTime - t < 1) this.shot(name, vol, { ...o, buffer }); // too late is worse than never
+  }
   // Which songs and places a month can need, or only those it opens with
   needs(i, opening = false) {
     const id = MONTHS[i]?.id; if (!id) return [];
@@ -96,7 +119,7 @@ export class GameAudio {
   async preload(i) { await this.info; if (this.out) await Promise.all(this.needs(i).map((n) => this.fetch(n))); }
   // Phones have little memory: keep this month and the start of the next, drop the rest.
   tidy(i) {
-    const keep = new Set(['sfx', 'music/star', 'music/santa', ...(i < 0 ? ['music/menu', 'place/menu', ...this.needs(0, true)] : [...this.needs(i), ...this.needs(i + 1, true)])]);
+    const keep = new Set(['sfx', 'music/star', 'music/santa', 'music/slip', ...(i < 0 ? ['music/menu', 'place/menu', ...this.needs(0, true)] : [...this.needs(i), ...this.needs(i + 1, true)])]);
     for (const n of this.files.keys()) if (!keep.has(n)) this.files.delete(n);
     for (const n of keep) this.fetch(n);
     if (!this.bank) this.effects(); // an earlier download failed
@@ -110,7 +133,7 @@ export class GameAudio {
   }
   month(i) {
     const id = MONTHS[i]?.id; if (!id) return;
-    const jump = !this.race || i !== this.sec + 1; if (jump) this.old = null; this.race = true; this.sec = i; this.id = id; this.ice = false; this.at = places(id)[0]; this.hush(); if (this.paused) this.pause(false);
+    const jump = !this.race || i !== this.sec + 1; if (jump) this.old = null; this.race = true; this.sec = i; this.id = id; this.ice = false; this.at = places(id)[0]; this.hush(jump); if (this.paused) this.pause(false);
     this.setSong(songs(id)[0], jump ? 0.3 : 2.4, !jump); if (jump) { this.setPlace(this.at); this.began = this.ctx?.currentTime; }
     if (this.songs && this.out) this.tidy(i);
   }
@@ -187,7 +210,7 @@ export class GameAudio {
   stopSpecial() { if (this.out) this.setSpecial(null); }
   // After the line: applause, a fanfare for a podium place, then quiet music for the results table.
   async results(place) {
-    if (this.done || !this.out || !this.songs) return; this.done = true; this.stopSpecial(); this.setSong(null);
+    if (this.done || !this.out || !this.songs) return; this.done = true; this.cease(); this.stopSpecial(); this.setSong(null);
     this.shot('applause', place <= 3 ? 1 : 0.6);
     const name = place <= 3 ? 'win' : 'lose', b = await this.fetch(`music/${name}`); if (!this.done) return;
     if (b) { const s = this.ctx.createBufferSource(); s.buffer = b; s.connect(this.specialBus); s.start(0, PAD, b.duration - 2 * PAD); this.fanfare = s; }
@@ -198,23 +221,34 @@ export class GameAudio {
     if (under === this.under) return; this.under = under; this.crossed = this.ctx.currentTime;
     this.shot(under ? 'dive' : 'surface', 1, { to: this.world }); if (!under) this.lead = 1;
   }
-  hush() { // cut the finish music short when a new race or the menu opens
+  // What the finish or a new start cuts short: a surge, the sixties, a long tune and the room made for it
+  cease() {
+    this.slip = this.surge = false; this.step = 0; this.dipEnd = 0; if (!this.out) return;
+    if (this.solo) this.release(this.solo, 0.2); this.solo = null; const g = this.duck.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(1, t, 0.1);
+  }
+  hush(jump = true) { // cut the finish music short when a new race or the menu opens
+    if (jump) this.cease();
     if (this.under) this.crossed = this.ctx.currentTime;
     this.done = this.under = this.racer = false; clearTimeout(this.after); try { this.fanfare?.stop(); } catch { /* already over */ } this.fanfare = null;
   }
+  // How much longer a tune in D lasts once it is moved to the key of the song
+  stretch() { return this.special ? 1 : 2 ** (-(KEY[this.want] || 0) / 12); }
   dip(depth, hold) { // make room in the music for a big moment
-    const g = this.duck.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(depth, t, 0.03); g.setTargetAtTime(1, t + hold, 0.35);
+    const g = this.duck.gain, t = this.ctx.currentTime; if (t + hold < this.dipEnd) return; this.dipEnd = t + hold; // a longer one is still on
+    g.cancelScheduledValues(t); g.setTargetAtTime(depth, t, 0.03); g.setTargetAtTime(1, t + hold, 0.35);
   }
 
   // --- effects
-  shot(name, vol = 1, { pan = 0, rate = 1, to = this.shots, delay = 0, song = this.special ? '' : this.want, own = true } = {}) {
+  shot(name, vol = 1, o = {}) {
+    const { buffer, pan = 0, rate = 1, to = this.shots, delay = 0, song = this.special ? '' : this.want, own = true } = o;
     const s = this.sfx?.[name]; if (!this.bank || !s || vol < 0.01 || this.voices > 26) return false;
+    if (s.length === 1 && !buffer) { this.rare(name, vol, o); return true; }
     const c = this.ctx, t = c.currentTime + delay, key = own ? name : `${name} of a rival`, since = t - (this.last[key] ?? -99); if (since < (GAP[name] ?? 0.035)) return false; this.last[key] = t;
     if (!/^(roll|coin|five|ui|count|go)/.test(name)) vol *= 1 - 0.5 * Math.exp(-since / 5); // what was just heard need not be as loud again
-    const src = c.createBufferSource(), g = c.createGain(); src.buffer = this.bank; g.gain.value = vol;
+    const src = c.createBufferSource(), g = c.createGain(); src.buffer = buffer || this.bank; g.gain.value = vol;
     src.playbackRate.value = rate * (TONAL.test(name) ? 2 ** ((KEY[song] || 0) / 12) : 1);
     if (pan) { const p = c.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); src.connect(g).connect(p).connect(to); } else src.connect(g).connect(to);
-    this.voices++; src.onended = () => { this.voices--; }; src.start(t, s[0] + this.offset, s[1]); return true;
+    this.voices++; src.onended = () => { this.voices--; }; if (buffer) { src.start(t); if (buffer.duration > 5) this.solo = { base: { src, gain: g } }; } else src.start(t, s[0] + this.offset, s[1]); return true;
   }
   // A crowd nearby cheers: the one of this place, or the two party crowds in turn
   crowd(vol, delay = 0, name = `wave-party-${this.take}`) {
@@ -266,6 +300,23 @@ export class GameAudio {
       case 'cool': if (me && e.why === 'water') play('cool', 0.6 + 0.4 * e.strength); break;
       case 'overheat': if (me) play('overheat'); break;
       case 'shoal': this.shot('shoal', 0.9, { to: this.world }); break;
+      // driving with style, and what it pays for
+      case 'swing': { const n = Math.min(10, Math.floor((e.n || 0) / 10)), up = n > this.step; this.step = n; if (me && up && n < 10) this.shot('swing', 0.6, { rate: 2 ** (KEYS[n] / 12) }); } break; // only when the ring passes a tenth
+      case 'fahrt': if (me) { this.surge = true; this.step = 0; this.shot('fahrt'); } break;
+      case 'fahrtEnd': if (me) { this.surge = false; this.shot('fahrt-end', 0.8); } break;
+      case 'trick': if (me) this.shot(`trick-${clamp(e.n || 1, 1, 3)}`, 0.8, { pan: (e.dir || 0) * 0.3 }); break;
+      case 'near': if (me) play('near', 0.9, { pan: (e.side || 0) * 0.7 }); break;
+      case 'smash': play(CRASH[e.kind] ?? (e.kind ? `smash-${e.kind}` : 'smash'), me ? 0.9 : 0.5); break;
+      // greeting, and being greeted
+      case 'moin': if (!me) break; if (e.to === 'march') { this.crowd(0.4, 0.3, 'wave-quiet'); break; } this.shot('moin-1', 0.9, { rate: 0.97 + Math.random() * 0.06 }); // nobody shouts at the protest
+        if (e.to === 'kart') this.shot(`moin-${2 + ((e.who || 0) % 2)}`, 0.8, { delay: 0.6, pan: 0.4, rate: 0.92 + ((e.who || 0) % 5) * 0.04 }); else if (e.to === 'crowd') { this.shot('moin-crowd', 0.9, { delay: 0.6 }); this.crowd(0.35, 0.7); } break;
+      case 'gesabbel': if (me) this.shot('grumble', 0.8, { delay: 0.45 }); break;
+      case 'moinAll': this.shot('moin-1'); this.shot('moin-all', 1, { delay: 0.75 }); this.crowd(0.6, 1); this.dip(0.3, 2.2); break;
+      case 'note': { const n = clamp(e.n || 0, 0, 7); if (me) this.shot(n < 4 ? 'note-0' : 'note-1', 0.9, { rate: 2 ** ((KEYS[n] - (n < 4 ? 0 : 9)) / 12) }); } break;
+      case 'melody': this.shot('melody'); this.dip(0.06, 6 * this.stretch()); break;
+      case 'slip': if (me) this.slip = true; break;
+      case 'slipEnd': if (me) this.slip = false; break;
+      case 'egg': this.shot(e.name); if (e.name === 'trumpet') this.dip(0.3, 5 * this.stretch()); else if (e.name === 'hossa') this.dip(0.35, 1.5); else if (e.name !== 'melody' && e.name !== 'slip') this.shot('egg', 0.8, { delay: 1 }); break;
       case 'icecrack': play(Math.random() < 0.5 ? 'ice-1' : 'ice-2', 1, { rate: 0.85 + Math.random() * 0.3 }); break;
       case 'finish': if (me) this.results(e.place); break;
     }
@@ -338,12 +389,12 @@ export class GameAudio {
     if (k.roll > 0 && !this.done) { this.tick = (this.tick || 0) - dt; if (this.tick <= 0) { this.tick = 0.11; this.shot('roll', 0.4, { rate: 1 + (Math.floor(k.roll * 13) % 3) * 0.12 }); } } else this.tick = 0;
 
     // music: the second layer joins in for boosts, stunts and the last stretch
-    if (!this.done) this.setSpecial(k.star > 0 ? 'star' : k.santa > 0 ? 'santa' : null);
-    const heat = k.big || k.boost > 0 ? 1 : v > 41 || fl & F.STICK ? 0.8 : this.want === 'market' ? 0.65 : k.draft > 0.5 || (near[0] && near[0][1].dist < 11) ? 0.25 : 0;
+    if (!this.done) this.setSpecial(k.star > 0 ? 'star' : k.santa > 0 ? 'santa' : this.slip ? 'slip' : null);
+    const heat = this.surge || k.big || k.boost > 0 ? 1 : v > 41 || fl & F.STICK ? 0.8 : this.want === 'market' ? 0.65 : k.draft > 0.5 || (near[0] && near[0][1].dist < 11) ? 0.25 : 0;
     this.heat = damp(this.heat, heat, heat > this.heat ? 7 : 0.55, dt); if (this.song?.hot) this.glide('hot', this.song.hot.gain.gain, this.heat, 0.05);
     // a new song arrives in front, then steps back and leaves room; stunts bring it all the way forward again, a boost halfway
     const calm = CALM[this.tunnel ? 'tunnel' : this.at] || 0, now = this.ctx.currentTime, came = this.song && Math.max(this.song.at, this.began || 0), fresh = this.song && now >= came ? clamp(2 - (now - came) / 5) * (1 - calm * 0.4) : 0;
-    const lead = Math.max(this.special || k.big || fl & F.STICK ? 1 : k.boost > 0 ? 0.4 : 0, fresh); this.lead = damp(this.lead, lead, lead > this.lead ? 2.5 : 0.6, dt);
+    const lead = Math.max(this.special || this.surge || k.big || fl & F.STICK ? 1 : k.boost > 0 ? 0.4 : 0, fresh); this.lead = damp(this.lead, lead, lead > this.lead ? 2.5 : 0.6, dt);
     this.glide('stage', this.stage.gain, this.done ? 1 : lerp(lerp(0.6, 0.38, calm), 1, this.lead) * (this.under ? 0.7 : 1), 0.2); this.glide('place', this.placeBus.gain, 0.75 * lerp(lerp(1.15, 1.7, calm), 0.7, this.lead), 0.2);
     const cut = this.paused ? 700 : lerp(20000, 750, Math.sqrt(slow)); this.glide('musicCut', this.musicCut.frequency, this.under ? Math.min(cut, 420) : cut); this.glide('air', this.air.frequency, this.under ? 480 : 20000, this.under ? 0.05 : 0.12); this.glide('placeCut', this.placeCut.frequency, cut);
 
@@ -357,6 +408,7 @@ export class GameAudio {
   }
   set(o) {
     for (const n of ['music', 'sfx']) if (Number.isFinite(o?.[n])) { this.vol[n] = clamp(o[n]); if (this.out) this[`${n}Vol`].gain.setTargetAtTime(this.vol[n], this.ctx.currentTime, 0.03); }
+    this.hold();
   }
 }
 

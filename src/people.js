@@ -1,6 +1,7 @@
 // People: crowds beside the road and runners on it. Scanned bodies in winter clothes, moved on the GPU.
 // Every person is a row in a small data texture; a mesh per body and level of detail only lists who to draw.
 import { bytes, clamp } from './util.js';
+import { casts } from './lean.js';
 import { pen, once } from './textures.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { U, Q, buffers, send } from './gfx.js';
@@ -184,7 +185,7 @@ export class Crowd {
       q.c = c; q.kind = kind; by[c].push(i); if (hold[kind]) hold[kind][m ? 0 : 1].push(i); if (kind !== 'sign') r.sign = -1; setRow(T.image.data, ((i / ROWW | 0) * ROWW + i % ROWW) * TX * 4, r);
     });
     const near = person({ w: 4, lod: 0, u }), mid = person({ w: 2, lod: 1, u }), dep = shadowMat(); dep.userData.u = u;
-    this.L = by.map((ids, c) => { if (!ids.length) return null; return S.cast[c].geo.map((g, l) => { const G = listGeo(g, ids.length), o = add(group, G, l ? mid : near, 'crowd'); if (l === 2) { o.castShadow = true; o.customDepthMaterial = dep; o.onBeforeShadow = () => { G.instanceCount = G.userData.all || 0; }; o.onAfterShadow = () => { G.instanceCount = G.userData.main || 0; }; } return o; }); });
+    this.L = by.map((ids, c) => { if (!ids.length) return null; return S.cast[c].geo.map((g, l) => { const G = listGeo(g, ids.length), o = add(group, G, l ? mid : near, 'crowd'); if (l < 2) { /* one step simpler in the wet road */ o.frustumCulled = true; o.userData.all = true; const q = listGeo(S.cast[c].geo[l + 1], 1); q.setAttribute('aId', G.attributes.aId); Object.defineProperty(q, 'instanceCount', { get: () => G.instanceCount, set() {} }); G.userData.low = { g: q, m: mid }; } if (l === 2) { o.castShadow = true; o.customDepthMaterial = dep; o.onBeforeShadow = () => { G.instanceCount = G.userData.all || 0; }; o.onAfterShadow = () => { G.instanceCount = G.userData.main || 0; }; } return o; }); });
     this.far = add(group, listGeo(quad(), N), farMat(u), 'crowdfar'); this.foot = add(group, listGeo(flat(), N), footMat(u), 'crowdfoot'); this.foot.renderOrder = 1; this.foot.receiveShadow = false;
     const pu = { ...u, pSigns: { value: atlas ? atlas.t : S.u.pDigits.value }, pGrid: { value: new THREE.Vector2(atlas ? atlas.cols : 1, atlas ? atlas.rows : 1) } }, pm = person({ w: 1, prop: 'prop', u: pu }); this.H = [];
     for (const k in hold) hold[k].forEach((ids, s) => { if (ids.length && (k !== 'sign' || atlas)) this.H.push({ ids, k, me: add(group, listGeo(S.props[k + '_' + 'mf'[s]], ids.length), pm, 'crowd' + k) }); });
@@ -193,13 +194,13 @@ export class Crowd {
   /** Sort people by distance; those behind the camera cost nothing. */
   lod(cam) {
     if (!this.L) return; const p = cam.position; cam.getWorldDirection(V); if (this.at.distanceToSquared(p) < 0.36 && this.pv.distanceToSquared(V) < 0.002) return; this.at.copy(p); this.pv.copy(V);
-    const q = Q.level ?? 1, R = REACH[q], n = this.p.length, D = this.D || (this.D = new Float32Array(n)), hist = new Uint16Array(64), fx = V.x, fz = V.z;
-    for (let i = 0; i < n; i++) { const o = this.p[i], dx = o.x - p.x, dy = o.y - p.y, dz = o.z - p.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz); const e = d * (o.worth ?? 1) / Q.near; D[i] = d > 5 && dx * fx + dz * fz < d * 0.18 ? -e : e; if (D[i] > 0 && e < 64) hist[e | 0]++; }
+    const q = Q.level ?? 1, R = REACH[q], n = this.p.length, D = this.D || (this.D = new Float32Array(n)), half = Math.atan(Math.tan(cam.fov * Math.PI / 360) * Math.hypot(1, cam.aspect)) + 0.1, side = Math.hypot(V.x, V.z) > 0.9 && half < 1.38 ? Math.cos(half) : 0.18, hist = new Uint16Array(64), fx = V.x, fz = V.z;
+    for (let i = 0; i < n; i++) { const o = this.p[i], dx = o.x - p.x, dy = o.y - p.y, dz = o.z - p.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz); const e = d * (o.worth ?? 1) / Q.near; D[i] = d > 5 && dx * fx + dz * fz < d * 0.18 ? -e : e; if (D[i] > 0 && e < 64) hist[e | 0]++; if (D[i] > 0 && d > 9 && dx * fx + dz * fz < d * side - 3) D[i] = -e; }
     let k = 1; for (let t = 0; t < 12; t++) { let tri = 0; for (let d = 0; d < 64; d++) tri += hist[d] * (d < R[0] * k ? 4200 : d < R[1] * k ? 1450 : d < R[2] * k ? 450 : 2); if (tri < TRIS[q]) break; k *= 0.9; }
     const a = R[0] * k, b = R[1] * k, c = R[2] * k, put = (o, i) => { const g = o.geometry; g.attributes.aId.array[g.instanceCount++] = i; }; const all = [this.far, this.foot]; for (const l of this.L) if (l) all.push(...l); for (const h of this.H) all.push(h.me); for (const o of all) o.geometry.instanceCount = 0;
     for (let i = 0; i < n; i++) { const d = D[i], o = this.p[i]; if (d <= 0) continue; if (d < (o.o.low ? c * 2 : c)) { if (o.kind !== 'walk' && o.kind !== 'run') put(this.foot, i); put(this.L[o.c][d < a ? 0 : d < b ? 1 : 2], i); } else if (d < R[3] && !o.o.low) put(this.far, i); }
     for (const l of this.L) if (l) { const g = l[2].geometry; g.userData.main = g.userData.all = g.instanceCount; }
-    if (q > 0) for (let j = 0; j < n; j++) { const d = Math.abs(D[j]); if (d < b && (D[j] > 0 || d < 26)) { const g = this.L[this.p[j].c][2].geometry; g.attributes.aId.array[g.userData.all++] = j; } } // the simplest bodies cast the shadows of the near ones
+    if (q > 0) for (let j = 0; j < n; j++) { const d = Math.abs(D[j]); if (d < b && (D[j] > 0 || (d < 26 && casts(this.p[j].x, this.p[j].y, this.p[j].z, 2 * this.p[j].scale)))) { const g = this.L[this.p[j].c][2].geometry; g.attributes.aId.array[g.userData.all++] = j; } } // the simplest bodies cast the shadows of the near ones
     for (const h of this.H) { const far = h.k === 'sign' ? R[3] * 0.6 : c; for (const i of h.ids) if (D[i] > 0 && D[i] < far) put(h.me, i); }
     for (const o of all) { const g = o.geometry, k = Math.max(g.instanceCount, g.userData.all || 0); o.visible = k > 0; if (k) send(g.attributes.aId, k); }
   }

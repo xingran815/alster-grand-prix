@@ -40,18 +40,18 @@ let MAT; const mats = () => MAT ??= (() => {
   };
 })();
 
-// Everything that glows in a month: tubes in one mesh for each 130 m, glow, streaks and painted boards in one each.
+// Everything that glows in a month: tubes in one mesh for each 65 m, glow, streaks and painted boards in one each.
 class Neon {
   constructor(c) { this.c = c; this.cells = new Map(); this.pages = {}; this.sd = Q.level ? 5 : 4; }
-  cell(m) { const e = m.elements, k = Math.floor(e[12] / 130) + ',' + Math.floor(e[14] / 130); let q = this.cells.get(k); if (!q) { const l = () => ({ position: [], normal: [], color: [], an: [], bx: [], uv: [], ix: [] }); this.cells.set(k, q = { ...(this.all ??= { halo: l(), wet: l(), board: l() }), tube: l() }); } return q; }
+  cell(m) { const e = m.elements, k = Math.floor(e[12] / 65) + ',' + Math.floor(e[14] / 65); let q = this.cells.get(k); if (!q) { const l = () => ({ position: [], normal: [], color: [], an: [], bx: [], uv: [], ix: [], lo: [] }); this.cells.set(k, q = { ...(this.all ??= { halo: l(), wet: l(), board: l() }), tube: l() }); } return q; }
   line(m, pts, col, { r = 0.045, kind = 0, ph = 0, run = 0, k = 1 } = {}) {
     const o = this.cell(m).tube, S = this.sd, n = pts.length, base = o.position.length / 3, e = m.elements; C.set(col);
     for (let i = 0; i < n; i++) { const p = pts[i], a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], u = b[0] - a[0], v = b[1] - a[1], l = Math.hypot(u, v) || 1;
       for (let j = 0; j < S; j++) { const w = (j / S) * TAU, q = Math.cos(w), nx = -v / l * q, ny = u / l * q, nz = Math.sin(w), x = p[0] + nx * r, y = p[1] + ny * r, z = (p[2] || 0) + nz * r; o.position.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]); o.normal.push(e[0] * nx + e[4] * ny + e[8] * nz, e[1] * nx + e[5] * ny + e[9] * nz, e[2] * nx + e[6] * ny + e[10] * nz); o.color.push(C.r, C.g, C.b); o.an.push(kind, ph + run * (i / n), k, r); }
-      if (i) for (let j = 0; j < S; j++) { const A = base + (i - 1) * S + j, B = base + (i - 1) * S + ((j + 1) % S); o.ix.push(A, B, A + S, B, B + S, A + S); } }
+      if (i) for (let j = 0; j < S; j++) { const A = base + (i - 1) * S + j, B = base + (i - 1) * S + ((j + 1) % S); o.ix.push(A, B, A + S, B, B + S, A + S); if (j * 2 < S - 1) o.lo.push(A, B, A + S, B, B + S, A + S); } }
     return this;
   }
-  quad(o, m, w, h, col, an, z = 0) { const b = o.position.length / 3; C.set(col); for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { V.set(x * w / 2, y * h / 2, z).applyMatrix4(m); o.position.push(V.x, V.y, V.z); o.normal.push(m.elements[8], m.elements[9], m.elements[10]); o.color.push(C.r, C.g, C.b); o.an.push(...an); } o.ix.push(b, b + 1, b + 2, b, b + 2, b + 3); return b; }
+  quad(o, m, w, h, col, an, z = 0) { const b = o.position.length / 3; C.set(col); for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { V.set(x * w / 2, y * h / 2, z).applyMatrix4(m); o.position.push(V.x, V.y, V.z); o.normal.push(m.elements[8], m.elements[9], m.elements[10]); o.color.push(C.r, C.g, C.b); o.an.push(...an); } o.ix.push(b, b + 1, b + 2, b, b + 2, b + 3); if (o.lo) o.lo.push(b, b + 1, b + 2, b, b + 2, b + 3); return b; }
   pane(m, w, h, col, k = 0.6, ph = 0) { this.quad(this.cell(m).tube, m, w, h, col, [5, ph, k, 1]); return this; }
   // Glow on the wall behind, streak on the road and light on everything around a sign of w x h metres.
   halo(m, w, h, col, { kind = 0, ph = 0, k = 1, lamp = 1, wet = 1 } = {}) {
@@ -73,8 +73,8 @@ class Neon {
   build() {
     const g = this.c.g, S = Q.big ? 2048 : 1024, list = Object.values(this.pages).sort((a, b) => b.h - a.h); let k = 1, H = 0; for (; ; k *= 0.9) { let x = 0, y = 0, row = 0; for (const p of list) { const w = p.w * k + 4, h = p.h * k + 4; if (x + w > S) { x = 0; y += row; row = 0; } p.x = x; p.y = y; x += w; row = Math.max(row, h); } H = y + row; if (H <= S) break; }
     const pen = TX.pen(S, S); for (const p of list) { pen.save(); pen.translate(p.x, p.y); pen.scale(k, k); pen.beginPath(); pen.rect(0, 0, p.w, p.h); pen.clip(); p.draw(pen, p.w, p.h); pen.restore(); } const bm = list.length && new THREE.MeshBasicMaterial({ map: TX.canvasTexture(pen.canvas), vertexColors: true });
-    for (const q of this.cells.values()) for (const t in q) { const o = q[t]; if (!o.ix.length || o.done) continue; o.done = 1; const G = new THREE.BufferGeometry(), set = (n, a, s) => G.setAttribute(n, new THREE.BufferAttribute(new Float32Array(a), s)); set('position', o.position, 3); set('color', o.color, 3); if (t === 'board') set('uv', o.uv.flatMap(([p, u, v]) => [(p.x + 1 + u * (p.w * k - 2)) / S, 1 - (p.y + 1 + (1 - v) * (p.h * k - 2)) / S]), 2); else { set('an', o.an, 4); if (t === 'tube') set('normal', o.normal, 3); else set('bx', o.bx, 4); } G.setIndex(o.ix);
-      const me = new THREE.Mesh(G, t === 'board' ? bm : mats()[t]); me.name = 'neon' + t; me.userData.cell = t === 'tube'; if (t === 'wet') { me.frustumCulled = false; me.renderOrder = 3; } else if (t === 'halo') me.renderOrder = 2; if (t === 'wet' || t === 'halo') this.c.unmirrored.push(me); g.add(me); }
+    for (const q of this.cells.values()) for (const t in q) { const o = q[t]; if (!o.ix.length || o.done) continue; o.done = 1; const G = new THREE.BufferGeometry(), set = (n, a, s) => G.setAttribute(n, new THREE.BufferAttribute(new Float32Array(a), s)); set('position', o.position, 3); set('color', o.color, 3); if (t === 'board') set('uv', o.uv.flatMap(([p, u, v]) => [(p.x + 1 + u * (p.w * k - 2)) / S, 1 - (p.y + 1 + (1 - v) * (p.h * k - 2)) / S]), 2); else { set('an', o.an, 4); if (t === 'tube') set('normal', o.normal, 3); else set('bx', o.bx, 4); } const n = o.ix.length, lo = t === 'tube' && o.lo; G.setIndex(lo ? [...o.ix, ...lo] : o.ix); if (lo) { /* from afar and in the wet road the front half of a tube is enough: the same corners, the end of the same list */ G.setDrawRange(0, n); G.computeBoundingSphere(); const q = new THREE.BufferGeometry(); q.index = G.index; q.attributes = G.attributes; q.boundingSphere = G.boundingSphere; q.setDrawRange(n, lo.length); G.userData.low = { g: q }; }
+      const me = new THREE.Mesh(G, t === 'board' ? bm : mats()[t]); me.name = 'neon' + t; me.userData.cell = t === 'tube'; if (t === 'tube') me.userData.lod = [G, G.userData.low.g]; if (t === 'wet') { me.frustumCulled = false; me.renderOrder = 3; } else if (t === 'halo') me.renderOrder = 2; if (t === 'wet' || t === 'halo') this.c.unmirrored.push(me); g.add(me); }
   }
 }
 

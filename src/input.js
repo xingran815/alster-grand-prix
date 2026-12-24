@@ -8,7 +8,7 @@ export class Input {
     this.down = new Set(); this.steer = 0; this.touch = { x: 0, drift: false, item: false, brake: false, back: false }; this.on = on; this.isTouch = false; this.active = false;
     addEventListener('keydown', (e) => {
       const a = KEYS[e.code]; if (e.code === 'KeyP' || e.code === 'Escape') { if (!e.repeat) on('pause'); return; } if (e.code === 'KeyM') { if (!e.repeat) on('mute'); return; }
-      if (!a) return; if (this.active) e.preventDefault(); if (!e.repeat) { this.down.add(e.code); this.setTouch(false); }
+      if (!a) return; if (this.active) e.preventDefault(); if (!e.repeat || (this.active && e.code !== 'Enter' && !this.down.has(e.code))) { this.down.add(e.code); this.setTouch(false); } // a key held through a pause counts again
     });
     addEventListener('keyup', (e) => this.down.delete(e.code)); addEventListener('blur', () => this.clear());
     addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') this.setTouch(true); }, true);
@@ -31,7 +31,7 @@ export class Input {
     }
     document.getElementById('btn-pause').addEventListener('pointerup', () => this.on('pause')); document.getElementById('btn-pause').addEventListener('click', (e) => { if (!e.detail) this.on('pause'); }); // from a keyboard or a screen reader
   }
-  pad() { return navigator.getGamepads ? [...navigator.getGamepads()].find((p) => p && p.connected && p.mapping === 'standard') : null; }
+  pad() { try { return [...navigator.getGamepads()].find((p) => p && p.connected && p.mapping === 'standard'); } catch { return null; } } // a page around the game may forbid gamepads
   // In menus: true once when the gamepad's A or Start button goes down.
   press() { const p = this.pad(), d = !!p && [0, 9].some((i) => p.buttons[i]?.pressed), hit = d && !this.was; this.st = this.was = d; return hit; }
   // Steering eases in on the keyboard, so that short taps make small corrections.
