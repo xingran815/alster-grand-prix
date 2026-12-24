@@ -154,10 +154,10 @@ export class World {
       }
     }
   }
-  // The water of a month keeps to its side of the border.
+  // The water of a month keeps to its side of the border, unless the next one has none and lies higher (allWater).
   cut(a, b) {
     if (!a || !b) return; const o = this.T.at(b.s0, {}), h = Math.hypot(o.t[0], o.t[2]) || 1, x = o.t[0] / h, z = o.t[2] / h;
-    a.waterMesh?.material.userData.u?.uCutB.value.set(o.p[0], o.p[2], x, z); b.waterMesh?.material.userData.u?.uCutA.value.set(o.p[0], o.p[2], -x, -z);
+    if (!a.allWater) a.waterMesh?.material.userData.u?.uCutB.value.set(o.p[0], o.p[2], x, z); b.waterMesh?.material.userData.u?.uCutA.value.set(o.p[0], o.p[2], -x, -z);
   }
   // Shows the month at s and, near its borders, the neighbour as well.
   show(s) {
