@@ -131,15 +131,19 @@ def pictures(folder, titles, work):
         words = []  # name, seconds until it shows, slides in from, stays past the cut
         t = s.get('text')
         if isinstance(t, list):
-            words.append((f"c-{s['shot']}", 0.08, 'side', False))
+            goes_on = lambda j: 0 <= j < len(shots) and isinstance(shots[j].get('text'), list) and shots[j]['text'][0] == t[0]  # the month stays, only the event changes
+            words.append((f"c-{s['shot']}", 0.08, None if goes_on(k - 1) else 'side', goes_on(k + 1)))
         elif t == 'end':
             words += [('end1', 0.15, 'up', True), ('end2', 0.95, 'up', True), ('end3', 1.6, None, True)]
         elif t:
-            words.append((t, 0.05 if k else 0, None if k and shots[k - 1].get('text') == t else 'up', k + 1 < len(shots) and shots[k + 1].get('text') == t))
+            words.append((t, 0.05 if k else 0, None if not k or shots[k - 1].get('text') == t else 'up', k + 1 < len(shots) and shots[k + 1].get('text') == t))
         if 'month' in s:
             words.append((f"y-{s['month']}", 0, None, True))
         first_year = next(i for i, x in enumerate(shots) if 'month' in x)
         inputs, chain, last = [], [f"[0:v]trim=start_frame={s.get('skip', 0)}:end_frame={s.get('skip', 0) + n},setpts=N/{FPS}/TB,scale=flags=lanczos,format=yuv444p[v0]"], 'v0'
+        if 'light' in s:
+            chain.append(f"[{last}]eq=gamma={s['light']}[light]")
+            last = 'light'
         if t == 'end':  # calmer behind the words
             chain.append(f"[{last}]eq=brightness='-0.09*min(1,t/0.5)':saturation='1-0.15*min(1,t/0.5)':eval=frame[dim]")
             last = 'dim'
@@ -155,9 +159,6 @@ def pictures(folder, titles, work):
             py = f"{y}+45*{ease}" if way == 'up' else y
             chain.append(f"[{last}][w{i}]overlay=x='{px}':y='{py}':format=yuv444[v{i}]")
             last = f'v{i}'
-        if t == 'end':
-            chain.append(f'[{last}]fade=out:st={long - 0.7:.3f}:d=0.65[out]')
-            last = 'out'
         run('ffmpeg', '-y', '-v', 'error', '-framerate', FPS, '-i', Path(folder) / f"{s['shot']}.h264", *inputs, '-filter_complex', ';'.join(chain), '-map', f'[{last}]', '-frames:v', n,
             '-c:v', 'libx264', '-preset', 'veryfast', '-crf', 8, '-pix_fmt', 'yuv444p', '-r', FPS, '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', work / f'{k:02d}.mp4')
         print(s['shot'], n, flush=True)
@@ -171,7 +172,7 @@ def pictures(folder, titles, work):
 def join(work, wav, out, crf='17', width=None):
     small = ['-vf', f'scale={width}:-2:flags=lanczos,format=yuv420p'] if width else ['-pix_fmt', 'yuv420p']
     run('ffmpeg', '-y', '-v', 'error', '-f', 'concat', '-i', Path(work) / 'list.txt', '-i', wav, *small, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'slow', '-crf', crf, '-profile:v', 'high',
-        '-maxrate', '6M' if width else '40M', '-bufsize', '12M' if width else '60M', '-g', FPS, '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
+        '-maxrate', '6M' if width else '24M', '-bufsize', '12M' if width else '36M', '-g', FPS, '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
         '-c:a', 'aac', '-b:a', '128k' if width else '256k', '-movflags', '+faststart', '-shortest', '-metadata', 'title=Alster Grand Prix: Hamburg 2026', out)
 
 
