@@ -31,7 +31,7 @@ fieldset { border: 0; padding: 0; min-width: 0; } legend { font-weight: 600; fon
 #month { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; } #month button { position: relative; padding: 0; font-size: 21px; min-height: 44px; } #month button.star::after { content: "★"; position: absolute; right: 4px; top: 3px; font-size: 13px; color: var(--gold); } #month button.star[aria-checked=true]::after { color: #b5780a; }
 .go { display: flex; flex-wrap: wrap; gap: 8px; } .go .big { flex: 1; } .go button:not(.big) { min-height: 58px; font-size: 22px; }
 .opts { display: flex; flex-wrap: wrap; gap: 6px; } .opts button { font-size: 18px; min-height: 44px; padding: 0 12px; }
-#best:empty { display: none; } #title .go { position: sticky; bottom: 0; background: var(--red); padding: 6px 0; order: 1; } #best, .opts { order: 2; }
+#best:empty { display: none; } #title .go { position: sticky; bottom: 0; background: var(--red); padding: 6px 0; order: 1; } #best, .opts { order: 2; } @media (max-width: 359px) { #title .go { position: static; } }
 
 /* race display */
 [data-screen=race] #hud, [data-screen=intro] #hud, [data-screen=pause] #hud { display: block; pointer-events: none; text-shadow: 0 2px 5px #000a; }

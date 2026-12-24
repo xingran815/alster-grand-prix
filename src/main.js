@@ -46,7 +46,7 @@ let shown = 0; const keyed = new Set(), PRESS = ['Space', 'Enter', 'NumpadEnter'
 addEventListener('keydown', (e) => { if (!PRESS.includes(e.code) || input.active) return; if (e.repeat || performance.now() - shown < (G?.screen === 'results' ? 1600 : 250)) { e.preventDefault(); e.stopImmediatePropagation(); } else keyed.add(e.code); }, true);
 addEventListener('keyup', (e) => { if (PRESS.includes(e.code) && !keyed.delete(e.code)) e.preventDefault(); }, true);
 function screen(s) { shown = performance.now(); keyed.clear(); G.screen = s; document.body.dataset.screen = s; input.active = s === 'race' || s === 'intro'; input.clear(); if (document.activeElement !== document.body) document.activeElement.blur(); }
-function sheet(id) { for (const s of ['help', 'facts', 'finds', 'check']) $(s).classList.toggle('open', s === id); if (id) { $(id).firstElementChild.scrollTop = 0; $(id).querySelector('.close').focus({ preventScroll: true }); } else if (G?.screen === 'results') $('again').focus(); }
+function sheet(id) { for (const s of ['title', 'pause', 'results']) $(s).inert = !!id; /* no Tab to what lies behind */ for (const s of ['help', 'facts', 'finds', 'check']) $(s).classList.toggle('open', s === id); if (id) { $(id).firstElementChild.scrollTop = 0; $(id).querySelector('.close').focus({ preventScroll: true }); } else if (G?.screen === 'results') $('again').focus(); }
 
 function title() {
   screen('title'); G.start({ month: MONTHS.length - 1, at: G.T.marks.finish - G.T.sections.at(-1).s0 + 78, driver: opts.driver, level: opts.level, seed: 3 }); for (const k of G.race.karts) k.v = 0; G.cam.mode = 'orbit'; audio.menu();
