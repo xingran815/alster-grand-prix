@@ -170,9 +170,9 @@ def pictures(folder, titles, work):
 
 
 def join(work, wav, out, crf='17', width=None):
-    small = ['-vf', f'scale={width}:-2:flags=lanczos,format=yuv420p'] if width else ['-pix_fmt', 'yuv420p']
+    small = ['-vf', f'fps=30,scale={width}:-2:flags=lanczos,format=yuv420p'] if width else ['-pix_fmt', 'yuv420p']  # for chats: half the pictures, a small file
     run('ffmpeg', '-y', '-v', 'error', '-f', 'concat', '-i', Path(work) / 'list.txt', '-i', wav, *small, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'slow', '-crf', crf, '-profile:v', 'high',
-        '-maxrate', '6M' if width else '24M', '-bufsize', '12M' if width else '36M', '-g', FPS, '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
+        '-maxrate', '3M' if width else '24M', '-bufsize', '6M' if width else '36M', '-g', 30 if width else FPS, '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
         '-c:a', 'aac', '-b:a', '128k' if width else '256k', '-movflags', '+faststart', '-shortest', '-metadata', 'title=Alster Grand Prix: Hamburg 2026', out)
 
 
