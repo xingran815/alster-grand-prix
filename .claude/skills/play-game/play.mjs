@@ -17,7 +17,7 @@ const HELP = `node play.mjs <command>
   listen <seconds> [--skill good|novice]                                same, in real time, and measure the sound
   mash <action> <seconds>    press one key again and again, and list which screens that led to
   chaos <seconds> [--seed n]            play wrong on purpose and check every frame for impossible states
-  simulate [races] [--seed n]           the same for the driving rules alone: many races, no browser, up to a minute
+  simulate [races] [--seed n]           the same for the driving rules alone: many races, no browser, up to a minute; only for code you trust
   resize <width>x<height> | hide | show change the window; go to another tab and come back
   shot [name]                save a picture and print its path
   state | report | stop
@@ -31,6 +31,7 @@ let parsed; try { parsed = options(); } catch (e) { fail(e.message); }
 const { values: o, positionals: [cmd, ...args] } = parsed;
 if (!/^[\w-]{1,30}$/.test(o.session)) fail('--session takes letters, digits, - and _');
 if (!['good', 'novice'].includes(o.skill)) fail('--skill is good or novice');
+if (!/^\d{1,9}$/.test(o.seed)) fail('--seed is a whole number');
 const uid = process.getuid?.(), home = join(tmpdir(), `karting-play-${uid ?? 'user'}`), sock = join(home, `${o.session}.sock`);
 
 // The folder name can be guessed, so make sure nobody else made it first.
@@ -51,10 +52,10 @@ else if (!cmd || o.help) console.log(HELP);
 else if (cmd === 'start') await start();
 else if (cmd === 'simulate') {
   const { simulate } = await import('./odd.mjs');
-  console.log(JSON.stringify(await simulate({ root: gameRoot(), races: Number(args[0]) || 50, seed: Number(o.seed) || 1 }), null, 1));
+  console.log(JSON.stringify(await simulate({ root: gameRoot(), races: Number(args[0]) || 50, seed: Number(o.seed) }), null, 1));
 } else {
   const call = {
-    key: () => args, tap: () => args, shot: () => args, state: () => [], report: () => [], stop: () => [], resize: () => args, mash: () => [args[0], Number(args[1])], hide: () => [true], show: () => [false], chaos: () => [Number(args[0]), Number(o.seed) || 1],
+    key: () => args, tap: () => args, shot: () => args, state: () => [], report: () => [], stop: () => [], resize: () => args, mash: () => [args[0], Number(args[1])], hide: () => [], show: () => [], chaos: () => [Number(args[0]), Number(o.seed)],
     drive: () => [args[0] === 'none' ? [] : (args[0] || '').split(','), Number(args[1]), o.shot],
     auto: () => [{ until: args[0], skill: o.skill, shots: o.shots }], listen: () => [Number(args[0]), o.skill],
   }[cmd];
@@ -80,7 +81,7 @@ async function serve() {
   const { Session, ACTIONS } = await import('./session.mjs'), s = new Session(JSON.parse(args[0]));
   await s.open().catch((e) => { console.error(e.message); process.exit(1); });
   const run = {
-    hide: (h) => s.hide(h), show: (h) => s.hide(h),
+    hide: () => s.hide(true), show: () => s.hide(false),
     resize: (size) => { if (!/^\d{2,4}x\d{2,4}$/.test(size)) throw new Error('resize takes a size such as 390x844'); return s.resize(size); },
     mash: (action, sec) => { if (!ACTIONS.includes(action) || !(sec > 0)) throw new Error(`mash takes one of ${ACTIONS.join(', ')} and seconds`); return s.mash(action, sec); },
     chaos: (sec, seed) => { if (!(sec > 0)) throw new Error('chaos takes seconds'); return s.chaos(sec, seed); },

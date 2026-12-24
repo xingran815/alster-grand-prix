@@ -68,8 +68,8 @@ export class Session {
       };
       requestAnimationFrame(css);
     });
-    await this.page.evaluate(`window.pilot = ${pilot}; window.special = ${special}; window.watcher = ${watcher};`);
-    await this.page.evaluate(watchGame);
+    await page.evaluate(`window.pilot = ${pilot}; window.special = ${special}; window.watcher = ${watcher};`);
+    await page.evaluate(watchGame);
     await page.clock.pauseAt(EPOCH + 600000); // always the same moment, so that a seed gives the same race
     await page.evaluate(() => { play.drawing = false; });
   }
@@ -129,13 +129,14 @@ export class Session {
   async mash(action, seconds) {
     const seen = [];
     for (let t = 0; t < seconds; t += FRAME * 9 / 1000) {
-      await this.page.keyboard.press(KEYS[action]); await this.advance(FRAME * 9);
+      await this.hold([action]); await this.advance(FRAME * 4); await this.hold([]); await this.advance(FRAME * 5);
       const now = await this.page.evaluate(() => G.screen); if (seen.at(-1)?.screen !== now) seen.push({ screen: now, seconds: 0 }); seen.at(-1).seconds = +(seen.at(-1).seconds + FRAME * 9 / 1000).toFixed(1);
     }
     return { screens: seen, ...(await this.state()) };
   }
   async resize(size) {
     const [width, height] = size.split('x').map(Number);
+    await this.page.evaluate(() => document.fullscreenElement && document.exitFullscreen()); // a phone race is fullscreen, which has no other size
     await this.page.setViewportSize({ width, height }); await this.advance(FRAME * 4); return this.state();
   }
   // As when the player switches to another tab or app, and comes back.
@@ -148,15 +149,15 @@ export class Session {
     }, hidden);
     await this.advance(FRAME * 4); return this.state();
   }
-  // Plays wrong on purpose. The same seed does the same things again. Menu tricks come in between.
+  // Plays wrong on purpose. The same seed after the same start, with a seed in its hash, does the same again. Menu tricks come in between.
   async chaos(seconds, seed = 1) {
-    const r = random(seed), drive = oddDriver(r), did = [], view = this.page.viewportSize(), tick = FRAME * 3;
-    const say = (what) => { did.push(what); return this.page.evaluate((w) => { play.doing = w; }, what); };
+    const r = random(seed), drive = oddDriver(r), view = this.page.viewportSize(), tick = FRAME * 3;
+    const say = (what) => this.page.evaluate((w) => { play.doing = w; }, what);
     const press = (code) => this.page.keyboard.press(code);
     const tricks = {
       'pause and go on': async () => { await press('Escape'); await this.advance(500); await press('Escape'); },
       'pause twice at once': async () => { await press('Escape'); await press('KeyP'); },
-      'keys while paused': async () => { await press('Escape'); for (const c of ['ArrowUp', 'KeyE', 'KeyC', 'KeyM', 'KeyM']) await press(c); await this.advance(300); await press('Escape'); },
+      'keys while paused': async () => { await press('Escape'); for (const c of this.o.phone ? ['KeyM', 'KeyM'] : ['ArrowUp', 'KeyE', 'KeyC', 'KeyM', 'KeyM']) await press(c); await this.advance(300); await press('Escape'); },
       'turn the window': async () => { await this.resize(`${view.height}x${view.width}`); await this.advance(400); await this.resize(`${view.width}x${view.height}`); },
       'tiny window': async () => { await this.resize('320x200'); await this.advance(400); await this.resize(`${view.width}x${view.height}`); },
       'other tab': async () => { await this.hide(true); await this.advance(1000); await this.hide(false); },
@@ -167,19 +168,21 @@ export class Session {
     try {
       for (let t = 0; t < seconds; t += tick / 1000) {
         const now = await this.page.evaluate(() => ({ screen: G.screen, near: !!G.race && special(G.race), want: G.race && pilot('good') }));
-        if (now.screen === 'pause') await this.tap('#resume');
-        if (now.screen === 'results') await this.tap('#again');
-        if (now.screen === 'title') await this.tap('#start');
+        const go = { pause: '#resume', results: '#again', title: '#start' }[now.screen];
+        if (go) { await this.hold([]); await this.advance(1700); await this.tap(go); continue; } // the results ignore early presses
         const d = drive(tick / 1000, now.near); if (d.way !== way) { way = d.way; await say(way); }
         if (d.want === 'pilot') await this.steer(now.want); else await this.hold(d.want);
         await this.advance(tick);
-        if (r() < tick / 1000 * (now.near ? 0.25 : 0.06)) {
+        if (r() < tick / 1000 * (now.near ? 0.25 : 0.06) && await this.page.evaluate(() => G.screen === 'race' || G.screen === 'intro')) {
           const names = Object.keys(tricks), name = names[Math.floor(r() * (t > seconds / 2 ? names.length : names.length - 2))]; // new races only later on
           await say(name); await tricks[name](); await this.hold([]); await say(way);
         }
       }
-    } finally { await this.hold([]); }
-    return { did: did.length, found: await this.found(), ...(await this.state()) };
+    } finally {
+      await this.hold([]); await this.page.setViewportSize(view);
+      await this.page.evaluate(() => { delete document.hidden; delete document.visibilityState; play.doing = ''; });
+    }
+    return { found: await this.found(), ...(await this.state()) };
   }
   found() { return this.page.evaluate(() => play.found); }
   // Presses what the pilot wants. On a phone the gas is automatic.
@@ -283,14 +286,13 @@ export class Session {
 
 // Runs in the page: checks the race and what is shown of it after every frame.
 function watchGame() {
-  const found = play.found = {}, held = new Set(), names = { ArrowUp: 'gas', ArrowDown: 'brake', ArrowLeft: 'left', ArrowRight: 'right', Space: 'drift', KeyE: 'item' };
-  addEventListener('keydown', (e) => names[e.code] && held.add(names[e.code]), true); addEventListener('keyup', (e) => held.delete(names[e.code]), true);
-  const events = [], look = watcher(found); G.hooks.push((type, d) => { if (type === 'ev') events.push(d); });
+  const found = play.found = {}, events = [], look = watcher(found); G.hooks.push((type, d) => { if (type === 'ev') events.push(d); });
   const bad = (rule, more) => { const R = G.race, k = R.me, m = R.track.sections[R.track.sectionAt(Math.max(0, k.s))], f = found[rule] ||= { times: 0, first: `${m.id} ${Math.round(k.s - m.s0)} m, clock ${R.clock.toFixed(2)}, holding ${[...held].join('+') || 'nothing'}, ${more}` }; f.times++; };
-  const update = G.update; let paused, late = 0, shown = 0;
-  G.update = function (...a) {
-    const out = update.apply(this, a), R = G.race, k = R.me, T = R.track, cam = G.pic.cam.position;
-    look(R, held, events.splice(0));
+  const update = G.update; let held = new Set(), paused, late = 0, shown = 0;
+  G.update = function (dt, input) {
+    held = new Set(['gas', 'brake', 'drift', 'item'].filter((a) => input[a])); if (Math.abs(input.steer) > 0.1) held.add(input.steer < 0 ? 'left' : 'right');
+    const out = update.call(this, dt, input), R = G.race, k = R.me, T = R.track, cam = G.pic.cam.position;
+    look(R, held, events.splice(0)); for (const f of Object.values(found)) f.how ||= play.doing || 'by hand';
     if (![cam.x, cam.y, cam.z, G.pic.cam.fov].every(Number.isFinite)) bad('broken camera', '');
     else {
       const p = T.at(k.s).p, far = Math.hypot(cam.x - p[0], cam.y - k.y, cam.z - p[2]);
