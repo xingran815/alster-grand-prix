@@ -16,6 +16,10 @@ const use = (item, at) => (me, now, G) => { me.shield = false; if (now >= at && 
 const still = (p, l, fov) => { let s; return ({ t, me }) => { if (!t) s = me.s; return { p: [s + p[0], me.x + p[1], p[2], 'road'], look: [s + l[0], me.x + l[1], l[2], 'road'], fov }; }; }; // the player drives past the camera
 const whole = (at, fov) => ({ T, u }) => ({ p: [from(T, 'aug') + 566, -31 + u * 5, 7, 'road'], look: [from(T, 'aug') + at, 0, 20, 'road'], fov }); // the loop from its side
 
+const gap = (T, id) => T.gaps.find((g) => g.s0 > from(T, id));
+const lip = (d, x, h, fov) => ({ T }) => ({ p: [gap(T, 'may').s0 + d, x, h, 'road'], look: [0, 0.6, 0], fov }); // the player leaps past the camera
+const JUMP = (pre, dur, cam) => ({ month: 'may', at: 14, pre, dur, pack: [pre - 19.2, HUNT], sharp: 1, front: 0xffa040, clean: 1, cam }); // front: the lit edge of the ramp they leave from
+
 export const SHOTS = {
   // the first seconds
   leapHook: { month: 'may', at: 14, pre: 24.72, dur: 1.95, pack: [4, HUNT], sharp: 1, blur: 0.3, cam: go([-2.9, -0.5, -2.1], [-2.6, -1.2, -3.5], [0.5, 0.9, 0.9], [0.7, 1.2, 2], 60) },
@@ -27,10 +31,12 @@ export const SHOTS = {
   storm: { month: 'jan', at: 20, pre: 3.3, dur: 2, pack: [3.1, TRAIL], sharp: 0.4, clean: 1, cam: go([-2.6, 0.75, 4.2], [-1.2, 1.3, 5.6], [0.5, 0.8, 0], [0, 0.9, -2], 50) },
   alster: { month: 'jan', at: 14, pre: 9.5, dur: 4.15, pack: [2, AROUND], sharp: 1, cam: go([-6, 4.6, -9], [-1.5, 2.6, -7], [2, 0.5, 10], [1, 1.2, 14], 56) },
   kiez: { month: 'mar', at: 14, pre: 1.6, dur: 2.55, pack: [1.4, AROUND], sharp: 0.7 },
-  jump88: { month: 'mar', at: 14, pre: 11.78, dur: 3.05, pack: [4, AROUND], sharp: 0.6, front: 0x58a8ff, cam: go([0, 2.6, -7], [-1.7, 1.5, -6], [0, 1, 6], [0.4, 1, 6], 62) },
+  jump88: { month: 'mar', at: 14, pre: 12.3, dur: 4.05, pack: [4, AROUND], sharp: 0.6, clean: 1, speed: () => 1.12, cam: go([-1.5, 0.7, -4.6], [2.3, 2, -4.6], [0, 1.1, 6], [-0.3, 0.2, 6], 66) },
   marathon: { month: 'apr', at: 14, pre: 2, dur: 2.55, pack: [1.8, TRAIL], sharp: 0.7, cam: go([2.8, 0.8, 4], [2.2, 1.2, 6], [-0.6, 0.8, -1], [0, 0.8, -2], 52) },
   stadium: { month: 'may', at: 14, pre: 5.42, dur: 3.5, pack: [4.22, AROUND], sharp: 1, clean: 1 },
-  leap: { month: 'may', at: 14, pre: 23.46, dur: 3.5, pack: [4.2, HUNT], sharp: 1, front: 0xffa040, cam: go([-0.6, 2.4, -7.4], [-4.2, 0.9, -5.2], [0.2, 1, 6], [1.2, 1.2, 4], 60) },
+  launch: JUMP(23.65, 1.75, lip(12, -3.6, 1.2, 50)),
+  flight: JUMP(25.35, 3.05, go([-4.4, -1.2, 2.6], [-3.4, 1.6, -4.8], [0, 0.3, 0.6], [0.6, 0.6, 5], 58)),
+  landing: JUMP(28.05, 2.6),
   heat: { month: 'jun', at: 14, pre: 2, dur: 1.95, clean: 1, pack: [1.8, AROUND], sharp: 0.5 },
   tunnel: { month: 'jun', at: 14, pre: 11.4, dur: 1.95, clean: 1, stick: 1, pack: [2.5, AROUND], sharp: 0.5 },
   trucks: { month: 'jul', at: 14, pre: 5.45, dur: 1.95, pack: [3.45, TRAIL], sharp: 1, clean: 1, cam: go([2.2, 0.8, 4.6], [1.9, 0.8, 4.8], [-0.4, 0.4, -2], [-0.4, 0.4, -2], 62) },
@@ -39,7 +45,7 @@ export const SHOTS = {
   festival: { month: 'sep', at: 14, pre: 3.98, dur: 1.95, pack: [1.93, TRAIL], sharp: 0.7, clean: 1, cam: go([2.2, 1.2, 4], [-1.7, 1.5, 5], [0, 0.2, -1], [0, 0.1, -2], 56) },
   dive: { month: 'oct', at: 14, pre: 17.43, dur: 4.2, clean: 1, pack: [2.5, [[9, -3], [16, 2.6], [-20, 3.4], [24, 0.5], [-26, -2.4], [32, -3], [40, 3]]], sharp: 0.4 },
   shrink: { month: 'nov', at: 14, pre: 7.98, dur: 3.4, pack: [2.5, AROUND], sharp: 0.5 },
-  giants: { month: 'nov', at: 14, pre: 16.58, dur: 2.55, speed: () => 0.5, pack: [4.06, [[12, -3.2], [18, 2.6], [-40, 3.4], [26, 0.5], [-48, -2.4], [34, -3], [42, 3]]], sharp: 1, clean: 1, cam: go([0.4, 1.9, -5.8], [-0.4, 1.2, -4.8], [0, 1.4, 6], [0, 1.6, 6], 74), tall: () => ({ p: [2.6, 1.9, -7.5], look: [-3.4, 1.9, 3], fov: 62 }) },
+  giants: { month: 'nov', at: 14, pre: 16.35, dur: 2.55, pack: [4.06, [[12, -3.2], [18, 2.6], [-40, 3.4], [26, 0.5], [-48, -2.4], [34, -3], [42, 3]]], sharp: 1, clean: 1, cam: go([0.4, 1.9, -5.8], [-0.4, 1.2, -4.8], [0, 1.4, 6], [0, 1.6, 6], 74) },
   market: { month: 'dec', at: 14, pre: 16.25, dur: 2.55, pack: [2, AROUND], sharp: 0.9, blur: 0.4, items: 1, act: use('santa', -0.7), cam: go([-2.6, 1.7, -6], [-1.2, 2.6, -7.6], [0.4, 2, 8], [0, 2.4, 9], 60) },
   finish: { month: 'dec', at: 14, pre: 21.63, dur: 3.4, pack: [3, BEHIND], sharp: 1 },
   end: { month: 'dec', at: 14, pre: 27, dur: 6.9, pack: [8, BEHIND], sharp: 1, cam: ({ T, u, smooth }) => ({ p: [T.marks.finish + 30, -2.5 + 2.5 * smooth(u), 2.4 + 8 * smooth(u), 'road'], look: [T.marks.finish + 150, 0, 15 + 3 * smooth(u), 'road'], fov: 60 }) },

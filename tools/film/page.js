@@ -34,11 +34,11 @@ G.hooks.length = 0; G.hooks.push((type, d) => {
   if (on) film.log.push([+now.toFixed(3), type, d.type || '', d.id ?? '']); film.heard?.on(type, d);
 });
 
-// clean: no coins, presents or stars flying past the camera. front: the bare end of the ramp the player lands on gets a dark face with a lit edge.
+// clean: no coins, presents or stars flying past the camera. front: the bare end of the ramp the player leaves from gets a dark face with a lit edge.
 let faces = null;
 function dress() {
   const T = G.T, I = G.things.inst; for (const k in I) for (const m of I[k]) m.visible = !shot.clean; if (faces) { G.pic.scene.remove(faces); faces = null; } if (!shot.front) return;
-  const g = T.gaps.find((g) => g.s0 > G.race.me.s), f = T.at(g.s1, {}), q = document.createElement('canvas').getContext('2d'), w = f.hw * 2 + 1.4, at = (up, back) => V().fromArray(f.p).addScaledVector(V().fromArray(f.t), -back).add(V().set(0, up, 0));
+  const g = T.gaps.find((g) => g.s1 > G.race.me.s), f = T.at(g.s0 - 1, {}), q = document.createElement('canvas').getContext('2d'), w = f.hw * 2 + 1.4, at = (up, back) => V().fromArray(f.p).addScaledVector(V().fromArray(f.t), back).add(V().set(0, up, 0));
   q.canvas.width = 256; q.canvas.height = 256; const d = q.createLinearGradient(0, 0, 0, 256); d.addColorStop(0, '#10131c'); d.addColorStop(1, '#04060a'); q.fillStyle = d; q.fillRect(0, 0, 256, 256); q.fillStyle = '#1b2130'; for (let i = 0; i < 9; i++) q.fillRect(i * 31, 0, 3, 256); for (let i = 0; i < 48; i++) { q.fillStyle = (i + (i / 24 | 0)) % 2 ? '#0c0d10' : '#e8e4da'; q.fillRect(i % 24 * 10.7, (i / 24 | 0) * 11, 10.7, 11); }
   faces = new THREE.Group(); const tex = new THREE.CanvasTexture(q.canvas); tex.colorSpace = THREE.SRGBColorSpace; const face = new THREE.Mesh(new THREE.PlaneGeometry(w, 16), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })), edge = new THREE.Mesh(new THREE.BoxGeometry(w, 0.12, 0.12), new THREE.MeshBasicMaterial({ color: new THREE.Color(shot.front).multiplyScalar(2.5) }));
   face.position.copy(at(-8, 0.5)); edge.position.copy(at(0, 0.5)); for (const m of [face, edge]) { m.lookAt(m.position.clone().sub(V().set(f.t[0], 0, f.t[2]))); faces.add(m); } G.pic.scene.add(faces);
