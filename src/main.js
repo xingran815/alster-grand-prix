@@ -24,12 +24,17 @@ const keep = (id) => { if (!save.eggs.includes(id)) { save.eggs.push(id); store(
 const opts = save.opts; if (H.has('driver')) opts.driver = H.get('driver'); opts.driver = pick(opts.driver, 7); if (Object.hasOwn(LEVELS, H.get('level'))) opts.level = H.get('level'); if (!Object.hasOwn(LEVELS, opts.level)) opts.level = 'normal';
 let month = Math.max(0, MONTHS.findIndex((m) => m.id === H.get('month'))), at = H.has('at') ? pick(H.get('at'), 3000) : undefined, G, pic, hud, how = {}, last = 0, wait = 0;
 
+// Every race starts in January. Debug mode (#debug in the address, or five seconds on the name of the game) lets testers choose the month.
+function debug(on) { document.body.classList.toggle('debugging', on); if (!on) { $('month').querySelector('button')?.click(); month = 0; at = undefined; } }
+debug(['debug', 'month', 'at'].some((k) => H.has(k)));
+
 // The best moment of a race becomes a picture on the results page.
 const photo = { canvas: Object.assign(document.createElement('canvas'), { width: 640, height: 360 }), best: 0, due: null, text: '' };
 const MOMENT = { leap: [2, 1.1, 'Over the rooftops'], fahrt: [3, 0.7, 'Volle Fahrt'], dive: [4, 1.6, 'Under water at the Fischmarkt'], row: [5, 0.7, 'Three roofs in one go'], goal: [6, 0.5, 'Goal!'], slip: [6, 0.9, 'Hamburg, 1960'], melody: [6, 0.4, 'The street plays along'], porpoise: [8, 1, 'Someone else jumped too'], swan: [7, 0.9, 'Her Majesty was not amused'], rat: [7, 0.9, 'A friend in the tunnel'], hossa: [7, 0.5, 'Hossa!'] };
 function moment(type, d) { const m = type === 'dive' ? MOMENT.dive : type === 'ev' && d.id === 0 && MOMENT[d.type === 'egg' ? d.name : d.type]; if (m && m[0] > Math.max(photo.best, photo.due?.[0] || 0)) photo.due = [...m]; }
+function expose() { const v = $('view'), a = 16 / 9, w = Math.min(v.width, v.height * a), h = w / a; photo.canvas.getContext('2d').drawImage(v, (v.width - w) / 2, (v.height - h) / 2, w, h, 0, 0, 640, 360); }
 function snap(dt) {
-  const q = photo.due; if (!q || (q[1] -= dt) > 0) return; photo.due = null; photo.best = q[0]; photo.text = q[2]; const v = $('view'), a = 16 / 9, w = Math.min(v.width, v.height * a), h = w / a; photo.canvas.getContext('2d').drawImage(v, (v.width - w) / 2, (v.height - h) / 2, w, h, 0, 0, 640, 360);
+  const q = photo.due; if (!q || (q[1] -= dt) > 0) return; photo.due = null; photo.best = q[0]; photo.text = q[2]; expose();
 }
 const check = new Check(), audio = new GameAudio('audio/'), sound = () => { audio.set(opts.sound ? { music: 1, sfx: 1 } : { music: 0, sfx: 0 }); for (const id of ['sound', 'sound2']) { $(id).textContent = opts.sound ? 'Sound on' : 'Sound off'; $(id).setAttribute('aria-pressed', opts.sound); } };
 const mute = () => { opts.sound = !opts.sound; sound(); store(); };
@@ -75,24 +80,28 @@ function choice(id, list, now, set) {
 function menus() {
   const lv = Object.keys(LEVELS); choice('driver', DRIVERS.map((d) => [d.name, d.body]), opts.driver, (i) => { opts.driver = i; store(); title(); }); choice('level', lv.map((l) => [LEVELS[l].name]), lv.indexOf(opts.level), (i) => { opts.level = lv[i]; store(); title(); }); choice('month', MONTHS.map((m) => [m.short || m.name.slice(0, 3)]), month, (i) => { month = i; at = undefined; });
   const on = (id, fn) => $(id).addEventListener('click', () => { audio.ui('select'); fn(); });
-  on('start', () => race()); on('cruise', () => race(true)); on('sound', mute); on('sound2', mute); on('check-on', () => { check.on = !check.on; $('check-on').textContent = `Performance check ${check.on ? 'on' : 'off'}`; $('check-on').setAttribute('aria-pressed', check.on); document.body.classList.toggle('checking', check.on); }); for (const id of ['check-now', 'check-end']) on(id, report); on('show-help', () => sheet('help')); for (const id of ['show-finds', 'res-finds']) on(id, () => { hud.finds(); sheet('finds'); }); let taps = []; document.querySelector('h1').addEventListener('click', (e) => { taps = [...taps.filter((t) => e.timeStamp - t < 4000), e.timeStamp]; if (taps.length < 5) return; taps = []; G.bread = !G.bread; if (G.bread) { hud.found.add('bread'); keep('bread'); } audio.ui('select'); title(); }); for (const id of ['show-year', 'res-year']) on(id, () => sheet('facts')); on('reload', () => location.reload()); on('resume', resume); on('restart', () => race(how.cruise)); on('again', () => { if (performance.now() - shown > 700) race(how.cruise); }); on('quit', title); on('menu', title); for (const b of document.querySelectorAll('.close')) b.addEventListener('click', () => sheet(null));
+  on('start', () => race()); on('cruise', () => race(true)); on('sound', mute); on('sound2', mute); on('check-on', () => { check.on = !check.on; $('check-on').textContent = `Performance check ${check.on ? 'on' : 'off'}`; $('check-on').setAttribute('aria-pressed', check.on); document.body.classList.toggle('checking', check.on); }); for (const id of ['check-now', 'check-end']) on(id, report); on('show-help', () => sheet('help')); for (const id of ['show-finds', 'res-finds']) on(id, () => { hud.finds(); sheet('finds'); }); let taps = [], hold; const h1 = document.querySelector('h1'); h1.addEventListener('pointerdown', () => { clearTimeout(hold); hold = setTimeout(() => { audio.ui('select'); debug(!document.body.classList.contains('debugging')); }, 5000); }); for (const e of ['pointerup', 'pointerleave', 'pointercancel']) h1.addEventListener(e, () => clearTimeout(hold)); h1.addEventListener('click', (e) => { taps = [...taps.filter((t) => e.timeStamp - t < 4000), e.timeStamp]; if (taps.length < 5) return; taps = []; G.bread = !G.bread; if (G.bread) { hud.found.add('bread'); keep('bread'); } audio.ui('select'); title(); }); for (const id of ['show-year', 'res-year']) on(id, () => sheet('facts')); on('reload', () => location.reload()); on('resume', resume); on('restart', () => race(how.cruise)); on('again', () => { if (performance.now() - shown > 700) race(how.cruise); }); on('quit', title); on('menu', title); for (const b of document.querySelectorAll('.close')) b.addEventListener('click', () => sheet(null));
   addEventListener('keydown', (e) => { if (e.code === 'Enter' && !e.repeat && G.screen === 'title' && (document.activeElement === document.body || document.activeElement.matches('[role=radio]')) && !document.querySelector('.sheet.open')) { audio.ui('select'); e.stopImmediatePropagation(); race(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 }
 
 // The number of pixels follows the pace: fewer at once when pictures come late, more again when it has been calm. The sharp picture itself
 // goes only when fewer pixels are not enough, and comes back later. When the browser holds the pace at 30 pictures a second (low power mode)
-// or at 50, fewer pixels change nothing: then the first size comes back.
-const pace = { n: 0, t: 0, cuts: 0, limit: 19, good: 0, top: 1, first: 1, late: 0, slow: 0, best: 0, rest: 10, calm: 0, wait: 8, fast: false, slip: 0 };
+// or at 50, or when the shapes are the work and not the pixels, fewer pixels change nothing: then the first size comes back.
+const pace = { n: 0, t: 0, cuts: 0, limit: 19, good: 0, top: 1, first: 1, late: 0, slow: 0, best: 0, rest: 10, calm: 0, wait: 8, fast: false, slip: 0, falls: 0, from: null };
+function fall(size) { const p = pace; p.calm = p.cuts = p.slow = 0; p.from = null; p.limit = 19; if (++p.falls > 1) p.best = pic.q - 1; /* back and forth is worse than staying */ pic.quality(pic.q - 1); size(p.first); }
 function ease(dt) {
   if (G.screen !== 'race' || H.has('q')) { pace.n = pace.t = pace.late = 0; return; } const p = pace; if (dt > 0.05 && ++p.late < 3) return; if (dt <= 0.05) p.late = 0; /* a single hitch says nothing */ p.n++; p.t += Math.min(dt, 0.3); if (p.t < 1) return;
-  const ms = (p.t / p.n) * 1000, low = Q.phone ? 0.5 : 0.6, size = (v) => { if (Math.abs(v - pic.scale) > 0.01) { pic.scale = v; pic.resize(); } Q.near = clamp(v / 0.8, 0.6, 1) * (Q.phone ? 0.9 : 1); }; p.n = p.t = 0;
+  const ms = (p.t / p.n) * 1000, low = Q.phone ? (pic.q ? 0.5 : 0.62) : 0.6, size = (v) => { if (Math.abs(v - pic.scale) > 0.01) { pic.scale = v; pic.resize(); } Q.near = clamp(v / 0.8, 0.6, 1) * (Q.phone ? 0.9 : 1); }; p.n = p.t = 0;
   if (ms > p.limit) {
+    const f = p.from; if (f && pic.scale < f.v * 0.82) { p.from = null; if (ms > f.ms * 0.9 && ms > 17.4) { // a third of the pixels gone and nothing won
+      p.good = p.cuts = 0; if (pic.q && ms > 24) return fall(size); p.limit = ms * 1.2; size(f.v); return;
+    } }
     if (p.good < 0) { p.top = Math.max(low, pic.scale * 0.94); p.wait *= 4; } p.good = 0; if (ms < 23 && !p.slip++) return; /* a new size costs a pause itself: not for one uneven second */ p.slip = 0; p.cuts++; const held = !p.fast && (Math.abs(ms / 33.4 - 1) < 0.04 || Math.abs(ms / 20 - 1) < 0.03);
     if (p.cuts > 2 && held) { p.limit = ms * 1.15; p.cuts = p.slow = 0; size(p.first); } // two cuts changed nothing
-    else if (pic.scale > low + 0.01) size(Math.max(low, pic.scale * clamp(Math.sqrt(16 / ms), 0.72, 0.9))); else if (pic.q && ms > (Q.phone ? 32 : 28) && (p.slow += ms > 45 ? 2 : 1) > 3) { p.calm = 0; pic.quality(pic.q - 1); size(p.first); p.cuts = p.slow = 0; }
+    else if (pic.scale > low + 0.01) { p.from ||= { v: pic.scale, ms }; size(Math.max(low, pic.scale * clamp(Math.sqrt(16 / ms), 0.72, 0.9))); } else if (pic.q && ms > (Q.phone ? 25 : 28) && (p.slow += ms > 45 ? 2 : 1) > 3) fall(size);
   } else {
-    p.cuts = p.slip = 0; p.slow = Math.max(0, p.slow - 1); if (ms > 17.4) return; p.limit = 19; p.fast = true; p.good++; p.calm++; p.top = Math.min(1, p.top + 0.012);
+    p.cuts = p.slip = 0; p.from = null; p.slow = Math.max(0, p.slow - 1); if (ms > 17.4) return; p.limit = 19; p.fast = true; p.good++; p.calm++; p.top = Math.min(1, p.top + 0.012);
     if (pic.q < p.best && p.calm > p.rest) { p.good = p.calm = 0; p.rest *= 2; pic.quality(p.best); size(low); } else if (p.good > p.wait && pic.scale < p.top - 0.02) { p.good = -2; size(Math.min(p.top, pic.scale * 1.1)); }
   }
 }
@@ -119,14 +128,14 @@ async function start() {
   // The next page needs the memory at once: hand it back instead of waiting for the browser to tidy up.
   addEventListener('pagehide', (e) => { note('loading', ''); if (e.persisted && !Q.phone) return; note('left', String(Date.now())); lost.now = true; audio.ctx?.close().catch(() => {}); audio.files.clear(); if (pic) { pic.free(); pic.r.getContext().getExtension('WEBGL_lose_context')?.loseContext(); } });
   addEventListener('pageshow', (e) => { if (e.persisted && lost.now) location.reload(); });
-  if (Q.phone = matchMedia('(pointer: coarse)').matches) { const ago = Date.now() - note('left'); const hold = (H.has('wait') ? pick(H.get('wait'), 60) : 6) * 1000; if (ago >= 0 && ago < hold) await new Promise((r) => setTimeout(r, hold - ago)); } // loaded again: give a phone the time to clear the old page
+  if (Q.phone = matchMedia('(pointer: coarse)').matches) { const ago = Date.now() - note('left'), hold = (H.has('wait') ? pick(H.get('wait'), 60) : 3) * 1000; Q.tiny = !!note('left'); if (ago >= 0 && ago < hold) await new Promise((r) => setTimeout(r, hold - ago)); } // loaded again: Safari keeps the old page's memory as long as the tab lives, so this time with smaller pictures
   if (note('loading')) note('light', '1'); note('loading', '1'); const light = note('light');
   if (!window.DecompressionStream) throw new Error('no DecompressionStream');
   const text = $('load-text'), bar = (p, t) => { $('load').style.setProperty('--p', `${p}%`); if (t) text.textContent = t; return new Promise((r) => { if (!lost.now) setTimeout(r); }); }; // without its picture the load stops here
   const small = Q.phone; Q.level = H.has('q') ? pick(H.get('q'), 2) : (small ? 1 : 2) - (light ? 1 : 0); Q.crowd = [0.45, 0.75, 1][Q.level];
-  document.body.classList.toggle('low', innerHeight < 460); pic = new Picture($('view')); if (small) { pic.scale = pace.first = Q.level ? 0.75 : 1; Q.near = 0.9; } setAniso(small ? 4 : Q.level ? 8 : 2); pace.best = Q.level; initMaterials(); await Game.files((p) => bar(p * 45, 'Opening the calendar')); pic.init();
+  Q.tiny ||= small && !!light; document.body.classList.toggle('low', innerHeight < 460); pic = new Picture($('view')); if (small) { pic.scale = pace.first = Q.level ? 0.75 : 1; Q.near = 0.9; } setAniso(small ? 4 : Q.level ? 8 : 2); pace.best = Q.level; initMaterials(); await Game.files((p) => bar(p * 45, 'Opening the calendar')); pic.init();
   G = new Game(pic, buildCourse()); G.hooks.push((type, d) => { if (type === 'ev') { hud.event(d); if (d.type === 'egg') keep(d.name); if (d.type === 'memory' && d.id === 0 && !save.stars.includes(CAL[d.month])) { save.stars.push(CAL[d.month]); store(); } } if (G.screen === 'race') moment(type, d); if (G.screen !== 'title') audio.on(type, d); });
-  hud = new Hud(); hud.found = new Set(save.eggs); menus(); sound(); window.G = G; await G.load((p, name) => bar(45 + p * 55, name), () => { title(); screen('load'); });
+  hud = new Hud(); hud.found = new Set(save.eggs); menus(); sound(); window.G = G; await G.load((p, name) => bar(45 + p * 55, name), () => { title(); screen('load'); }); G.render(); expose(); /* the first photo costs a phone a second: not in the race */
   const resize = () => { document.body.classList.toggle('low', innerHeight < 460); pic.resize(); if (G.screen === 'pause') G.render(); }; addEventListener('resize', resize); resize(); screen('title'); if (H.has('go')) race(H.has('cruise')); window.ready = 1; note('loading', ''); requestAnimationFrame(loop);
 }
 start().catch((e) => { console.error(e); note('loading', ''); if (lost.now || pic?.r.getContext().isContextLost()) return; $('load-text').textContent = 'The game could not start. It needs a current browser: Chrome, Edge, Firefox, or Safari from iOS 16.4 or macOS 13.3. If yours is current, check your connection and load the page again.'; });

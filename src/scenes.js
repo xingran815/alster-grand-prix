@@ -370,8 +370,15 @@ function winterdom(c) {
 }
 // Miniatur Wunderland from the height of a model figure.
 function parts(c, fn) { const B = new Batch(), g = new THREE.Group(); B.ctx = c; fn(B); B.build(g); return g.children.map((m) => [m.geometry, m.material]); }
-// The same model many times over: list of [matrix, colour].
-function scatter(c, ps, list, shadow = true) { for (const [g, m] of ps) { const I = new THREE.InstancedMesh(g, m, list.length); list.forEach(([mx, col], i) => { I.setMatrixAt(i, mx); I.setColorAt(i, new THREE.Color(col)); }); I.castShadow = shadow; I.receiveShadow = true; I.frustumCulled = false; I.name = 'scatter'; c.g.add(I); } }
+// The same model many times over: list of [matrix, colour]. Many heavy ones go into squares of 110 m, so that only those in view are drawn.
+function scatter(c, ps, list, shadow = true) {
+  if (list.length > 23 && ps.reduce((n, [g]) => n + (g.index || g.attributes.position).count, 0) * list.length > 60000) {
+    const cells = {}; for (const q of list) { const e = q[0].elements; (cells[`${Math.floor(e[12] / 110)},${Math.floor(e[14] / 110)}`] ||= []).push(q); }
+    for (const k in cells) some(c, ps, cells[k], shadow, true); return;
+  }
+  some(c, ps, list, shadow, false);
+}
+function some(c, ps, list, shadow, cull) { for (const [g, m] of ps) { const I = new THREE.InstancedMesh(g, m, list.length); list.forEach(([mx, col], i) => { I.setMatrixAt(i, mx); I.setColorAt(i, new THREE.Color(col)); }); I.castShadow = shadow; I.receiveShadow = true; I.name = 'scatter'; if (I.frustumCulled = cull) { I.computeBoundingSphere(); I.boundingSphere.radius += 1; } c.g.add(I); } }
 let _fr; function frondMat() { // left half of the picture: a fern frond, right half: a broad leaf
   if (_fr) return _fr; const g = TX.pen(512, 512), cv = g.canvas; g.lineCap = 'round'; for (let i = 0; i < 40; i++) { const y = 506 - i * 12.6, l = 118 * Math.sin(Math.min(1, (i + 5) / 14) * 1.57) * (1 - (i / 41) ** 2.2) + 4; for (const e of [-1, 1]) { const v = 150 + ((i * 37) % 60); g.fillStyle = `rgb(${v * 0.86},${v},${v * 0.6})`; g.beginPath(); g.moveTo(128, y); g.quadraticCurveTo(128 + e * l * 0.5, y - 16, 128 + e * l, y - 14); g.quadraticCurveTo(128 + e * l * 0.5, y + 1, 128, y + 7); g.fill(); } } g.strokeStyle = '#8a8a50'; g.lineWidth = 5; g.beginPath(); g.moveTo(128, 510); g.lineTo(128, 10); g.stroke();
   g.fillStyle = '#c8e090'; g.beginPath(); g.moveTo(384, 508); g.bezierCurveTo(230, 380, 270, 120, 384, 4); g.bezierCurveTo(498, 120, 538, 380, 384, 508); g.fill(); g.lineWidth = 3; for (let i = 0; i < 26; i++) for (const e of [-1, 1]) { g.strokeStyle = i % 2 ? 'rgba(60,90,30,.5)' : 'rgba(240,255,190,.5)'; g.beginPath(); g.moveTo(384, 490 - i * 18); g.quadraticCurveTo(384 + e * 50, 470 - i * 18, 384 + e * 105, 430 - i * 18); g.stroke(); } g.strokeStyle = '#eef6c0'; g.lineWidth = 7; g.beginPath(); g.moveTo(384, 510); g.lineTo(384, 12); g.stroke();
