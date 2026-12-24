@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { lean, leanShadowPass, mirrorPass } from './lean.js';
 import { M, U, Q, FRONTS, freed } from './gfx.js';
 import { skyline } from './textures.js';
-import { lerp } from './util.js';
+import { clamp, lerp } from './util.js';
 import { ENV } from './scenes.js';
 import { L, HDR, AO_FS } from './light.js';
 import { setWindows } from './buildings.js';
@@ -57,7 +57,7 @@ export class Picture {
   // Light and weather between two months, w = 0..1. ha, hb: heading of the road, which the sun is placed by.
   // Two suns far apart do not wander: one goes behind the clouds, the other comes out.
   blend(a, b, w, ha, hb = ha) {
-    if (this.key === a + b + ha + w) return; this.key = a + b + ha + w; this.mix(this.env, a, b, w, ha, hb, this.sunDir); this.apply();
+    const now = a + b + ha + w + (this.env.clear ?? 1).toFixed(3); if (this.key === now) return; this.key = now; this.mix(this.env, a, b, w, ha, hb, this.sunDir); this.apply();
     const n = Q.phone ? 2 : [2, 4, 6][this.q ?? 2], k = Math.round(w * n), key = k ? k === n ? b : `${a}>${b}${k}` : a; if (key === this.envName) return; this.envName = key; if (Q.phone) { this.scene.environment = (this.envs[key] ||= this.bake(a, b, k / n, ha, k ? hb : ha)).texture; return; } /* small ones, all made before the start */ const old = this.half; this.half = null;
     if (k % n) this.half = this.bake(a, b, k / n, ha, hb); const pure = k ? b : a; this.scene.environment = (this.half || this.envs[pure] || (this.envs[pure] = this.bake(pure, pure, 0, k ? hb : ha))).texture; if (old) old.dispose();
   }
@@ -72,8 +72,8 @@ export class Picture {
     C.copy(e.hor).lerp(e.fog, 0.5); if (n) u.k.value.setRGB(0.3, 0.27, 0.26).add(C.multiplyScalar(0.25)); else u.k.value.copy(C).multiplyScalar(1.3); const rt = this.pm.fromScene(this.skyScene, 0, 0.1, 100); this.env = keep; this.flash = flash; this.sunDir.copy(sun); this.apply(); return rt;
   }
   apply() {
-    const e = this.env, s = this.su; s.uTop.value = e.top; s.uMid.value = e.mid; s.uHor.value = e.hor; s.uFog.value = e.fog; s.uSunC.value = e.sunC; s.uCloud.value = e.cloud; s.uStars.value = e.stars; s.uSunI.value = e.sunI; s.uLineA.value = 1 - e.stage; this.scene.fog.color.copy(e.fog); this.scene.fog.density = e.dens; this.sun.color.copy(e.sunC); this.sun.intensity = e.sunI + this.flash * 5; this.hemi.color.copy(e.hs); this.hemi.groundColor.copy(e.hg); this.hemi.intensity = e.hemi * 1.35 + this.flash * 1.5; s.uFlash.value = this.flash;
-    for (const k of FRONTS) M['f_' + k].emissiveIntensity = e.win; M.lights.uniforms.uFog.value = e.dens; U.night.value = e.night; setWindows(e.win * 0.62); PROP.glow.value = 0.35 + e.night * 0.75; L.uLampK.value = e.night * 1.1 + 0.05;
+    const e = this.env, s = this.su; s.uTop.value = e.top; s.uMid.value = e.mid; s.uHor.value = e.hor; s.uFog.value = e.fog; s.uSunC.value = e.sunC; s.uCloud.value = e.cloud; s.uStars.value = e.stars; s.uSunI.value = e.sunI; s.uLineA.value = (1 - e.stage) * clamp(((e.clear ?? 1) - 0.5) * 2); /* no painted skyline behind the real one */ this.scene.fog.color.copy(e.fog); this.scene.fog.density = e.dens * (e.clear ?? 1); this.sun.color.copy(e.sunC); this.sun.intensity = e.sunI + this.flash * 5; this.hemi.color.copy(e.hs); this.hemi.groundColor.copy(e.hg); this.hemi.intensity = e.hemi * 1.35 + this.flash * 1.5; s.uFlash.value = this.flash;
+    for (const k of FRONTS) M['f_' + k].emissiveIntensity = e.win; M.lights.uniforms.uFog.value = e.dens * (e.clear ?? 1); U.night.value = e.night; setWindows(e.win * 0.62); PROP.glow.value = 0.35 + e.night * 0.75; L.uLampK.value = e.night * 1.1 + 0.05;
   }
   weather() {
     const n = 5200, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const a = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) a[i] = Math.random(); g.setAttribute('d', new THREE.InstancedBufferAttribute(a, 4));

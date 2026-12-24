@@ -8,7 +8,7 @@ import { bytes, rng, TAU, clamp, lerp } from './util.js';
 
 // ---- Surfaces ---------------------------------------------------------------
 const STUCCO = 0, BRICK = 1, CLINKER = 2, ASHLAR = 3, TUFF = 4, SLATE = 5, CLAY = 6, COPPER = 7, PAINT = 8, CONC = 9, SNOW = 10, WOOD = 11, OLD = 12, ZIG = 13, RUST = 14, GLAZE = 15;
-const WIN = 32, SHOP = 33, ORN = 34, SIGN = 35, GLOW = 36, CLOTH = 37, METAL = 38, IRON = 40;
+const WIN = 32, SHOP = 33, ORN = 34, SIGN = 35, GLOW = 36, CLOTH = 37, METAL = 38, SKIN = 39, IRON = 40, DISCS = 41; // skin: coated glass that shows the evening sky, discs: a roof of white sequins
 const SIZE = [3, 1.9, 2.2, 3.8, 4, 3, 3, 3, 1.5, 3, 2, 2, 2.4, 2.2, 2.4, 1.2];
 // Colour slots: 0 as given, 1 wall colour of the house, 2 lighter trim, 3 accent. Groups can be switched off per house.
 const WALL = 1, TRIM = 2, ACC = 3, G_AWN = 1 << 3, G_XMAS = 2 << 3, G_BLADE = 3 << 3, G_SNOW = 4 << 3, G_BALC = 5 << 3;
@@ -95,23 +95,25 @@ class Geo {
   }
 }
 const sl = (p, i) => { const dr = p[i + 1][0] - p[i][0], dh = p[i + 1][1] - p[i][1], l = Math.hypot(dr, dh) || 1; return [dh / l, -dr / l]; };
-const rise = (h) => (h.arch === 'seg' ? h.w * 0.16 : h.w / 2);
-function arcPts(h, n) { const r = rise(h), w = h.w / 2, R = (w * w + r * r) / (2 * r), cy = h.y + h.h - R, a = Math.asin(Math.min(1, w / R)), o = []; for (let i = 0; i <= n; i++) { const t = -a + (2 * a * i) / n; o.push([h.x - Math.sin(t) * R, cy + Math.cos(t) * R]); } return o; }
+const rise = (h) => (h.arch === 'seg' ? h.w * 0.16 : h.arch === 'point' ? h.w * 0.94 : h.w / 2);
+function arcPts(h, n) { if (h.arch === 'point') return pointed(h, n); const r = rise(h), w = h.w / 2, R = (w * w + r * r) / (2 * r), cy = h.y + h.h - R, a = Math.asin(Math.min(1, w / R)), o = []; for (let i = 0; i <= n; i++) { const t = -a + (2 * a * i) / n; o.push([h.x - Math.sin(t) * R, cy + Math.cos(t) * R]); } return o; }
+
+function pointed(h, n) { const w = h.w, r = rise(h), R = (w * w / 4 + r * r) / w, a = Math.asin(r / R), y = h.y + h.h - r, o = []; for (let i = 0; i <= n; i++) { const s = i * 2 <= n ? 1 : -1, t = a * (s > 0 ? i : n - i) * 2 / n; o.push([h.x + s * (Math.cos(t) * R - R + w / 2), y + Math.sin(t) * R]); } return o; }
 
 // ---- Facade parts -----------------------------------------------------------
 // Bar patterns drawn on the glass: 0 cross with transom, 1 the same with small upper panes, 2 small panes, 3 single, 4 three wings, 5 curtain wall, 6 wide bars of the twenties, 7 shop
 const FRAMES = [0xe9e6dd, 0x2b4a3a, 0x4a3222, 0x2a2f34, 0x5a2020, 0xffffff, 0xaab2b8];
 // kind: 0 flat, 1 office, 2 stairs, 3 none lit
-function glass(g, x, y, w, h, z, pat = 0, fr = 0, kind = 0, m = WIN, nx = 1, ny = 1) { g.id = g.nid = (g.nid * 7 + 13) % 251; g.m = m; g.c = [clamp(Math.round((w / nx) * 16), 1, 255), clamp(Math.round((h / ny) * 16), 1, 255), pat + kind * 16, fr]; const s = g.s; g.s = 0; g.poly([[x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y + h, z], [x - w / 2, y + h, z]], [[0, 0], [nx, 0], [nx, ny], [0, ny]]); g.id = 0; g.s = s; }
+function glass(g, x, y, w, h, z, pat = 0, fr = 0, kind = 0, m = WIN, nx = 1, ny = 1, arc = null) { g.id = g.nid = (g.nid * 7 + 13) % 251; g.m = m; g.c = [clamp(Math.round((w / nx) * 16), 1, 255), clamp(Math.round((h / ny) * 16), 1, 255), pat + kind * 16, fr]; const s = g.s; g.s = 0; if (arc) { const p = [[x - w / 2, y], [x + w / 2, y], ...arc]; g.poly(p.map((q) => [q[0], q[1], z]), p.map((q) => [(q[0] - x) / w + 0.5, (q[1] - y) / h])); } else g.poly([[x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y + h, z], [x - w / 2, y + h, z]], [[0, 0], [nx, 0], [nx, ny], [0, ny]]); g.id = 0; g.s = s; }
 // A complete window. o: { arch, d reveal, sur architrave width, sill, hood, pat, fr, kind, trim: [mat, col, slot] }
 function win(g, h, o = {}) {
   const { x, y, w } = h, H = h.h, d = o.d ?? 0.2, z = o.z ?? 0, L = g.lod, trim = o.trim, x0 = x - w / 2, x1 = x + w / 2, rs = h.arch ? rise(h) : 0, wm = [g.m, g.c, g.s];
-  if (o.bare) ; else if (!L) { g.reveal(h, z, d); glass(g, x, y, w, H, z - d, o.pat ?? 0, o.fr ?? 0, o.kind ?? 0); if ((o.pat ?? 0) < 2) { const t = 0.05, a = z - d, b = a + 0.055, ty = y + H * 0.68; g.mat(PAINT, FRAMES[o.fr ?? 0], o.fr === 5 ? ACC : 0); g.box(x0, y, a, x0 + t, y + H - rs, b, 'BLTD'); g.box(x1 - t, y, a, x1, y + H - rs, b, 'BRTD'); g.box(x0 + t, y, a, x1 - t, y + 0.07, b, 'BLRD'); if (!h.arch) g.box(x0 + t, y + H - t, a, x1 - t, y + H, b, 'BLRT'); g.box(x0 + t, ty - 0.045, a, x1 - t, ty + 0.045, b + 0.03, 'BLR'); g.box(x - 0.045, y + 0.07, a, x + 0.045, ty - 0.045, b + 0.015, 'BTD'); g.box(x - 0.03, ty + 0.045, a, x + 0.03, y + H - (h.arch ? 0.05 : t), b, 'BTD'); } } else glass(g, x, y, w, H, z + 0.015, o.pat ?? 0, o.fr ?? 0, o.kind ?? 0);
+  if (o.bare) ; else if (!L) { g.reveal(h, z, d); glass(g, x, y, w, H, z - d, o.pat ?? 0, o.fr ?? 0, o.kind ?? 0); if ((o.pat ?? 0) < 2) { const t = 0.05, a = z - d, b = a + 0.055, ty = y + H * 0.68; g.mat(PAINT, FRAMES[o.fr ?? 0], o.fr === 5 ? ACC : 0); g.box(x0, y, a, x0 + t, y + H - rs, b, 'BLTD'); g.box(x1 - t, y, a, x1, y + H - rs, b, 'BRTD'); g.box(x0 + t, y, a, x1 - t, y + 0.07, b, 'BLRD'); if (!h.arch) g.box(x0 + t, y + H - t, a, x1 - t, y + H, b, 'BLRT'); g.box(x0 + t, ty - 0.045, a, x1 - t, ty + 0.045, b + 0.03, 'BLR'); g.box(x - 0.045, y + 0.07, a, x + 0.045, ty - 0.045, b + 0.015, 'BTD'); g.box(x - 0.03, ty + 0.045, a, x + 0.03, y + H - (h.arch ? 0.05 : t), b, 'BTD'); } } else if (h.arch && h.arch !== 'seg' && L < 2) { glass(g, x, y, w, H, z + 0.015, o.pat ?? 0, o.fr ?? 0, o.kind ?? 0, WIN, 1, 1, arcPts(h, 6)); } else glass(g, x, y, w, H, z + 0.015, o.pat ?? 0, o.fr ?? 0, o.kind ?? 0);
   if (L > 1) { [g.m, g.c, g.s] = wm; return; }
   const s = o.sur ?? 0, t = o.surD ?? 0.07; g.mat(...trim);
   if (s) {
-    if (h.arch && !L) { const c = arcPts(h, 10), cc = arcPts({ ...h, x, y: h.y, w: w + 2 * s, h: H + s, arch: h.arch }, 10); for (let i = 0; i + 1 < c.length; i++) { g.poly([[c[i][0], c[i][1], z + t], [cc[i][0], cc[i][1], z + t], [cc[i + 1][0], cc[i + 1][1], z + t], [c[i + 1][0], c[i + 1][1], z + t]]); g.poly([[cc[i][0], cc[i][1], z + t], [cc[i][0], cc[i][1], z], [cc[i + 1][0], cc[i + 1][1], z], [cc[i + 1][0], cc[i + 1][1], z + t]]); g.poly([[c[i][0], c[i][1], z], [c[i][0], c[i][1], z + t], [c[i + 1][0], c[i + 1][1], z + t], [c[i + 1][0], c[i + 1][1], z]]); } } else g.box(x0 - s, y + H, z, x1 + s, y + H + s, z + t, 'B');
-    const ye = h.arch && !L ? y + H - rs + (h.arch === 'seg' ? 0.04 : 0) : y + H; g.box(x0 - s, y, z, x0, ye, z + t, 'BTD'); g.box(x1, y, z, x1 + s, ye, z + t, 'BTD'); if (!L && s > 0.12) { g.box(x0 - s, y, z + t, x0 - s + 0.05, ye, z + t + 0.035, 'BTD'); g.box(x1 + s - 0.05, y, z + t, x1 + s, ye, z + t + 0.035, 'BTD'); }
+    const bow = h.arch && (!L || h.arch !== 'seg'); if (bow) { const n = L ? 6 : 10, c = arcPts(h, n), cc = arcPts({ ...h, x, y: h.y, w: w + 2 * s, h: H + s, arch: h.arch }, n); for (let i = 0; i + 1 < c.length; i++) { g.poly([[c[i][0], c[i][1], z + t], [cc[i][0], cc[i][1], z + t], [cc[i + 1][0], cc[i + 1][1], z + t], [c[i + 1][0], c[i + 1][1], z + t]]); if (L) continue; g.poly([[cc[i][0], cc[i][1], z + t], [cc[i][0], cc[i][1], z], [cc[i + 1][0], cc[i + 1][1], z], [cc[i + 1][0], cc[i + 1][1], z + t]]); g.poly([[c[i][0], c[i][1], z], [c[i][0], c[i][1], z + t], [c[i + 1][0], c[i + 1][1], z + t], [c[i + 1][0], c[i + 1][1], z]]); } } else g.box(x0 - s, y + H, z, x1 + s, y + H + s, z + t, 'B');
+    const ye = bow ? y + H - rs + (h.arch === 'seg' ? 0.04 : 0) : y + H; g.box(x0 - s, y, z, x0, ye, z + t, 'BTD'); g.box(x1, y, z, x1 + s, ye, z + t, 'BTD'); if (!L && s > 0.12) { g.box(x0 - s, y, z + t, x0 - s + 0.05, ye, z + t + 0.035, 'BTD'); g.box(x1 + s - 0.05, y, z + t, x1 + s, ye, z + t + 0.035, 'BTD'); }
   }
   if (o.sill !== false) { const e = s + 0.06; g.box(x0 - e, y - 0.13, z - (L ? 0 : 0.02), x1 + e, y, z + 0.17, 'B'); if (!L && o.cons) for (const q of [x0 - s + 0.02, x1 + s - 0.18]) g.box(q, y - 0.36, z, q + 0.16, y - 0.13, z + 0.11, 'BT'); g.snow(x0 - e + 0.02, x1 + e - 0.02, z - (L ? 0 : d - 0.02), z + 0.16, y, 0.075); }
   const hood = o.hood, hy = y + H + s, hw = w / 2 + s + 0.12;
@@ -317,7 +319,9 @@ export const KINDS = Object.entries(HOUSE).map(([name, k]) => ({ name, width: k.
 
 // ---- Material: one shader for everything ------------------------------------
 const TEX = { tC: { value: null }, tN: { value: null }, tP: { value: null }, tO: { value: null } };
-const UU = { uWin: { value: 1 }, uSnowA: { value: 0.75 } };
+const UU = { uWin: { value: 1 }, uSnowA: { value: 0.75 }, uSkyH: { value: new THREE.Color() }, uSkyM: { value: new THREE.Color() }, uSkyT: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) } };
+/** The sky that coated glass shows. e: light of the moment, as in render.js */
+export function setDusk(e) { UU.uSkyH.value.copy(e.hor); UU.uSkyM.value.copy(e.mid); UU.uSkyT.value.copy(e.top); UU.uSunC.value.copy(e.sunC).multiplyScalar(Math.min(e.sunI, 2)); if (e.sunDir) UU.uSunD.value.copy(e.sunDir); }
 const VS_HEAD = `#include <common>
 attribute vec4 aM, aC; attribute float aO;
 #ifdef USE_INSTANCING
@@ -347,7 +351,9 @@ uniform sampler2DArray tC,tN,tP; uniform sampler2D tO,uNoise; uniform float uWin
 flat varying vec4 vIA, vIB;
 flat varying vec4 vM, vK; varying vec2 vU; varying float vAo; varying vec3 vT3, vB3, vVt, vLP, vWP, vWN;
 const float SZ[16]=float[16](${SIZE.map((q) => q.toFixed(2)).join(',')});
-float bRough, bMetal, bAo, bGlass; vec3 bN, bEm;
+float bRough, bMetal, bAo, bGlass, bCoat=0., bPrint=0.; vec3 bN, bEm; uniform vec3 uSkyH,uSkyM,uSkyT,uSunC,uSunD;
+// The evening sky without its stars, as polished glass shows it: the horizon still glows, below it the same again, dimmed by river and snow, with the lights of the city
+vec3 dusk(vec3 d){ float y=abs(d.y), sd=max(dot(d,uSunD),0.); vec3 c=mix(mix(uSkyH*1.5,uSkyM,smoothstep(.02,.27,y)),uSkyT,smoothstep(.16,.75,y))+uSunC*(pow(sd,8.)*.35+pow(sd,60.)*.6); float n=texture2D(uNoise,d.xz/(y+.14)*.10).r*.6+texture2D(uNoise,d.xz/(y+.14)*.31).g*.4; c=mix(c,uSkyH*.8+uSunC*.12,smoothstep(.46,.70,n)*smoothstep(.02,.2,y)*.6); vec2 q=vec2(atan(d.x,d.z)*40.,d.y*70.); float l=step(.80,fract(sin(dot(floor(q),vec2(12.9,78.2)))*437.5))*smoothstep(-.30,-.03,d.y)*smoothstep(.45,.2,length(fract(q)-.5)); return mix(c*mix(.75,.62,smoothstep(-.4,0.,d.y))+vec3(1.,.62,.28)*l*.9,c,smoothstep(-.035,.02,d.y)); }
 vec4 h4(vec2 p){ vec4 q=fract(vec4(p.xyxy)*vec4(.1031,.1030,.0973,.1099)+vec4(.13,.37,.71,.93)); q+=dot(q,q.wzxy+33.33); return fract((q.xxyz+q.yzzw)*q.zywx); }
 float ln(float x,float w,float a){ return 1.-smoothstep(w-a,w+a,abs(x)); }
 vec3 frameCol(float k){ return k<.5?vec3(.80,.77,.70):k<1.5?vec3(.025,.075,.05):k<2.5?vec3(.07,.035,.018):k<3.5?vec3(.03,.035,.04):k<4.5?vec3(.10,.015,.015):k<5.5?vIB.rgb:vec3(.40,.44,.47); }
@@ -370,7 +376,7 @@ void pane(bool shop, inout vec3 alb){
   vec3 id=1./d; float tx=shop?1e3:((d.x>0.?R*.5:-R*.5)-o.x)*id.x, ty=((d.y>0.?HH:0.)-o.y)*id.y, tz=-DD*id.z, t=min(min(tx,ty),tz); vec3 q=o+d*t; if(shop) q.x=(abs(fract(q.x/(2.*R)+.25+floor(h.x*2.)*.5)-.5)*4.-1.)*R*.5; float s=DC/(DC-q.z); vec2 uvR=vec2(q.x*s/R*(shop?1.:mir)+.5,(q.y-HH*.5)*s/HH+.5); uvR=clamp(uvR,.004,.996);
   float lit, gain=1.; vec3 room; vec2 gs=vec2(1./(R*(shop?2.:4.)),1./(HH*4.))*.7;
   if(shop){ float r=mod(st,8.); vec2 cl=vec2(mod(r,2.),3.-floor(r*.5)); room=textureGrad(tP,vec3((cl+uvR)*vec2(.5,.25),1.),dx*gs,dy*gs).rgb; lit=step(h.z,.97); gain=.62; }
-  else { float r=kind>1.5&&kind<2.5?6.:kind>.5&&kind<1.5?(h.w<.7?(h.w<.35?5.:14.):0.):floor(h2.x*16.); if(kind<.5&&(r==5.||r==14.||r==6.)) r=mod(r+2.,16.); vec2 cl=vec2(mod(r,4.),3.-floor(r*.25)); room=textureGrad(tP,vec3((cl+uvR)*.25,0.),dx*gs,dy*gs).rgb; lit=step(h.z,kind>2.5?0.:kind>1.5?.95:kind>.5?.45:.60); gain=mix(.5,1.25,h.w*h.w); room*=mix(vec3(1.,.86,.70),vec3(1.,.98,.95),h2.z); if(kind>3.5){ room=vec3(1.,.66,.36)*(.30+.22*h.w)*mix(.6,1.1,f.y); lit=1.; gain=1.; } }
+  else { float r=kind>1.5&&kind<2.5?6.:kind>.5&&kind<1.5?(h.w<.7?(h.w<.35?5.:14.):0.):floor(h2.x*16.); if(kind<.5&&(r==5.||r==14.||r==6.)) r=mod(r+2.,16.); vec2 cl=vec2(mod(r,4.),3.-floor(r*.25)); room=textureGrad(tP,vec3((cl+uvR)*.25,0.),dx*gs,dy*gs).rgb; lit=step(h.z,kind>2.5?0.:kind>1.5?.95:kind>.5?.45:.60); gain=mix(.5,1.25,h.w*h.w); room*=mix(vec3(1.,.86,.70),vec3(1.,.98,.95),h2.z); if(kind>3.5){ room=vec3(1.,.58,.25)*(.46+.34*h.w)*mix(.6,1.1,f.y); lit=1.; gain=1.; } }
   // curtains, stars and candles right behind the glass
   float m=0.; vec3 cu=vec3(0.); if(!shop&&kind<.5&&sz.x<3.4){ float fi=floor(h2.y*11.); if(fi<8.){ vec2 u=clamp((p+d.xy/-d.z*.09)/sz,.003,.997); vec2 cl=vec2(mod(fi,4.),1.-floor(fi*.25)); vec2 g2=dx/sz*.25*.7,g3=dy/sz*.25*.7; vec2 u2=(cl+u)*.25; cu=textureGrad(tP,vec3(u2+vec2(0.,.5),3.),g2,g3).rgb; m=textureGrad(tP,vec3(u2,3.),g2,g3).r; } }
   vec3 g=mix(room*lit*gain,cu*mix(.12,1.15,lit),m); bEm=g*uWin*(1.-c)*(shop?.95:.85); alb=mix(room*(shop?.12:.08)+cu*m*.75,frameCol(fr),c);
@@ -379,9 +385,10 @@ void pane(bool shop, inout vec3 alb){
 }`;
 const FS_MAP = `
  int mt=int(vM.x+.5); float sl=mod(vM.w+.5,8.); sl=floor(sl); vec3 base=pow(vK.rgb,vec3(2.2)); if(sl==1.) base*=vIA.rgb; else if(sl==2.) base*=mix(vIA.rgb,vec3(.86,.83,.76),.6); else if(sl==3.) base*=vIB.rgb;
- bRough=.8; bMetal=0.; bAo=.18+.82*vAo; bGlass=0.; bN=vec3(0.,0.,1.); bEm=vec3(0.); vec3 alb=base; vec3 wn=normalize(vWN); float mac=texture2D(uNoise,vLP.xy*.045+vLP.z*.03+vIA.w).r;
+ bRough=.8; bMetal=0.; bAo=.18+.82*vAo; bGlass=0.; bN=vec3(0.,0.,1.); bEm=vec3(0.); vec3 alb=base; vec3 wn=normalize(vWN); float mac=texture2D(uNoise,vLP.xy*.045+vLP.z*.03+vIA.w).r, bFar=smoothstep(.025,.11,max(length(dFdx(vLP)),length(dFdy(vLP))));
  if(mt<32){
-   vec2 u=vU/SZ[mt]+(mt==10?vec2(0.):vec2(vIA.w*7.)); vec3 nn=texture(tN,vec3(u,float(mt))).rgb; alb=texture(tC,vec3(u,float(mt))).rgb*base; bN.xy=nn.xy*2.-1.; bN.z=sqrt(max(.05,1.-dot(bN.xy,bN.xy))); bRough=nn.z;
+   vec2 u=vU/SZ[mt]+(mt==10?vec2(0.):vec2(vIA.w*7.)); vec3 nn=texture(tN,vec3(u,float(mt))).rgb; alb=texture(tC,vec3(u,float(mt))).rgb; if(mt==7) alb=mix(alb,vec3(.20,.42,.33)*(1.+.22*(mac-.5))*(1.-.16*smoothstep(.36,.5,abs(fract(vU.x/1.2)-.5))),bFar*.88); alb*=base; // copper: from afar the stains run together, or a big roof looks like camouflage
+   bN.xy=nn.xy*2.-1.; bN.z=sqrt(max(.05,1.-dot(bN.xy,bN.xy))); bRough=nn.z;
    if(mt!=10){ alb*=mix(.90,1.08,mac); // rain streaks under ledges, damp foot, soot
      float st=texture2D(uNoise,vec2(vU.x*.31+vIA.w,vU.y*.018)).g, dirt=smoothstep(.75,.2,vAo)*.42+smoothstep(.55,.8,st)*.16*step(abs(wn.y),.5); dirt+=smoothstep(1.4,0.,vLP.y)*.35*texture2D(uNoise,vU*.13).g; alb*=mix(vec3(1.),vec3(.46,.42,.37),clamp(dirt,0.,.8)); }
    else { bRough=.72; }
@@ -392,17 +399,22 @@ const FS_MAP = `
  else if(mt==36){ bEm=base*vK.a*(.35+uWin*1.7)*(vK.a<.1?0.:1.)*2.2; if(vK.a<.1){ alb=vec3(.55,.68,.78); bRough=.08; } }
  else if(mt==37){ float s=step(.5,fract(vU.x*1.55)); alb=mix(base,vec3(.72,.69,.62),s*step(.35,fract(vIA.w*5.7)))*mix(.8,1.05,mac); bRough=.95; }
  else if(mt==38){ bMetal=.7; bRough=.38+.25*mac; alb=base*mix(.75,1.05,mac); }
+ else if(mt==39){ pane(false,alb); vec2 c0=floor(min(vU,vU*.9999)), f=vU-c0; vec4 h=h4(c0*vec2(17.3,29.1)+vM.z*.7+3.); bCoat=1.; // printed dots grow towards the rim of each pane, every pane is bent and tilted a little differently
+   bPrint=clamp(smoothstep(.35,.95,length((f-.5)*vec2(1.15,1.3))+h.x*.42-.14)*.85+h.y*h.y*.25,0.,1.); float foy=smoothstep(.42,.60,texture2D(uNoise,c0*vec2(.031,.057)+vM.z*.013).r); bEm*=step(h.w,mix(.10,.80,foy))*mix(2.1,1.2,bPrint)*mix(.8,1.7,h.z)*vec3(1.08,.90,.66); alb=mix(vec3(.05,.055,.065),mix(alb,vec3(.42,.46,.50)*mix(.75,1.15,h.y),bPrint*.14),bGlass); bN=normalize(vec3((f.x-.5)*mix(.08,.70,h.z*h.z*h.z)+(h.x-.5)*.045,(f.y-.5)*.12+(h.w-.5)*.035,1.)); bRough=.3; }
+ else if(mt==41){ vec2 q=vU*.85; q.x+=.5*mod(floor(q.y),2.); vec4 h=h4(floor(q)); float px=clamp(max(length(dFdx(vU)),length(dFdy(vU)))*.85,.01,1.), near=1.-smoothstep(.25,.7,px); float disc=1.-smoothstep(.42-px*.7,.42+px*.7,length(fract(q)-.5)); alb=mix(vec3(.22,.25,.30),vec3(.86,.90,.96)*mix(.80,1.08,h.x),mix(.60,disc,near)); bN=normalize(vec3((h.yz-.5)*.34*near,1.)); bRough=.34; bEm=alb*(vec3(.34,.42,.62)+vec3(.5,.42,.3)*pow(.5+.5*sin(vLP.x*.045-vLP.z*.03-uTime*.45),6.))*.34*uNight; }
  // snow settles on whatever looks up
- if(mt<32&&mt!=10&&uSnowA>.02){ float up=wn.y+bN.y*.18*step(.2,wn.y); float k=smoothstep(.30,.62,up+(mac-.5)*.75+uSnowA*.55-.42)*step(.12,wn.y); k*=smoothstep(0.,.25,uSnowA); alb=mix(alb,vec3(.80,.85,.92)*mix(.9,1.03,texture2D(uNoise,vU*.4).g),k); bRough=mix(bRough,.7,k); bN=normalize(mix(bN,vec3((texture(tN,vec3(vU*.5,10.)).xy*2.-1.)*.6,1.),k*.9)); bAo=mix(bAo,1.,k*.4); }
+ if(mt<32&&mt!=10&&uSnowA>.02){ float up=wn.y+bN.y*.18*step(.2,wn.y); float k=smoothstep(.30,.62,up+(mac-.5)*mix(.75,.22,bFar)+uSnowA*.55-.42)*step(.12,wn.y); k*=smoothstep(0.,.25,uSnowA); alb=mix(alb,vec3(.80,.85,.92)*mix(.9,1.03,texture2D(uNoise,vU*.4).g),k); bRough=mix(bRough,.7,k); bN=normalize(mix(bN,vec3((texture(tN,vec3(vU*.5,10.)).xy*2.-1.)*.6,1.),k*.9)); bAo=mix(bAo,1.,k*.4); }
  diffuseColor.rgb=alb;`;
 const FS_NORMAL = `normal=normalize(normalize(vT3)*bN.x+normalize(vB3)*bN.y+normal*bN.z);`;
 const FS_EMIT = `totalEmissiveRadiance=bEm;
  { // light thrown up from street lamps, shop windows and, for landmarks, floodlights
    vec3 N=normalize(inverseTransformDirection(normal,viewMatrix)); float side=1.-abs(N.y), sp=.55+.45*sin(dot(vWP.xz,vec2(.21,.23))); vec3 E=vec3(1.,.60,.30)*uNight*(.10*exp(-max(vLP.y,0.)*.05)+.55*sp*exp(-max(vLP.y-1.,0.)*.17))*(.75-.45*N.y);
    vec2 H=normalize(vWN.xz+1e-4); float pool=.72+.5*exp(-max(vLP.y-1.,0.)*.06)*pow(.5+.5*cos((vLP.x+vLP.z)*.9),2.); E+=uFlood.rgb*uNight*pool*(.12+.95*max(0.,dot(N,normalize(vec3(H.x,-.85,H.y)))))*mix(1.,.45,clamp(vLP.y/uFlood.w,0.,1.));
-   totalEmissiveRadiance+=diffuseColor.rgb*E*bAo*(1.-bGlass); }`;
+   totalEmissiveRadiance+=diffuseColor.rgb*E*bAo*(1.-bGlass);
+   if(bCoat>0.){ vec3 V=normalize(vViewPosition), R=inverseTransformDirection(reflect(-V,normal),viewMatrix); float F=(.56+.44*pow(1.-max(dot(V,normal),0.),4.))*bGlass; vec3 s=dusk(R); totalEmissiveRadiance=totalEmissiveRadiance*(1.-F*.75)+s*F*(1.-.3*bPrint);
+     float a=vLP.x*.030+vLP.z*.021, w1=pow(.5+.5*sin(a*2.-uTime*.31+vLP.y*.03),5.), w2=pow(.5+.5*sin(a*1.3+uTime*.23-vLP.y*.05+2.),6.); totalEmissiveRadiance+=(vec3(.42,.62,1.)*w1+vec3(1.,.62,.36)*w2)*(.22-.10*bPrint)*uNight*bGlass*smoothstep(38.,60.,vLP.y); } }`; // light wanders slowly over the printed dots
 const FS_ENV = `#include <lights_fragment_maps>
- if(bGlass>.01){ vec3 Rw=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix); float az=atan(Rw.x,Rw.z)*14.; float sk=.28+.10*fract(sin(floor(az)*12.9)*437.5)+.06*fract(sin(floor(az*2.3)*7.1)*91.7); float o=smoothstep(sk-.02,sk+.03,Rw.y); radiance=mix(vec3(dot(radiance,vec3(.33)))*vec3(.46,.40,.36),radiance,mix(1.,mix(.0,1.,o),bGlass)); }`;
+ if(bCoat>0.) radiance=vec3(0.); else if(bGlass>.01){ vec3 Rw=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix); float az=atan(Rw.x,Rw.z)*14.; float sk=.28+.10*fract(sin(floor(az)*12.9)*437.5)+.06*fract(sin(floor(az*2.3)*7.1)*91.7); float o=smoothstep(sk-.02,sk+.03,Rw.y); radiance=mix(vec3(dot(radiance,vec3(.33)))*vec3(.46,.40,.36),radiance,mix(1.,mix(.0,1.,o),bGlass)); }`;
 const FS_AO = `#include <lights_fragment_end>
  reflectedLight.indirectDiffuse*=bAo; reflectedLight.indirectSpecular*=mix(1.,bAo,.8*(1.-bGlass)); reflectedLight.directDiffuse*=mix(.55,1.,smoothstep(.1,.6,bAo));`;
 function material(flood) {
@@ -415,17 +427,19 @@ function material(flood) {
 }
 let MAT = null, DEPTH = null, AO = null; const GEO = new Map();
 // Railings must not throw solid shadows: the depth pass drops them.
-function depthMat() { const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); d.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aM;').replace('#include <begin_vertex>', '#include <begin_vertex>\n if(aM.x>33.5&&aM.x!=37.&&aM.x!=38.) transformed=vec3(0.,-60.,0.);'); }; d.customProgramCacheKey = () => 'bldd'; return d; }
+function depthMat() { const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); d.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aM;').replace('#include <begin_vertex>', '#include <begin_vertex>\n if((aM.x>33.5&&aM.x<36.5)||aM.x==40.) transformed=vec3(0.,-60.,0.);'); }; d.customProgramCacheKey = () => 'bldd'; return d; }
 
 async function pixels(url, size) { const b = await image(url); const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, size, size); b.close(); return x; }
 const flip = (d, w, h) => { const o = new Uint8Array(w * h * 4); for (let y = 0; y < h; y++) o.set(d.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); return o; };
 function array(data, size, n, srgb) { const t = new THREE.DataArrayTexture(data, size, size, n); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = Q.level ? 8 : 2; t.unpackAlignment = 4; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; return t; }
+export const FRONTS = { c: { value: null }, e: { value: null }, i: { value: null } }; // photographs of all houses, for src/town.js
 export async function loadBuildings(base = 'assets/buildings/') {
   if (MAT) return; const S = Q.big ? 512 : 256, P = Q.big ? 2048 : 1024;
   const sheet = async (f) => { const x = await pixels(base + f, S * 4), o = new Uint8Array(S * S * 4 * 16); for (let i = 0; i < 16; i++) o.set(flip(x.getImageData((i % 4) * S, (i >> 2) * S, S, S).data, S, S), i * S * S * 4); free(x.canvas); return o; };
   const [c, n, orns, ao, ...ph] = await Promise.all([sheet('tiles_c.webp'), sheet('tiles_n.webp'), pixels(base + 'ornaments.webp', P), bytes(base + 'ao.bin').then((b) => b.buffer).catch(() => null), ...['rooms', 'shops', 'signs', 'fronts'].map((f) => pixels(base + f + '.webp', P))]);
   TEX.tC.value = array(c, S, 16, true); TEX.tN.value = array(n, S, 16, false); const all = new Uint8Array(P * P * 4 * 4); ph.forEach((x, i) => { all.set(flip(x.getImageData(0, 0, P, P).data, P, P), i * P * P * 4); free(x.canvas); }); TEX.tP.value = array(all, P, 4, true);
   const o = once(new THREE.CanvasTexture(orns.canvas)); o.colorSpace = THREE.NoColorSpace; o.wrapS = THREE.RepeatWrapping; o.anisotropy = Q.level ? 8 : 2; TEX.tO.value = o; setAO(ao); MAT = material(); DEPTH = depthMat();
+  for (const k of ['c', 'e', 'i']) { const t = once(new THREE.CanvasTexture((await pixels(`${base}city_${k}.webp`, k === 'i' ? 1024 : P)).canvas)); t.colorSpace = k === 'i' ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = Q.level ? 8 : 2; FRONTS[k].value = t; }
 }
 // ao.bin: header length, JSON { name: [offset, count] }, then one byte per vertex.
 function setAO(buf) { if (!buf) return; const n = new DataView(buf).getUint32(0, true); AO = { dir: JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), data: new Uint8Array(buf, 4 + n) }; }
@@ -463,14 +477,15 @@ export class Houses {
 }
 
 // ---- Landmarks --------------------------------------------------------------
-const LAND = {};
-// Landmark as a group with its own levels of detail. size: landungsbruecken(len), speicher(len, height, { tower }), fischhalle(len, place), michel(scale); others take none.
+const LAND = {}; // more of them in landmarks.js
+export const NAMES = () => [...Object.keys(HOUSE), ...Object.keys(LAND)], LEVELS = (name) => [0, 1, 2].filter((l) => l >= (LAND[name]?.from ?? 0));
+// Landmark as a group with its own levels of detail. size: landungsbruecken(len), speicher(len, height, { tower }), fischhalle(len, place), michel(scale); others take none. c.from: the finest level that is needed.
 export function landmark(name, a, b, c) {
   if (name === 'fischhalle') return fischhalle(a, b); const K = LAND[name], grp = new THREE.Group(), lod = new THREE.LOD(); grp.name = name;
   const sx = K.len ? (a || K.len) / K.len : a || 1; grp.scale.set(sx, K.high && b ? b / K.high : K.len ? 1 : sx, K.len ? 1 : sx);
-  const f = K.flood || [0, 0, 0, 30], g0 = model(name, 0).geo, g1 = model(name, 1).geo, mat = K.mat || (K.mat = material(new THREE.Vector4(...f))), far = [0.55, 0.75, 1][Q.level ?? 2];
-  [0, 1, 2].forEach((l) => { const m = new THREE.Mesh(model(name, l).geo, mat); m.castShadow = true; m.receiveShadow = l < 2; m.customDepthMaterial = DEPTH; m.name = 'house_' + name + l; lod.addLevel(m, l ? K.lod[l - 1] * far : 0); }); grp.add(lod); grp.lod = lod; g0.userData.low ||= { g: g1, sh: true, far: Infinity };
-  const L = model(name, 0).lights; if (L.length) { const c = [], x = []; for (const [, , , size, col, kk, tw] of L) { COL.set(col); c.push(COL.r * kk, COL.g * kk, COL.b * kk); x.push(size, tw ?? 0); } grp.add(points(L.flatMap((l) => l.slice(0, 3)), c, x)); }
+  const from = c?.from ?? K.from ?? 0, f = K.flood || [0, 0, 0, 30], g0 = model(name, from).geo, g1 = model(name, 1).geo, mat = K.mat || (K.mat = material(new THREE.Vector4(...f))), far = [0.55, 0.75, 1][Q.level ?? 2];
+  for (let l = from; l < 3; l++) { const m = new THREE.Mesh(model(name, l).geo, mat); m.castShadow = true; m.receiveShadow = l < 2; m.customDepthMaterial = DEPTH; m.name = 'house_' + name + l; lod.addLevel(m, l > from ? K.lod[l - 1] * far : 0); } grp.add(lod); grp.lod = lod; if (!from) g0.userData.low ||= { g: g1, sh: true, far: Infinity };
+  const L = model(name, from).lights; if (L.length) { const c = [], x = []; for (const [, , , size, col, kk, tw] of L) { COL.set(col); c.push(COL.r * kk, COL.g * kk, COL.b * kk); x.push(size, tw ?? 0); } grp.add(points(L.flatMap((l) => l.slice(0, 3)), c, x)); }
   if (name === 'speicher' && c && c.tower) { const t = landmark('speicherturm'); t.position.set(K.len / 2, 0, 9); grp.add(t); }
   return grp;
 }
@@ -626,17 +641,6 @@ LAND.fischfront = { lod: [110, 260], flood: [1.1, 0.74, 0.44, 26], make: (g) => 
     const top = (x) => { const a = Math.abs(x); return a < 7 ? 21.4 + Math.sqrt(49 - a * a) * 0.42 : a < 12 ? 19.4 - (a - 7) * 0.62 + Math.sin((a - 7) / 5 * Math.PI) * -0.5 : a < 17.3 ? 16.2 - (a - 12) * 0.25 : 14.1; }, m = L > 1 ? 16 : 44; for (let i = 0; i < m; i++) { const a = lerp(-17.3, 17.3, i / m), b = lerp(-17.3, 17.3, (i + 1) / m), e = b > 0 ? 1e-3 : -1e-3, ya = top(a + 1e-3), yb = top(b - 1e-3); void e; g.mat(...B); for (let k = 0; k < (L ? 1 : 3); k++) { const f = k / (L ? 1 : 3), h = (k + 1) / (L ? 1 : 3), q = (y, t) => 14.1 + (y - 14.1) * t; g.poly([[a, q(ya, f), 0], [b, q(yb, f), 0], [b, q(yb, h), 0], [a, q(ya, h), 0]]); } g.poly([[b, 14.1, -0.9], [a, 14.1, -0.9], [a, ya, -0.9], [b, yb, -0.9]]); g.mat(...S); g.poly([[a, ya - 0.5, 0.2], [b, yb - 0.5, 0.2], [b, yb, 0.3], [a, ya, 0.3]]); g.mat(SNOW); g.poly([[a, ya, 0.3], [b, yb, 0.3], [b, yb + 0.1, -0.9], [a, ya + 0.1, -0.9]]); }
     g.mat(SIGN); g.id = 28; g.rect(-9.6, 15.4, 9.6, 17.8, 0.12, [0, 0, 1, 1]); g.id = 0; if (L < 2) { const r = { x: 0, y: 18.6, w: 4, h: 4, arch: 'round' }; void r; clockFace(g, 0, 20.9, 0.12, 1.75, CLOCK_W, S); } for (const x of [-17, 17]) pinnacle(g, x, 14.1, -0.4, 1.3, 5, S); for (const x of [-A + 0.7, A - 0.7]) pinnacle(g, x, 14.1, -0.4, 1.2, 4, S); for (let i = 0; i <= 26; i++) { const t = -0.33 + (0.66 * i) / 26, R = 21.53; g.light(Math.sin(t) * R * 0.86, 12.7 - R + Math.cos(t) * R, 0.5, 0.55, 0xffd890, 1.5, i / 26); } });
 } };
-// Concert hall: the old warehouse below, the glass wave above
-LAND.elphi = { lod: [180, 420], flood: [0.5, 0.36, 0.24, 40], make: (g) => {
-  const L = g.lod, B = [BRICK, 0xc89888], W = [PAINT, 0xf2f4f6], N = [40, 26, 14][L]; const top = (t, z) => 78 + 26 * Math.pow(Math.abs(t * 2 - 1), 1.3) * (t < 0.5 ? 1.15 : 0.55) - 9 * Math.abs(Math.sin(t * Math.PI * 3.5)) + z * 3;
-  const base = (h, n) => { g.mat(...GRANITE); g.box(-h, 0, 0, h, 1.4, 0.3, 'B'); for (let k = 0; k < 8; k++) { const y = 1.4 + k * 4.05; g.mat(...B); const hs = L ? [] : pairs(n, (2 * h - 3) / n).map((x) => ({ x, y: y + 1.1, w: 1.15, h: 1.55 })); g.wall(-h, h, y, y + 4.05, hs); if (!L) for (const q of hs) { g.mat(...B); g.reveal(q, 0, 0.55); glass(g, q.x, q.y, q.w, q.h, -0.54, 3, 3, 1); } else for (const x of pairs(n, (2 * h - 3) / n)) if (L < 2 || k % 2) glass(g, x, y + 1.1, 1.15, 1.55, 0.04, 3, 3, 1); if (L < 2) { g.mat(BRICK, 0xb88878); g.box(-h, y + 3.85, 0, h, y + 4.05, 0.1, 'BLR'); } } if (L < 2) { g.mat(...B); for (const x of pairs(Math.round(h / 5.2) + 1, 10.2)) pier(g, x - 0.5, x + 0.5, 1.4, 33, 0.3); g.mat(METAL, 0x9aa0a4); g.box(-h, 33.8, -0.1, h, 34.1, 0.2, 'B'); } };
-  g.at(0, 0, 20, 0, () => { base(42, 24); g.mat(SIGN); }); g.at(0, 0, -20, Math.PI, () => base(42, 24)); for (const s of [1, -1]) g.at(s * 42, 0, 0, s * Math.PI / 2, () => base(20, 11));
-  g.mat(CONC, 0xd8d8d6); g.box(-42, 33.9, -20, 42, 34.2, 20, 'D'); for (const [r, w] of [[0, 40], [1, 18], [2, 40], [3, 18]]) g.at(0, 0, 0, r * Math.PI / 2, () => { const z = r % 2 ? 40 : 18; g.mat(WIN); glass(g, 0, 34.2, w * 2, 2.6, z, 5, 3, 4, WIN, w, 1); }); g.mat(...W); g.box(-42, 36.8, -20, 42, 37.4, 20); if (L < 2) for (const z of [-19, 19]) for (const x of pairs(12, 7.2)) { g.mat(CONC, 0xe8e8e6); g.lathe(x, 34.2, z, [[0.4, 0], [0.4, 2.6]], 8); }
-  const cur = (a, b, f0, f1, k0, z) => { for (let i = 0; i < N; i++) { const x0 = lerp(a, b, i / N), x1 = lerp(a, b, (i + 1) / N), y0 = f0(i / N), y1 = f0((i + 1) / N), w = Math.abs(x1 - x0), cols = L > 1 ? 1 : 1, rows = (y) => (y - 37.4) / 3.3; g.mat(WIN); g.id = (i * 11 + k0) % 251; g.c = [clamp(Math.round((w / cols) * 16), 1, 255), 53, 5 + ((i * 5 + k0) % 7 === 0 ? 64 : 0) + ((i * 5 + k0) % 7 ? 16 : 0), 6]; g.poly([[x0, 37.4, z], [x1, 37.4, z], [x1, y1, z], [x0, y0, z]], [[0, 0], [cols, 0], [cols, rows(y1)], [0, rows(y0)]]); g.id = 0; g.mat(...W); g.poly([[x0, y0 - 0.5, z + 0.12], [x1, y1 - 0.5, z + 0.12], [x1, y1 + 0.35, z + 0.12], [x0, y0 + 0.35, z + 0.12]]); g.poly([[x0, y0 + 0.35, z + 0.12], [x1, y1 + 0.35, z + 0.12], [x1, y1 + 0.35, z - 1.2], [x0, y0 + 0.35, z - 1.2]]);
-      if (!L) for (let r = 0; r < 20; r++) { const y = 37.4 + r * 3.3; if (y + 3 > Math.min(y0, y1) - 1) break; const q = (i * 31 + r * 17 + k0) % 13; if (q > 1) continue; g.mat(...W); const xm = (x0 + x1) / 2, s = w * 0.42; for (let e = 0; e < 7; e++) { const A0 = Math.PI * (e / 7), A1 = Math.PI * ((e + 1) / 7), P = (A, R) => [xm + Math.cos(A) * s * R, y + (q ? 1.0 + Math.sin(A) * 1.6 * R : 2.4 - Math.sin(A) * 1.6 * R)]; const a0 = P(A0, 1), a1 = P(A1, 1), b0 = P(A0, 0.86), b1 = P(A1, 0.86); g.poly(q ? [[a0[0], a0[1], z + 0.2], [a1[0], a1[1], z + 0.2], [b1[0], b1[1], z + 0.2], [b0[0], b0[1], z + 0.2]] : [[a1[0], a1[1], z + 0.2], [a0[0], a0[1], z + 0.2], [b0[0], b0[1], z + 0.2], [b1[0], b1[1], z + 0.2]]); } } } void f1; };
-  cur(-42, 42, (t) => top(t, 1), 0, 3, 20); g.at(0, 0, 0, Math.PI, () => cur(-42, 42, (t) => top(1 - t, -1), 0, 61, 20)); const n0 = N; void n0; for (const s of [1, -1]) g.at(0, 0, 0, s * Math.PI / 2, () => { const e = s > 0 ? 1 : 0; cur(-20, 20, (t) => (s > 0 ? lerp(top(e, 1), top(e, -1), t) : lerp(top(e, -1), top(e, 1), t)), 0, 127, 42); });
-  for (let i = 0; i < N; i++) { const a = i / N, b = (i + 1) / N, X = (t) => (t - 0.5) * 84; g.mat(PAINT, 0xf4f6f8); g.poly([[X(a), top(a, 1), 20], [X(b), top(b, 1), 20], [X(b), top(b, -1), -20], [X(a), top(a, -1), -20]]); g.light(X(a), top(a, 1) + 0.6, 20.4, 0.7, 0xffffff, 0.9); } for (let i = 0; i < 12; i++) g.light(-38.5 + i * 7, 35.6, 20.3, 2.2, 0xffc27a, 0.35);
-} };
 // Musical theatre on the Reeperbahn: 62 m wide, front at z = 13
 LAND.operettenhaus = { lod: [90, 240], flood: [0.55, 0.30, 0.55, 22], make: (g) => {
   const L = g.lod, X = 31, H = 20, P = [PAINT, 0x2a2c36], M = [METAL, 0xaab0b6]; g.at(0, 0, 13, 0, () => {
@@ -670,3 +674,6 @@ LAND.davidwache = { lod: [70, 180], flood: [0.5, 0.36, 0.26, 14], make: (g) => {
     g.mat(PAINT, 0x10264a); g.box(-2.7, 4.42, 0, 2.7, 5.4, 0.3, 'B'); g.mat(SIGN); g.id = 201; g.rect(-2.5, 4.48, 2.5, 5.34, 0.32, orn(1, 1922, 510, 124)); g.id = 0; for (const x of [-2.2, 2.2]) { if (L < 2) { g.mat(METAL, 0x20242a); g.bar([x, 3.6, 0], [x, 3.6, 0.6], 0.06); g.mat(GLOW, 0x3a7aff, 0, 255); g.lathe(x, 2.95, 0.6, [[0.1, 0], [0.22, 0.12], [0.22, 0.5], [0.08, 0.62]], 8); } g.light(x, 3.3, 0.8, 2.4, 0x3070ff, 0.9); } });
   shell(g, 18, 17, H + 0.7, B, {}); g.at(X, 0, 0, Math.PI / 2, () => { for (const y of [1.4, 5.4, 9]) for (const x of pairs(4, 3.4)) { g.mat(...B); win(g, { x, y, w: 1.4, h: 2 }, { z: 0.02, d: 0.02, pat: 2, fr: 5, sur: 0.14, trim: T, kind: 1 }); } }); g.at(-X, 0, 0, -Math.PI / 2, () => { for (const y of [1.4, 5.4, 9]) for (const x of pairs(4, 3.4)) { g.mat(...B); win(g, { x, y, w: 1.4, h: 2 }, { z: 0.02, d: 0.02, pat: 2, fr: 5, sur: 0.14, trim: T, kind: 1 }); } });
 } };
+
+// The kit for landmarks.js
+export { LAND, STUCCO, BRICK, CLINKER, ASHLAR, TUFF, SLATE, CLAY, COPPER, PAINT, CONC, SNOW, WOOD, OLD, WIN, SHOP, ORN, GLOW, METAL, SKIN, IRON, DISCS, GLAZE, WALL, RAIL, ROSE, CORBEL, GUILL, ARAB, CLOCK_W, CLOCK_B, CLOCK_R, STONE2, GRANITE, GOLD, VERD, BAND, LEDGE, CORN, arcPts, rise, glass, win, cornice, dormer, door, balcony, ridge, renGable, pier, statue, clockFace, finial, pinnacle, four, pairs };
