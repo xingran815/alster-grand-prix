@@ -247,10 +247,10 @@ export class Race {
       if (k.human) this.state = 'done';
     }
   }
-  airMap(k, o) { return Math.sqrt((1 + o.sl * o.sl) / (1 + (k.lsl || 0) ** 2)); }
+  airMap(k, o) { const m = Math.sqrt((1 + o.sl * o.sl) / (1 + (k.lsl || 0) ** 2)); return k.glide && !(o.fl & F.GAP) ? lerp(1, m, clamp(k.h / k.glide.dip)) : m; }
   floorY(k, o) { const g = this.ground(k.s, k.x, k.h); return o.p[1] + o.r[1] * k.x + (g ? g.h : 0); }
   vertical(k, o, dt) {
-    const stick = o.fl & F.STICK, gap = o.fl & F.GAP;
+    const T = this.track, stick = o.fl & F.STICK, gap = o.fl & F.GAP;
     if (stick) {
       if (k.air) this.land(k, 0);
       k.h = 0; k.air = false; k.y = o.p[1]; k.vy = 0; k.wasStick = true; return;
@@ -273,10 +273,13 @@ export class Race {
     }
     if (gap && k.air && !k.big) { // rolled or hopped over the lip: still a full leap
       k.big = 1; k.hop = false; k.airT = 0; k.lsl = o.sl; k.v = Math.max(k.v, o.vmin * (o.vmin > 52 ? 0.998 : 0.985)); k.vy = Math.max(k.vy, k.v * Math.sin(Math.atan(o.sl))); k.trickOk = true; this.emit('leap', k);
+      const g = T.gaps.find((q) => k.s < q.s1); k.glide = g.dip ? g : null;
     }
     if (k.air) {
-      k.airT += dt;
-      k.vy -= (gap || k.big ? (k.g = o.g || k.g || 13) : k.hop ? 26 : 19) * dt;
+      k.airT += dt; const i = Math.floor(k.s), sl = T.t[i][1];
+      // On the line of the course, then down onto the road like an aircraft: fast and slow karts alike.
+      if (k.glide) k.vy = sl * k.v * this.airMap(k, o) + (gap ? (T.p[i][1] + sl * (k.s - i) - k.y) * 2 : -3.5 - k.h * 1.2);
+      else k.vy -= (gap || k.big ? (k.g = o.g || k.g || 13) : k.hop ? 26 : 19) * dt;
       k.y += k.vy * dt;
       if (!gap && k.y <= fy) {
         k.y = fy; k.air = false; k.h = g ? g.h : 0; k.vyG = o.sl * k.v; this.land(k, -k.vy + o.sl * k.v); this.onDeck(k, g);
@@ -293,7 +296,7 @@ export class Race {
       if (big && n && k === this.me && Math.abs(k.x) < 1.3) for (const e of this.spots) if (e.how === 'land' && Math.abs(k.s - e.s) < e.l) egg(this, e.name, { i: e.i });
       k.squash = 0.35;
     }
-    k.hop = false; k.big = 0; k.trick = 0; k.tricks = 0; k.trickN = 0; k.trickQ = false; k.trickOk = false; k.airT = 0; k.vy = 0;
+    k.hop = false; k.big = 0; k.trick = 0; k.tricks = 0; k.trickN = 0; k.trickQ = false; k.trickOk = false; k.airT = 0; k.vy = 0; k.glide = null;
   }
   trick(k, st) {
     if (!k.trickOk) return;
@@ -516,7 +519,7 @@ export class Race {
   rescue(k) {
     const T = this.track; let s = k.s;
     for (const g of T.gaps) if (s >= g.s0 - 5 && s < g.s1 + 4) s = g.s1 + 6;
-    Object.assign(k, { s, x: clamp(k.x, -3, 3), phi: 0, v: 14, vy: 0, vyG: 0, air: false, h: 0, stuck: 0, fallT: 0, spin: 0, inv: 2, big: 0, drift: 0, trick: 0, tricks: 0, trickN: 0, trickQ: false, trickOk: false, hop: false });
+    Object.assign(k, { s, x: clamp(k.x, -3, 3), phi: 0, v: 14, vy: 0, vyG: 0, air: false, h: 0, stuck: 0, fallT: 0, spin: 0, inv: 2, big: 0, drift: 0, trick: 0, tricks: 0, trickN: 0, trickQ: false, trickOk: false, hop: false, glide: null });
     k.y = T.at(k.s, {}).p[1]; this.emit('rescue', k);
   }
   warp(s) { // practice and testing: put the whole field at a point on the course

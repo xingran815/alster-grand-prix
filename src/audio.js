@@ -23,7 +23,7 @@ const CLIMB = [0, 2, 4, 7, 9, 12];
 // Race event to [sound, volume, volume for rivals]
 const SOUNDS = {
   full: ['swing-full', 0.7, 0], sloppy: ['sloppy', 0.9, 0], deck: ['deck', 0.9, 0], row: ['trick-3', 0.9, 0], measured: ['blocked', 0.4, 0],
-  hop: ['hop', 0.8, 0], driftStart: ['skid', 0.5, 0], leap: ['leap', 1, 0], jump: ['jump', 0.7, 0],
+  hop: ['hop', 0.8, 0], driftStart: ['skid', 0.5, 0], leap: ['leap', 1, 0], jump: ['jump', 0.7, 0], rush: ['boost-big', 0.9, 0],
   kartBump: ['bump', 0.8, 0], memory: ['memory', 1, 0], box: ['box', 0.8, 0], itemReady: ['ready', 0.9, 0], hit: ['hit', 1, 0.6], frozen: ['frozen', 1, 0.3],
   shieldPop: ['shield-pop', 1, 0.5], blocked: ['blocked', 0.5, 0], splat: ['splat', 1, 0.6], gullNear: ['gull-near', 1, 0.5], cheer: ['cheer', 0.8, 0], rescue: ['rescue', 0.9, 0],
 };

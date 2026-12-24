@@ -103,13 +103,22 @@ class Ctx {
   arch(s, lines, o = {}) { const w = this.hw(s) + 0.9, h = o.h || 7; const bt = this.at(s, 0, 0); for (const x of [-w, w]) { bt.box(o.mat || 'plain', x, 0, 0, 0.9, h + 2, 0.9, o.col || 0xb8322a); bt.box('snow', x, h + 2, 0, 1, 0.2, 1); } bt.box(o.mat || 'plain', 0, h, 0, w * 2, 2.1, 0.7, o.col || 0xb8322a); bt.box('snow', 0, h + 2.1, 0, w * 2, 0.22, 0.85); bt.string([-w, h - 0.05, 0.4], [w, h - 0.05, 0.4], 34, 0, P.FAIRY, 0.24, 1.7); const t = TX.textTexture(lines, { w: 1024, h: 128, bg: o.bg, fg: o.fg || '#fff' }); const m = this.sign(t, w * 1.86, 1.8, s, 0, h + 1.05, 0, { glow: o.glow || 1.1 }); m.position.addScaledVector(V.set(0, 0, 1).applyQuaternion(m.quaternion), 0.4); return m; }
 }
 
-// The far side of a leap: a chequered edge with lights, to aim for in the air. The rainbow is one already.
+// The far side of a leap: a chequered edge with lights, to aim for in the air. 
 function targets(c) {
   for (const g of c.T.gaps) {
-    const s = g.s1 - c.s0; if (s < 0 || s > c.len || c.id === 'aug') continue; const b = c.at(s - 0.3, 0, 0), w = c.hw(s) + 0.4, n = 16, k = (w * 2) / n;
+    const s = g.s1 - c.s0; if (s < 0 || s > c.len) continue; if (g.dip) { runway(c, s); continue; } const b = c.at(s - 0.3, 0, 0), w = c.hw(s) + 0.4, n = 16, k = (w * 2) / n;
     if (c.id !== 'nov') b.box('plain', 0, -7, 0, w * 2, 5.5, 0.3, 0x15171d); for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) b.box('gloss', -w + (i + 0.5) * k, -1.6 + j * 0.8, 0, k, 0.8, 0.35, (i + j) % 2 ? 0xf6f2e8 : 0x15171d);
     for (let i = 0; i <= 20; i++) { const x = (i / 10 - 1) * w; b.light(x, -1.75, 0.4, 0.6, 0xffc060, 2.2, i / 20); } for (let r = 0; r < 3; r++) for (let i = -4; i <= 4; i++) b.light(i * 0.55, -2.8 - r * 1.3 - Math.abs(i) * 0.3, 0.4, 0.5, 0xff7a2a, 2.2, r / 3);
   }
+}
+// The great leaps come down on a runway: a thin edge of light, stripes behind it, lamps along both sides, and a boom of approach lights in front of it.
+function runway(c, s) {
+  const w = c.hw(s), warm = c.id === 'oct' ? 0xffb050 : 0xffe0a8; let b = c.at(s, 0, 0); b.box('plain', 0, -0.5, 0.05, w * 2 + 0.8, 0.5, 0.5, 0x3a4048); b.box('glow', 0, -0.16, 0.32, w * 2 + 0.8, 0.14, 0.08, warm, 0, 2.2); for (let i = 0; i <= 24; i++) b.light((i / 12 - 1) * (w + 0.3), 0.05, 0.36, 0.45, warm, 2);
+  b = c.at(s, 0, 0, 0, true); const y = c.T.p[Math.floor(c.s0 + s)][1] - 1; for (const x of [-0.7, 0.7]) b.box('metal', x, y, 15, 0.16, 0.16, 30, 0x3f8f84); for (let d = 4; d <= 30; d += 5.2) { const h = 1.6 + (30 - d) * 0.13; b.box('metal', 0, y, d, h * 2, 0.14, 0.2, 0x3f8f84); for (let k = -3; k <= 3; k++) b.light(k * h / 3, y + 0.25, d, 1, k ? warm : 0xffffff, 2.3, 1 - d / 34); }
+  const on = (d, x) => { const o = c.T.at(c.s0 + s + d, {}), v = (a, k = 1) => new THREE.Vector3(...a).multiplyScalar(k); return c.b.at(new THREE.Matrix4().makeBasis(v(o.r), v(o.u), v(o.t, -1)).setPosition(v(o.p).addScaledVector(v(o.r), x).addScaledVector(v(o.u), 0.03))); }; // flat on the sloping road
+  for (let i = 0; i < 12; i++) on(7, (i < 6 ? i - 6.4 : i - 4.6) * (w - 0.6) / 6.6).box('glow', 0, 0, 0, (w - 0.6) / 11, 0.015, 9, 0xf4f0e4, 0, 0.55);
+  for (let k = 0; k < 4; k++) for (const e of [-1, 1]) on(18 + k * 8, e * 1.15).box('glow', 0, 0, 0, 0.42, 0.015, 3.2, warm, e * 0.7, 0.9);
+  for (let d = 1; d < 60; d += 4) for (const e of [-1, 1]) c.at(s + d, e * (w + 0.1), 0.3).light(0, 0, 0, 0.55, warm, 2, d / 30 % 1);
 }
 function buildRoad(c, o) {
   const near = (k) => { const n = T.sections[c.i + k], r = n && SCENES[n.id].road; return r && k < 0 && r.end ? { ...r, ...r.end } : r || undefined; };
