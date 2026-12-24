@@ -289,11 +289,9 @@ def finds():
     """Heard once or twice in a race. Each has its own file, so that it takes no memory until it is played."""
     return {
         'melody': band(),
-        'hint': wet(mix(1.0, (played('glockenspiel', [(0, 0.5, 'A6')], 0.4), 0, 0.5), (played('harp', [(0.09, 0.5, 'D6')], 0.3), 0, 0.5)), HALL, 0.6),
-        'snatch': mix(1.3, (bit('gull', 1.75, 1.0), 0, 1.0), *[(whoosh(0.16, 300, 1100, 0.4, key=43 + i), 0.02 + i * 0.13, 0.7) for i in range(5)]),
         'swan': mix(2.4, (filt(bit('swan', 0, 2.1), 'band', (140, 1400)), 0, 1.0), *[(whoosh(0.2, 400, 900, 0.5, 2.5, 50 + i), 0.1 + i * 0.36, 0.5) for i in range(5)]),
         'mors': wet(mix(1.6, (many('hey', 0.02, 0.5, 40, 0.07), 0, 1.0), (many('hey', 0.02, 0.5, 40, 0.07, 1), 0.52, 1.0)), SMALL, 0.3),
-        'tower': wet(filt(played('trumpet', [(t, d, m) for t, d, m in zip(np.cumsum([0] + [0.52] * 7), [0.5] * 7 + [1.3], ('D5', 'C#5', 'B4', 'C#5', 'A4', 'B4', 'C#5', 'D5'))], 0.6), 'low', 3200), HALL, 0.7),
+        'trumpet': wet(filt(played('trumpet', [(t, d, m) for t, d, m in zip(np.cumsum([0] + [0.52] * 7), [0.5] * 7 + [1.3], ('D5', 'C#5', 'B4', 'C#5', 'A4', 'B4', 'C#5', 'D5'))], 0.6), 'low', 3200), HALL, 0.7),
         'rat': mix(1.1, (filt(bit('rats', 0.0, 0.6), 'high', 1500), 0, 1.0), *[(grains(0.03, 200, (1500, 5000), 0.004, 60 + i), 0.1 + i * 0.07, 0.35) for i in range(8)]),
         'gulls': wet(mix(3.0, (bit('gull', 0.44, 2.3), 0, 1.0, -0.5), (bit('gull', 1.75, 1.15), 0.5, 0.7, 0.6), (bit('gull', 3.55, 1.0), 1.2, 0.8, 0.1), (bit('gull', 0.44, 0.5), 2.1, 0.5, -0.8)), SMALL, 0.3),
         'bananas': wet(mix(2.6, (bit('boxes', 0.98, 0.9), 0, 0.7), (many('hey', 0.02, 0.5, 1, 0.01), 0.3, 0.7), (many('hey', 0.02, 0.5, 24, 0.12, 2), 0.95, 0.9), (swell('cheers', 73, 1.8), 0.8, 0.5)), SMALL, 0.2),
@@ -333,7 +331,8 @@ def shots():
         'sloppy': mix(0.8, (squeal(1.6)[:n_(0.45)] * np.linspace(1, 0, n_(0.45))[:, None], 0, 0.5), (bit('boxes', 2.24, 0.3), 0.02, 0.4), *[(pop(150 - 14 * i, 0.09), 0.06 + 0.12 * i, 0.5 - 0.1 * i, (-1) ** i * 0.4) for i in range(4)]),
         'near': mix(0.6, (whoosh(0.5, 500, 3200, 0.35, 0.8, 42), 0, 1.0), (engine(105, 0.4) * np.sin(np.linspace(0, np.pi, n_(0.4))) ** 2, 0.02, 0.35)),
         'smash-snowman': mix(1.0, (bit('snowball', 0.19, 0.25), 0, 1.0), (snow(0.7, 12, (200, 4000), 0.2), 0, 1.0), (thump(70, 0.3, 0.08), 0, 0.8), *[(snow(0.15, 13 + i), 0.25 + 0.11 * i, 0.35, (-1) ** i * 0.5) for i in range(3)]),
-        'smash-parcels': mix(1.6, (bit('boxes', 0.98, 1.2), 0, 1.0), (bit('boxes', 11.18, 0.8), 0.18, 0.7, 0.5), (bit('boxes', 17.18, 0.6), 0.36, 0.6, -0.5)),
+        'smash-parcel': mix(1.6, (bit('boxes', 0.98, 1.2), 0, 1.0), (bit('boxes', 11.18, 0.8), 0.18, 0.7, 0.5), (bit('boxes', 17.18, 0.6), 0.36, 0.6, -0.5)),
+        'smash-cone': mix(0.6, (drum(190, 0.25, 9, 0.9), 0, 0.8), (pop(420, 0.05), 0, 0.5), (drum(230, 0.2, 10, 0.9), 0.17, 0.4, 0.4), (drum(250, 0.15, 11, 0.9), 0.3, 0.25, 0.6)),
         'smash-ball': mix(0.9, (bit('ball', 0.075, 0.3), 0, 1.0), (thump(75, 0.3, 0.07), 0, 0.5), (bit('ball', 0.075, 0.3), 0.38, 0.35, 0.4), (bit('ball', 0.075, 0.3), 0.62, 0.2, 0.6)),
         'deck': wet(mix(1.2, *[(drum(62 + 7 * (i % 3), 0.5, i, 0.7), 0.02 + 0.13 * i, 0.8 - 0.1 * i, (-1) ** i * 0.25) for i in range(6)], (bit('boxes', 0.98, 0.5), 0, 0.5)), SMALL, 0.4),
         'land': mix(0.5, (thump(70, 0.35, 0.09), 0, 0.9), (snow(0.35, 1), 0, 0.45), (metal(1, 0.25, 500, 10, 0.05), 0.01, 0.12)),
@@ -385,7 +384,7 @@ def shots():
         'snow-hit': mix(0.4, (bit('snowball', 0.19, 0.25), 0, 1.0), (snow(0.25, 11), 0, 0.5)),
         'wave-stadium': swell('stadium', 34), 'wave-run': swell('marathon', 8), 'wave-party-1': swell('cheers', 73), 'wave-party-2': swell('cheers', 124), 'wave-quiet': swell('millerntor', 112),
         # saying hello without a word
-        'toot': mix(0.5, *[(toot(f, 0.11 if i == 0 else 0.2), i * 0.16, 0.7) for i, f in enumerate((392, 392))]), 'toot-back': mix(0.5, *[(toot(f, 0.11 if i == 0 else 0.22), i * 0.16, 0.7) for i, f in enumerate((294, 294))]),
+        'toot': mix(0.5, *[(toot(f, 0.11 if i == 0 else 0.2), i * 0.16, 0.7) for i, f in enumerate((392,) * 2)]), 'toot-back': mix(0.5, *[(toot(f, 0.11 if i == 0 else 0.22), i * 0.16, 0.7) for i, f in enumerate((294,) * 2)]),
         # the keys in the snow; the game tunes them to eight notes that always agree
         **{f'note-{i}': wet(mix(1.0, (played('marimba', [(0, 0.6, m)]), 0, 0.8), (played('glockenspiel', [(0, 0.7, m)]), 0, 0.35), (played('harp', [(0, 0.7, m)]), 0, 0.5)), SMALL, 0.2) for i, m in enumerate(('D5', 'B5'))},
         'egg': wet(mix(1.7, (played('glockenspiel', [(0, 0.3, 'D6'), (0.14, 0.3, 'A5'), (0.28, 0.3, 'D6'), (0.42, 0.9, 'F#6')]), 0, 0.5), (played('harp', [(0, 0.5, 'D5'), (0.14, 0.5, 'A4'), (0.28, 0.5, 'D5'), (0.42, 0.9, 'F#5'), (0.42, 0.9, 'D4')]), 0, 0.9)), PLATE, 0.3),
@@ -397,7 +396,7 @@ def shots():
 
 
 # Loudness in LUFS over the loudest 0.4 s; anything not listed gets -17
-LOUD = {'swing': -26, 'swing-full': -19, 'fahrt': -14, 'fahrt-end': -23, 'sloppy': -21, 'near': -20, 'deck': -17, 'hint': -30, 'melody': -13, 'egg': -18, 'grumble': -20, 'toot': -19, 'toot-back': -20, 'mors': -14, 'late': -18, 'rat': -23, 'swan': -20, 'tower': -18,
+LOUD = {'swing': -26, 'swing-full': -19, 'fahrt': -14, 'fahrt-end': -23, 'sloppy': -21, 'near': -20, 'deck': -17, 'melody': -13, 'egg': -18, 'grumble': -20, 'toot': -19, 'toot-back': -20, 'mors': -14, 'late': -18, 'rat': -23, 'swan': -20, 'trumpet': -18,
         'note-0': -18, 'note-1': -18, 'ui-move': -26, 'ui-back': -22, 'ui-select': -20, 'roll': -28, 'hop': -23, 'skid': -23, 'bump': -20, 'coin': -20, 'coin-max': -19, 'blocked': -22, 'land': -18, 'land-big': -12,
         'leap': -14, 'use-horn': -12, 'boost-big': -14, 'thunder-1': -14, 'thunder-2': -16, 'memory': -15, 'use-star': -14, 'go': -14, 'applause': -19, 'cheer': -20, 'hit': -15,
         'goal': -13, 'dive': -13, 'surface': -14, 'shoal': -19, 'ice-1': -15, 'ice-2': -15, 'wave-stadium': -16, 'wave-quiet': -20, 'five-1': -18, 'five-2': -18, 'five-3': -18, 'flag': -20, 'snow-hit': -20}
