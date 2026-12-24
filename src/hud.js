@@ -16,6 +16,10 @@ const HELP = [
   ['On the road', [['Red boxes', 'Hold an item'], ['Coins', 'Up to ten make you faster'], ['Glowing pads', 'Give a boost'], ['Golden stars', 'One on each stretch of the year, on the road or high above a jump. Can you find all eleven?']]],
 ];
 
+// What a newcomer has to know, while the race loads and at the start.
+export const TIPS = (touch) => (touch ? ['Loading the race', 'The kart drives by itself. Slide your left thumb to steer', 'Drive into a red box to get an item, then tap the Item button', 'Hold Drift in a bend, let go for a boost'] : ['Loading the race', 'Hold ↑ or W to accelerate, steer with ← →', 'Drive into a red box to get an item, then press E to use it', 'Hold Space in a bend to drift, let go for a boost']);
+const START = { touch: [['Gas', 'goes by itself'], ['Left thumb', 'slide to steer'], ['Drift', 'hold in a bend'], ['Item', 'use what a red box gave you']], keys: [['↑', 'accelerate'], ['← →', 'steer'], ['Space', 'hold in a bend to drift'], ['E', 'use what a red box gave you']] };
+
 export class Hud {
   constructor() {
     this.year = $('year'); this.marks = []; this.last = {};
@@ -25,17 +29,19 @@ export class Hud {
   // Writes to the page only when something changed.
   set(id, v, how = (e, x) => { e.textContent = x; }) { if (this.last[id] === v) return false; this.last[id] = v; how($(id), v); return true; }
   start(G) {
-    this.last = {}; this.count = 9; $('hands').className = ''; for (const id of ['hint', 'say']) $(id).className = ''; this.tip = null; this.sayT = 0; this.seen = {}; this.reply = null; for (const e of [$('toast'), $('count')]) { e.classList.remove('hit'); e.textContent = ''; }
+    this.last = {}; this.count = 9; $('hands').className = ''; for (const id of ['hint', 'say', 'fly', 'keys']) $(id).className = ''; if (!this.veteran && G.race.state === 'grid') { $('keys').className = 'on'; $('keys').replaceChildren(...START[document.body.classList.contains('touch') ? 'touch' : 'keys'].map(([a, b]) => { const d = el('span', ''); d.append(el('b', a), b); return d; })); } this.tip = null; this.sayT = 0; this.seen = {}; this.reply = null; for (const e of [$('toast'), $('count')]) { e.classList.remove('hit'); e.textContent = ''; }
     this.marks.forEach((d) => d.remove()); this.dots = G.order.map((o, i) => { const d = el('s', '', i ? '' : 'me'); d.style.setProperty('--c', css(DRIVERS[o].body)); return d; }).slice(0, G.race.karts.length); this.marks = [...this.dots]; this.year.append(...this.dots);
     $('place').hidden = G.race.cruise; this.got = new Set(); this.pos = G.race.me.pos; this.len = G.race.finishS;
   }
   toast(t) { const e = $('toast'); e.textContent = t; again(e); }
+  // Through the door of Miniatur Wunderland, and out again
+  size(type) { this.toast(type === 'shrink' ? 'Miniatur Wunderland: you are 2 cm tall!' : 'Back in the real Hamburg'); }
   event(e) {
-    if (e.id !== 0) return;
+    if (e.id !== 0) return; if (e.type === 'box') this.done.box = (this.done.box || 0) + 1;
     if (e.type === 'memory') { this.got.add(e.month); this.toast(`Golden star ${this.got.size} of ${MONTHS.length}`); const t = el('b'); t.style.left = this.along(e.s); this.year.append(t); this.marks.push(t); }
     else if (e.type === 'highfive') { this.set('hands', e.n, (d, n) => { d.children[1].textContent = n; }); again($('hands')); $('hands').classList.add('on'); }
     else if (e.type === 'land' && e.n > 1) this.toast(`${['', '', 'Double', 'Triple'][Math.min(e.n, 3)]} trick`);
-    else if (e.type === 'land' && e.air > 1.6) this.toast(`${e.air.toFixed(1)} s in the air`);
+    else if (e.type === 'land' && e.big) this.toast(`${Math.round(this.last.fly)} metres!`);
     else if (e.type === 'fahrt') { this.done.full = 9; this.toast('Volle Fahrt!'); }
     else if (e.type === 'row') this.toast('All three roofs!');
     else if (e.type === 'egg') { const f = FINDS.find((q) => q.id === e.name), fresh = !this.found.has(e.name); this.found.add(e.name); if (f) this.toast(fresh ? `Found: ${f.name}` : f.name); }
@@ -58,9 +64,9 @@ export class Hud {
   // Short hints exactly when they are of use, gone as soon as the player has done it twice. Not for those who have a best time.
   hints(G, dt) {
     const R = G.race, k = R.me, T = R.track, D = this.done, touch = document.body.classList.contains('touch'), key = (a, b) => (touch ? b : a), at = Math.floor(k.s + 12), bend = Math.abs(T.k[Math.min(at, T.len - 1)]) > 0.009;
-    const want = R.state !== 'race' || k.spin > 0 ? '' : k.v < 1 && R.clock > 2 && !touch ? 'go' : k.air && k.trickOk && k.airT > 0.1 && !k.tricks && !k.trick && !(D.trick > 1) && !R.level.help ? 'trick' : k.full && !(D.full > 1) ? 'full' : k.item && !k.air && !(D.item > 1) ? 'item' : bend && !k.air && k.v > 20 && !(D.drift > 1) && !R.level.help ? 'drift' : !k.item && k.roll <= 0 && !(D.moin > 0) && D.item && R.karts.some((q) => q !== k && Math.abs(q.s - k.s - 3) < 9) ? 'moin' : '';
+    const want = R.state !== 'race' || k.spin > 0 ? '' : k.v < 1 && R.clock > 0.8 && !touch ? 'go' : k.air && k.trickOk && k.airT > 0.1 && !k.tricks && !k.trick && !(D.trick > 1) && !R.level.help ? 'trick' : k.full && !(D.full > 1) ? 'full' : k.item && !k.air && !(D.item > 1) ? 'item' : !D.box && !k.air && R.ents.some((e) => e.type === 'box' && e.s > k.s + 15 && e.s < k.s + 95) ? 'box' : bend && !k.air && k.v > 20 && !(D.drift > 1) && !R.level.help ? 'drift' : !k.item && k.roll <= 0 && !(D.moin > 0) && D.item && R.karts.some((q) => q !== k && Math.abs(q.s - k.s - 3) < 9) ? 'moin' : '';
     if (this.tip && (this.tip.t += dt) < (want === this.tip.k ? 3.6 : 0.9)) return; if (this.tip) { $('hint').className = ''; (this.seen ||= {})[this.tip.k] = R.t; this.tip = null; }
-    if (!want || this.veteran || R.t - (this.seen?.[want] ?? -99) < 9 || R.cruise && want === 'full') return; const [a, b] = { go: ['Hold ↑ or W', ' to drive, ← → to steer'], trick: [key('Space', 'Drift'), ' in the air: trick'], full: ['Ring full:', ' drift, jump or hit a pad'], item: [key('E', 'Item'), ' to use it'], drift: ['Hold ' + key('Space', 'Drift'), ' in the bend, then let go'], moin: [key('E', 'Item'), ' to say Moin'] }[want];
+    if (!want || this.veteran || R.t - (this.seen?.[want] ?? -99) < 9 || R.cruise && want === 'full') return; const [a, b] = { go: ['Hold ↑ or W', ' to accelerate, ← → to steer'], box: ['Red box ahead:', ' drive into it to get an item'], trick: [key('Space', 'Drift'), ' in the air: trick'], full: ['Ring full:', ' drift, jump or hit a pad'], item: [key('Press E', 'Tap Item'), ' to use it'], drift: ['Hold ' + key('Space', 'Drift'), ' in the bend, then let go'], moin: [key('E', 'Item'), ' to say Moin'] }[want];
     $('hint').replaceChildren(el('b', a), b); $('hint').className = 'on'; this.tip = { k: want, t: 0 };
   }
   along(s) { return `${Math.min(1, s / this.len) * 100}%`; }
@@ -71,8 +77,9 @@ export class Hud {
     R.karts.forEach((k, i) => { this.dots[i].style.left = this.along(k.s); }); this.year.firstChild.style.width = this.along(me.s);
     this.set('clock', time(me.time), (e, v) => { e.children[0].textContent = v; }); this.set('coins', me.coins); this.set('stars', this.got.size); this.set('speed', Math.round(Math.abs(me.v) * 3.6), (e, v) => { e.children[0].textContent = v; });
     if (this.last.hands && R.t - me.handT > 2) this.set('hands', 0, (d) => d.classList.remove('on'));
+    this.set('fly', me.big && me.air ? Math.floor(G.flown) : -1, (e, v) => { if (v >= 0) e.firstElementChild.textContent = v; e.className = v >= 0 ? 'on' : ''; });
     const rolling = me.roll > 0, it = rolling ? Object.keys(ITEMS)[Math.floor(R.t * 11) % 10] : me.item;
-    this.set('icon', it || '', (e, v) => { e.innerHTML = v ? ICONS[v] : ''; }); this.set('item', rolling ? 'roll' : it ? 'full' : '', (e, v) => { e.className = v; }); this.set('uses', me.uses > 1 && it ? `×${me.uses}` : ''); this.set('item-name', it && !rolling ? `${ITEMS[it].name}: ${ITEMS[it].hint.toLowerCase()}` : '');
+    this.set('icon', it || '', (e, v) => { e.innerHTML = v ? ICONS[v] : ''; }); this.set('btn-item', it && !rolling ? it : '', (e, v) => { e.innerHTML = v ? `${ICONS[v]}Use` : 'Item'; e.classList.toggle('ready', !!v); }); this.set('item', rolling ? 'roll' : it ? 'full' : '', (e, v) => { e.className = v; }); this.set('uses', me.uses > 1 && it ? `×${me.uses}` : ''); this.set('item-name', it && !rolling ? `${ITEMS[it].name}: ${ITEMS[it].hint.toLowerCase()}` : '');
     const c = R.state === 'grid' ? Math.ceil(-R.clock) : 0; if (c < this.count && c < 4) { this.count = c; const e = $('count'); if (c || R.clock < 1) { e.textContent = c || 'Go!'; again(e); if (c) countSound(); } }
   }
   results(G, best) {

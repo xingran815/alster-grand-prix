@@ -144,7 +144,7 @@ export class Race {
     if (k.spin > 0 || k.ice > 0) { gas = 0; brake = 0; st *= k.ice > 0 ? 0.3 : 0; }
 
     // --- speed
-    const edge = Math.abs(k.x) > o.hw - 1.2;
+    const edge = Math.abs(k.x) > o.hw - 1.2, away = human && !stick && !gap && Math.abs(k.x) > o.hw - 3 && st * k.x < -0.05; // steering away from the edge: nothing may hold the kart there
     const row = this.t < k.sideT && k.x * k.side > 0; k.rim = damp(k.rim, row ? 0.4 : 0, 6, dt); // along a row of hands the edge is as good as the road
     k.off = edge && !k.air && !stick && !row;
     const pace = T.pace[Math.floor(clamp(k.s, 0, T.len - 1))]; // unhurried where there is something to see
@@ -180,8 +180,8 @@ export class Race {
     if (press && k.air && k.airT > 0.12 && !k.hop) { if (!k.trick) this.trick(k, st); else if (k.trickT > 0.45) k.trickQ = true; } // pressed a little early: the next one follows on
     if (k.trick) { k.trickT += dt / (k.big ? 0.62 : 0.5); if (k.trickT >= 1) { k.trick = 0; k.tricks++; gain(this, k, 'trick'); if (k.trickQ) this.trick(k, st); } }
     if (human && this.level.help && k.air && !k.hop && !k.tricks && !k.trick && k.airT > (k.big ? 0.4 : 0.15)) this.trick(k, st); // Easy: one trick for each jump comes by itself
-    // Easy: a long bend turns into a drift without a button. Whoever uses the button lets go for the boost as usual.
-    if (own) k.selfDrift = false; k.bend = human && !own && this.level.help && !stick && Math.abs(st) > 0.5 && Math.abs(o.k) > 0.006 && o.k * st > 0 ? k.bend + dt : 0; const slide = !!inp.drift || k.bend > 0.7 || (k.selfDrift && Math.abs(st) > 0.25); k.selfDrift = slide && !inp.drift;
+    // Easy: a long bend turns into a drift without a button, until the player steers the other way. Whoever uses the button lets go for the boost as usual.
+    if (own) k.selfDrift = false; k.bend = human && !own && this.level.help && !stick && Math.abs(st) > 0.5 && Math.abs(o.k) > 0.006 && o.k * st > 0 ? k.bend + dt : 0; const slide = !!inp.drift || k.bend > 0.7 || (k.selfDrift && st * k.drift > 0.25); k.selfDrift = slide && !inp.drift;
     if (slide && !k.drift && !k.air && Math.abs(k.steer) > 0.25 && k.v > 14 && k.spin <= 0) {
       k.drift = sign(k.steer); k.driftT = 0; k.driftLv = 0; this.emit('driftStart', k);
     }
@@ -197,15 +197,15 @@ export class Race {
     }
     const vv = Math.max(0, k.v), bite = clamp(vv / 9);
     let yaw;
-    if (k.drift) yaw = k.drift * (0.62 + 0.62 * k.steer * k.drift) * 1.16 * (0.75 + 0.25 * (36 / Math.max(28, vv)));
-    else yaw = k.steer * bite * lerp(1.7, 0.86, clamp((vv - 8) / 30)) * (vv > 42 ? 42 / vv : 1);
-    if (k.v < 0) yaw = -k.steer * 0.9;
+    if (k.drift && !away) yaw = k.drift * (0.62 + 0.62 * k.steer * k.drift) * 1.16 * (0.75 + 0.25 * (36 / Math.max(28, vv)));
+    else yaw = k.steer * bite * lerp(1.7, 0.86, clamp((vv - 8) / 30)) * (vv > 42 ? 42 / vv : 1) * (human ? inp.turn ?? 1 : 1);
+    if (k.v < 0) yaw = -k.steer * 0.9; else if (away && k.v > 0) yaw += k.steer * 0.9 * (1 - bite);
     const grip = k.air ? 2.2 : slick ? 3.4 : flood ? 5 : this.t < k.tarT ? 5.5 : 11;
     if (k.air) yaw *= k.big ? 0.12 : 0.35; // in a leap left and right choose the trick, the flight itself holds its line
     k.yawV = damp(k.yawV, yaw, grip, dt);
     // Path following help: straight ahead means "along the road" in proportion to the assist.
     const sdot = (k.v * (k.big ? 1 : Math.cos(k.phi))) / Math.max(0.35, 1 - o.k * k.x);
-    const help = stick || gap ? 1 : human ? this.assist : 1;
+    const help = stick || gap || away ? 1 : human ? this.assist : 1;
     k.phi += (k.yawV - o.k * sdot * (1 - help)) * dt;
     if (stick || gap) k.phi = damp(k.phi, 0, 2.2, dt);
     else if (!k.drift && human && Math.abs(st) < 0.1) k.phi = damp(k.phi, 0, this.assist * 2.4, dt);
@@ -307,6 +307,8 @@ export class Race {
     if (e.last && this.decked.size >= e.last) { this.emit('row', k, { i: e.i, kind: e.skin }); if (e.find) egg(this, e.find, { i: e.i }); }
   }
   crowdAt(s) { return this.crowds.some((e) => s > e.s - 25 && s < e.s + (e.l || 1) + 10); }
+  // Between a ramp or roof and the edge of the road: too narrow for a kart?
+  shut(e, sd) { e.free ??= [-1, 1].map((q) => { let m = 9; for (let s = e.s; s <= e.s + e.l; s++) m = Math.min(m, this.track.at(s, {}).hw - 0.35 - q * e.x - e.w / 2 - 0.75); return m; }); return e.free[sd > 0 ? 1 : 0] < 1; }
   walls(k, o, dt) {
     const lim = o.hw - 0.35 - k.rim;
     if (Math.abs(k.x) > lim) {
@@ -356,13 +358,18 @@ export class Race {
       } else if (e.type === 'star') {
         if (k.human && !e.dead && Math.abs(ds) < 2 && dx < 1.8 && k.h > e.h - 3.6) { e.dead = true; k.stars.add(this.track.sectionAt(e.s)); this.emit('memory', k, { i: e.i, month: this.track.sectionAt(e.s) }); this.boost(k, 0.7, 1, 'star'); gain(this, k, 'star'); }
       } else if (e.type === 'kicker') {
-        if (ds < 0 || ds > e.l || dx > e.w / 2 + 0.75 || lift(e, ds / e.l) < k.h + 0.9) continue;
-        const sd = sign(k.x - e.x || 1), out = e.w / 2 + 0.75; k.x = e.x + sd * Math.min(out, Math.max(dx, e.w / 2 + 0.01) + 6 * dt);
+        if (ds < 0 || ds > e.l || dx > e.w / 2 + 0.75) continue; const sd = sign(k.x - e.x || 1);
+        if (lift(e, ds / e.l) < k.h + 0.9) { if (dx > e.w / 2 - 0.2 && this.shut(e, sd)) k.x -= sd * Math.min(dx - e.w / 2 + 0.2, 6 * dt); continue; } // no room beside it: up the ramp
+        const out = e.w / 2 + 0.75; k.x = e.x + sd * Math.min(out, Math.max(dx, e.w / 2 + 0.01) + 6 * dt);
         if (k.phi * sd < 0) { if (k.bump <= 0 && !k.air) this.emit('wall', k, { hard: 3, side: -sd }); k.bump = 0.35; k.phi *= -0.2; }
       } else if (e.type === 'deck') {
         // From the road a roof is a wall: slide along its side.
-        if (ds < 0 || ds > e.l || dx > e.w / 2 + 0.75 || k.h > e.h - 0.7) continue;
-        const sd = sign(k.x - e.x || 1); if (ds < 1.2 && dx < e.w / 2 && k.v > 0) { k.v *= 0.35; k.s = e.s - 0.4; k.x += sd * 0.4; if (k.bump <= 0) this.emit('wall', k, { hard: 8, side: -sd }); k.bump = 0.35; } else { k.x = e.x + sd * (e.w / 2 + 0.75); if (k.phi * sd < 0) { if (k.bump <= 0) this.emit('wall', k, { hard: 3, side: -sd }); k.bump = 0.35; k.phi *= -0.2; } }
+        if (ds < 0 || ds > e.l || dx > e.w / 2 + 0.75) continue; let sd = sign(k.x - e.x || 1); const shut = this.shut(e, sd);
+        if (k.h > e.h - 0.7) { if (shut && dx > e.w / 2 - 0.2) k.x -= sd * Math.min(dx - e.w / 2 + 0.2, 12 * dt); continue; }
+        if (ds < 1.2 && (dx < e.w / 2 || shut) && k.v > 0) { // into its front: off to the side with room, and on
+          if (k.bump <= 0) { this.emit('wall', k, { hard: 8, side: -sd }); k.v *= 0.35; k.bump = 0.5; }
+          if (shut) sd = -sd; k.s = e.s - 0.02; k.x += sd * 12 * dt; k.v = Math.min(k.v, 12); if (k.phi * sd < 0) k.phi = 0;
+        } else { k.x = e.x + sd * Math.min(e.w / 2 + 0.75, dx + 12 * dt); if (k.phi * sd < 0) { if (k.bump <= 0) this.emit('wall', k, { hard: 3, side: -sd }); k.bump = 0.35; k.phi *= -0.2; } }
       } else if (e.type === 'toy') {
         if (e.dead || Math.abs(ds) > 1.5 || dx > 1.3 || k.h > 2.6 || k.h < -1 || (e.egg && k !== this.me)) continue; e.dead = true; this.emit('smash', k, { i: e.i, kind: e.kind, side: sign(e.x - k.x), v: k.v }); gain(this, k, 'smash');
         if (e.egg && ++this.bananas === 3) egg(this, 'bananas', { i: e.i });
