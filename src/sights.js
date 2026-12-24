@@ -4,11 +4,10 @@ import * as THREE from '../vendor/three.module.min.js';
 import { Batch, Q, U, points } from './gfx.js';
 import { setDusk } from './buildings.js';
 import './landmarks.js';
-import { SPOTS } from './city.js';
+import { SPOTS } from './town.js';
 import { TAU, clamp } from './util.js';
 
 const HALL = { x: 109, f: -122, k: 0.66 }, BASIN = [150, -85]; // the concert hall on the tip of the right bank; the first bridge over the canal of the warehouse town
-export const CANALS = [[[92, -85], [360, -85], [640, 10]]];
 /** Ground that the landmarks here need for themselves. */
 export const reserved = (x, f) => (x > 74 && x < 142 && f < -80) || (x > 74 && x < 350 && f > -130 && f < -40);
 

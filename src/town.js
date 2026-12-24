@@ -6,6 +6,9 @@ import * as TX from './textures.js';
 import { FRONTS, model } from './buildings.js';
 import { TAU, lerp } from './util.js';
 
+export const SPOTS = { michel: [-178, 55], rathaus: [172, 262], nikolai: [186, 92], petri: [300, 310], jacobi: [400, 330], katharinen: [270, 12], tower: [-110, 600], station: [560, 420], chilehaus: [410, 165], bunker: [-250, 330] };
+export const CANALS = [[[92, -85], [360, -85], [640, 10]]];
+
 export const SH = 1.1; // height of the ground above the water
 // name: [width, height of the picture, eaves, ridge, colour of the side walls, roof: 0 slate, 1 red tiles, 2 copper], in the order of the pictures
 const KIND = { stuckweiss: [18, 26, 22.82, 25.2, 0xb8b8b4, 0], stuckerker: [16, 27.5, 22.42, 25.6, 0xb0a284, 0], stuckocker: [14, 25.5, 22.32, 24.6, 0xa07a48, 0], backstein: [16, 27, 19.75, 25, 0x7c4636, 1], jugendstil: [15, 25.5, 22.52, 24.8, 0x98a08e, 1], kontorhaus: [22, 29.5, 21.98, 28.2, 0x4c342c, 0], klinker: [18, 23, 17.52, 21.6, 0x5a3228, 0], nachkrieg: [13, 19.5, 16.25, 18.6, 0x98887c, 1], kiez: [15, 20, 16.22, 19, 0x60485c, 0], kaihaus: [12, 18, 11.85, 17.3, 0x6a5240, 1], villa: [20, 20, 10.25, 17, 0xb4b2ac, 0], sandstein: [20, 23, 19.1, 22.6, 0x8c8070, 2] }, NAMES = Object.keys(KIND), DEEP = 13;

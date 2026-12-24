@@ -103,7 +103,7 @@ export class Race {
     if (this.state === 'grid' && this.clock >= 0) { this.state = 'race'; this.emit('go', null); this.launchAll(); }
     for (const m of this.movers) this.stepMover(m, dt);
     // A tail wind for a player far behind: it starts 25 m behind the fourth kart, is full at 130 m, and is gone before the field is reached.
-    { const me = this.me, on = this.state === 'race' && !me.auto && !me.done, s4 = this.karts.map((k) => k.s).sort((a, b) => b - a)[3] ?? me.s; this.lift = damp(this.lift || 0, on ? this.level.lift * smooth((s4 - me.s - 25) / 105) : 0, 1.5, dt); }
+    { const me = this.me, on = this.state === 'race' && !me.auto && !me.done, s4 = this.order?.[3]?.s ?? me.s; this.lift = damp(this.lift || 0, on ? this.level.lift * smooth((s4 - me.s - 25) / 105) : 0, 1.5, dt); }
     for (const k of this.karts) {
       const human = k.human && !k.auto && !k.done;
       const inp = human ? input : this.brain(k, dt);

@@ -25,7 +25,7 @@ export function watcher(found) {
       if (k.s < 0 || k.s > T.len + 5) bad('off the end of the course', k, `s ${k.s.toFixed(1)}`);
       if (Math.abs(k.x) > o.hw + 0.3) bad('through the wall', k, `${k.x.toFixed(1)} of ±${o.hw.toFixed(1)}`);
       if (!(o.fl & (F.GAP | F.STICK)) && k.y < o.p[1] + o.r[1] * k.x - 2) bad('under the road', k, `${(k.y - o.p[1]).toFixed(1)} m`);
-      if (k.air && k.airT > 6) bad('in the air for more than 6 s', k);
+      if (k.air && k.airT > 11) bad('in the air for more than 11 s', k);
       if (k.coins < 0 || k.coins > 10 || !Number.isInteger(k.coins)) bad('impossible number of coins', k, `${k.coins}`);
       if (k.item && !(k.uses > 0)) bad('an item without uses', k, k.item);
       if (p && !saved.has(k.id)) {

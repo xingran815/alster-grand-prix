@@ -4,11 +4,10 @@ import * as THREE from '../vendor/three.module.min.js';
 import { Batch, Q, U } from './gfx.js';
 import * as TX from './textures.js';
 import { TAU, clamp, lerp, smooth } from './util.js';
-import { CANALS, OUTER, reserved, shoreSights, shoreTaken, sights } from './sights.js';
-import { GROUND, HAZE, SH, Town, airOf, breathe } from './town.js';
+import { OUTER, reserved, shoreSights, shoreTaken, sights } from './sights.js';
+import { CANALS, GROUND, HAZE, SH, SPOTS, Town, airOf, breathe } from './town.js';
 
 const X0 = -1000, X1 = 1300, F0 = -300, F1 = 1700, ARM = 74, EAST = -165, WEST = -95; // the piece of ground that is drawn, and the quays
-export const SPOTS = { michel: [-178, 55], rathaus: [172, 262], nikolai: [186, 92], petri: [300, 310], jacobi: [400, 330], katharinen: [270, 12], tower: [-110, 600], station: [560, 420], chilehaus: [410, 165], bunker: [-250, 330] };
 const BIN = [235, 470, 98, 82], AUS = [280, 940, 210, 330]; // the two Alster lakes: middle, half width, half length
 const FLEETS = [[[230, 420], [262, 340], [182, 190], [178, 60], [180, -24]], [[60, -24], [180, -24], [400, -18], [640, 10], [900, 60]], [[640, 10], [690, -80], [720, -190]], ...CANALS];
 const lake = (x, f, [a, b, rx, rf], pad = 0) => Math.abs((x - a) / (rx + pad)) ** 3 + Math.abs((f - b) / (rf + pad)) ** 3 < 1;
