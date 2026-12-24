@@ -9,7 +9,7 @@ import { TAU, clamp } from './util.js';
 const V = new THREE.Vector3(), MX = new THREE.Matrix4(), C = new THREE.Color();
 
 export class Particles {
-  constructor(scene, n = 1400) {
+  constructor(scene, n = 2000) {
     this.n = n; this.i = 0; const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const at = (name, k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * k), k); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); return a; };
     this.a = at('a', 4); this.b = at('b', 4); this.c = at('c', 4); this.d = at('d', 4); for (let i = 0; i < n; i++) this.a.setW(i, -99);
     const mk = (add) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { uT: { value: 0 }, puff: { value: Particles.puff || (Particles.puff = TX.puffSprite()) }, glow: { value: Particles.glow || (Particles.glow = TX.glowSprite()) }, uL: { value: new THREE.Color(1, 1, 1) } },

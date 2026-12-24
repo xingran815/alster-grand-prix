@@ -182,13 +182,13 @@ export function buildCourse() {
     T.road(155, 175, -11, { bank: 1.35 });
     T.loop(19, 24, 1);
     T.road(45, 0, 0);
-    T.leap({ ramp: 26, deg: 16, vmin: 44, g: 13, land: 70 });
+    T.leap({ ramp: 34, deg: 24, vmin: 46, g: 13, land: 80 }); const over = T.len - base - 80;
     T.road(125, -70, -27, { bank: 1.3 });
     T.flags = 0;
     T.road(75, 0, 0);
-    sight(20, 104); sight(930, 1075); boxes(76); pad(124, 0, 6); coins(165, 0, -5, 7); coins(250, -5, -5, 9, 9);
+    sight(20, 104); sight(over + 95, over + 240); boxes(76); pad(124, 0, 6); coins(165, 0, -5, 7); coins(250, -5, -5, 9, 9);
     pad(368, 0, 6); coins(420, 5, 5, 8, 10); pad(553, 0, 7); star(630, 0); pad(761, 0, 7);
-    coins(808, 0, 0, 5, 12); boxes(950); coins(992, 4, 4, 6);
+    coins(over - 58, 0, 0, 5, 12); boxes(over + 125); coins(over + 167, 4, 4, 6);
   });
   // ---- SEP: Reeperbahn Festival: Beatles-Platz, Grosse Freiheit, the stage on the Spielbudenplatz
   month('sep', () => {
