@@ -68,7 +68,7 @@ class Ctx {
   // Crowd barriers, for marches and races.
   fence(a, b, side = 0) { for (const sd of side ? [side] : [-1, 1]) for (const [u, v] of clear(this, a, b)) for (let s = u; s < v; s += 2.5) this.put('barrier', s, sd * (this.hw(s) + 0.4)); }
   // Bridge deck: thickness and parapet under the road.
-  deck(a, b, o = {}) { this.both('plain', a, b, [[0.35, 0.0], [0.4, -1.5]], o.col || 0x6b6f73, { frame: o.frame, step: o.step || 3 }); this.strip('plain', a, b, 1, [[-this.hw(a) * 2 - 0.4, -1.5], [0.4, -1.5]], 0x3c4044, { frame: o.frame, step: o.step || 3, flip: true }); if (o.piers) for (let s = a + 12; s < b - 5; s += o.piers) { const y = this.T.p[Math.floor(this.s0 + s)][1]; this.at(s, 0, 0).box('plain', 0, -(y + 9), 0, this.hw(s) * 1.5, y + 7.6, 2.4, o.pier || 0x6f6a63); } }
+  deck(a, b, o = {}) { this.both('plain', a, b, [[0.35, 0.0], [0.4, -1.5]], o.col || 0x6b6f73, { frame: o.frame, step: o.step || 3 }); this.strip('plain', a, b, 1, [[-this.hw(a) * 2 - 0.4, -1.5], [0.4, -1.5]], 0x3c4044, { frame: o.frame, step: o.step || 3, flip: true }); if (o.piers) for (let s = a + 12; s < b - 5; s += o.piers) { const y = this.T.p[Math.floor(this.s0 + s)][1]; this.at(s, 0, 0).box('plain', 0, -(y + 9), 0, this.hw(s) * 1.5, y + 7.6, 2.4, 0x6f6a63); } }
   water(y, col, o = {}) { const g = new THREE.PlaneGeometry(1600, 1600, 1, 1).rotateX(-Math.PI / 2), m = new THREE.Mesh(g, waterMaterial({ color: col, ...o })), c = this.T.at(this.s0 + this.len / 2, {}); m.position.set(c.p[0], y, c.p[2]); m.receiveShadow = true; m.name = 'water'; this.g.add(m); this.mirrorY = y; this.waterMesh = m; return m; }
 
   // A continuous street front of modelled houses. o.kinds: names from buildings.js
