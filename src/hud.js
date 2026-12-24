@@ -42,7 +42,7 @@ export class Hud {
   // The first time a player holds an item, one line says what it does. After that its name is enough.
   item(e, it) {
     e.className = ''; this.fresh = 0; if (!it) { e.textContent = ''; return; } if (this.known.has(it)) { e.textContent = ITEMS[it].name; return; }
-    this.known.add(it); this.learnt?.([...this.known]); this.fresh = 4.5; e.replaceChildren(el('b', ITEMS[it].name), el('span', ITEMS[it].hint), el('i', document.body.classList.contains('touch') ? 'Tap Item to use it' : 'Press E to use it')); e.className = 'new';
+    this.known.add(it); this.learnt?.([...this.known]); this.fresh = 4.5; e.replaceChildren(el('b', ITEMS[it].name), el('span', ITEMS[it].hint), el('i', document.body.classList.contains('touch') ? 'Tap the red button to use it' : 'Press E to use it')); e.className = 'new';
   }
   event(e) {
     if (e.id !== 0) return; if (e.type === 'box') this.done.box = (this.done.box || 0) + 1;
@@ -73,7 +73,7 @@ export class Hud {
   hints(G, dt) {
     const R = G.race, k = R.me, T = R.track, D = this.done, touch = document.body.classList.contains('touch'), key = (a, b) => (touch ? b : a), at = Math.floor(k.s + 12), bend = Math.abs(T.k[Math.min(at, T.len - 1)]) > 0.009;
     const want = R.state !== 'race' || k.spin > 0 || this.fresh > 0 || this.quiet > 0 || k.big && k.air ? '' : k.v < 1 && R.clock > 0.8 && !touch ? 'go' : k.air && k.trickOk && k.airT > 0.1 && !k.tricks && !k.trick && !(D.trick > 1) && !R.level.help ? 'trick' : k.full && !(D.full > 1) ? 'full' : !D.box && !k.air && R.ents.some((e) => e.type === 'box' && e.s > k.s + 15 && e.s < k.s + 95) ? 'box' : bend && !k.air && k.v > 20 && !(D.drift > 1) && !R.level.help ? 'drift' : !k.item && k.roll <= 0 && !(D.moin > 0) && D.item && R.karts.some((q) => q !== k && Math.abs(q.s - k.s - 3) < 9) ? 'moin' : '';
-    if (this.tip && (this.tip.t += dt) < (want === this.tip.k ? 3.6 : 0.9)) return; if (this.tip) { $('hint').className = ''; (this.seen ||= {})[this.tip.k] = R.t; this.tip = null; }
+    if (this.tip && !(this.fresh > 0) && (this.tip.t += dt) < (want === this.tip.k ? 3.6 : 0.9)) return; if (this.tip) { $('hint').className = ''; (this.seen ||= {})[this.tip.k] = R.t; this.tip = null; }
     if (!want || this.veteran || R.t - (this.seen?.[want] ?? -99) < 9 || R.cruise && want === 'full') return; const [a, b] = { go: ['Hold ↑ or W', ' to accelerate, ← → to steer'], box: ['Red box ahead:', ' drive into it to get an item'], trick: [key('Space', 'Drift'), ' in the air: trick'], full: ['Ring full:', ' drift, jump or hit a pad'], drift: ['Hold ' + key('Space', 'Drift'), ' in the curve, then let go'], moin: [key('E', 'Item'), ' to say Moin'] }[want];
     $('hint').replaceChildren(el('b', a), b); $('hint').className = 'on'; this.tip = { k: want, t: 0 };
   }
@@ -87,7 +87,7 @@ export class Hud {
     if (this.last.hands && R.t - me.handT > 2) this.set('hands', 0, (d) => d.classList.remove('on'));
     if (me.big && me.air) this.flown = Math.floor(G.flown);
     const rolling = me.roll > 0, it = rolling ? Object.keys(ITEMS)[Math.floor(R.t * 11) % 10] : me.item;
-    this.set('icon', it || '', (e, v) => { e.innerHTML = v ? ICONS[v] : ''; }); this.set('btn-item', it && !rolling ? it : '', (e, v) => { e.innerHTML = v ? `${ICONS[v]}Use` : 'Item'; e.classList.toggle('ready', !!v); }); this.set('item', rolling ? 'roll' : it ? 'full' : '', (e, v) => { e.className = v; }); this.set('uses', me.uses > 1 && it ? `×${me.uses}` : ''); this.set('item-name', it && !rolling ? it : '', (e, v) => this.item(e, v)); if (this.fresh <= 0) $('item-name').classList.remove('new');
+    this.set('icon', it || '', (e, v) => { e.innerHTML = v ? ICONS[v] : ''; }); this.set('btn-item', it && !rolling ? it : '', (e, v) => { e.innerHTML = v ? `${ICONS[v]}Use` : 'Item'; e.classList.toggle('ready', !!v); }); this.set('item', rolling ? 'roll' : it ? 'full' : '', (e, v) => { e.className = v; }); this.set('uses', me.uses > 1 && it ? `×${me.uses}` : ''); this.set('item-name', it && !rolling ? it : '', (e, v) => this.item(e, v)); if (this.fresh <= 0 && $('item-name').className) { $('item-name').className = ''; $('item-name').textContent = ITEMS[it].name; }
     const c = R.state === 'grid' ? Math.ceil(-R.clock) : 0; if (c < this.count && c < 4) { this.count = c; const e = $('count'); if (c || R.clock < 1) { e.textContent = c || 'Go!'; again(e); if (c) countSound(); } }
   }
   results(G, best) {
