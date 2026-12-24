@@ -272,7 +272,7 @@ export class Race {
       }
     }
     if (gap && k.air && !k.big) { // rolled or hopped over the lip: still a full leap
-      k.big = 1; k.hop = false; k.airT = 0; k.lsl = o.sl; k.v = Math.max(k.v, o.vmin * 0.985); k.vy = Math.max(k.vy, k.v * Math.sin(Math.atan(o.sl))); k.trickOk = true; this.emit('leap', k);
+      k.big = 1; k.hop = false; k.airT = 0; k.lsl = o.sl; k.v = Math.max(k.v, o.vmin * (o.vmin > 52 ? 0.998 : 0.985)); k.vy = Math.max(k.vy, k.v * Math.sin(Math.atan(o.sl))); k.trickOk = true; this.emit('leap', k);
     }
     if (k.air) {
       k.airT += dt;
