@@ -40,8 +40,6 @@ export default {
     'What happened in Hamburg in 2026': 'Что произошло в Гамбурге в 2026 году',
     'Source': 'Источник',
     'How to drift': 'Как дрифтовать',
-    'Tap the red button to use it': 'Нажми красную кнопку, чтобы применить',
-    'Press E to use it': 'Нажми E, чтобы применить',
     'Golden star {n} of {m}': 'Золотая звезда: {n} из {m}',
     '{n} metres!': '{n} м в воздухе!',
     'Triple trick': 'Тройной трюк',

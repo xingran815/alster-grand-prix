@@ -41,8 +41,6 @@ export default {
     'What happened in Hamburg in 2026': '2026年汉堡大事',
     'Source': '来源',
     'How to drift': '怎样漂移',
-    'Tap the red button to use it': '点红色按钮使用',
-    'Press E to use it': '按 E 使用',
     'Golden star {n} of {m}': '金星 {n}/{m}',
     '{n} metres!': '飞跃{n}米！',
     'Triple trick': '三连特技',

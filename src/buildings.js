@@ -2,7 +2,7 @@
 // signs and stucco come from the atlases in assets/buildings (see tools/art/buildings).
 // Local convention: +x right, +y up, the front looks towards +z, origin on the ground in the middle of the footprint.
 import * as THREE from '../vendor/three.module.min.js';
-import { U as GU, Q, points, send } from './gfx.js';
+import { U as GU, List, Q, points, send } from './gfx.js';
 import { image, once, free } from './textures.js';
 import { bytes, rng, TAU, clamp, lerp } from './util.js';
 
@@ -23,13 +23,13 @@ const CLOCK_W = orn(1026, 1794, 252, 252), CLOCK_B = orn(1282, 1794, 252, 252), 
 // ---- Geometry kit -----------------------------------------------------------
 const hex = (h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
 class Geo {
-  constructor(lod = 0) { this.lod = lod; this.P = []; this.N = []; this.T = []; this.A = []; this.C = []; this.I = []; this.lights = []; this.o = [0, 0, 0, 1, 0]; this.nid = 1; this.r = rng(77); this.mat(STUCCO); }
+  constructor(lod = 0) { this.lod = lod; this.P = new List(); this.N = new List(); this.T = new List(); this.A = new List(Uint8Array); this.C = new List(Uint8Array); this.I = new List(Uint32Array); this.lights = []; this.o = [0, 0, 0, 1, 0]; this.nid = 1; this.r = rng(77); this.mat(STUCCO); }
   mat(m, col = 0xffffff, slot = 0, a = 255) { this.m = m; this.c = [...hex(col), a]; this.s = slot; return this; }
   // Runs fn in a frame moved to (x, y, z) and turned by ry about the vertical.
   at(x, y, z, ry, fn) { const o = this.o, c = Math.cos(ry), s = Math.sin(ry); this.o = [o[0] + x * o[3] + z * o[4], o[1] + y, o[2] - x * o[4] + z * o[3], o[3] * c - o[4] * s, o[4] * c + o[3] * s]; fn(this); this.o = o; return this; }
   v(p, n, u, v) {
     const o = this.o; this.P.push(o[0] + p[0] * o[3] + p[2] * o[4], o[1] + p[1], o[2] - p[0] * o[4] + p[2] * o[3]); this.N.push(n[0] * o[3] + n[2] * o[4], n[1], -n[0] * o[4] + n[2] * o[3]);
-    this.T.push(u, v); this.A.push(this.m, 255, this.id ?? 0, this.s); this.C.push(...this.c); return this.P.length / 3 - 1;
+    this.T.push(u, v); this.A.push(this.m, 255, this.id ?? 0, this.s); const c = this.c; this.C.push(c[0], c[1], c[2], c[3]); return this.P.length / 3 - 1;
   }
   // Flat polygon, counter-clockwise from outside. Texture runs in metres unless uv is given.
   poly(p, uv) {
@@ -71,7 +71,7 @@ class Geo {
   snow(x0, x1, z0, z1, y, h = 0.1) {
     if (this.lod > 1 || x1 - x0 < 0.05) return this; const m = [this.m, this.c, this.s]; this.mat(SNOW, 0xffffff, G_SNOW); const n = this.lod ? 1 : clamp(Math.round((x1 - x0) / 0.8), 1, 14), H = []; for (let i = 0; i <= n; i++) H.push(h * (0.75 + this.r() * 0.5) * (i === 0 || i === n ? 0.6 : 1));
     const pr = this.lod ? [[1, 0], [0.9, 1], [0, 1]] : [[1, 0], [1.02, 0.45], [0.86, 0.9], [0.5, 1], [0, 1]], d = z1 - z0;
-    for (let i = 0; i < n; i++) for (let k = 0; k + 1 < pr.length; k++) { const xa = lerp(x0, x1, i / n), xb = lerp(x0, x1, (i + 1) / n), [q0, t0] = pr[k], [q1, t1] = pr[k + 1]; const nn = (t) => { const a = lerp(0.25, 1.45, t); return [0, Math.sin(a), Math.cos(a)]; }; const A = [xa, y + H[i] * t0, z0 + d * q0], B = [xb, y + H[i + 1] * t0, z0 + d * q0], C = [xb, y + H[i + 1] * t1, z0 + d * q1], D = [xa, y + H[i] * t1, z0 + d * q1]; const a = this.v(A, nn(t0), A[0], A[1] - A[2]), b = this.v(B, nn(t0), B[0], B[1] - B[2]), c = this.v(C, nn(t1), C[0], C[1] - C[2]), e = this.v(D, nn(t1), D[0], D[1] - D[2]); this.I.push(a, b, c, a, c, e); }
+    for (let i = 0; i < n; i++) for (let k = 0; k + 1 < pr.length; k++) { const xa = lerp(x0, x1, i / n), xb = lerp(x0, x1, (i + 1) / n), [q0, t0] = pr[k], [q1, t1] = pr[k + 1]; const nn = (t) => { const a = lerp(0.25, 1.45, t); return [0, Math.sin(a), Math.cos(a)]; }; const A = [xa, y + H[i] * t0, z0 + d * q0], B = [xb, y + H[i + 1] * t0, z0 + d * q0], C = [xb, y + H[i + 1] * t1, z0 + d * q1], D = [xa, y + H[i] * t1, z0 + d * q1]; const a = this.v(A, nn(t0), A[0], A[1] - A[2]), b = this.v(B, nn(t0), B[0], B[1] - B[2]), c = this.v(C, nn(t1), C[0], C[1] - C[2]), e = this.v(D, nn(t1), D[0], D[1] - D[2]); this.I.push(a, b, c); this.I.push(a, c, e); }
     if (!this.lod) { this.poly([[x1, y, z1], [x1, y, z0], [x1, y + H[n], z0], [x1, y + H[n], lerp(z0, z1, 0.86)]]); this.poly([[x0, y, z0], [x0, y, z1], [x0, y + H[0], lerp(z0, z1, 0.86)], [x0, y + H[0], z0]]); } [this.m, this.c, this.s] = m; return this;
   }
   // Turned or many-sided body: prof = [[radius, height], ...] from bottom to top. smooth = round, else flat faces.
@@ -90,8 +90,8 @@ class Geo {
   // Row of fairy lights: small lamps plus a glow sprite each.
   bulbs(a, b, n, sag = 0, col = 0xffc070) { const m = [this.m, this.c, this.s]; this.mat(GLOW, col, G_XMAS); for (let i = 0; i <= n; i++) { const t = i / n, x = lerp(a[0], b[0], t), y = lerp(a[1], b[1], t) - sag * 4 * t * (1 - t), z = lerp(a[2], b[2], t); if (!this.lod) { const r = 0.022; this.poly([[x - r, y, z], [x, y - r, z + r], [x, y + r, z + r]]); this.poly([[x, y - r, z + r], [x + r, y, z], [x, y + r, z + r]]); } if (!(i % 2) || n < 8) this.light(x, y, z + 0.02, 0.16, col, 1.1, this.r()); } [this.m, this.c, this.s] = m; return this; }
   geometry() {
-    const g = new THREE.BufferGeometry(), n = this.P.length / 3, N = new Int8Array(n * 4), T = new Uint16Array(n * 2), hf = THREE.DataUtils.toHalfFloat; for (let i = 0; i < n; i++) { for (let c = 0; c < 3; c++) N[i * 4 + c] = Math.round(this.N[i * 3 + c] * 127); T[i * 2] = hf(this.T[i * 2]); T[i * 2 + 1] = hf(this.T[i * 2 + 1]); }
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.P), 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('uv', new THREE.Float16BufferAttribute(T, 2)); g.setAttribute('aM', new THREE.BufferAttribute(new Uint8Array(this.A), 4)); g.setAttribute('aC', new THREE.BufferAttribute(new Uint8Array(this.C), 4, true)); g.setIndex(n > 65535 ? new THREE.BufferAttribute(new Uint32Array(this.I), 1) : new THREE.BufferAttribute(new Uint16Array(this.I), 1)); return g;
+    const g = new THREE.BufferGeometry(), n = this.P.length / 3, Q = this.N.a, t = this.T.a, all = (l, Type = l.a.constructor) => new Type(l.a.subarray(0, l.length)), N = new Int8Array(n * 4), T = new Uint16Array(n * 2), hf = THREE.DataUtils.toHalfFloat; for (let i = 0; i < n; i++) { for (let c = 0; c < 3; c++) N[i * 4 + c] = Math.round(Q[i * 3 + c] * 127); T[i * 2] = hf(t[i * 2]); T[i * 2 + 1] = hf(t[i * 2 + 1]); }
+    g.setAttribute('position', new THREE.BufferAttribute(all(this.P), 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('uv', new THREE.Float16BufferAttribute(T, 2)); g.setAttribute('aM', new THREE.BufferAttribute(all(this.A), 4)); g.setAttribute('aC', new THREE.BufferAttribute(all(this.C), 4, true)); g.setIndex(new THREE.BufferAttribute(all(this.I, n > 65535 ? Uint32Array : Uint16Array), 1)); return g;
   }
 }
 const sl = (p, i) => { const dr = p[i + 1][0] - p[i][0], dh = p[i + 1][1] - p[i][1], l = Math.hypot(dr, dh) || 1; return [dh / l, -dr / l]; };
@@ -644,7 +644,7 @@ LAND.fischfront = { lod: [110, 260], flood: [1.1, 0.74, 0.44, 26], make: (g) => 
 // Musical theatre on the Reeperbahn: 62 m wide, front at z = 13
 LAND.operettenhaus = { lod: [90, 240], flood: [0.55, 0.30, 0.55, 22], make: (g) => {
   const L = g.lod, X = 31, H = 20, P = [PAINT, 0x2a2c36], M = [METAL, 0xaab0b6]; g.at(0, 0, 13, 0, () => {
-    g.mat(...GRANITE); g.box(-X, 0, 0, X, 0.4, 0.5, 'B'); for (let i = 0; i < 15; i++) { const x = -21 + i * 3; glass(g, x, 0.4, 2.9, 4.4, 0.05, 7, 3, i % 3, i % 4 ? WIN : SHOP); if (i % 4) g.C.splice(-16, 16, ...[0, 1, 2, 3].flatMap(() => [46, 70, 5 + 64, 3])); if (L < 2) { g.mat(...M); g.box(x - 1.56, 0.4, 0, x - 1.44, 4.8, 0.22, 'BD'); } } for (const s of [-1, 1]) { g.mat(...P); g.wall(Math.min(s * 22.5, s * X), Math.max(s * 22.5, s * X), 0.4, 5.4); for (const [k, q] of [[1, 24.7], [2, 28.4]]) { g.mat(SIGN); g.id = 201; g.rect(s * q - 1.5, 0.9, s * q + 1.5, 4.8, 0.12, POSTERS[k + (s > 0 ? 2 : 0)]); g.id = 0; g.mat(GLOW, 0xffffff, 0, 200); g.box(s * q - 1.6, 4.85, 0, s * q + 1.6, 4.95, 0.2, 'B'); } } g.mat(...P); g.rect(-22.5, 4.8, 22.5, 5.4, 0.05);
+    g.mat(...GRANITE); g.box(-X, 0, 0, X, 0.4, 0.5, 'B'); for (let i = 0; i < 15; i++) { const x = -21 + i * 3; glass(g, x, 0.4, 2.9, 4.4, 0.05, 7, 3, i % 3, i % 4 ? WIN : SHOP); if (i % 4) { g.C.length -= 16; for (let q = 0; q < 4; q++) g.C.push(46, 70, 5 + 64, 3); } if (L < 2) { g.mat(...M); g.box(x - 1.56, 0.4, 0, x - 1.44, 4.8, 0.22, 'BD'); } } for (const s of [-1, 1]) { g.mat(...P); g.wall(Math.min(s * 22.5, s * X), Math.max(s * 22.5, s * X), 0.4, 5.4); for (const [k, q] of [[1, 24.7], [2, 28.4]]) { g.mat(SIGN); g.id = 201; g.rect(s * q - 1.5, 0.9, s * q + 1.5, 4.8, 0.12, POSTERS[k + (s > 0 ? 2 : 0)]); g.id = 0; g.mat(GLOW, 0xffffff, 0, 200); g.box(s * q - 1.6, 4.85, 0, s * q + 1.6, 4.95, 0.2, 'B'); } } g.mat(...P); g.rect(-22.5, 4.8, 22.5, 5.4, 0.05);
     // marquee with rows of bulbs
     g.mat(PAINT, 0x181a22); g.box(-24, 5.2, 0, 24, 6.7, 4.4, 'B'); g.snow(-24, 24, 0, 4.3, 6.7, 0.25); g.mat(METAL, 0xd8a848); g.box(-24.1, 5.1, 4.35, 24.1, 5.28, 4.55); g.box(-24.1, 6.62, 4.35, 24.1, 6.8, 4.55); g.mat(GLOW, 0xffd890, 0, 255); if (!L) for (let i = 0; i <= 80; i++) for (const y of [5.4, 6.5]) { const x = -23.8 + i * 0.595; g.lathe(x, y - 0.06, 4.45, [[0, 0], [0.08, 0.06], [0, 0.13]], 4); } for (let i = 0; i <= 40; i++) for (const y of [5.4, 6.5]) g.light(-23.8 + i * 1.19, y, 4.55, 0.42, 0xffd080, 1.3, (i % 4) / 4); if (L < 2) for (const x of pairs(12, 3.9)) for (const z of [1.2, 2.9]) { g.mat(GLOW, 0xffe8c0, 0, 255); g.box(x - 0.4, 5.15, z - 0.4, x + 0.4, 5.21, z + 0.4, 'T'); } g.mat(SIGN); g.id = 26; g.rect(-5, 5.35, 5, 6.55, 4.47, [0, 0, 1, 1]); g.id = 0;
     // upper front: folded metal panels round the big show board

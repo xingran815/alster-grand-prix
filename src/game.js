@@ -1,7 +1,7 @@
 // Ties simulation, picture and sound together for one race.
 import * as THREE from '../vendor/three.module.min.js';
 import { aimShadows } from './lean.js';
-import { U, Q } from './gfx.js';
+import { U, Q, tidyLists } from './gfx.js';
 import { World } from './world.js';
 import { SCENES } from './scenes.js';
 import { MONTHS, DRIVERS } from './content.js';
@@ -35,7 +35,7 @@ export class Game {
       await step((i + 1) % n / n * 0.7); let t = performance.now(); this.world.build(i); clock.build.push(performance.now() - t); t = performance.now();
       if (i === n - 1) { begin(); for (let s = 0; s < this.T.len; s += 4) this.air(s); this.air(this.T.marks.dive); clock.sky = performance.now() - t; t = performance.now(); } this.warm(i, true); clock.ready.push(performance.now() - t);
     }
-    const t = performance.now(), P = this.pic.r.info.programs; for (let k = 0; k < P.length; k = P.filter((p) => p.isReady()).length) { if (performance.now() - t > 3e4) break; await step(0.7 + 0.2 * k / P.length); } clock.wait = performance.now() - t;
+    tidyLists(); const t = performance.now(), P = this.pic.r.info.programs; for (let k = 0; k < P.length; k = P.filter((p) => p.isReady()).length) { if (performance.now() - t > 3e4) break; await step(0.7 + 0.2 * k / P.length); } clock.wait = performance.now() - t;
     for (let i = 0; i < n; i++) { await step(0.9 + 0.1 * i / n); const t = performance.now(); this.warm(i); clock.warm.push(performance.now() - t); }
   }
   // Shows a month once, very small: it moves to the graphics card, leaves memory, and does not make the race stutter later.

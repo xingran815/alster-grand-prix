@@ -49,8 +49,6 @@ export default {
     'Storm': 'Sturm',
 
     // In the race
-    'Tap the red button to use it': 'Tipp auf den roten Knopf, um es einzusetzen',
-    'Press E to use it': 'Drück E, um es einzusetzen',
     'Golden star {n} of {m}': 'Goldstern {n} von {m}',
     '{n} metres!': '{n} Meter!',
     'Triple trick': 'Dreifachtrick',

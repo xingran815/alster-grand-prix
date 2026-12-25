@@ -49,10 +49,10 @@ export class Hud {
     this.quiet -= dt; const n = this.next; if (!n) return; if (busy || this.quiet > 0) { if (!busy && (n.left -= dt) < 0) this.next = null; return; }
     const e = $('toast'); e.textContent = n.text; again(e); this.quiet = 1.5; this.next = null;
   }
-  // The first time a player holds an item, one line says what it does. After that its name is enough.
+  // The first time a player holds an item, one line in the sky says what it does. After that its name is enough.
   item(e, it) {
-    e.className = ''; this.fresh = 0; if (!it) { e.textContent = ''; return; } if (this.known.has(it)) { e.textContent = t(ITEMS[it].name); return; }
-    this.fresh = 4.5; e.replaceChildren(el('b', t(ITEMS[it].name)), el('span', t(ITEMS[it].hint)), el('i', t(document.body.classList.contains('touch') ? 'Tap the red button to use it' : 'Press E to use it'))); e.className = 'new';
+    e.className = ''; this.fresh = 0; if (!it) { e.textContent = ''; return; } if (this.known.has(it) || this.lesson.step) { e.textContent = t(ITEMS[it].name); return; }
+    this.fresh = 4.5; e.replaceChildren(el('b', t(ITEMS[it].name)), el('span', t(ITEMS[it].hint))); e.className = 'new';
   }
   event(e) {
     if (e.id !== 0) return; this.lesson.event(e); if (e.type === 'box') this.done.box = (this.done.box || 0) + 1;

@@ -49,8 +49,6 @@ export default {
     'Storm': 'Fırtına',
 
     // In the race
-    'Tap the red button to use it': 'Kullanmak için kırmızı düğmeye dokun',
-    'Press E to use it': 'Kullanmak için E’ye bas',
     'Golden star {n} of {m}': 'Altın yıldız: {n}/{m}',
     '{n} metres!': '{n} metre!',
     'Triple trick': 'Üçlü akrobasi',

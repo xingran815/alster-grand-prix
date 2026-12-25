@@ -182,7 +182,7 @@ export class GameAudio {
   }
   release(s, fade, t = this.ctx.currentTime) {
     if (!s) return;
-    for (const l of [s.base, s.hot]) if (l) { l.gain.gain.cancelScheduledValues(t); l.gain.gain.setTargetAtTime(0, t, fade / 4); l.src.stop(t + fade * 2); }
+    for (const l of [s.base, s.hot]) if (l) { l.gain.gain.cancelScheduledValues(t); l.gain.gain.setTargetAtTime(0, t, fade / 4); l.src.stop(t + fade * 2); if (this.ctx.state !== 'running' && !this.ctx.startRendering) { l.gain.disconnect(); l.src.buffer = null; } } // a stopped clock never gets there, and the song would stay in memory
   }
   setPlace(name) { this.setMix(name ? { [name]: 1 } : {}); }
   // Several places may sound at once while one gives way to the next: { name: weight 0..1 }

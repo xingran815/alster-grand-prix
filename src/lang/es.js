@@ -39,8 +39,6 @@ export default {
     'What happened in Hamburg in 2026': 'Qué pasó en Hamburgo en 2026',
     'Source': 'Fuente',
     'How to drift': 'Cómo derrapar',
-    'Tap the red button to use it': 'Toca el botón rojo para usarlo',
-    'Press E to use it': 'Pulsa E para usarlo',
     'Golden star {n} of {m}': 'Estrella dorada {n} de {m}',
     '{n} metres!': '¡{n} metros!',
     'Triple trick': 'Truco triple',

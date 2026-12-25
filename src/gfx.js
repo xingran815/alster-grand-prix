@@ -151,6 +151,20 @@ export function waterMaterial(o) {
 export function buffers(lists, index) { const g = new THREE.BufferGeometry(); for (const k in lists) g.setAttribute(k, new THREE.Float32BufferAttribute(lists[k], k === 'uv' || k === 'aux' ? 2 : 3)); if (index) g.setIndex(index); return g; }
 export function points(position, color, aux) { const p = new THREE.Points(buffers({ position, color, aux }), M.lights); p.name = 'lights'; return p; }
 
+// A list of numbers that grows, up to four at a time. A plain list of the same numbers takes twice the room and leaves a copy behind whenever it grows;
+// over a year of scenery that is more than a gigabyte, too much for a phone.
+export class List {
+  constructor(Type = Float32Array) { this.a = new Type(1536); this.length = 0; }
+  push(x, y, z, w) {
+    const l = this.length, n = arguments.length; if (l + n > this.a.length) { const b = new this.a.constructor(this.a.length * 2); b.set(this.a); this.a = b; }
+    const a = this.a; a[l] = x; if (n > 1) a[l + 1] = y; if (n > 2) a[l + 2] = z; if (n > 3) a[l + 3] = w; return this.length = l + n;
+  }
+  [Symbol.iterator]() { return this.a.subarray(0, this.length)[Symbol.iterator](); }
+}
+// Used lists wait here for the next month; tidyLists() lets them go once everything is built.
+const POOL = {}, scratch = {}, room = (key, Type, n) => (scratch[key]?.length >= n ? scratch[key] : (scratch[key] = new Type(Math.ceil(n * 1.3))));
+export function tidyLists() { for (const s of [POOL, scratch]) for (const k in s) delete s[k]; }
+
 // ---- Geometry batcher: everything static in a month ends up in a handful of meshes.
 const V = new THREE.Vector3(), N3 = new THREE.Matrix3(), C = new THREE.Color(), TMP = new THREE.Matrix4(), EU = new THREE.Euler();
 const cache = new Map();
@@ -158,23 +172,23 @@ const geo = (key, make) => { if (!cache.has(key)) { let g = make(); if (g.index)
 const UVS = new Set(['leaf', ...FRONTS.map((k) => 'f_' + k)]), CELL = 150;
 // Long streets are cut into squares, so that what is behind the player costs nothing.
 function cellsOf(o) {
-  const n = o.p.length / 9; if (n < 6000) return [null]; const m = new Map();
-  for (let t = 0; t < n; t++) { const k = Math.floor(o.p[t * 9] / CELL) + ',' + Math.floor(o.p[t * 9 + 2] / CELL); (m.get(k) || m.set(k, []).get(k)).push(t); }
+  const n = o.p.length / 9, p = o.p.a; if (n < 6000) return [null]; const m = new Map();
+  for (let t = 0; t < n; t++) { const k = Math.floor(p[t * 9] / CELL) * 4096 + Math.floor(p[t * 9 + 2] / CELL); (m.get(k) || m.set(k, []).get(k)).push(t); }
   return m.values();
 }
 // Small number formats: a phone has to hold a whole year.
 function pack(o, ids, uv) {
-  const nt = ids ? ids.length : o.p.length / 9, n = nt * 3, P = new Float32Array(n * 3), N = new Int8Array(n * 4), C = new Uint16Array(n * 4), T = uv && new Float32Array(n * 2), hf = THREE.DataUtils.toHalfFloat, one = hf(1);
+  const nt = ids ? ids.length : o.p.length / 9, n = nt * 3, P = room('p', Float32Array, n * 3), N = room('n', Int8Array, n * 4), C = room('c', Uint16Array, n * 4), T = uv && room('t', Float32Array, n * 2), op = o.p.a, on = o.n.a, oc = o.c.a, ot = o.t.a, hf = THREE.DataUtils.toHalfFloat, one = hf(1);
   for (let t = 0, v = 0; t < nt; t++) for (let q = (ids ? ids[t] : t) * 3, e = q + 3; q < e; q++, v++) {
-    for (let c = 0; c < 3; c++) { P[v * 3 + c] = o.p[q * 3 + c]; N[v * 4 + c] = Math.round(o.n[q * 3 + c] * 127); C[v * 4 + c] = hf(o.c[q * 3 + c]); } C[v * 4 + 3] = one; if (T) { T[v * 2] = o.t[q * 2]; T[v * 2 + 1] = o.t[q * 2 + 1]; }
+    for (let c = 0; c < 3; c++) { P[v * 3 + c] = op[q * 3 + c]; N[v * 4 + c] = Math.round(on[q * 3 + c] * 127); C[v * 4 + c] = hf(oc[q * 3 + c]); } N[v * 4 + 3] = 0; C[v * 4 + 3] = one; if (T) { T[v * 2] = ot[q * 2]; T[v * 2 + 1] = ot[q * 2 + 1]; }
   }
-  let m = 0; const I = new Uint32Array(n); // corners that repeat one of the last few are stored once
+  let m = 0; const I = room('i', Uint32Array, n); const same = (a, w, v, j) => { for (let c = 0; c < w; c++) if (a[v * w + c] !== a[j * w + c]) return false; return true; }; // corners that repeat one of the last few are stored once
   for (let v = 0; v < n; v++) {
-    let j = m - 1; const same = (a, w) => { for (let c = 0; c < w; c++) if (a[v * w + c] !== a[j * w + c]) return false; return true; }, end = Math.max(0, m - 8);
-    while (j >= end && !(same(P, 3) && same(N, 4) && same(C, 4) && (!T || same(T, 2)))) j--;
+    let j = m - 1; const end = Math.max(0, m - 8);
+    while (j >= end && !(same(P, 3, v, j) && same(N, 4, v, j) && same(C, 4, v, j) && (!T || same(T, 2, v, j)))) j--;
     if (j < end) { j = m++; if (j !== v) { P.copyWithin(j * 3, v * 3, v * 3 + 3); N.copyWithin(j * 4, v * 4, v * 4 + 4); C.copyWithin(j * 4, v * 4, v * 4 + 4); if (T) T.copyWithin(j * 2, v * 2, v * 2 + 2); } } I[v] = j;
   }
-  const g = new THREE.BufferGeometry(); g.setIndex(new THREE.BufferAttribute(m < 65536 ? new Uint16Array(I) : I, 1)); g.setAttribute('position', new THREE.BufferAttribute(P.slice(0, m * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(N.slice(0, m * 4), 4, true)); g.setAttribute('color', new THREE.Float16BufferAttribute(C.slice(0, m * 4), 4)); if (T) g.setAttribute('uv', new THREE.BufferAttribute(T.slice(0, m * 2), 2)); return g;
+  const g = new THREE.BufferGeometry(); g.setIndex(new THREE.BufferAttribute(m < 65536 ? new Uint16Array(I.subarray(0, n)) : I.slice(0, n), 1)); g.setAttribute('position', new THREE.BufferAttribute(P.slice(0, m * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(N.slice(0, m * 4), 4, true)); g.setAttribute('color', new THREE.Float16BufferAttribute(C.slice(0, m * 4), 4)); if (T) g.setAttribute('uv', new THREE.BufferAttribute(T.slice(0, m * 2), 2)); return g;
 }
 // Sends only the first n entries of a list that changes while driving.
 export const send = (a, n) => { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; };
@@ -182,7 +196,7 @@ export function freed() { this.array = null; } // once the graphics card has a s
 export class Batch {
   constructor() { this.b = {}; this.m = new THREE.Matrix4(); this.pts = { p: [], c: [], a: [] }; }
   at(m) { this.m.copy(m); return this; }
-  buf(mat) { return this.b[mat] || (this.b[mat] = { p: [], n: [], c: [], t: [] }); }
+  buf(mat) { return this.b[mat] || (this.b[mat] = POOL[mat]?.pop() || { p: new List(), n: new List(), c: new List(), t: new List() }); }
   local(x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) { TMP.makeRotationFromEuler(EU.set(rx, ry, rz, 'YXZ')); TMP.scale(V.set(sx, sy, sz)); TMP.setPosition(x, y, z); return TMP.premultiply(this.m); }
   // Add any BufferGeometry with a colour. dark = how much the foot is shaded, a cheap stand-in for ambient occlusion.
   geom(mat, g, mx, col, k = 1) {
@@ -228,6 +242,7 @@ export class Batch {
       for (const ids of cellsOf(o)) { const q = pack(o, ids, UVS.has(k)); q.computeBoundingSphere(); for (const a of [q.index, ...Object.values(q.attributes)]) a.onUpload(freed); const m = new THREE.Mesh(q, M[k]); m.name = k; m.userData.cell = true; m.castShadow = shadow && k !== 'glow'; m.receiveShadow = k !== 'glow'; group.add(m); }
     }
     if (this.pts.p.length) group.add(points(this.pts.p, this.pts.c, this.pts.a));
+    for (const k in this.b) { const o = this.b[k], l = POOL[k] ||= []; for (const q in o) o[q].length = 0; l.push(o); l.sort((a, b) => a.p.a.length - b.p.a.length); }
     this.b = {}; this.pts = { p: [], c: [], a: [] }; return group;
   }
 }
