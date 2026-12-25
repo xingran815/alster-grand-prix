@@ -142,7 +142,7 @@ export class GameAudio {
     try {
       const url = new URL('./flow.js', import.meta.url).href, copy = async () => URL.createObjectURL(new Blob([await (await fetch(url)).text()], { type: 'text/javascript' })); // some pages only let a copy in
       const [code] = await Promise.all([import('./mp3.js'), c.audioWorklet.addModule(url).catch(async () => c.audioWorklet.addModule(await copy()))]);
-      const n = new AudioWorkletNode(c, 'flow', { numberOfInputs: 0, numberOfOutputs: SLOTS, outputChannelCount: Array(SLOTS).fill(2), processorOptions: { slots: SLOTS, code: Uint8Array.from(atob(code.default), (x) => x.charCodeAt(0)) } });
+      if (c !== this.ctx) return; const n = new AudioWorkletNode(c, 'flow', { numberOfInputs: 0, numberOfOutputs: SLOTS, outputChannelCount: Array(SLOTS).fill(2), processorOptions: { slots: SLOTS, code: Uint8Array.from(atob(code.default), (x) => x.charCodeAt(0)) } });
       n.onprocessorerror = () => { fail(); this.sync(); }; n.port.onmessage = ({ data: d }) => { const v = this.flows[d.slot]; if (v?.id === d.id) v.onended?.(); };
       this.node = n; this.flows = Array(SLOTS).fill(null);
     } catch { fail(); } // then as on a computer
@@ -198,7 +198,7 @@ export class GameAudio {
     const old = flow && name ? this.song : null; if (!old) { this.release(this.song, name ? fade : 1.5); this.song = null; }
     if (!name) return;
     await this.ready; const [base, hot] = await Promise.all([this.fetch(`music/${name}`), this.songs[name]?.hot ? this.fetch(`music/${name}-hot`) : null]);
-    if (this.want !== name || this.song !== old) return;
+    if (this.want !== name || this.song !== old || base?.bytes && !this.flow) return;
     if (!base) { setTimeout(() => { if (this.want === name && this.song === old) { this.want = null; this.setSong(name, fade, flow); } }, 5000); return; }
     const at = old ? this.barline(old) : this.ctx.currentTime + 0.03, len = this.songs[name]?.len ?? base.duration - 2 * PAD; // both layers share one clock
     this.now.delete('hot'); // a new layer starts silent
@@ -240,7 +240,7 @@ export class GameAudio {
     }
   }
   async addBed(n) {
-    this.beds.set(n, null); await this.ready; const b = await this.fetch(`place/${n}`); if (this.beds.get(n)) return;
+    this.beds.set(n, null); await this.ready; const b = await this.fetch(`place/${n}`); if (this.beds.get(n) || b?.bytes && !this.flow) return;
     if (!b) { setTimeout(() => { if (!this.beds.get(n)) { this.beds.delete(n); this.setMix(this.mix); } }, 5000); return; } // ask again later, not every frame
     this.beds.delete(n); if (!this.mix[n]) return;
     this.beds.set(n, { base: this.loop(b, n === 'under' ? this.world : this.placeBus, this.places[n] ?? b.duration - 2 * PAD) }); this.setMix(this.mix);
@@ -262,7 +262,7 @@ export class GameAudio {
     const t = this.ctx.currentTime; this.musicBus.gain.setTargetAtTime(name ? 0 : 1, t, name ? 0.05 : 0.35);
     if (!name) return;
     await this.ready; const b = await this.fetch(`music/${name}`);
-    if (this.special !== name || this.specialLoop) return;
+    if (this.special !== name || this.specialLoop || b?.bytes && !this.flow) return;
     if (!b) { this.musicBus.gain.setTargetAtTime(1, this.ctx.currentTime, 0.2); return; }
     this.specialLoop = { base: this.loop(b, this.specialBus, this.songs[name]?.len ?? b.duration - 2 * PAD) }; this.specialLoop.base.gain.gain.setTargetAtTime(1, this.ctx.currentTime, 0.02);
   }

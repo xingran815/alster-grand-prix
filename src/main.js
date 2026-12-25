@@ -41,7 +41,7 @@ function expose() { const v = $('view'); if (!v.width || !v.height) return; cons
 function snap(dt) {
   const q = photo.due; if (!q || (q[1] -= dt) > 0) return; photo.due = null; photo.best = q[0]; photo.text = q[2]; expose();
 }
-const check = new Check(), audio = new GameAudio('audio/'), sound = () => { const v = (n) => (opts.sound ? (tune[n] / 100) ** 1.6 : 0); /* to the ear half is half */ audio.set({ music: v('music'), sfx: v('sfx') }); for (const id of ['sound', 'sound2']) { $(id).textContent = t(opts.sound ? 'Sound on' : 'Sound off'); $(id).setAttribute('aria-pressed', opts.sound); } };
+const check = new Check(), audio = Object.assign(new GameAudio('audio/'), { lean: matchMedia('(pointer: coarse)').matches }), sound = () => { const v = (n) => (opts.sound ? (tune[n] / 100) ** 1.6 : 0); /* to the ear half is half */ audio.set({ music: v('music'), sfx: v('sfx') }); for (const id of ['sound', 'sound2']) { $(id).textContent = t(opts.sound ? 'Sound on' : 'Sound off'); $(id).setAttribute('aria-pressed', opts.sound); } };
 const mute = () => { opts.sound = !opts.sound; sound(); store(); };
 for (const t of ['click', 'keydown', 'pointerup']) addEventListener(t, () => audio.unlock(), true);
 
@@ -165,7 +165,7 @@ async function start() {
   // The next page needs the memory at once: hand it back instead of waiting for the browser to tidy up.
   addEventListener('pagehide', (e) => { note('loading', ''); if (e.persisted && !Q.phone) return; note('left', String(Date.now())); lost.now = true; audio.ctx?.close().catch(() => {}); audio.files.clear(); if (pic) { pic.free(); pic.r.getContext().getExtension('WEBGL_lose_context')?.loseContext(); } });
   addEventListener('pageshow', (e) => { if (e.persisted && lost.now) location.reload(); });
-  if (audio.lean = Q.phone = matchMedia('(pointer: coarse)').matches) { const ago = Date.now() - note('left'), hold = (H.has('wait') ? pick(H.get('wait'), 60) : 3) * 1000; Q.tiny = !!note('left'); if (ago >= 0 && ago < hold) await new Promise((r) => setTimeout(r, hold - ago)); } // loaded again: Safari keeps the old page's memory as long as the tab lives, so this time with smaller pictures
+  if (Q.phone = audio.lean) { const ago = Date.now() - note('left'), hold = (H.has('wait') ? pick(H.get('wait'), 60) : 3) * 1000; Q.tiny = !!note('left'); if (ago >= 0 && ago < hold) await new Promise((r) => setTimeout(r, hold - ago)); } // loaded again: Safari keeps the old page's memory as long as the tab lives, so this time with smaller pictures
   if (note('loading')) note('light', '1'); note('loading', '1'); const light = note('light');
   if (!window.DecompressionStream) throw new Error('no DecompressionStream');
   const tips = TIPS(Q.phone), t0 = performance.now(), bar = (p) => { $('load').style.setProperty('--p', `${p}%`); if (!lost.now) $('load-text').textContent = tips[Math.floor((performance.now() - t0) / 3500) % tips.length]; return new Promise((r) => { if (!lost.now) setTimeout(r); }); }; // without its picture the load stops here

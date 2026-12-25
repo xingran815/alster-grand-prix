@@ -18,7 +18,7 @@ class Flow extends AudioWorkletProcessor {
     this.in = new Uint8Array(m, this.x.input(), 16384); this.pcm = new Float32Array(m, this.x.output(), FRAME * 2); this.slots = new Array(o.slots).fill(null);
     this.port.onmessage = ({ data: d }) => {
       const s = this.slots[d.slot];
-      if (d.bytes) { const bytes = new Uint8Array(d.bytes), { hz, first } = open(bytes); this.x.reset(d.slot); this.slots[d.slot] = { id: d.id, bytes, pos: first, from: Math.round(d.from * hz) + DELAY, len: Math.round(d.len * hz), step: hz / sampleRate, at: d.at, end: Infinity, got: 0, play: 0, L: new Float32Array(RING), R: new Float32Array(RING), w: 0, saved: null }; }
+      if (d.bytes) { const bytes = new Uint8Array(d.bytes), { hz, first } = open(bytes); this.x.reset(d.slot); this.slots[d.slot] = { id: d.id, bytes, pos: first, from: Math.round(d.from * hz) + DELAY, len: d.len > 0 ? Math.round(d.len * hz) : Infinity, step: hz / sampleRate, at: d.at, end: Infinity, got: 0, play: 0, L: new Float32Array(RING), R: new Float32Array(RING), w: 0, saved: null }; }
       else if (s?.id === d.id) { if (d.end === undefined) this.slots[d.slot] = null; else s.end = d.end; }
     };
   }
