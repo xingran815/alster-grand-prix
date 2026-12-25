@@ -126,7 +126,7 @@ function menus() {
 // goes only when fewer pixels are not enough, and comes back later. When the browser holds the pace at 30 pictures a second (low power mode)
 // or at 50, or when the shapes are the work and not the pixels, fewer pixels change nothing: then the first size comes back.
 const pace = { n: 0, t: 0, cuts: 0, limit: 19, good: 0, top: 1, first: 1, late: 0, slow: 0, best: 0, rest: 10, calm: 0, wait: 8, fast: false, slip: 0, falls: 0, from: null, stay: 0, again: 20 };
-function fall(size) { const p = pace; p.calm = p.cuts = p.slow = 0; p.from = null; p.limit = 19; if (++p.falls > 1) p.best = pic.q - 1; /* back and forth is worse than staying */ pic.quality(pic.q - 1); size(p.first); }
+function fall(size) { const p = pace; p.calm = p.cuts = p.slow = 0; p.from = null; p.limit = 19; if (++p.falls > 1 || Q.phone) p.best = pic.q - 1; /* back and forth is worse than staying, and a phone that climbs in the June tunnel stutters into July */ pic.quality(pic.q - 1); size(p.first); }
 function ease(dt) {
   if (G.screen !== 'race' || H.has('q') || audio.busy /* unpacking sound says nothing about the picture */) { pace.n = pace.t = pace.late = 0; return; } const p = pace; if (dt > 0.05 && ++p.late < 3) return; if (dt <= 0.05) p.late = 0; /* a single hitch says nothing */ p.n++; p.t += Math.min(dt, 0.3); if (p.t < 1) return;
   const ms = (p.t / p.n) * 1000, low = Q.phone ? (pic.q ? 0.58 : 0.5) : 0.6, size = (v) => { if (Math.abs(v - pic.scale) > 0.01) { pic.scale = v; pic.resize(); } Q.near = clamp(v / 0.8, 0.6, 1) * (Q.phone ? 0.9 : 1); }; p.n = p.t = 0;
