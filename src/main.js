@@ -125,10 +125,10 @@ function menus() {
 // The number of pixels follows the pace: fewer at once when pictures come late, more again when it has been calm. The sharp picture itself
 // goes only when fewer pixels are not enough, and comes back later. When the browser holds the pace at 30 pictures a second (low power mode)
 // or at 50, or when the shapes are the work and not the pixels, fewer pixels change nothing: then the first size comes back.
-const pace = { n: 0, t: 0, cuts: 0, limit: 19, good: 0, top: 1, first: 1, late: 0, slow: 0, best: 0, rest: 10, calm: 0, wait: 8, fast: false, slip: 0, falls: 0, from: null };
+const pace = { n: 0, t: 0, cuts: 0, limit: 19, good: 0, top: 1, first: 1, late: 0, slow: 0, best: 0, rest: 10, calm: 0, wait: 8, fast: false, slip: 0, falls: 0, from: null, stay: 0, again: 20 };
 function fall(size) { const p = pace; p.calm = p.cuts = p.slow = 0; p.from = null; p.limit = 19; if (++p.falls > 1) p.best = pic.q - 1; /* back and forth is worse than staying */ pic.quality(pic.q - 1); size(p.first); }
 function ease(dt) {
-  if (G.screen !== 'race' || H.has('q')) { pace.n = pace.t = pace.late = 0; return; } const p = pace; if (dt > 0.05 && ++p.late < 3) return; if (dt <= 0.05) p.late = 0; /* a single hitch says nothing */ p.n++; p.t += Math.min(dt, 0.3); if (p.t < 1) return;
+  if (G.screen !== 'race' || H.has('q') || audio.busy /* unpacking sound says nothing about the picture */) { pace.n = pace.t = pace.late = 0; return; } const p = pace; if (dt > 0.05 && ++p.late < 3) return; if (dt <= 0.05) p.late = 0; /* a single hitch says nothing */ p.n++; p.t += Math.min(dt, 0.3); if (p.t < 1) return;
   const ms = (p.t / p.n) * 1000, low = Q.phone ? (pic.q ? 0.58 : 0.5) : 0.6, size = (v) => { if (Math.abs(v - pic.scale) > 0.01) { pic.scale = v; pic.resize(); } Q.near = clamp(v / 0.8, 0.6, 1) * (Q.phone ? 0.9 : 1); }; p.n = p.t = 0;
   if (ms > p.limit) {
     const f = p.from; if (f && pic.scale < f.v * 0.82) { p.from = null; if (ms > f.ms * 0.9 && ms > 17.4) { // a third of the pixels gone and nothing won
@@ -138,7 +138,7 @@ function ease(dt) {
     if (p.cuts > 2 && held) { p.limit = ms * 1.15; p.cuts = p.slow = 0; size(p.first); } // two cuts changed nothing
     else if (pic.scale > low + 0.01) { p.from ||= { v: pic.scale, ms }; size(Math.max(low, pic.scale * clamp(Math.sqrt(16 / ms), 0.72, 0.9))); } else if (pic.q && ms > (Q.phone ? 25 : 28) && (p.slow += ms > 45 ? 2 : 1) > (Q.phone ? 1 : 3)) fall(size);
   } else {
-    p.cuts = p.slip = 0; p.from = null; p.slow = Math.max(0, p.slow - 1); if (ms > 17.4) return; p.limit = 19; p.fast = true; p.good++; p.calm++; p.top = Math.min(1, p.top + 0.012);
+    p.cuts = p.slip = 0; p.from = null; p.slow = Math.max(0, p.slow - 1); if (p.limit > 22 && ms > 22 && ++p.stay > p.again) { p.limit = 19; p.stay = 0; p.again *= 2; } /* fewer pixels won nothing back then, but the place is another by now */ if (ms > 17.4) return; p.limit = 19; p.fast = true; p.good++; p.calm++; p.top = Math.min(1, p.top + 0.012);
     if (pic.q < p.best && p.calm > p.rest) { p.good = p.calm = 0; p.rest *= 2; pic.quality(p.best); size(low); } else if (p.good > p.wait && pic.scale < p.top - 0.02) { p.good = -2; size(Math.min(p.top, pic.scale * 1.1)); }
   }
 }
@@ -173,6 +173,6 @@ async function start() {
   Q.tiny ||= small && !!light; document.body.classList.toggle('low', innerHeight < 460); pic = new Picture($('view')); if (small) { pic.scale = pace.first = Q.level ? 0.75 : 1; Q.near = 0.9; } setAniso(small ? 4 : Q.level ? 8 : 2); pace.best = Q.level; initMaterials(); await Game.files((p) => bar(p * 45)); pic.init();
   G = new Game(pic, buildCourse()); G.hooks.push((type, d) => { if (type === 'ev') { hud.event(d); if (d.type === 'egg') keep(d.name); if (d.type === 'memory' && d.id === 0 && !save.stars.includes(CAL[d.month])) { save.stars.push(CAL[d.month]); store(); } } if (G.screen === 'race') moment(type, d); if (G.screen !== 'title') audio.on(type, d); });
   hud = new Hud(); hud.found = new Set(save.eggs); try { const k = JSON.parse(localStorage.getItem(`${KEY}-items`)); if (Array.isArray(k)) hud.known = new Set(k.filter((n) => typeof n === 'string')); } catch { /* as with the settings */ } hud.learnt = (k) => { try { localStorage.setItem(`${KEY}-items`, JSON.stringify(k)); } catch { /* private window */ } }; menus(); words(); window.G = G; await G.load((p) => bar(45 + p * 55), () => { title(); screen('load'); }); G.render(); expose(); /* the first photo costs a phone a second: not in the race */
-  const resize = () => { document.body.classList.toggle('low', innerHeight < 460); pic.resize(); if (G.screen === 'pause') G.render(); }; addEventListener('resize', resize); resize(); screen('title'); if (H.has('go')) race(H.has('cruise')); window.ready = 1; note('loading', ''); requestAnimationFrame(loop);
+  const resize = () => { document.body.classList.toggle('low', innerHeight < 460); pic.resize(); if (G.screen === 'pause') G.render(); }; addEventListener('resize', resize); resize(); screen('title'); if (H.has('go')) race(H.has('cruise')); window.ready = 1; note('loading', ''); if (Q.phone) audio.early(); requestAnimationFrame(loop);
 }
 start().catch((e) => { console.error(e); note('loading', ''); if (lost.now || pic?.r.getContext().isContextLost()) return; $('load-text').textContent = t('The game could not start. It needs a current browser: Chrome, Edge, Firefox, or Safari from iOS 16.4 or macOS 13.3. If yours is current, check your connection and load the page again.'); });

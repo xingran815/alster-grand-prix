@@ -107,10 +107,13 @@ export class GameAudio {
   }
   packed(name) { if (!this.small.has(name)) this.small.set(name, fetch(`${this.base}${name}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)); return this.small.get(name); }
   // On a phone effects and places take a third less room, music stays as it is.
-  async unpack(name, b) {
+  async unpack(name, b) { this.busy = (this.busy || 0) + 1; try { return await this.decode(name, b); } finally { this.busy--; } }
+  async decode(name, b) {
     if (this.lean && !name.startsWith('music/')) try { return await new OfflineAudioContext(2, 1, 32000).decodeAudioData(b.slice(0)); } catch { /* not every browser can */ }
-    return this.ctx.decodeAudioData(b).catch(() => null);
+    return (this.ctx || new OfflineAudioContext(2, 1, 48000)).decodeAudioData(b).catch(() => null);
   }
+  // Unpacking takes a phone seconds of work, so it begins on the home screen, before the first tap: then the race starts smoothly
+  async early() { await this.info; if (!this.out && this.songs) this.tidy(-1); }
   // A rare sound waits as a small file and is decoded when it is played
   bytes(name) {
     if (!this.raw.has(name)) this.raw.set(name, fetch(`${this.base}find/${name}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null).then((b) => { if (!b) this.raw.delete(name); return b; }));
@@ -130,12 +133,12 @@ export class GameAudio {
   tidy(i, next = false) {
     this.ahead = next;
     const all = this.lean && i >= 0 ? songs(MONTHS[i]?.id) : [], at = Math.max(0, all.indexOf(this.want)), both = (l) => l.flatMap((n) => [`music/${n}`, `music/${n}-hot`]), wait = new Set(both(all.filter((n, k) => k !== at))), over = new Set(both(all.slice(0, at))); // a phone unpacks only the song that plays
-    const keep = new Set(['sfx', 'music/star', 'music/santa', 'music/slip', ...(i < 0 ? ['music/menu', 'place/menu', ...this.needs(0, true)] : [...this.needs(i).filter((n) => !wait.has(n)), ...(this.lean && !next ? [] : this.needs(i + 1, true))])]);
+    const keep = new Set(['sfx', ...(i < 0 ? ['music/menu', 'place/menu', ...this.needs(0, true)] : [...this.needs(i).filter((n) => !wait.has(n)), ...(this.lean && !next ? [] : this.needs(i + 1, true))]), 'music/star', 'music/santa', 'music/slip']);
     for (const n of this.files.keys()) if (!keep.has(n)) this.files.delete(n);
     for (const n of keep) this.fetch(n);
     const soon = i >= 0 && this.lean ? [...this.needs(i).filter((n) => !over.has(n)), ...this.needs(i + 1, true)].filter((n) => !keep.has(n) && !this.silent(n)) : []; for (const n of this.small.keys()) if (!keep.has(n) && !soon.includes(n)) this.small.delete(n);
     for (const n of soon) this.packed(n).then((b) => b || this.small.delete(n)); // downloaded, but still packed
-    if (!this.bank) this.effects(); // an earlier download failed
+    if (!this.bank && this.out) this.effects(); // an earlier download failed
   }
 
   // --- music
