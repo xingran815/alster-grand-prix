@@ -170,22 +170,24 @@ export class GameAudio {
     if (!base) { setTimeout(() => { if (this.want === name && this.song === old) { this.want = null; this.setSong(name, fade, flow); } }, 5000); return; }
     const at = old ? this.barline(old) : this.ctx.currentTime + 0.03, len = this.songs[name]?.len ?? base.duration - 2 * PAD; // both layers share one clock
     this.now.delete('hot'); // a new layer starts silent
-    if (old) { this.release(this.tail, 0.3); this.release(old, fade, at); this.tail = old; old.base.src.onended = () => { if (this.tail === old) this.tail = null; }; }
+    if (old) { this.release(this.tail, 0.3); this.release(old, fade, at); this.tail = old;  }
     this.song = { name, at, bar: this.songs[name]?.bar, base: this.loop(base, this.musicBus, len, at), hot: hot && this.loop(hot, this.musicBus, len, at) };
     this.song.base.gain.gain.setTargetAtTime(1, at, old ? 0.45 : 0.02);
   }
   loop(buffer, to, len, at = this.ctx.currentTime, from = PAD) {
     const src = this.ctx.createBufferSource(), gain = this.ctx.createGain();
     src.buffer = buffer; src.loop = true; src.loopStart = from; src.loopEnd = from + len; gain.gain.value = 0;
-    src.connect(gain).connect(to); src.start(at, from);
+    src.connect(gain).connect(to); src.start(at, from); src.onended = () => this.drop(src, gain);
     return { src, gain };
   }
+  // A sound that is over lets go of its file and leaves the graph now. Else both wait for the browser to clean up, and a phone runs out of memory before that.
+  drop(src, ...nodes) { src.onended = null; for (const n of [src, ...nodes]) n.disconnect(); src.buffer = null; if (this.tail?.base.src === src) this.tail = null; if (this.solo?.base.src === src) this.solo = null; if (this.fanfare === src) this.fanfare = null; }
   barline(s) {
     const t = this.ctx.currentTime + 0.05; return s.bar ? s.at + Math.max(0, Math.ceil((t - s.at) / s.bar)) * s.bar : t;
   }
   release(s, fade, t = this.ctx.currentTime) {
     if (!s) return;
-    for (const l of [s.base, s.hot]) if (l) { l.gain.gain.cancelScheduledValues(t); l.gain.gain.setTargetAtTime(0, t, fade / 4); l.src.stop(t + fade * 2); if (this.ctx.state !== 'running' && t <= this.ctx.currentTime && !this.ctx.startRendering) { l.gain.disconnect(); l.src.buffer = null; } } // a stopped clock never gets there, and the song would stay in memory
+    for (const l of [s.base, s.hot]) if (l) { l.gain.gain.cancelScheduledValues(t); l.gain.gain.setTargetAtTime(0, t, fade / 4); l.src.stop(t + fade * 2); if (this.ctx.state !== 'running' && t <= this.ctx.currentTime && !this.ctx.startRendering) this.drop(l.src, l.gain); } // a stopped clock never gets there, and the song would stay in memory
   }
   setPlace(name) { this.setMix(name ? { [name]: 1 } : {}); }
   // Several places may sound at once while one gives way to the next: { name: weight 0..1 }
@@ -230,7 +232,7 @@ export class GameAudio {
     if (this.done || !this.out || !this.songs) return; this.done = true; this.cease(); this.stopSpecial(); this.setSong(null);
     this.shot('applause', place <= 3 ? 1 : 0.6);
     const name = place <= 3 ? 'win' : 'lose', b = await this.fetch(`music/${name}`); if (!this.done) return;
-    if (b) { const s = this.ctx.createBufferSource(); s.buffer = b; s.connect(this.specialBus); s.start(0, PAD, b.duration - 2 * PAD); this.fanfare = s; }
+    if (b) { const s = this.ctx.createBufferSource(); s.buffer = b; s.connect(this.specialBus); s.start(0, PAD, b.duration - 2 * PAD); this.fanfare = s; s.onended = () => this.drop(s); }
     clearTimeout(this.after); this.after = setTimeout(() => { if (this.done) this.setSong('results', 1); }, b ? b.duration * 800 : 0);
   }
   // The camera goes below the water or comes back up: all that belongs to the air turns dull at once
@@ -264,8 +266,8 @@ export class GameAudio {
     if (!/^(roll|coin|five|ui|count|go)/.test(name)) vol *= 1 - 0.5 * Math.exp(-since / 5); // what was just heard need not be as loud again
     const src = c.createBufferSource(), g = c.createGain(); src.buffer = buffer || this.bank; g.gain.value = vol;
     src.playbackRate.value = rate * (TONAL.test(name) ? 2 ** ((KEY[song] || 0) / 12) : 1);
-    if (pan) { const p = c.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); src.connect(g).connect(p).connect(to); } else src.connect(g).connect(to);
-    this.voices++; src.onended = () => { this.voices--; }; if (buffer) { src.start(t); if (buffer.duration > 5) this.solo = { base: { src, gain: g } }; } else src.start(t, s[0] + this.offset, s[1]); return true;
+    const p = pan ? c.createStereoPanner() : null; if (p) { p.pan.value = clamp(pan, -1, 1); src.connect(g).connect(p).connect(to); } else src.connect(g).connect(to);
+    this.voices++; src.onended = () => { this.voices--; this.drop(src, g, ...(p ? [p] : [])); }; if (buffer) { src.start(t); if (buffer.duration > 5) this.solo = { base: { src, gain: g } }; } else src.start(t, s[0] + this.offset, s[1]); return true;
   }
   // A crowd nearby cheers: the one of this place, or the two party crowds in turn
   crowd(vol, delay = 0, name = `wave-party-${this.take}`) {
@@ -352,8 +354,8 @@ export class GameAudio {
   }
   set_(name, gain, rate, tau = 0.05) {
     const l = this.loops[name]; if (!l) return; const t = this.ctx.currentTime;
-    if (Math.abs((l.g ?? -1) - gain) > 0.003) { l.g = gain; l.gain.gain.setTargetAtTime(gain, t, tau); }
-    if (rate && Math.abs((l.r ?? 0) - rate) > 0.002) { l.r = rate; l.src.playbackRate.setTargetAtTime(rate, t, 0.03); }
+    if (Math.abs((l.g ?? -1) - gain) > 0.006) { l.g = gain; l.gain.gain.setTargetAtTime(gain, t, tau); }
+    if (rate && Math.abs((l.r ?? 0) - rate) > 0.004) { l.r = rate; l.src.playbackRate.setTargetAtTime(rate, t, 0.03); }
   }
   // Move a shared parameter, but only when its target has really changed: idle automation costs phones power.
   glide(key, param, to, tau = 0.08) {
@@ -368,6 +370,7 @@ export class GameAudio {
   }
   frame(G, dt) {
     this.G = G; const R = G?.race; if (!this.out || !this.bank || !R || !this.race) return;
+    dt = this.gone = (this.gone || 0) + dt; if (dt < 0.03) return; this.gone = 0; // thirty times a second is smooth enough, and half the work for the sound engine
     const k = R.me; if (!Number.isFinite(k.s + k.v + k.slip + dt)) return; // one bad value would silence the engine for good
     const slow = G.slow || 0, v = Math.max(0, k.v), fl = G.T.at(k.s, this.fr || (this.fr = {})).fl, air = k.air && !k.hop, down = !k.air;
     dt = Math.max(0.001, dt);
