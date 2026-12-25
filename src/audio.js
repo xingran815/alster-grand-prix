@@ -16,6 +16,7 @@ const CALM = { feb: 0.7, apr: 0.4, harbour: 0.5, pauli: 0.8, vote: 0.8, jun: 0.4
 const KEY = { jan: 3, feb: 1, mar: -2, apr: -2, jun: 3, jul: 5, aug: 1, sep: 5, oct: 1, nov: 3, wunder: 5, demo: -7 };
 const TONAL = /^(ui|coin|memory|box|ready|roll|trick|drift|swing|note|melody|egg|trumpet|fahrt$|use-(star|globe)|rescue)/;
 const DRY = F.INDOOR | F.STICK | F.RAINBOW;
+const SLOTS = 14; // loops at once from packed files, see flow.js
 const REV = [{ name: 'engine-low', f: 38 }, { name: 'engine-mid', f: 84 }, { name: 'engine-high', f: 152 }];
 const GEARS = [0, 11, 21, 31, 43, 70];
 // Coins in a row climb this scale, in semitones
@@ -61,7 +62,7 @@ export class GameAudio {
       try {
         if (!this.ctx) this.silence = opener();
         this.ctx = this.ctx || new AudioContext({ latencyHint: 'interactive' });
-        this.graph();
+        this.graph(); this.ready = this.stream();
       } catch { this.out = null; return; }
       const wake = () => { this.hold(); if (!document.hidden && this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); };
       if (!this.ctx.startRendering) {
@@ -73,7 +74,7 @@ export class GameAudio {
     this.hold(); if (!this.ctx.startRendering) this.ctx.resume().catch(() => {});
     if (!fresh) return;
     this.pause(this.paused); // may have been asked for while sound was off
-    await this.info; this.sync(); await this.effects();
+    await this.info; await this.ready; this.sync(); await this.effects();
   }
   // After such a break Safari may say 'running' while the clock stands still. Stopping and starting helps, and if not, a new sound system does.
   pulse() {
@@ -83,7 +84,7 @@ export class GameAudio {
   rebuild() {
     const old = this.ctx; try { this.ctx = new AudioContext({ latencyHint: 'interactive' }); } catch { return; } old.close().catch(() => {});
     this.stuck = this.voices = this.dipEnd = 0; this.beat = this.special = this.song = this.tail = this.solo = this.fanfare = this.specialLoop = null; this.last = {}; this.loops = {}; this.rivals = []; this.now.clear(); this.beds.clear();
-    this.crossed = this.coinT = this.cheered = -9; this.began = 0; this.graph(); this.startLoops(); this.pause(this.paused); this.ctx.resume().catch(() => {}); this.sync();
+    this.crossed = this.coinT = this.cheered = -9; this.began = 0; this.graph(); this.ready = this.stream(); this.startLoops(); this.pause(this.paused); this.ctx.resume().catch(() => {}); this.sync();
   }
   async effects() {
     const b = await this.fetch('sfx'); if (!b || this.bank) return;
@@ -120,6 +121,7 @@ export class GameAudio {
   // On a phone effects and places take a third less room, music stays as it is.
   async unpack(name, b) { this.busy = (this.busy || 0) + 1; try { return await this.decode(name, b); } finally { this.busy--; } }
   async decode(name, b) {
+    if (this.flow && !/^sfx|win$|lose$/.test(name)) return { bytes: b };
     if (this.lean && !name.startsWith('music/')) try { return await new OfflineAudioContext(2, 1, 32000).decodeAudioData(b.slice(0)); } catch { /* not every browser can */ }
     return (this.ctx || new OfflineAudioContext(2, 1, 48000)).decodeAudioData(b).catch(() => null);
   }
@@ -132,6 +134,25 @@ export class GameAudio {
   }
   async rare(name, vol, o) {
     const t = this.ctx.currentTime, b = await this.bytes(name), buffer = b && await this.ctx.decodeAudioData(b.slice(0)).catch(() => null); if (buffer && this.ctx.currentTime - t < 1) this.shot(name, vol, { ...o, buffer }); // too late is worse than never
+  }
+  // Phones play music and places straight from the packed files; whole songs would take hundreds of megabytes in a race
+  get flow() { return this.lean && !this.unpacks && 'audioWorklet' in (globalThis.AudioContext?.prototype ?? {}); }
+  async stream() {
+    if (!this.flow) return; const c = this.ctx, fail = () => { if (c !== this.ctx || this.unpacks) return; this.unpacks = true; this.files.clear(); this.beds.clear(); this.song = this.tail = null; };
+    try {
+      const url = new URL('./flow.js', import.meta.url).href, copy = async () => URL.createObjectURL(new Blob([await (await fetch(url)).text()], { type: 'text/javascript' })); // some pages only let a copy in
+      const [code] = await Promise.all([import('./mp3.js'), c.audioWorklet.addModule(url).catch(async () => c.audioWorklet.addModule(await copy()))]);
+      const n = new AudioWorkletNode(c, 'flow', { numberOfInputs: 0, numberOfOutputs: SLOTS, outputChannelCount: Array(SLOTS).fill(2), processorOptions: { slots: SLOTS, code: Uint8Array.from(atob(code.default), (x) => x.charCodeAt(0)) } });
+      n.onprocessorerror = () => { fail(); this.sync(); }; n.port.onmessage = ({ data: d }) => { const v = this.flows[d.slot]; if (v?.id === d.id) v.onended?.(); };
+      this.node = n; this.flows = Array(SLOTS).fill(null);
+    } catch { fail(); } // then as on a computer
+  }
+  // Behaves like a buffer source that loops
+  voice(bytes, gain, len, at, from) {
+    const node = this.node, flows = this.flows; let slot = flows.indexOf(null); if (slot < 0) { slot = Math.max(0, flows.findIndex((v) => v.ending)); flows[slot].onended?.(); }
+    const id = this.ids = (this.ids || 0) + 1, tell = (m) => node.port.postMessage({ slot, id, ...m });
+    const v = { id, stop(end) { v.ending = true; tell({ end }); }, disconnect() { if (flows[slot] !== v) return; flows[slot] = null; node.disconnect(gain, slot); tell({}); } };
+    flows[slot] = v; node.connect(gain, slot); tell({ bytes, len, at, from }); return v;
   }
   // Which songs and places a month can need, or only those it opens with
   needs(i, opening = false) {
@@ -176,7 +197,7 @@ export class GameAudio {
     if (!flow) { this.release(this.tail, 0.3); this.tail = null; } // it may still be waiting for its bar line
     const old = flow && name ? this.song : null; if (!old) { this.release(this.song, name ? fade : 1.5); this.song = null; }
     if (!name) return;
-    const [base, hot] = await Promise.all([this.fetch(`music/${name}`), this.songs[name]?.hot ? this.fetch(`music/${name}-hot`) : null]);
+    await this.ready; const [base, hot] = await Promise.all([this.fetch(`music/${name}`), this.songs[name]?.hot ? this.fetch(`music/${name}-hot`) : null]);
     if (this.want !== name || this.song !== old) return;
     if (!base) { setTimeout(() => { if (this.want === name && this.song === old) { this.want = null; this.setSong(name, fade, flow); } }, 5000); return; }
     const at = old ? this.barline(old) : this.ctx.currentTime + 0.03, len = this.songs[name]?.len ?? base.duration - 2 * PAD; // both layers share one clock
@@ -186,18 +207,19 @@ export class GameAudio {
     this.song.base.gain.gain.setTargetAtTime(1, at, old ? 0.45 : 0.02);
   }
   loop(buffer, to, len, at = this.ctx.currentTime, from = PAD) {
-    const src = this.ctx.createBufferSource(), gain = this.ctx.createGain();
-    src.buffer = buffer; src.loop = true; src.loopStart = from; src.loopEnd = from + len; gain.gain.value = 0;
-    src.connect(gain).connect(to); src.start(at, from); src.onended = () => this.drop(src, gain);
+    const gain = this.ctx.createGain(); gain.gain.value = 0; gain.connect(to); let src;
+    if (buffer.bytes) src = this.voice(buffer.bytes, gain, len, at, from);
+    else { src = this.ctx.createBufferSource(); src.buffer = buffer; src.loop = true; src.loopStart = from; src.loopEnd = from + len; src.connect(gain); src.start(at, from); }
+    src.onended = () => this.drop(src, gain);
     return { src, gain };
   }
   // Safari can leave songs that are over in memory for the whole race, hundreds of megabytes: it cleans up once enough new memory was asked for,
   // and after loading a game this size its limit is high. So a phone asks for empty memory, a piece at a time, until the old sound is gone.
   sweep(buffer, wait = 9000) {
-    if (!this.lean || !buffer || !globalThis.FinalizationRegistry) return; this.swept ||= new FinalizationRegistry((id) => this.dead.delete(id)); this.dead ||= new Set();
+    if (!this.lean || !buffer || buffer.bytes || !globalThis.FinalizationRegistry) return; this.swept ||= new FinalizationRegistry((id) => this.dead.delete(id)); this.dead ||= new Set();
     const id = {}; this.dead.add(id); this.swept.register(buffer, id); clearTimeout(this.soon); this.soon = setTimeout(() => this.brush(60), wait); // by then it has faded out
   }
-  brush(tries) { if (!this.dead.size || !tries) { this.dead.clear(); return; } try { new ArrayBuffer(24e6); } catch { return; } this.soon = setTimeout(() => this.brush(tries - 1), 150); }
+  brush(tries) { if (!this.dead.size || !tries) { this.dead.clear(); return; } try { new ArrayBuffer(24e6); } catch { /* no room just now */ } this.soon = setTimeout(() => this.brush(tries - 1), 150); }
   // A sound that is over lets go of its file and leaves the graph now. Else both wait for the browser to clean up, and a phone runs out of memory before that.
   drop(src, ...nodes) { src.onended = null; for (const n of [src, ...nodes]) n.disconnect(); src.buffer = null; if (this.tail?.base.src === src) this.tail = null; if (this.solo?.base.src === src) this.solo = null; if (this.fanfare === src) this.fanfare = null; }
   barline(s) {
@@ -218,7 +240,7 @@ export class GameAudio {
     }
   }
   async addBed(n) {
-    this.beds.set(n, null); const b = await this.fetch(`place/${n}`); if (this.beds.get(n)) return;
+    this.beds.set(n, null); await this.ready; const b = await this.fetch(`place/${n}`); if (this.beds.get(n)) return;
     if (!b) { setTimeout(() => { if (!this.beds.get(n)) { this.beds.delete(n); this.setMix(this.mix); } }, 5000); return; } // ask again later, not every frame
     this.beds.delete(n); if (!this.mix[n]) return;
     this.beds.set(n, { base: this.loop(b, n === 'under' ? this.world : this.placeBus, this.places[n] ?? b.duration - 2 * PAD) }); this.setMix(this.mix);
@@ -239,7 +261,7 @@ export class GameAudio {
     this.special = name; this.release(this.specialLoop, 0.4); this.specialLoop = null;
     const t = this.ctx.currentTime; this.musicBus.gain.setTargetAtTime(name ? 0 : 1, t, name ? 0.05 : 0.35);
     if (!name) return;
-    const b = await this.fetch(`music/${name}`);
+    await this.ready; const b = await this.fetch(`music/${name}`);
     if (this.special !== name || this.specialLoop) return;
     if (!b) { this.musicBus.gain.setTargetAtTime(1, this.ctx.currentTime, 0.2); return; }
     this.specialLoop = { base: this.loop(b, this.specialBus, this.songs[name]?.len ?? b.duration - 2 * PAD) }; this.specialLoop.base.gain.gain.setTargetAtTime(1, this.ctx.currentTime, 0.02);
