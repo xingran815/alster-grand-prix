@@ -43,7 +43,7 @@ function opener() {
 export class GameAudio {
   // `context` lets a test or a recording render through an OfflineAudioContext.
   constructor(base = 'audio/', context = null) {
-    this.base = base; this.ctx = context; this.vol = { music: 0.8, sfx: 0.9 };
+    this.canary = {}; /* as old as the game: once it is gone, what loading left behind is gone too */ this.base = base; this.ctx = context; this.vol = { music: 0.8, sfx: 0.9 };
     this.files = new Map(); this.small = new Map(); this.line = Promise.resolve(); this.last = {}; this.voices = 0; this.take = 1; this.loops = {}; this.rivals = [];
     this.song = null; this.want = null; this.under = this.racer = this.slip = this.surge = false; this.crossed = -9; this.raw = new Map(); this.beds = new Map(); this.mix = {}; this.at = null; this.special = null;
     this.heat = 0; this.lead = 1; this.push = 1; this.rev = 34; this.v = 0; this.paused = false; this.sec = 0;
@@ -67,6 +67,7 @@ export class GameAudio {
       if (!this.ctx.startRendering) {
         document.addEventListener('visibilitychange', () => { if (document.hidden) { this.hold(); this.ctx.suspend().catch(() => {}); } else wake(); });
         for (const e of ['pointerup', 'touchend', 'keydown']) addEventListener(e, wake);
+        setInterval(() => { if (this.ctx.state !== 'closed') wake(); }, 2000); // iOS takes the sound away for a call or another app and doesn't always give it back
       }
     }
     this.hold(); if (!this.ctx.startRendering) this.ctx.resume().catch(() => {});
@@ -101,7 +102,7 @@ export class GameAudio {
   fetch(name) {
     if (this.silent(name)) return Promise.resolve(null);
     if (this.files.has(name)) return this.files.get(name);
-    const wanted = () => this.files.get(name) === job, job = this.packed(name).then((b) => { this.small.delete(name); return b && (this.line = this.line.then(() => (wanted() ? this.unpack(name, b) : null))); })
+    const wanted = () => this.files.get(name) === job, job = this.packed(name).then((b) => { this.small.delete(name); if (!b) return b; const turn = this.line.then(() => (wanted() ? this.unpack(name, b) : null)); this.line = turn.then(() => {}); return turn; })
       .then((b) => { if (!b && wanted()) this.files.delete(name); return b; }); // a failed download may be tried again
     this.files.set(name, job); return job;
   }
@@ -113,7 +114,7 @@ export class GameAudio {
     return (this.ctx || new OfflineAudioContext(2, 1, 48000)).decodeAudioData(b).catch(() => null);
   }
   // Unpacking takes a phone seconds of work, so it begins on the home screen, before the first tap: then the race starts smoothly
-  async early() { await this.info; if (!this.out && this.songs) this.tidy(-1); }
+  async early() { this.sweep(this.canary, 0); this.canary = null; await this.info; if (!this.out && this.songs) this.tidy(-1); }
   // A rare sound waits as a small file and is decoded when it is played
   bytes(name) {
     if (!this.raw.has(name)) this.raw.set(name, fetch(`${this.base}find/${name}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null).then((b) => { if (!b) this.raw.delete(name); return b; }));
@@ -134,7 +135,7 @@ export class GameAudio {
     this.ahead = next;
     const all = this.lean && i >= 0 ? songs(MONTHS[i]?.id) : [], at = Math.max(0, all.indexOf(this.want)), both = (l) => l.flatMap((n) => [`music/${n}`, `music/${n}-hot`]), wait = new Set(both(all.filter((n, k) => k !== at))), over = new Set(both(all.slice(0, at))); // a phone unpacks only the song that plays
     const keep = new Set(['sfx', ...(i < 0 ? ['music/menu', 'place/menu', ...this.needs(0, true)] : [...this.needs(i).filter((n) => !wait.has(n)), ...(this.lean && !next ? [] : this.needs(i + 1, true))]), 'music/star', 'music/santa', 'music/slip']);
-    for (const n of this.files.keys()) if (!keep.has(n)) this.files.delete(n);
+    for (const n of this.files.keys()) if (!keep.has(n)) { this.files.get(n).then((b) => this.sweep(b)); this.files.delete(n); }
     for (const n of keep) this.fetch(n);
     const soon = i >= 0 && this.lean ? [...this.needs(i).filter((n) => !over.has(n)), ...this.needs(i + 1, true)].filter((n) => !keep.has(n) && !this.silent(n)) : []; for (const n of this.small.keys()) if (!keep.has(n) && !soon.includes(n)) this.small.delete(n);
     for (const n of soon) this.packed(n).then((b) => b || this.small.delete(n)); // downloaded, but still packed
@@ -180,6 +181,13 @@ export class GameAudio {
     src.connect(gain).connect(to); src.start(at, from); src.onended = () => this.drop(src, gain);
     return { src, gain };
   }
+  // Safari can leave songs that are over in memory for the whole race, hundreds of megabytes: it cleans up once enough new memory was asked for,
+  // and after loading a game this size its limit is high. So a phone asks for empty memory, a piece at a time, until the old sound is gone.
+  sweep(buffer, wait = 9000) {
+    if (!this.lean || !buffer || !globalThis.FinalizationRegistry) return; this.swept ||= new FinalizationRegistry((id) => this.dead.delete(id)); this.dead ||= new Set();
+    const id = {}; this.dead.add(id); this.swept.register(buffer, id); clearTimeout(this.soon); this.soon = setTimeout(() => this.brush(60), wait); // by then it has faded out
+  }
+  brush(tries) { if (!this.dead.size || !tries) { this.dead.clear(); return; } try { new ArrayBuffer(24e6); } catch { return; } this.soon = setTimeout(() => this.brush(tries - 1), 150); }
   // A sound that is over lets go of its file and leaves the graph now. Else both wait for the browser to clean up, and a phone runs out of memory before that.
   drop(src, ...nodes) { src.onended = null; for (const n of [src, ...nodes]) n.disconnect(); src.buffer = null; if (this.tail?.base.src === src) this.tail = null; if (this.solo?.base.src === src) this.solo = null; if (this.fanfare === src) this.fanfare = null; }
   barline(s) {
