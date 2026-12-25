@@ -483,8 +483,8 @@ export const NAMES = () => [...Object.keys(HOUSE), ...Object.keys(LAND)], LEVELS
 export function landmark(name, a, b, c) {
   if (name === 'fischhalle') return fischhalle(a, b); const K = LAND[name], grp = new THREE.Group(), lod = new THREE.LOD(); grp.name = name;
   const sx = K.len ? (a || K.len) / K.len : a || 1; grp.scale.set(sx, K.high && b ? b / K.high : K.len ? 1 : sx, K.len ? 1 : sx);
-  const from = c?.from ?? K.from ?? 0, f = K.flood || [0, 0, 0, 30], g0 = model(name, from).geo, g1 = model(name, 1).geo, mat = K.mat || (K.mat = material(new THREE.Vector4(...f))), far = [0.55, 0.75, 1][Q.level ?? 2];
-  for (let l = from; l < 3; l++) { const m = new THREE.Mesh(model(name, l).geo, mat); m.castShadow = true; m.receiveShadow = l < 2; m.customDepthMaterial = DEPTH; m.name = 'house_' + name + l; lod.addLevel(m, l > from ? K.lod[l - 1] * far : 0); } grp.add(lod); grp.lod = lod; if (!from) g0.userData.low ||= { g: g1, sh: true, far: Infinity };
+  const from = c?.from ?? K.from ?? 0, f = K.flood || [0, 0, 0, 30], g0 = model(name, from).geo, mat = K.mat || (K.mat = material(new THREE.Vector4(...f))), far = [0.55, 0.75, 1][Q.level ?? 2];
+  for (let l = from; l < 3; l++) { const m = new THREE.Mesh(model(name, l).geo, mat); m.castShadow = true; m.receiveShadow = l < 2; m.customDepthMaterial = DEPTH; m.name = 'house_' + name + l; lod.addLevel(m, l > from ? K.lod[l - 1] * far : 0); } grp.add(lod); grp.lod = lod; if (!from) g0.userData.low ||= { g: model(name, 1).geo, sh: true, far: Infinity };
   const L = model(name, from).lights; if (L.length) { const c = [], x = []; for (const [, , , size, col, kk, tw] of L) { COL.set(col); c.push(COL.r * kk, COL.g * kk, COL.b * kk); x.push(size, tw ?? 0); } grp.add(points(L.flatMap((l) => l.slice(0, 3)), c, x)); }
   if (name === 'speicher' && c && c.tower) { const t = landmark('speicherturm'); t.position.set(K.len / 2, 0, 9); grp.add(t); }
   return grp;
