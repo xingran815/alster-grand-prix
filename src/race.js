@@ -195,7 +195,7 @@ export class Race {
       if (lv > k.driftLv) { k.driftLv = lv; this.emit('driftLevel', k, { lv }); }
       if (!slide || k.v < 11 || k.spin > 0) {
         if (k.driftLv && k.spin <= 0) { this.boost(k, DRIFT_BOOST[k.driftLv], 1, 'drift'); k.driftN++; gain(this, k, 'drift', k.driftLv); }
-        this.emit('driftEnd', k, { lv: k.driftLv }); k.drift = 0; k.driftT = 0; k.driftLv = 0;
+        this.emit('driftEnd', k, { lv: k.driftLv, t: k.driftT, spun: k.spin > 0 }); k.drift = 0; k.driftT = 0; k.driftLv = 0;
       }
     }
     const vv = Math.max(0, k.v), bite = clamp(vv / 9);
