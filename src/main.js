@@ -7,7 +7,8 @@ import { Game } from './game.js';
 import { LEVELS } from './race.js';
 import { MONTHS, DRIVERS, CAL, FINDS } from './content.js';
 import { Input } from './input.js';
-import { Hud, TIPS } from './hud.js';
+import { Hud, TIPS, short, time } from './hud.js';
+import { LANGS, collect, first, lang, speak, t } from './lang.js';
 import { GameAudio } from './audio.js';
 import { Check } from './check.js';
 import { clamp } from './util.js';
@@ -40,7 +41,7 @@ function expose() { const v = $('view'); if (!v.width || !v.height) return; cons
 function snap(dt) {
   const q = photo.due; if (!q || (q[1] -= dt) > 0) return; photo.due = null; photo.best = q[0]; photo.text = q[2]; expose();
 }
-const check = new Check(), audio = new GameAudio('audio/'), sound = () => { const v = (n) => (opts.sound ? (tune[n] / 100) ** 1.6 : 0); /* to the ear half is half */ audio.set({ music: v('music'), sfx: v('sfx') }); for (const id of ['sound', 'sound2']) { $(id).textContent = opts.sound ? 'Sound on' : 'Sound off'; $(id).setAttribute('aria-pressed', opts.sound); } };
+const check = new Check(), audio = new GameAudio('audio/'), sound = () => { const v = (n) => (opts.sound ? (tune[n] / 100) ** 1.6 : 0); /* to the ear half is half */ audio.set({ music: v('music'), sfx: v('sfx') }); for (const id of ['sound', 'sound2']) { $(id).textContent = t(opts.sound ? 'Sound on' : 'Sound off'); $(id).setAttribute('aria-pressed', opts.sound); } };
 const mute = () => { opts.sound = !opts.sound; sound(); store(); };
 for (const t of ['click', 'keydown', 'pointerup']) addEventListener(t, () => audio.unlock(), true);
 
@@ -72,9 +73,10 @@ const MISSING = 'is missing here.';
 const SHEETS = ['settings', 'help', 'facts', 'finds', 'credits', 'check'];
 function sheet(id) { for (const s of ['title', 'pause', 'results']) $(s).inert = !!id; /* no Tab to what lies behind */ for (const s of SHEETS) $(s).classList.toggle('open', s === id); if (id) { $(id).firstElementChild.scrollTop = 0; $(id).querySelector('.close').focus({ preventScroll: true }); } else if (G?.screen === 'results') $('again').focus(); else if (G?.screen === 'pause') $('resume').focus(); }
 
+function best() { const b = save.best[opts.level]; $('best').textContent = b ? t('Best time on this level: {time}', { time: time(b) }) : ''; }
 function title() {
   screen('title'); G.start({ month: MONTHS.length - 1, at: G.T.marks.finish - G.T.sections.at(-1).s0 + 78, driver: opts.driver, level: opts.level, seed: 3 }); for (const k of G.race.karts) k.v = 0; G.cam.mode = 'orbit'; audio.menu();
-  const b = save.best[opts.level]; $('best').textContent = b ? `Best time on this level: ${Math.floor(b / 60)}:${(b % 60).toFixed(1).padStart(4, '0')}` : '';
+  best();
   [...$('month').querySelectorAll('button')].forEach((e, i) => e.classList.toggle('star', save.stars.includes(CAL[i]) || (!i && save.stars.includes(1)))); // an old star of February counts for the winter
 }
 function race(cruise = false) {
@@ -88,7 +90,7 @@ function finish() {
   const me = G.race.me, best = how.full && !how.cruise && !(save.best[opts.level] <= me.time); if (best) save.best[opts.level] = Math.round(me.time * 10) / 10; store();
   hud.results(G, best); hud.style(G, photo.best ? photo : null); G.cam.mode = 'orbit'; screen('results'); $('results').firstElementChild.scrollTop = 0; $('again').focus({ preventScroll: true }); if (check.on) report();
 }
-function report() { check.show(MONTHS.map((m) => m.short || m.name.slice(0, 3)), pic); sheet('check'); }
+function report() { check.show(MONTHS.map((_, i) => short(i)), pic); sheet('check'); }
 
 // Radio buttons of the title screen.
 function choice(id, list, now, set) {
@@ -103,10 +105,19 @@ function sliders() {
     e.addEventListener('change', () => { if (n === 'sfx') audio.ui('select'); try { localStorage.setItem(`${KEY}-settings`, JSON.stringify(tune)); } catch { /* private window */ } });
   }
 }
+// Texts that change while the game runs. The rest of the page changes with speak().
+function words() {
+  [...$('level').querySelectorAll('button')].forEach((b, i) => { b.textContent = t(Object.values(LEVELS)[i].name); }); [...$('month').querySelectorAll('button')].forEach((b, i) => { b.textContent = short(i); });
+  $('show-lang').lastChild.data = LANGS[lang()]; hud.spell(); sound(); if (G.screen === 'title') best();
+}
+function languages() {
+  const box = $('langs'), all = Object.keys(LANGS); choice('langs', all.map((l) => [LANGS[l]]), all.indexOf(lang()), async (i) => { const l = all[i]; if (await speak(l)) { words(); try { localStorage.setItem(`${KEY}-lang`, l); } catch { /* private window */ } } [...box.querySelectorAll('button')].forEach((b, n) => b.setAttribute('aria-checked', all[n] === lang())); });
+  [...box.querySelectorAll('button')].forEach((b, i) => { b.lang = all[i] === 'zh' ? 'zh-CN' : all[i]; });
+}
 function menus() {
-  const lv = Object.keys(LEVELS); choice('driver', DRIVERS.map((d) => [d.name, d.body]), opts.driver, (i) => { opts.driver = i; store(); title(); }); choice('level', lv.map((l) => [LEVELS[l].name]), lv.indexOf(opts.level), (i) => { opts.level = lv[i]; store(); title(); }); choice('month', MONTHS.map((m) => [m.short || m.name.slice(0, 3)]), month, (i) => { month = i; at = undefined; });
+  const lv = Object.keys(LEVELS); choice('driver', DRIVERS.map((d) => [d.name, d.body]), opts.driver, (i) => { opts.driver = i; store(); title(); }); choice('level', lv.map((l) => [t(LEVELS[l].name)]), lv.indexOf(opts.level), (i) => { opts.level = lv[i]; store(); title(); }); choice('month', MONTHS.map((_, i) => [short(i)]), month, (i) => { month = i; at = undefined; });
   const on = (id, fn) => $(id).addEventListener('click', () => { audio.ui('select'); fn(); });
-  on('start', () => race()); on('cruise', () => race(true)); on('sound', mute); on('sound2', mute); on('check-on', () => { check.on = !check.on; $('check-on').textContent = `Performance check ${check.on ? 'on' : 'off'}`; $('check-on').setAttribute('aria-pressed', check.on); document.body.classList.toggle('checking', check.on); }); for (const id of ['check-now', 'check-end']) on(id, report); on('show-help', () => sheet('help')); for (const id of ['show-set', 'set2']) on(id, () => sheet('settings')); sliders(); for (const id of ['show-finds', 'res-finds']) on(id, () => { hud.finds(); sheet('finds'); }); let taps = [], hold; const h1 = document.querySelector('h1'); h1.addEventListener('pointerdown', () => { clearTimeout(hold); hold = setTimeout(() => { audio.ui('select'); debug(!document.body.classList.contains('debugging')); }, 5000); }); for (const e of ['pointerup', 'pointerleave', 'pointercancel']) h1.addEventListener(e, () => clearTimeout(hold)); h1.addEventListener('click', (e) => { taps = [...taps.filter((t) => e.timeStamp - t < 4000), e.timeStamp]; if (taps.length < 5) return; taps = []; G.bread = !G.bread; if (G.bread) { hud.found.add('bread'); keep('bread'); } audio.ui('select'); title(); }); for (const id of ['show-year', 'res-year']) on(id, () => sheet('facts')); on('show-credits', credits); on('reload', () => location.reload()); on('resume', resume); on('restart', () => race(how.cruise)); on('again', () => { if (performance.now() - shown > 700) race(how.cruise); }); on('quit', title); on('menu', title); for (const b of document.querySelectorAll('.close')) b.addEventListener('click', () => sheet(null));
+  on('start', () => race()); on('cruise', () => race(true)); on('sound', mute); on('sound2', mute); on('check-on', () => { check.on = !check.on; $('check-on').textContent = `Performance check ${check.on ? 'on' : 'off'}`; $('check-on').setAttribute('aria-pressed', check.on); document.body.classList.toggle('checking', check.on); }); for (const id of ['check-now', 'check-end']) on(id, report); on('show-help', () => sheet('help')); for (const id of ['show-set', 'set2', 'show-lang']) on(id, () => sheet('settings')); sliders(); languages(); for (const id of ['show-finds', 'res-finds']) on(id, () => { hud.finds(); sheet('finds'); }); let taps = [], hold; const h1 = document.querySelector('h1'); h1.addEventListener('pointerdown', () => { clearTimeout(hold); hold = setTimeout(() => { audio.ui('select'); debug(!document.body.classList.contains('debugging')); }, 5000); }); for (const e of ['pointerup', 'pointerleave', 'pointercancel']) h1.addEventListener(e, () => clearTimeout(hold)); h1.addEventListener('click', (e) => { taps = [...taps.filter((t) => e.timeStamp - t < 4000), e.timeStamp]; if (taps.length < 5) return; taps = []; G.bread = !G.bread; if (G.bread) { hud.found.add('bread'); keep('bread'); } audio.ui('select'); title(); }); for (const id of ['show-year', 'res-year']) on(id, () => sheet('facts')); on('show-credits', credits); on('reload', () => location.reload()); on('resume', resume); on('restart', () => race(how.cruise)); on('again', () => { if (performance.now() - shown > 700) race(how.cruise); }); on('quit', title); on('menu', title); for (const b of document.querySelectorAll('.close')) b.addEventListener('click', () => sheet(null));
   addEventListener('keydown', (e) => { if (e.code === 'Enter' && !e.repeat && G.screen === 'title' && (document.activeElement === document.body || document.activeElement.matches('[role=radio]')) && !document.querySelector('.sheet.open')) { audio.ui('select'); e.stopImmediatePropagation(); race(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 }
@@ -147,10 +158,10 @@ const note = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k
 function lost() {
   if (lost.now) return;
   const again = note('light'); note('light', '1'); if (window.ready) { pause(); $('lost').classList.add('open'); $('reload').focus(); return; }
-  lost.now = true; if (!again && note('light')) location.reload(); else {$('load-text').textContent = 'Your device ran out of graphics memory. Close other tabs and apps, then load the page again.'; }
+  lost.now = true; if (!again && note('light')) location.reload(); else {$('load-text').textContent = t('Your device ran out of graphics memory. Close other tabs and apps, then load the page again.'); }
 }
 async function start() {
-  addEventListener('karting-lost', lost);
+  addEventListener('karting-lost', lost); collect(document.body); let kept = H.get('lang'); try { kept ||= localStorage.getItem(`${KEY}-lang`); } catch { /* storage is off */ } await speak(first(kept));
   // The next page needs the memory at once: hand it back instead of waiting for the browser to tidy up.
   addEventListener('pagehide', (e) => { note('loading', ''); if (e.persisted && !Q.phone) return; note('left', String(Date.now())); lost.now = true; audio.ctx?.close().catch(() => {}); audio.files.clear(); if (pic) { pic.free(); pic.r.getContext().getExtension('WEBGL_lose_context')?.loseContext(); } });
   addEventListener('pageshow', (e) => { if (e.persisted && lost.now) location.reload(); });
@@ -161,7 +172,7 @@ async function start() {
   const small = Q.phone; Q.level = H.has('q') ? pick(H.get('q'), 2) : (small ? 1 : 2) - (light ? 1 : 0); Q.crowd = [0.45, 0.75, 1][Q.level];
   Q.tiny ||= small && !!light; document.body.classList.toggle('low', innerHeight < 460); pic = new Picture($('view')); if (small) { pic.scale = pace.first = Q.level ? 0.75 : 1; Q.near = 0.9; } setAniso(small ? 4 : Q.level ? 8 : 2); pace.best = Q.level; initMaterials(); await Game.files((p) => bar(p * 45)); pic.init();
   G = new Game(pic, buildCourse()); G.hooks.push((type, d) => { if (type === 'ev') { hud.event(d); if (d.type === 'egg') keep(d.name); if (d.type === 'memory' && d.id === 0 && !save.stars.includes(CAL[d.month])) { save.stars.push(CAL[d.month]); store(); } } if (G.screen === 'race') moment(type, d); if (G.screen !== 'title') audio.on(type, d); });
-  hud = new Hud(); hud.found = new Set(save.eggs); try { const k = JSON.parse(localStorage.getItem(`${KEY}-items`)); if (Array.isArray(k)) hud.known = new Set(k.filter((n) => typeof n === 'string')); } catch { /* as with the settings */ } hud.learnt = (k) => { try { localStorage.setItem(`${KEY}-items`, JSON.stringify(k)); } catch { /* private window */ } }; menus(); sound(); window.G = G; await G.load((p) => bar(45 + p * 55), () => { title(); screen('load'); }); G.render(); expose(); /* the first photo costs a phone a second: not in the race */
+  hud = new Hud(); hud.found = new Set(save.eggs); try { const k = JSON.parse(localStorage.getItem(`${KEY}-items`)); if (Array.isArray(k)) hud.known = new Set(k.filter((n) => typeof n === 'string')); } catch { /* as with the settings */ } hud.learnt = (k) => { try { localStorage.setItem(`${KEY}-items`, JSON.stringify(k)); } catch { /* private window */ } }; menus(); words(); window.G = G; await G.load((p) => bar(45 + p * 55), () => { title(); screen('load'); }); G.render(); expose(); /* the first photo costs a phone a second: not in the race */
   const resize = () => { document.body.classList.toggle('low', innerHeight < 460); pic.resize(); if (G.screen === 'pause') G.render(); }; addEventListener('resize', resize); resize(); screen('title'); if (H.has('go')) race(H.has('cruise')); window.ready = 1; note('loading', ''); requestAnimationFrame(loop);
 }
-start().catch((e) => { console.error(e); note('loading', ''); if (lost.now || pic?.r.getContext().isContextLost()) return; $('load-text').textContent = 'The game could not start. It needs a current browser: Chrome, Edge, Firefox, or Safari from iOS 16.4 or macOS 13.3. If yours is current, check your connection and load the page again.'; });
+start().catch((e) => { console.error(e); note('loading', ''); if (lost.now || pic?.r.getContext().isContextLost()) return; $('load-text').textContent = t('The game could not start. It needs a current browser: Chrome, Edge, Firefox, or Safari from iOS 16.4 or macOS 13.3. If yours is current, check your connection and load the page again.'); });
