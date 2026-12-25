@@ -11,12 +11,13 @@ const HALL = { x: 109, f: -122, k: 0.66 }, BASIN = [150, -85]; // the concert ha
 /** Ground that the landmarks here need for themselves. */
 export const reserved = (x, f) => (x > 74 && x < 142 && f < -80) || (x > 74 && x < 350 && f > -130 && f < -40);
 
+const LIGHT = { elphi: 1, nikolai: 1, chilehaus: 2, speicherstadt: 2 }; // the finest level on a phone
 /** Puts landmarks into the frame g of a city; done() adds the lamps of all of them as one. */
 function placer(c, g, SH) {
   const lamps = { p: [], c: [], a: [] }, v = new THREE.Vector3();
   // One landmark in the frame of the city. near, far: from how many metres on the second and third level are drawn; without near nobody comes that close. still: too far inland to show in the water. Their lamps all go into one list.
   const put = (name, [x, f], k, ry, near, far, len, still) => {
-    const from = near && Q.level ? undefined : 1, o = c.land(name, new THREE.Matrix4(), len, undefined, { from }), h = o.parent; if (still) c.unmirrored.push(h); c.g.remove(h); h.matrix.makeRotationY(ry).scale(v.set(k, k, k)).setPosition(x, SH, -f); g.add(h); o.lod.levels.forEach((l, i, a) => { if (i) l.distance = i === a.length - 1 ? far * (Q.level ? 1 : 0.42) : near; });
+    const from = Q.phone && LIGHT[name] || (near && Q.level ? undefined : 1), o = c.land(name, new THREE.Matrix4(), len, undefined, { from }), h = o.parent; if (still) c.unmirrored.push(h); c.g.remove(h); h.matrix.makeRotationY(ry).scale(v.set(k, k, k)).setPosition(x, SH, -f); g.add(h); o.lod.levels.forEach((l, i, a) => { if (i) l.distance = i === a.length - 1 ? far * (Q.level ? 1 : 0.42) : near; });
     const q = o.children.find((e) => e.isPoints); if (!q) return; o.remove(q); o.updateMatrix(); const m = h.matrix.clone().multiply(o.matrix), { position: P, color: C, aux: A } = q.geometry.attributes; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m); lamps.p.push(v.x, v.y, v.z); lamps.c.push(C.getX(i), C.getY(i), C.getZ(i)); lamps.a.push(A.getX(i) * k, A.getY(i)); }
   };
   return { put, done() { g.add(points(lamps.p, lamps.c, lamps.a)); c.anims.push(() => { if (g.visible && c.sky) setDusk(c.sky); }); } };
@@ -24,7 +25,7 @@ function placer(c, g, SH) {
 export function sights(c, g, SH) {
   const { put, done } = placer(c, g, SH);
   put('elphi', [HALL.x, HALL.f], HALL.k, Math.PI / 2, 250, 520);
-  put('michel', SPOTS.michel, 1.35, -0.35, 170, 620); put('rathaus', SPOTS.rathaus, 1.3, 0.25, 150, 560); put('petri', SPOTS.petri, 1, -Math.PI / 2 + 0.2, 0, 900, undefined, true); put('jacobi', SPOTS.jacobi, 1, -Math.PI / 2 + 0.1, 0, 900, undefined, true); put('katharinen', SPOTS.katharinen, 1, -Math.PI / 2 + 0.15, 230, 900); put('nikolai', SPOTS.nikolai, 1, -Math.PI / 2 + 0.3, 230, 900);
+  put('michel', SPOTS.michel, 1.35, -0.35, 170, 620); put('rathaus', SPOTS.rathaus, 1.3, 0.25, 150, 560); put('petri', SPOTS.petri, 1, -Math.PI / 2 + 0.2, 0, 900, undefined, true); put('jacobi', SPOTS.jacobi, 1, -Math.PI / 2 + 0.1, 0, 900, undefined, true); put('katharinen', SPOTS.katharinen, 1, -Math.PI / 2 + 0.15, 0, 900); put('nikolai', SPOTS.nikolai, 1, -Math.PI / 2 + 0.3, 230, 900);
   put('chilehaus', SPOTS.chilehaus, 1, -1.0, 0, 620, undefined, true); put('bunker', SPOTS.bunker, 1, 0.3, 0, 620, undefined, true); put('speicherstadt', [BASIN[0], BASIN[1]], 1, 0, 0, 620);
   put('tvTower', SPOTS.tower, 1.15, 0, 300, 900); put('hauptbahnhof', SPOTS.station, 1.2, 0.5, 150, 460, undefined, true); put('dancingTowers', [-262, 200], 1, 0.2, 200, 420, undefined, true); put('landungsbruecken', [-88, 20], 1, Math.PI / 2, 90, 420, 130);
   quays(c, g, SH); beams(c, g, SH); done();

@@ -195,7 +195,7 @@ export class Race {
       if (lv > k.driftLv) { k.driftLv = lv; this.emit('driftLevel', k, { lv }); }
       if (!slide || k.v < 11 || k.spin > 0) {
         if (k.driftLv && k.spin <= 0) { this.boost(k, DRIFT_BOOST[k.driftLv], 1, 'drift'); k.driftN++; gain(this, k, 'drift', k.driftLv); }
-        this.emit('driftEnd', k, { lv: k.driftLv }); k.drift = 0; k.driftT = 0; k.driftLv = 0;
+        this.emit('driftEnd', k, { lv: k.driftLv, t: k.driftT, spun: k.spin > 0 }); k.drift = 0; k.driftT = 0; k.driftLv = 0;
       }
     }
     const vv = Math.max(0, k.v), bite = clamp(vv / 9);
@@ -406,8 +406,8 @@ export class Race {
       if (!m.on || Math.abs(k.s - m.s) > m.len / 2 + 0.9 || Math.abs(k.x - m.x) > m.r + 0.7 || k.h > 3 || m.gone) continue;
       if (k.star > 0 || k.santa > 0) { if (m.r < 1.5) m.gone = true; if (!(m.smashT > this.t)) { m.smashT = this.t + 0.8; this.emit('smash', k, { s: m.s, x: m.x }); } if (m.r < 1.5) continue; }
       const side = sign(k.x - m.x || 1), rear = k.s - m.s + m.len / 2 < 0.4 && Math.abs(k.x - m.x) < m.r; // ran into its back, or along its side
-      if (m.hit <= 0) { m.hit = 0.5; this.emit('wall', k, { hard: 9, side: -side, thing: m.kind }); k.v = rear ? Math.min(k.v, m.v * 0.7) : k.v * 0.8; }
-      if (rear) { k.s = Math.min(k.s, m.s - m.len / 2 - 0.9); k.x += side * 9 * dt; } else { k.x = m.x + side * (m.r + 0.7); if (k.phi * side < 0) k.phi *= -0.2; }
+      if (m.hit <= 0 && (rear || k.phi * side < 0)) { m.hit = rear ? 1.2 : 0.5; this.emit('wall', k, { hard: rear ? 9 : 4, side: -side, thing: m.kind }); k.v = rear ? Math.min(k.v, m.v * 0.7) : k.v * 0.92; } // one bang, then the way past it is free
+      if (rear) { k.s = Math.min(k.s, m.s - m.len / 2 - 0.9); k.x += side * 14 * dt; } else { k.x = m.x + side * (m.r + 0.7); if (k.phi * side < 0) k.phi *= -0.2; }
     }
   }
   // A hand touched in passing. Six in a row give a push.

@@ -79,7 +79,7 @@ class Ground {
   }
   // Grass with mowing stripes and lines, worn where the karts drive between painted kerbs, snow along the edges. o.kerb: two colours
   pitch(a, b, o) {
-    const w = 2048, k = w / (2 * a), h = Math.round(2 * b * k), g = TX.pen(w, h), r = this.c.r, X = (f) => (f + a) * k, Y = (x) => (x + b) * k; g.fillStyle = '#688c42'; g.fillRect(0, 0, w, h);
+    const w = Q.phone ? 1024 : 2048, k = w / (2 * a), h = Math.round(2 * b * k), g = TX.pen(w, h), r = this.c.r, X = (f) => (f + a) * k, Y = (x) => (x + b) * k; g.fillStyle = '#688c42'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 20; i++) { g.fillStyle = i % 2 ? '#7d9c4a' : '#587f3a'; g.fillRect(X(-PL + (i * 2 * PL) / 20), Y(-PW - 1.5), (2 * PL * k) / 20 + 1, (2 * PW + 3) * k); }
     g.strokeStyle = g.fillStyle = 'rgba(244,248,250,.95)'; g.lineWidth = Math.max(2.4, 0.15 * k); const box = (f0, x0, f1, x1) => g.strokeRect(X(f0), Y(x0), (f1 - f0) * k, (x1 - x0) * k), arc = (f, x, R, s, e) => { g.beginPath(); g.arc(X(f), Y(x), R * k, s, e); g.stroke(); }; box(-PL, -PW, PL, PW); g.beginPath(); g.moveTo(X(0), Y(-PW)); g.lineTo(X(0), Y(PW)); g.stroke(); arc(0, 0, 9.15, 0, 7); arc(0, 0, 0.12, 0, 7);
     for (const s of [-1, 1]) { const f = s * PL; box(f, -20.16, f - s * 16.5, 20.16); box(f, -9.16, f - s * 5.5, 9.16); arc(f - s * 11, 0, 0.12, 0, 7); const q = Math.acos(5.5 / 9.15); s > 0 ? arc(f - 11, 0, 9.15, PI - q, PI + q) : arc(f + 11, 0, 9.15, -q, q); for (const t of [-1, 1]) arc(f, t * PW, 1, 0, 7); }
