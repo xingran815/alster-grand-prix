@@ -67,13 +67,23 @@ export class GameAudio {
       if (!this.ctx.startRendering) {
         document.addEventListener('visibilitychange', () => { if (document.hidden) { this.hold(); this.ctx.suspend().catch(() => {}); } else wake(); });
         for (const e of ['pointerup', 'touchend', 'keydown']) addEventListener(e, wake);
-        setInterval(() => { if (this.ctx.state !== 'closed') wake(); }, 2000); // iOS takes the sound away for a call or another app and doesn't always give it back
+        setInterval(() => { wake(); this.pulse(); }, 2000); // iOS takes the sound away for a call or another app and doesn't always give it back
       }
     }
     this.hold(); if (!this.ctx.startRendering) this.ctx.resume().catch(() => {});
     if (!fresh) return;
     this.pause(this.paused); // may have been asked for while sound was off
     await this.info; this.sync(); await this.effects();
+  }
+  // After such a break Safari may say 'running' while the clock stands still. Stopping and starting helps, and if not, a new sound system does.
+  pulse() {
+    const c = this.ctx, moved = c.currentTime !== this.beat; this.beat = c.currentTime; if (moved) this.stuck = 0; if (moved || document.hidden || c.state !== 'running') return;
+    this.stuck = (this.stuck || 0) + 1; if (this.stuck === 2 || this.stuck === 4) { const on = () => c.resume().catch(() => {}); c.suspend().then(on, on); } else if (this.stuck > 6) this.rebuild();
+  }
+  rebuild() {
+    const old = this.ctx; try { this.ctx = new AudioContext({ latencyHint: 'interactive' }); } catch { return; } old.close().catch(() => {});
+    this.stuck = this.voices = this.dipEnd = 0; this.beat = this.special = this.song = this.tail = this.solo = this.fanfare = this.specialLoop = null; this.last = {}; this.loops = {}; this.rivals = []; this.now.clear(); this.beds.clear();
+    this.crossed = this.coinT = this.cheered = -9; this.began = 0; this.graph(); this.startLoops(); this.pause(this.paused); this.ctx.resume().catch(() => {}); this.sync();
   }
   async effects() {
     const b = await this.fetch('sfx'); if (!b || this.bank) return;
@@ -195,7 +205,7 @@ export class GameAudio {
   }
   release(s, fade, t = this.ctx.currentTime) {
     if (!s) return;
-    for (const l of [s.base, s.hot]) if (l) { l.gain.gain.cancelScheduledValues(t); l.gain.gain.setTargetAtTime(0, t, fade / 4); l.src.stop(t + fade * 2); if (this.ctx.state !== 'running' && t <= this.ctx.currentTime && !this.ctx.startRendering) this.drop(l.src, l.gain); } // a stopped clock never gets there, and the song would stay in memory
+    for (const l of [s.base, s.hot]) if (l) { l.gain.gain.cancelScheduledValues(t); l.gain.gain.setTargetAtTime(0, t, fade / 4); l.src.stop(t + fade * 2); if ((this.ctx.state !== 'running' || this.stuck) && t <= this.ctx.currentTime && !this.ctx.startRendering) this.drop(l.src, l.gain); } // a stopped clock never gets there, and the song would stay in memory
   }
   setPlace(name) { this.setMix(name ? { [name]: 1 } : {}); }
   // Several places may sound at once while one gives way to the next: { name: weight 0..1 }
