@@ -44,7 +44,7 @@ export class GameAudio {
   // `context` lets a test or a recording render through an OfflineAudioContext.
   constructor(base = 'audio/', context = null) {
     this.base = base; this.ctx = context; this.vol = { music: 0.8, sfx: 0.9 };
-    this.files = new Map(); this.last = {}; this.voices = 0; this.take = 1; this.loops = {}; this.rivals = [];
+    this.files = new Map(); this.small = new Map(); this.line = Promise.resolve(); this.last = {}; this.voices = 0; this.take = 1; this.loops = {}; this.rivals = [];
     this.song = null; this.want = null; this.under = this.racer = this.slip = this.surge = false; this.crossed = -9; this.raw = new Map(); this.beds = new Map(); this.mix = {}; this.at = null; this.special = null;
     this.heat = 0; this.lead = 1; this.push = 1; this.rev = 34; this.v = 0; this.paused = false; this.sec = 0;
     this.info = Promise.all(['music', 'sfx', 'place'].map((n) => fetch(`${base}${n}.json`).then((r) => r.json()).catch(() => ({}))))
@@ -100,11 +100,12 @@ export class GameAudio {
   silent(name) { return !this.vol.music && (!this.vol.sfx || name.startsWith('music/')); }
   fetch(name) {
     if (this.silent(name)) return Promise.resolve(null);
-    if (!this.files.has(name)) this.files.set(name, fetch(`${this.base}${name}.mp3`)
-      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status)))).then((b) => (this.line = (this.line || Promise.resolve()).then(() => (this.files.has(name) ? this.unpack(name, b) : null)))).catch(() => null)
-      .then((b) => { if (!b) this.files.delete(name); return b; })); // a failed download may be tried again
-    return this.files.get(name);
+    if (this.files.has(name)) return this.files.get(name);
+    const wanted = () => this.files.get(name) === job, job = this.packed(name).then((b) => { this.small.delete(name); return b && (this.line = this.line.then(() => (wanted() ? this.unpack(name, b) : null))); })
+      .then((b) => { if (!b && wanted()) this.files.delete(name); return b; }); // a failed download may be tried again
+    this.files.set(name, job); return job;
   }
+  packed(name) { if (!this.small.has(name)) this.small.set(name, fetch(`${this.base}${name}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)); return this.small.get(name); }
   // On a phone effects and places take a third less room, music stays as it is.
   async unpack(name, b) {
     if (this.lean && !name.startsWith('music/')) try { return await new OfflineAudioContext(2, 1, 32000).decodeAudioData(b.slice(0)); } catch { /* not every browser can */ }
@@ -125,12 +126,15 @@ export class GameAudio {
     return [...play.flatMap((s) => [`music/${s}`, ...(this.songs[s]?.hot ? [`music/${s}-hot`] : [])]), ...around.map((p) => `place/${p}`)];
   }
   async preload(i) { await this.info; if (this.out) await Promise.all(this.needs(i).map((n) => this.fetch(n))); }
-  // Phones have little memory: keep this month and the start of the next, drop the rest. A phone gets the next one only shortly before it begins.
+  // Phones have little memory: keep this month and the start of the next, drop the rest. On a phone the next one, and the later songs of this one, wait packed.
   tidy(i, next = false) {
     this.ahead = next;
-    const keep = new Set(['sfx', 'music/star', 'music/santa', 'music/slip', ...(i < 0 ? ['music/menu', 'place/menu', ...this.needs(0, true)] : [...this.needs(i), ...(this.lean && !next ? [] : this.needs(i + 1, true))])]);
+    const all = this.lean && i >= 0 ? songs(MONTHS[i]?.id) : [], at = Math.max(0, all.indexOf(this.want)), both = (l) => l.flatMap((n) => [`music/${n}`, `music/${n}-hot`]), wait = new Set(both(all.filter((n, k) => k !== at))), over = new Set(both(all.slice(0, at))); // a phone unpacks only the song that plays
+    const keep = new Set(['sfx', 'music/star', 'music/santa', 'music/slip', ...(i < 0 ? ['music/menu', 'place/menu', ...this.needs(0, true)] : [...this.needs(i).filter((n) => !wait.has(n)), ...(this.lean && !next ? [] : this.needs(i + 1, true))])]);
     for (const n of this.files.keys()) if (!keep.has(n)) this.files.delete(n);
     for (const n of keep) this.fetch(n);
+    const soon = i >= 0 && this.lean ? [...this.needs(i).filter((n) => !over.has(n)), ...this.needs(i + 1, true)].filter((n) => !keep.has(n) && !this.silent(n)) : []; for (const n of this.small.keys()) if (!keep.has(n) && !soon.includes(n)) this.small.delete(n);
+    for (const n of soon) this.packed(n).then((b) => b || this.small.delete(n)); // downloaded, but still packed
     if (!this.bank) this.effects(); // an earlier download failed
   }
 
@@ -153,7 +157,7 @@ export class GameAudio {
   }
   // With `flow` the old song plays to its next bar line and rings out while the new one rises from its own first beat.
   async setSong(name, fade = 0.6, flow = false) {
-    if (this.want === name && this.song) return;
+    if (this.want === name && this.song?.name === name) return;
     this.want = name; if (!this.out || !this.songs) return;
     if (!flow) { this.release(this.tail, 0.3); this.tail = null; } // it may still be waiting for its bar line
     const old = flow && name ? this.song : null; if (!old) { this.release(this.song, name ? fade : 1.5); this.song = null; }
@@ -164,7 +168,7 @@ export class GameAudio {
     const at = old ? this.barline(old) : this.ctx.currentTime + 0.03, len = this.songs[name]?.len ?? base.duration - 2 * PAD; // both layers share one clock
     this.now.delete('hot'); // a new layer starts silent
     if (old) { this.release(old, fade, at); this.tail = old; old.base.src.onended = () => { if (this.tail === old) this.tail = null; }; }
-    this.song = { at, bar: this.songs[name]?.bar, base: this.loop(base, this.musicBus, len, at), hot: hot && this.loop(hot, this.musicBus, len, at) };
+    this.song = { name, at, bar: this.songs[name]?.bar, base: this.loop(base, this.musicBus, len, at), hot: hot && this.loop(hot, this.musicBus, len, at) };
     this.song.base.gain.gain.setTargetAtTime(1, at, old ? 0.45 : 0.02);
   }
   loop(buffer, to, len, at = this.ctx.currentTime, from = PAD) {
@@ -192,7 +196,7 @@ export class GameAudio {
   }
   async addBed(n) {
     this.beds.set(n, null); const b = await this.fetch(`place/${n}`); if (this.beds.get(n)) return;
-    if (!b) { setTimeout(() => this.beds.get(n) || this.beds.delete(n), 5000); return; } // ask again later, not every frame
+    if (!b) { setTimeout(() => { if (!this.beds.get(n)) { this.beds.delete(n); this.setMix(this.mix); } }, 5000); return; } // ask again later, not every frame
     this.beds.delete(n); if (!this.mix[n]) return;
     this.beds.set(n, { base: this.loop(b, n === 'under' ? this.world : this.placeBus, this.places[n] ?? b.duration - 2 * PAD) }); this.setMix(this.mix);
   }
@@ -418,7 +422,7 @@ export class GameAudio {
   }
   set(o) {
     const on = () => `${this.vol.music > 0} ${this.vol.sfx > 0}`, was = on(); for (const n of ['music', 'sfx']) if (Number.isFinite(o?.[n])) { this.vol[n] = clamp(o[n]); if (this.out) this[`${n}Vol`].gain.setTargetAtTime(this.vol[n], this.ctx.currentTime, 0.03); }
-    this.hold(); if (this.out && this.songs && on() !== was) this.sync(); // what was silent has yet to be loaded
+    this.hold(); if (this.out && this.songs && on() !== was) { for (const [n, b] of this.beds) if (!b) this.beds.delete(n); this.sync(); } // what was silent has yet to be loaded
   }
 }
 

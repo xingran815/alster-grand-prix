@@ -216,6 +216,6 @@ export function model(name, { lod = 0, snow = true, lights = true } = {}) {
 
 let _p; export function loadModels(base = 'assets/props/') {
   return _p || (_p = (async () => { const [det, hd, cd] = await Promise.all([image(base + 'detail.webp'), image(base + 'heads.webp'), image(base + 'cards.webp'), ...['kart.bin', 'drivers.bin', 'street.bin'].map((f) => loadPack(base + f))]); lib.racer = racer(); tex.detail = detailArray(det, Q.big ? 512 : 256); det.close();
-    const pic = (im) => { const h = once(new THREE.Texture(im)); h.flipY = false; h.anisotropy = 4; h.generateMipmaps = true; h.minFilter = THREE.LinearMipmapLinearFilter; h.needsUpdate = true; return h; }; if (Q.phone) { const s = await createImageBitmap(hd, { premultiplyAlpha: 'none', resizeWidth: hd.width / 2, resizeHeight: hd.height / 2, resizeQuality: 'high' }); hd.close(); tex.heads = pic(s); } else tex.heads = pic(hd); tex.cards = pic(cd);
+    const pic = (im) => { const h = once(new THREE.Texture(im)); h.flipY = false; h.anisotropy = 4; h.generateMipmaps = true; h.minFilter = THREE.LinearMipmapLinearFilter; h.needsUpdate = true; return h; }; if (Q.phone && !Q.tiny) { const s = await createImageBitmap(hd, { premultiplyAlpha: 'none', resizeWidth: hd.width / 2, resizeHeight: hd.height / 2, resizeQuality: 'high' }); hd.close(); tex.heads = pic(s); } else tex.heads = pic(hd); tex.cards = pic(cd);
   })());
 }
