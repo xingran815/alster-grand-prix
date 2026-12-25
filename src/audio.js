@@ -167,7 +167,7 @@ export class GameAudio {
     if (!base) { setTimeout(() => { if (this.want === name && this.song === old) { this.want = null; this.setSong(name, fade, flow); } }, 5000); return; }
     const at = old ? this.barline(old) : this.ctx.currentTime + 0.03, len = this.songs[name]?.len ?? base.duration - 2 * PAD; // both layers share one clock
     this.now.delete('hot'); // a new layer starts silent
-    if (old) { this.release(old, fade, at); this.tail = old; old.base.src.onended = () => { if (this.tail === old) this.tail = null; }; }
+    if (old) { this.release(this.tail, 0.3); this.release(old, fade, at); this.tail = old; old.base.src.onended = () => { if (this.tail === old) this.tail = null; }; }
     this.song = { name, at, bar: this.songs[name]?.bar, base: this.loop(base, this.musicBus, len, at), hot: hot && this.loop(hot, this.musicBus, len, at) };
     this.song.base.gain.gain.setTargetAtTime(1, at, old ? 0.45 : 0.02);
   }
@@ -182,7 +182,7 @@ export class GameAudio {
   }
   release(s, fade, t = this.ctx.currentTime) {
     if (!s) return;
-    for (const l of [s.base, s.hot]) if (l) { l.gain.gain.cancelScheduledValues(t); l.gain.gain.setTargetAtTime(0, t, fade / 4); l.src.stop(t + fade * 2); if (this.ctx.state !== 'running' && !this.ctx.startRendering) { l.gain.disconnect(); l.src.buffer = null; } } // a stopped clock never gets there, and the song would stay in memory
+    for (const l of [s.base, s.hot]) if (l) { l.gain.gain.cancelScheduledValues(t); l.gain.gain.setTargetAtTime(0, t, fade / 4); l.src.stop(t + fade * 2); if (this.ctx.state !== 'running' && t <= this.ctx.currentTime && !this.ctx.startRendering) { l.gain.disconnect(); l.src.buffer = null; } } // a stopped clock never gets there, and the song would stay in memory
   }
   setPlace(name) { this.setMix(name ? { [name]: 1 } : {}); }
   // Several places may sound at once while one gives way to the next: { name: weight 0..1 }
