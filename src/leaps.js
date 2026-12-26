@@ -1,8 +1,9 @@
-// The great leaps. November, in the model world: a flight of the camera round the kart. May over the Elbe and August over the Alster: high and
-// slow, and near the top time stands still. October in the storm: speed and weight. In the last three the camera stays behind the kart.
+// The great leaps. In a model world (T.small): a flight of the camera round the kart. Gaps with `high`, over a river or a lake: high and
+// slow, and near the top time stands still. Gaps with `dip`, in a storm: speed and weight. In the last three the camera stays behind the kart.
 import * as THREE from '../vendor/three.module.min.js';
 import { Batch, Q, U } from './gfx.js';
 import * as TX from './textures.js';
+import { trait } from './cities.js';
 import { TAU, clamp, damp, lerp, smooth } from './util.js';
 
 const V = new THREE.Vector3(), W = new THREE.Vector3(), M4 = new THREE.Matrix4(), FIRE = new THREE.Color(1, 0.8, 0.55);
@@ -24,7 +25,7 @@ export const pace = (u) => lerp(1, 0.25, smooth((u - 0.1) / 0.1) * smooth((0.72 
 export function sights(c) {
   const g = c.T.gaps.find((q) => q.s0 >= c.s0 && q.s0 < c.sec.s1); if (!g) return; const lip = g.s0 - c.s0, g1 = g.s1 - c.s0;
   const only = (o) => { c.anims.push((t, dt, s) => { o.visible = s > lip - 240 && s < g1 + 90; }); return o; };
-  if (c.id === 'nov') plane(c, lip, g1, only); if (g.high) { hanging(c, lip, g1); if (c.id === 'may') celebrate(c, lip, g1); }
+  if (trait(c.id).model) plane(c, lip, g1, only); if (g.high) { hanging(c, lip, g1); if (trait(c.id).party) celebrate(c, lip, g1); }
 }
 function plane(c, lip, g1, only) { // a model airliner on its way to the model airport
   const o = only(new THREE.Group()), b = new Batch(), body = 0xf6f4ee, red = 0xc8322a; c.g.add(o);
@@ -64,7 +65,7 @@ function hanging(c, lip, g1) {
   const m = cloud(c, L, { uK: { value: 0 } }, 'void main(){ vec3 q=position+vec3(sin(uT*1.3+a.y),-uT*a.z*1.4,cos(uT*1.1+a.y))*.5; vec4 e=viewMatrix*vec4(q,1.); float d=-e.z; vC=col*uK*smoothstep(.8,3.,d)*smoothstep(80.,45.,d); gl_Position=projectionMatrix*e; gl_PointSize=clamp(a.x*2.*uPx/max(d,.1),1.5,46.); }'); let t0 = 0;
   c.anims.push((t, dt, s) => { const k = still((s - lip) / len); m.visible = k > 0.01; if (!m.visible) { t0 = t; return; } m.material.uniforms.uK.value = k; m.material.uniforms.uT.value = t - t0; });
 }
-// Hamburg celebrates: fountains of gold along both quays, fireworks on either side of the flight, more and more of them, and a finale when time
+// The city celebrates (trait `party`): fountains of gold along both quays, fireworks on either side of the flight, more and more of them, and a finale when time
 // runs again. Everything follows the clock from the lip on, so that it hangs in the air together with the kart. c.shine: how much it lights the city.
 function celebrate(c, lip, g1) {
   const r = c.r, O = c.mat(g1, 0, 0, 0, true).clone(), low = Q.level ? 1 : 0.5, C = new THREE.Color(), put = (x, y, f) => { V.set(x, 0, -f).applyMatrix4(O); return [V.x, y, V.z]; }, only = (m, t) => { m.visible = t > 0 && t < 9; m.material.uniforms.uT.value = t; };

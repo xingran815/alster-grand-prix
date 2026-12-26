@@ -1,10 +1,10 @@
 // Houses by the thousand for the views from the air: every one carries a photograph of a fully built front (tools/art/fronts.mjs), with its own lit rooms.
 // Those near the flight keep the true outline of the model, with bays and gables; the others are a plain body under a mansard roof.
-import * as THREE from '../vendor/three.module.min.js';
-import { Q, U } from './gfx.js';
-import * as TX from './textures.js';
-import { FRONTS, model } from './buildings.js';
-import { TAU, lerp } from './util.js';
+import * as THREE from '../../../vendor/three.module.min.js';
+import { Q, U } from '../../gfx.js';
+import * as TX from '../../textures.js';
+import { FRONTS, model } from '../../buildings.js';
+import { TAU, lerp } from '../../util.js';
 
 export const SPOTS = { michel: [-178, 55], rathaus: [172, 262], nikolai: [186, 92], petri: [300, 310], jacobi: [400, 330], katharinen: [270, 12], tower: [-110, 600], station: [560, 420], chilehaus: [410, 165], bunker: [-250, 330] };
 export const CANALS = [[[92, -85], [360, -85], [640, 10]]];

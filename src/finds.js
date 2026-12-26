@@ -4,6 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import * as TX from './textures.js';
 import { Batch, M, buffers, U } from './gfx.js';
 import { model } from './models.js';
+import { C } from './cities.js';
 import { clamp, damp, TAU } from './util.js';
 
 const V = new THREE.Vector3(), W = new THREE.Vector3(), MX = new THREE.Matrix4(), QT = new THREE.Quaternion(), EU = new THREE.Euler(), ONE = new THREE.Vector3(1, 1, 1);
@@ -33,6 +34,8 @@ let _roll; export function bread(m) {
 }
 let _rollM;
 
+// Everything here is optional: a city shows what its course has (keys, camera, button, gulls on a crossing) and what its index.js brings
+// (BOARD, and GAGS for hidden finds of its own, see the README).
 export class Finds {
   constructor(scene, course, parts) {
     this.T = course.track; this.parts = parts; this.root = new THREE.Group(); scene.add(this.root); const E = course.ents, mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 });
@@ -43,29 +46,29 @@ export class Finds {
       float pulse=.5+.5*sin(t*4.-l.x*7.); gl_FragColor=vec4(mix(c,vec3(1.,.96,.86),.35)*(b*(2.6+pulse)+in_*(.75+.45*pulse+l.y*3.)),in_*(.72+.28*l.y)+b*.3); }` }), this.keys.length); this.keyM.frustumCulled = false; this.keyM.renderOrder = 2; this.root.add(this.keyM);
     this.keys.forEach((e, i) => { this.place(e.s, e.x, 0.05, MX); MX.scale(V.set(3.4, 1, 3.2)); this.keyM.setMatrixAt(i, MX); this.lit.setX(i, i / 8); });
     // Speed display and camera beside the road.
-    this.cam = E.find((e) => e.type === 'camera'); this.pen = TX.pen(256, 256); this.board = TX.canvasTexture(this.pen.canvas); this.paint(0);
-    this.post(this.cam.s, 1, (B) => { for (const x of [-1.05, 1.05]) B.cyl('metal', x, 0, -0.2, 0.06, 0.06, 4.6, 0x8c949a, 8); B.box('plain', 0, 1.9, -0.06, 2.5, 2.6, 0.14, 0x14181c); B.box('snow', 0, 4.5, -0.06, 2.5, 0.12, 0.22); }, [2.3, 2.4, 0, 3.2, 0.03, this.board]);
-    this.post(this.cam.s + 3, -1, (B) => { B.cyl('plain', 0, 0, 0, 0.42, 0.42, 3.2, 0xb8bec2, 20); for (const y of [1.5, 2.0, 2.5]) B.cyl('gloss', 0, y, 0, 0.43, 0.43, 0.36, 0x0c0e12, 20); B.cyl('plain', 0, 3.2, 0, 0.45, 0.38, 0.12, 0xb8bec2, 20); });
+    this.cam = E.find((e) => e.type === 'camera'); if (this.cam) { this.pen = TX.pen(256, 256); this.board = TX.canvasTexture(this.pen.canvas); this.paint(0);
+      this.post(this.cam.s, 1, (B) => { for (const x of [-1.05, 1.05]) B.cyl('metal', x, 0, -0.2, 0.06, 0.06, 4.6, 0x8c949a, 8); B.box('plain', 0, 1.9, -0.06, 2.5, 2.6, 0.14, 0x14181c); B.box('snow', 0, 4.5, -0.06, 2.5, 0.12, 0.22); }, [2.3, 2.4, 0, 3.2, 0.03, this.board]);
+      this.post(this.cam.s + 3, -1, (B) => { B.cyl('plain', 0, 0, 0, 0.42, 0.42, 3.2, 0xb8bec2, 20); for (const y of [1.5, 2.0, 2.5]) B.cyl('gloss', 0, y, 0, 0.43, 0.43, 0.36, 0x0c0e12, 20); B.cyl('plain', 0, 3.2, 0, 0.45, 0.38, 0.12, 0xb8bec2, 20); }); }
     // The departure board at the start.
-    this.late = TX.pen(512, 256); this.lateT = TX.canvasTexture(this.late.canvas); this.depart(false); this.post(74, -1, (B) => { for (const x of [-1.7, 1.7]) B.box('metal', x, 0, -0.24, 0.12, 3.9, 0.12, 0x5a6268); B.box('plain', 0, 2.1, -0.08, 4, 2.1, 0.16, 0x0c1a34); B.box('snow', 0, 4.2, -0.06, 4.1, 0.2, 0.4); }, [3.8, 1.9, 0, 3.15, 0.02, this.lateT]);
+    if (C.BOARD) { this.late = TX.pen(512, 256); this.lateT = TX.canvasTexture(this.late.canvas); this.depart(false); this.post(C.BOARD.s, -1, (B) => { for (const x of [-1.7, 1.7]) B.box('metal', x, 0, -0.24, 0.12, 3.9, 0.12, 0x5a6268); B.box('plain', 0, 2.1, -0.08, 4, 2.1, 0.16, 0x0c1a34); B.box('snow', 0, 4.2, -0.06, 4.1, 0.2, 0.4); }, [3.8, 1.9, 0, 3.15, 0.02, this.lateT]); }
     // The green button of the model world.
-    this.button = E.find((e) => e.type === 'button'); this.knob = solid((B) => { B.cyl('metal', 0, 0, 0, 1.25, 1.2, 0.07, 0xc8ccd0, 28); B.cyl('glow', 0, 0.07, 0, 0.95, 0.88, 0.16, 0x28d060, 28, 1.2); }); this.pose(this.knob, this.button.s, this.button.x, 0.01);
-    this.gulls = [0, 1, 2, 3].map(() => { const q = model('gull'); q.scale.setScalar(1.5); this.root.add(q); return q; }); this.cross = E.find((e) => e.name === 'gulls'); const z = this.zebra = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.55, 3.2).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: 0xe8e8e2, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 10); z.receiveShadow = true; z.frustumCulled = false; this.root.add(z); for (let i = 0; i < 10; i++) z.setMatrixAt(i, this.place(this.cross.s + this.cross.l - 4, (i - 4.5) * 1.08, 0.03, MX));
-    this.swan = swan(); this.rat = tileRat(); this.whale = porpoise(); this.heli = copter(); for (const q of [this.swan, this.rat, this.whale, this.heli]) this.root.add(q); this.reset();
+    this.button = E.find((e) => e.type === 'button'); if (this.button) { this.knob = solid((B) => { B.cyl('metal', 0, 0, 0, 1.25, 1.2, 0.07, 0xc8ccd0, 28); B.cyl('glow', 0, 0.07, 0, 0.95, 0.88, 0.16, 0x28d060, 28, 1.2); }); this.pose(this.knob, this.button.s, this.button.x, 0.01); }
+    this.cross = E.find((e) => e.name === 'gulls'); if (this.cross) { this.gulls = [0, 1, 2, 3].map(() => { const q = model('gull'); q.scale.setScalar(1.5); this.root.add(q); return q; }); const z = this.zebra = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.55, 3.2).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: 0xe8e8e2, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 10); z.receiveShadow = true; z.frustumCulled = false; this.root.add(z); for (let i = 0; i < 10; i++) z.setMatrixAt(i, this.place(this.cross.s + this.cross.l - 4, (i - 4.5) * 1.08, 0.03, MX)); }
+    this.swan = swan(); this.rat = tileRat(); this.whale = porpoise(); this.heli = copter(); for (const q of [this.swan, this.rat, this.whale, this.heli]) this.root.add(q); this.gags = {}; for (const n in C.GAGS) { const g = this.gags[n] = { ...C.GAGS[n], g: C.GAGS[n].build(this) }; if (!g.stays) g.g.visible = false; if (!g.g.parent) this.root.add(g.g); } this.reset();
   }
   place(s, x, y, m) { const o = this.T.at(s, this.o || (this.o = {})); m.makeBasis(V.set(...o.r), W.set(...o.u), new THREE.Vector3(-o.t[0], -o.t[1], -o.t[2])); return m.setPosition(o.p[0] + o.r[0] * x + o.u[0] * y, o.p[1] + o.r[1] * x + o.u[1] * y, o.p[2] + o.r[2] * x + o.u[2] * y); }
   pose(g, s, x, y, ry = 0) { this.place(s, x, y, MX); g.position.setFromMatrixPosition(MX); g.quaternion.setFromRotationMatrix(MX); if (ry) g.rotateY(ry); if (!g.parent) this.root.add(g); return g; }
   post(s, side, fn, face) { const g = solid(fn), T = this.T; if (face) { const [w, h, x, y, z, map] = face, q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map, toneMapped: false })); q.position.set(x, y, z); g.add(q); } this.pose(g, s, side * (T.hw[Math.floor(s)] + 1.9), 0, -side * 0.28); }
-  reset() { this.on = {}; this.t60 = 0; this.fly = new Map(); for (const g of [this.swan, this.rat, this.whale, this.heli]) g.visible = false; this.knob.scale.y = 1; for (let i = 0; i < this.keys.length; i++) this.lit.setY(i, 0); this.lit.needsUpdate = true; this.depart(false); this.kmh = -1; this.walk = 0; this.bow = 0; this.scare = 0; }
+  reset() { this.on = {}; this.t60 = 0; this.fly = new Map(); for (const g of [this.swan, this.rat, this.whale, this.heli]) g.visible = false; for (const n in this.gags) { if (!this.gags[n].stays) this.gags[n].g.visible = false; this.gags[n].reset?.(this); } if (this.knob) this.knob.scale.y = 1; for (let i = 0; i < this.keys.length; i++) this.lit.setY(i, 0); this.lit.needsUpdate = true; this.depart(false); this.kmh = -1; this.walk = 0; this.bow = 0; this.scare = 0; }
   // What the speed display shows: a number and how it feels about it.
   paint(v, caught) {
-    const g = this.pen, col = caught ? '#ffd040' : v > 141 ? '#ff5030' : v > 110 ? '#ffb020' : '#58e070'; g.fillStyle = '#0a0d10'; g.fillRect(0, 0, 256, 256); g.textAlign = 'center'; g.fillStyle = '#fff4d8'; g.font = '700 30px "Barlow Condensed", Arial, sans-serif'; g.fillText(caught ? 'WILLKOMMEN' : 'SIE FAHREN', 128, 44); g.fillStyle = col; g.font = '700 116px "Barlow Condensed", Arial, sans-serif'; g.fillText(caught ? '1960' : String(v), 128, 154);
+    const g = this.pen, col = caught ? '#ffd040' : v > 141 ? '#ff5030' : v > 110 ? '#ffb020' : '#58e070'; g.fillStyle = '#0a0d10'; g.fillRect(0, 0, 256, 256); g.textAlign = 'center'; g.fillStyle = '#fff4d8'; g.font = '700 30px "Barlow Condensed", Arial, sans-serif'; g.fillText(C.WORDS.radar[caught ? 1 : 0], 128, 44); g.fillStyle = col; g.font = '700 116px "Barlow Condensed", Arial, sans-serif'; g.fillText(caught ? '1960' : String(v), 128, 154);
     g.strokeStyle = col; g.lineWidth = 6; g.beginPath(); g.arc(128, 208, 32, 0, TAU); g.stroke(); g.fillRect(114, 194, 7, 10); g.fillRect(135, 194, 7, 10); g.beginPath(); if (v > 110 && !caught) g.arc(128, 230, 14, PI * 1.15, PI * 1.85); else g.arc(128, 210, 16, PI * 0.15, PI * 0.85); g.stroke(); this.board.needsUpdate = true;
   }
   depart(late) {
-    if (this.lateNow === late) return; this.lateNow = late; const g = this.late, row = (y, a, b, c, col = '#fff') => { g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText(a, 22, y); g.fillText(b, 118, y); g.fillStyle = col; g.textAlign = 'right'; g.fillText(c, 492, y); };
-    g.fillStyle = '#0c1a3c'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#fff'; g.fillRect(0, 0, 512, 46); g.fillStyle = '#0c1a3c'; g.font = '700 30px "Barlow Condensed", Arial, sans-serif'; g.textAlign = 'left'; g.fillText('Abfahrt', 22, 33); g.textAlign = 'right'; g.fillText('Hamburg', 492, 33); g.font = '600 30px "Barlow Condensed", Arial, sans-serif';
-    row(92, '09:01', 'Frühling', '+ 60 Tage', '#ffd040'); row(138, '09:02', 'Sommer', 'fällt aus', '#ff8060'); if (late) { g.fillStyle = '#ffd040'; g.fillRect(0, 160, 512, 96); g.fillStyle = '#0c1a3c'; g.textAlign = 'center'; g.font = '700 34px "Barlow Condensed", Arial, sans-serif'; g.fillText('Grund: Fahrer wartet auf', 256, 201); g.fillText('besseres Wetter', 256, 240); } else { row(184, '09:03', 'Rathausmarkt', 'heute per Kart'); row(230, '09:04', 'Tee im Bistro', 'pünktlich', '#58e070'); } this.lateT.needsUpdate = true;
+    if (!C.BOARD || this.lateNow === late) return; this.lateNow = late; const g = this.late, row = (y, a, b, c, col = '#fff') => { g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText(a, 22, y); g.fillText(b, 118, y); g.fillStyle = col; g.textAlign = 'right'; g.fillText(c, 492, y); };
+    g.fillStyle = '#0c1a3c'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#fff'; g.fillRect(0, 0, 512, 46); g.fillStyle = '#0c1a3c'; g.font = '700 30px "Barlow Condensed", Arial, sans-serif'; g.textAlign = 'left'; g.fillText(C.BOARD.head[0], 22, 33); g.textAlign = 'right'; g.fillText(C.BOARD.head[1], 492, 33); g.font = '600 30px "Barlow Condensed", Arial, sans-serif';
+    const rows = C.BOARD.rows; row(92, ...rows[0]); row(138, ...rows[1]); if (late) { g.fillStyle = '#ffd040'; g.fillRect(0, 160, 512, 96); g.fillStyle = '#0c1a3c'; g.textAlign = 'center'; g.font = '700 34px "Barlow Condensed", Arial, sans-serif'; g.fillText(C.BOARD.late[0], 256, 201); g.fillText(C.BOARD.late[1], 256, 240); } else { row(184, ...rows[2]); row(230, ...rows[3]); } this.lateT.needsUpdate = true;
   }
   show(name, g, life) { this.on[name] = { g, t: 0, life }; g.visible = true; }
   update(G, dt) {
@@ -76,15 +79,15 @@ export class Finds {
         if (!f || f.t > 2.6) { m.setMatrixAt(i, GONE); return; } f.t += dt; f.v.y -= 21 * dt; f.p.addScaledVector(f.v, dt); if (f.p.y < f.y && f.v.y < 0) { f.p.y = f.y; f.v.y *= -0.42; f.v.x *= 0.7; f.v.z *= 0.7; f.w *= 0.6; } f.a += f.w * dt; QT.setFromAxisAngle(f.axis, f.a); const u = clamp((2.6 - f.t) * 3); m.setMatrixAt(i, MX.compose(f.p, QT, V.set(u, u, u)));
       }); m.visible = live; if (live) m.instanceMatrix.needsUpdate = true;
     }
-    this.keyM.visible = near(this.keys[0].s, 140); if (this.keyM.visible) { let d = false; for (let i = 0; i < this.keys.length; i++) { const v = this.lit.getY(i); if (v > 0.001) { this.lit.setY(i, Math.max(0, v - dt * (this.band ? 0.25 : 0.9))); d = true; } } if (d) this.lit.needsUpdate = true; }
-    const c = this.cam.s - s; if (c > 0 && c < 110 && (this.tick = (this.tick || 0) - dt) <= 0) { const v = Math.round(me.v * 3.6); if (v !== this.kmh) { this.kmh = v; this.paint(v); } this.tick = 0.12; }
+    this.keyM.visible = !!this.keys[0] && near(this.keys[0].s, 140); if (this.keyM.visible) { let d = false; for (let i = 0; i < this.keys.length; i++) { const v = this.lit.getY(i); if (v > 0.001) { this.lit.setY(i, Math.max(0, v - dt * (this.band ? 0.25 : 0.9))); d = true; } } if (d) this.lit.needsUpdate = true; }
+    const c = this.cam ? this.cam.s - s : -1; if (c > 0 && c < 110 && (this.tick = (this.tick || 0) - dt) <= 0) { const v = Math.round(me.v * 3.6); if (v !== this.kmh) { this.kmh = v; this.paint(v); } this.tick = 0.12; }
     this.t60 = damp(this.t60, me.slip60 > 0 ? 1 : 0, 5, dt); G.pic.fx.old = this.t60;
     this.geese(R, me, dt, G);
-    for (const n in this.on) { const q = this.on[n]; q.t += dt; if (q.t > q.life) { q.g.visible = false; delete this.on[n]; continue; } this[n](q, me, dt, G); }
+    for (const n in this.on) { const q = this.on[n]; q.t += dt; if (q.t > q.life) { q.g.visible = false; delete this.on[n]; continue; } (this.gags[n]?.run ?? this[n]).call(this, q, me, dt, G); }
   }
   // Four gulls on their way over the crossing. They have right of way, and know it.
   geese(R, me, dt) {
-    const e = this.cross, at = e.s + e.l - 4, d = at - me.s, vis = d > -40 && d < 170; for (const g of this.gulls) g.visible = vis; this.zebra.visible = vis; if (!vis) { if (d > 170) this.walk = this.scare = this.bow = 0; return; }
+    if (!this.cross) return; const e = this.cross, at = e.s + e.l - 4, d = at - me.s, vis = d > -40 && d < 170; for (const g of this.gulls) g.visible = vis; this.zebra.visible = vis; if (!vis) { if (d > 170) this.walk = this.scare = this.bow = 0; return; }
     const polite = me.eggs.has('gulls'), wait = this.gulls.length; if (d < 90) this.walk += dt * (polite ? 0.9 : 0.55) * (d < -2 ? 0 : 1); if (!polite && d < 13 && me.v > 9) this.scare = Math.max(this.scare, 0.01); if (this.scare) this.scare += dt; if (polite) this.bow += dt;
     this.gulls.forEach((g, i) => { const x = -5.6 + this.walk * 1.15 + (i - wait + 1) * -1.35 - 1, up = this.scare > i * 0.05 ? this.scare - i * 0.05 : 0; this.pose(g, at + up * up * 4, clamp(x, -9, 9) + up * (i % 2 ? 3 : -3), 0.32 + up * 5 + (up ? 0 : Math.abs(Math.sin(this.walk * 9 + i)) * 0.05), up ? 0 : -PI / 2 + (i === 0 && this.bow > 0.4 && this.bow < 2.2 ? PI / 2 : 0)); if (i === 0 && this.bow > 0.6 && this.bow < 2) g.rotateX(-Math.sin((this.bow - 0.6) / 1.4 * PI) * 0.7); g.wings?.forEach((w, k) => { w.rotation.z = (k ? 1 : -1) * (up ? Math.sin(this.scare * 22 + i) * 0.7 : -0.35); w.scale.x = up ? 1 : 0.22; }); });
   }
@@ -106,7 +109,7 @@ export class Finds {
   // Things that float down around the player.
   rain(me, n, cols, kind = 3) { const f = this.T.at(me.s, {}); for (let i = 0; i < n; i++) { const a = 6 + Math.random() * 45, x = (Math.random() - 0.5) * 20; V.set(f.p[0] + f.t[0] * a + f.r[0] * x, f.p[1] + 4 + Math.random() * 8, f.p[2] + f.t[2] * a + f.r[2] * x); this.parts.add(V, W.set((Math.random() - 0.5) * 2, -1, (Math.random() - 0.5) * 2), 2 + Math.random() * 1.6, cols[i % cols.length], kind, kind === 3 ? 0.17 : 0.4, 0.12, -1.6, 0.7); } }
   found(e, G) {
-    const me = G.race.me;
+    const me = G.race.me, own = this.gags[e.name]; own?.found?.(this, me, G); if (own?.run) this.show(e.name, own.g, own.life);
     if (e.name === 'swan') this.show('swanRun', this.swan, 5); else if (e.name === 'rat') this.show('ratRun', this.rat, 5); else if (e.name === 'porpoise') this.show('leap', this.whale, 2.1);
     else if (e.name === 'button') { this.knob.scale.y = 0.45; this.show('lift', this.heli, 9); } else if (e.name === 'late') this.depart(true); else if (e.name === 'bananas') this.rain(me, 90, [0xffd22a, 0xf8c818, 0xffe060]);
     else if (e.name === 'hossa') { this.rain(me, 150, [0xff5aa8, 0xffe04a, 0x40d0f0, 0xffffff, 0x9a4ae0]); G.show.hype = 1; } else if (e.name === 'trumpet') this.rain(me, 70, [0xffd878, 0xffeec0], 2); else if (e.name === 'everyone') this.rain(me, 90, [0xffffff, 0xffd040, 0xff6050]);

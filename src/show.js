@@ -4,13 +4,14 @@ import * as THREE from '../vendor/three.module.min.js';
 import { U, Q, buffers } from './gfx.js';
 import * as TX from './textures.js';
 import { PLAYER } from './people.js';
+import { trait } from './cities.js';
 import { clamp, damp } from './util.js';
 
 const V = new THREE.Vector3(), W = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), MX = new THREE.Matrix4(), QT = new THREE.Quaternion(), P3 = [0, 0, 0], RAIN = [0xe40303, 0xff8c00, 0xffed00, 0x008026, 0x24408e, 0x732982];
 const LOOK = { // coats, hats
   pride: [[0xe0218a, 0xff7a00, 0xffd820, 0x20a048, 0x2058d8, 0x8a30b8, 0xf4f4f4, 0x18b0c0], [0xe0218a, 0xff7a00, 0xffd820, 0x20a048, 0x2058d8, 0x8a30b8, 0xf4f4f4]], dance: [[0xff5aa8, 0xffe04a, 0x40d0f0, 0xff8a1a, 0x9a4ae0, 0x50d060, 0xffffff], [0xff5aa8, 0xffe04a, 0x40d0f0, 0x8a4a20, 0xff8a1a]],
   travel: [[0x2a3040, 0x6a2a2a, 0x2f4a4a, 0x7a7a80, 0x8a6a3a, 0x3a4a7a], [0xc8322a, 0xf0ece0, 0x2f5a8a, 0x222222]], model: [[0xc8a86a, 0xe0c020, 0xd86a2a, 0x3a7ac0, 0xc83a2a], [0xf0f0e0, 0xe8d020, 0xc8322a]], race: [[0xd8322a, 0x2a62b8, 0xf0c030, 0x2f8a4a, 0xe8e4da, 0xe0641c, 0x8a3a9a], [0xc8322a, 0xf0ece0, 0x2f5a8a, 0xe0a030]], kiez: [[0x222428, 0x3a2a3a, 0x7a2a2a, 0x2a3550, 0x8a3a6a, 0x1f5a6a], [0xc8322a, 0xf0ece0, 0x222222, 0xe0a030]],
-}, FIVE = ['five', 'fiveL', 'five2', 'five2'], MONTH = { apr: 'race', jul: 'dance', aug: 'pride', sep: 'kiez' };
+}, FIVE = ['five', 'fiveL', 'five2', 'five2'];
 
 /** The pieces of a..b (metres of the month) where nothing may bar the edge of the road, because people run off it there, are left out. */
 export function clear(c, a, b) { let l = [[a, b]]; for (const e of c.course.ents) if (e.type === 'part' && e.s >= c.s0 && e.s < c.sec.s1) { const u = e.s - c.s0 - 3, v = u + e.l + 6; l = l.flatMap(([p, q]) => [[p, Math.min(q, u)], [Math.max(p, v), q]].filter(([x, y]) => y - x > 0.5)); } return l; }
@@ -19,12 +20,12 @@ export function clear(c, a, b) { let l = [[a, b]]; for (const e of c.course.ents
 const room = (c, s, x, r) => { const e = c.mat(s, x).elements, X = e[12], Z = e[14]; c.crowd.p = c.crowd.p.filter((q) => q.o.mode || Math.hypot(q.x - X, q.z - Z) > r); };
 /** Adds the people and things of a month. Called after its scene is built and before its crowd is. */
 export function dress(c) {
-  const r = c.r, act = c.acts = []; let ng = 0; const list = c.course.ents.filter((e) => e.s >= c.s0 && e.s < c.sec.s1), look = (e) => LOOK[e.look || MONTH[c.id] || 'travel'];
+  const r = c.r, act = c.acts = []; let ng = 0; const list = c.course.ents.filter((e) => e.s >= c.s0 && e.s < c.sec.s1), look = (e) => LOOK[e.look || trait(c.id).look || 'travel'];
   const put = (s, x, y, ry, L, o, hat, k = r.range(0.94, 1.06)) => c.crowd.add(c.mat(s, x, y, ry).scale(V.set(k, k, k)), r.pick(L[0]), hat ?? r.pick(L[1]), 0, -1, o), face = (side) => (side > 0 ? -1 : 1) * Math.PI / 2, group = (kind, e, s, T) => { act.push({ kind, e, s: c.s0 + s, i: ng, u: 0, dir: 1, tau: r() * 5, T, go: false }); return ng++; };
   for (const e of list) {
     const s0 = e.s - c.s0, L = look(e);
     if (e.type === 'part') for (let s = s0; s < s0 + e.l; s += e.gap) {
-      const g = group('part', e, s, 1.45); c.crowd.G[g * 4 + 3] = c.id === 'nov' ? 0 : 0.15; /* the kerb */ const n = Math.max(2, Math.round(e.per * (Q.level ? 1 : 0.7) / 2) * 2);
+      const g = group('part', e, s, 1.45); c.crowd.G[g * 4 + 3] = trait(c.id).model ? 0 : 0.15; /* the kerb */ const n = Math.max(2, Math.round(e.per * (Q.level ? 1 : 0.7) / 2) * 2);
       for (let j = 0; j < n; j++) {
         const hw = c.hw(s), side = j < n / 2 ? -1 : 1, k = ((j % (n / 2)) + 0.5) / (n / 2), x = side * (2.5 + k * (hw - 3.7) + r.range(-0.4, 0.4)), at = s + r.range(-0.9, 0.9), to = s + (k - 0.5) * e.gap * 0.94, a = c.mat(at, x).elements, ax = a[12], az = a[14], b = c.mat(to, side * (c.hw(to) + 0.6 + r() * 0.14)).elements;
         put(at, x, 0, r.range(-0.25, 0.25), L, { mode: 1, group: g, way: [b[12] - ax, b[14] - az], calm: e.calm, loud: j % (n / 2) === 0 && e.loud.includes('five') ? r.pick(FIVE) : r.pick(e.loud) });
@@ -33,7 +34,7 @@ export function dress(c) {
     else if (e.type === 'five') { const gap = (e.row ? 2 : 1.15) / Math.min(1, Q.crowd + 0.2); for (let s = s0 + 1 + (e.side > 0 ? 0.4 : 0); s < s0 + e.l; s += gap * r.range(0.9, 1.1)) { const x = e.side * (c.hw(s) + e.off + r() * 0.08); room(c, s, x, 0.5); put(s, x, 0.15, face(e.side) + r.range(-0.2, 0.2), L, { mode: 4, calm: r.pick(['clap', 'cheer', 'dance', 'clap2']), loud: r.pick(FIVE) }); } }
     else if (e.type === 'cup') { const g = group('cup', e, s0), bag = e.kind === 'sandbag'; room(c, s0, e.x, 1.6); if (bag) for (let q = -6; q <= 6; q += 2) room(c, s0 + q, e.x + 2.7, 1.6); put(s0, e.x, 0.18, face(e.side), bag ? [[0xe05a18]] : [[0x2a62b8, 0xe8f0f8]], { kind: bag ? 'bag' : 'cup', mode: 4, group: g }, bag ? 0xa88c5c : 0xd4ecff); }
     else if (e.type === 'cue' && e.what === 'snow') { const g = group('throw', e, s0 + 34, 1.6); for (let i = 0; i < 3; i++) put(s0 + 34 + i * 1.3, e.side * (c.hw(s0 + 34) + e.off + (i % 2) * 0.4), 0.15, face(e.side) + 0.3, [[0xd8322a, 0x2a8ad0, 0xf0b020], [0xf0ece0, 0xc8322a]], { mode: 2, group: g, calm: 'clap', loud: 'throw' }, undefined, 0.66 + i * 0.04); }
-    else if (e.type === 'cue' && e.what === 'toss') { const g = group('throw', e, e.from - c.s0, 1.5), s = e.from - c.s0, x = e.side * (c.hw(s) + e.off); if (c.id === 'aug') truck(c, s, x, L); for (let i = 0; i < 2; i++) put(s + 0.6 + i * 1.5, x - e.side * 0.95, 1.5, face(e.side), L, { mode: 2, group: g, calm: 'dance', loud: 'throw' }); }
+    else if (e.type === 'cue' && e.what === 'toss') { const g = group('throw', e, e.from - c.s0, 1.5), s = e.from - c.s0, x = e.side * (c.hw(s) + e.off); if (trait(c.id).trucks) truck(c, s, x, L); for (let i = 0; i < 2; i++) put(s + 0.6 + i * 1.5, x - e.side * 0.95, 1.5, face(e.side), L, { mode: 2, group: g, calm: 'dance', loud: 'throw' }); }
     else if (e.type === 'cue' && e.what === 'flagpass') bigFlag(c, s0, e.l, L);
     else if (e.type === 'cue' && e.what === 'confetti') for (const sd of [-1, 1]) { const x = sd * (c.hw(s0 + 22) + 1.5), b = c.at(s0 + 22, x, 0.15, sd * 0.5); b.box('plain', 0, 0, 0, 0.7, 0.16, 0.9, 0x20222a); for (const q of [-0.3, 0.3]) b.box('metal', q, 0.1, 0, 0.06, 0.6, 0.3, 0xc0c6cc); b.cyl('gloss', 0, 0.45, 0.35, 0.17, 0.2, 1.25, RAIN[(ng + sd + 6) % 6], 16, 1, -0.75); b.cyl('metal', 0, 1.32, -0.45, 0.215, 0.215, 0.08, 0xe8ecf0, 16, 1, -0.75); }
     else if (e.type === 'cue' && e.bells) for (const sd of [-1, 1]) for (let i = 0; i < 4; i++) { const s = s0 + 24 + i * 7 + r() * 3; put(s, sd * (c.hw(s) + (sd > 0 ? 5.95 : 0.8)), 0.14, face(sd), L, { kind: 'bell', mode: 4 }, 0xd8a030); }

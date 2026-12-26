@@ -1,4 +1,4 @@
-// Hamburg houses and landmarks. Geometry is grown here from a small facade kit; surfaces, rooms behind the glass,
+// Houses and landmarks. Geometry is grown here from a small facade kit; surfaces, rooms behind the glass,
 // signs and stucco come from the atlases in assets/buildings (see tools/art/buildings).
 // Local convention: +x right, +y up, the front looks towards +z, origin on the ground in the middle of the footprint.
 import * as THREE from '../vendor/three.module.min.js';
@@ -315,7 +315,12 @@ HOUSE.sandstein = { w: 20, h: 26, tints: [0xe6d8bc, 0xd8ccb8, 0xe0d0c0], make: (
     mansard(g, W, z0 + ZF, y + 0.74, { h1: 3.4, in1: 1.5, h2: 1.2, m: [COPPER], dormers: 4, dw: 1.7, dh: 2.0, dstyle: 'arch', wall: [ASHLAR, 0xd8ccb8] });
   }); shell(g, W, D - 1.3, y + 0.7, wl); return y; } };
 
-export const KINDS = Object.entries(HOUSE).map(([name, k]) => ({ name, width: k.w, depth: D, free: !!k.free }));
+const kind = (name) => ({ name, width: HOUSE[name].w, depth: D, free: !!HOUSE[name].free });
+export const KINDS = Object.keys(HOUSE).map(kind);
+/** Width and depth of a kind of house. */
+export const house = (name) => KINDS.find((k) => k.name === name);
+/** A kind of house that only one city has, built like those above: { w, h, tints, make(g) }. Call it when the city's file is loaded. */
+export function addHouse(name, def) { HOUSE[name] = def; KINDS.push(kind(name)); }
 
 // ---- Material: one shader for everything ------------------------------------
 const TEX = { tC: { value: null }, tN: { value: null }, tP: { value: null }, tO: { value: null } };
@@ -477,7 +482,7 @@ export class Houses {
 }
 
 // ---- Landmarks --------------------------------------------------------------
-const LAND = {}; // more of them in landmarks.js
+const LAND = {}; // a city adds its own, see src/cities/hamburg/landmarks.js
 export const NAMES = () => [...Object.keys(HOUSE), ...Object.keys(LAND)], LEVELS = (name) => [0, 1, 2].filter((l) => l >= (LAND[name]?.from ?? 0));
 // Landmark as a group with its own levels of detail. size: landungsbruecken(len), speicher(len, height, { tower }), fischhalle(len, place), michel(scale); others take none. c.from: the finest level that is needed.
 export function landmark(name, a, b, c) {
@@ -675,5 +680,5 @@ LAND.davidwache = { lod: [70, 180], flood: [0.5, 0.36, 0.26, 14], make: (g) => {
   shell(g, 18, 17, H + 0.7, B, {}); g.at(X, 0, 0, Math.PI / 2, () => { for (const y of [1.4, 5.4, 9]) for (const x of pairs(4, 3.4)) { g.mat(...B); win(g, { x, y, w: 1.4, h: 2 }, { z: 0.02, d: 0.02, pat: 2, fr: 5, sur: 0.14, trim: T, kind: 1 }); } }); g.at(-X, 0, 0, -Math.PI / 2, () => { for (const y of [1.4, 5.4, 9]) for (const x of pairs(4, 3.4)) { g.mat(...B); win(g, { x, y, w: 1.4, h: 2 }, { z: 0.02, d: 0.02, pat: 2, fr: 5, sur: 0.14, trim: T, kind: 1 }); } });
 } };
 
-// The kit for landmarks.js
+// The kit for the landmarks and houses of a city
 export { LAND, STUCCO, BRICK, CLINKER, ASHLAR, TUFF, SLATE, CLAY, COPPER, PAINT, CONC, SNOW, WOOD, OLD, WIN, SHOP, ORN, GLOW, METAL, SKIN, IRON, DISCS, GLAZE, WALL, RAIL, ROSE, CORBEL, GUILL, ARAB, CLOCK_W, CLOCK_B, CLOCK_R, STONE2, GRANITE, GOLD, VERD, BAND, LEDGE, CORN, arcPts, rise, glass, win, cornice, dormer, door, balcony, ridge, renGable, pier, statue, clockFace, finial, pinnacle, four, pairs };

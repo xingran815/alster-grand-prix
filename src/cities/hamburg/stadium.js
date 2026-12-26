@@ -1,11 +1,11 @@
 // Two football grounds seen from the inside: the road winds over the pitch in an S, past both ends.
 // Plan coordinates: X = right of the centre spot, F = ahead of it, d = metres outward from the first row, y = height.
-import * as THREE from '../vendor/three.module.min.js';
-import { U, Q, buffers, sign } from './gfx.js';
-import * as TX from './textures.js';
-import * as P from './props.js';
-import { tiers } from './people.js';
-import { lerp, clamp } from './util.js';
+import * as THREE from '../../../vendor/three.module.min.js';
+import { U, Q, buffers, sign } from '../../gfx.js';
+import * as TX from '../../textures.js';
+import * as P from '../../props.js';
+import { tiers } from '../../people.js';
+import { lerp, clamp } from '../../util.js';
 
 const PI = Math.PI, V = new THREE.Vector3(), W = new THREE.Vector3(), C = new THREE.Color(), PW = 34, PL = 52.5, GATE = 10.6; // half pitch, half width of the way through the stands
 const live = (m, fn) => { m.onBeforeCompile = (s) => { s.uniforms.uTime = U.time; s.uniforms.uNoise = U.noise; fn(s); }; return m; };

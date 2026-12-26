@@ -82,9 +82,9 @@ export function special(R) {
 }
 
 // Many races without picture or sound: finds faults in the driving rules within seconds.
-export async function simulate({ root, races = 40, seconds = 240, seed = 1 }) {
+export async function simulate({ root, city = 'hamburg', races = 40, seconds = 240, seed = 1 }) {
   const url = (f) => pathToFileURL(join(root, 'src', f)).href, { pilot } = await import('./pilot.mjs');
-  const { Race } = await import(url('race.js')), { buildCourse } = await import(url('course.js'));
+  const { Race } = await import(url('race.js')), { buildCourse } = await (await import(url('cities.js'))).travel(city);
   const found = {}, stop = Date.now() + 60000; let done = 0;
   for (; done < races && Date.now() < stop; done++) {
     const n = seed + done, r = random(n), R = new Race(buildCourse(), { seed: n, level: ['easy', 'normal', 'hard'][n % 3], cruise: n % 7 === 0 }), drive = oddDriver(r), mine = {}, watch = watcher(mine);

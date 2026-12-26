@@ -1,11 +1,11 @@
 // January and February in one drive: storm Elli at the Hauptbahnhof, then down a ramp onto the frozen Alster in low sun.
 // The city around the lake is laid out from the mark `alster`: F metres ahead of it, R metres to its right.
-import * as THREE from '../vendor/three.module.min.js';
-import { M, U, Q, Batch, buffers, sign } from './gfx.js';
-import * as P from './props.js';
-import * as TX from './textures.js';
-import { TAU, clamp, rng, smooth } from './util.js';
-import { stroll, gulls, OLD } from './scenes.js';
+import * as THREE from '../../../vendor/three.module.min.js';
+import { M, U, Q, Batch, buffers, sign } from '../../gfx.js';
+import * as P from '../../props.js';
+import * as TX from '../../textures.js';
+import { TAU, clamp, rng, smooth } from '../../util.js';
+import { stroll, gulls, OLD } from '../../kit.js';
 
 const PI = Math.PI, ICE_Y = -2, WHITE = ['stuckweiss', 'sandstein', 'stuckweiss', 'stuckerker', 'jugendstil'], SPORT = [0xd8322a, 0x2a78c8, 0xf0b020, 0x2f8a4a, 0xf4f0e6, 0xe0641c, 0x8a3a9a, 0x18a0b0], WOOL = [0xc8322a, 0xf0ece0, 0x2f5a8a, 0xe0a030, 0x2f8a4a];
 const lie = (c, name, s, x, y, ry, rx, k = 1) => c.prop(name, c.mat(s, x, y, ry).clone().multiply(new THREE.Matrix4().makeRotationX(rx)).scale(new THREE.Vector3(k, k, k))); // a thing the storm has thrown over

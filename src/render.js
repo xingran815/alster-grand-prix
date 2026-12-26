@@ -4,7 +4,7 @@ import { lean, leanShadowPass, mirrorPass } from './lean.js';
 import { M, U, Q, FRONTS, freed } from './gfx.js';
 import { skyline } from './textures.js';
 import { clamp, lerp } from './util.js';
-import { ENV } from './scenes.js';
+import { C as CITY } from './cities.js';
 import { L, HDR, AO_FS } from './light.js';
 import { setWindows } from './buildings.js';
 import { S as PROP } from './models.js';
@@ -13,7 +13,7 @@ import { focusUniforms, FOCUS_FS, BLUR_FS, aim } from './focus.js';
 const V1 = new THREE.Vector3(), V2 = new THREE.Vector3();
 const COLS = ['top', 'mid', 'hor', 'fog', 'sunC', 'hs', 'hg'], NUMS = ['dens', 'sunI', 'hemi', 'exp', 'cloud', 'stars', 'snow', 'rain', 'wind', 'win', 'bloom', 'heat', 'storm', 'stage', 'night'];
 const parse = (e) => { const o = { sun: e.sun }; for (const c of COLS) o[c] = new THREE.Color(e[c]); for (const n of NUMS) o[n] = e[n] || 0; return o; };
-const P = {}; for (const k in ENV) P[k] = parse(ENV[k]);
+const P = {}; // the lights of the city, by name
 
 const SKY_FS = `uniform vec3 uTop,uMid,uHor,uSunC,uSun,uFog; uniform float uCloud,uStars,uTime,uFlash,uSunI; uniform sampler2D uNoise,uLine; uniform float uLineA; varying vec3 vD;
   float h(vec3 p){ return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5453); }
@@ -34,11 +34,11 @@ export class Picture {
     const gl = r.getContext(); this.held = ['VertexArray', 'Framebuffer', 'Program', 'Texture', 'Buffer', 'Renderbuffer'].map((kind) => { const all = new Set(), make = gl['create' + kind], drop = gl['delete' + kind]; gl['create' + kind] = () => { const o = make.call(gl); all.add(o); return o; }; gl['delete' + kind] = (o) => { all.delete(o); drop.call(gl, o); }; return [kind, all]; });
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(66, 1, 0.12, 2600); this.scene.fog = new THREE.FogExp2(0x8899aa, 0.004);
     this.sun = new THREE.DirectionalLight(0xffffff, 1); this.sun.castShadow = true; this.sun.shadow.bias = Q.phone ? -0.0014 : -0.0006; this.sun.shadow.normalBias = Q.phone ? 0.6 : 0.35; this.scene.add(this.sun, this.sun.target); leanShadowPass(r, this.sun); this.hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 1); this.scene.add(this.hemi); this.spot = new THREE.SpotLight(0xffe6c0, 0, 70, 0.5, 0.85, 1.25); this.scene.add(this.spot, this.spot.target); this.fill = new THREE.PointLight(0xffdcb8, 0, 16, 1.6); this.scene.add(this.fill);
-    this.env = parse(ENV.jan); this.flash = 0; this.fx = { speed: 0, slow: 0, zoom: 0, drops: 0 }; this.sunDir = new THREE.Vector3(0, 1, 0); this.scale = 1;
+    for (const k in CITY.ENV) P[k] = parse(CITY.ENV[k]); this.env = parse(Object.values(CITY.ENV)[0]); this.flash = 0; this.fx = { speed: 0, slow: 0, zoom: 0, drops: 0 }; this.sunDir = new THREE.Vector3(0, 1, 0); this.scale = 1;
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); dispatchEvent(new Event('karting-lost')); }); // the ground pictures are gone from memory by now, so only a reload helps
   }
   init() {
-    const su = this.su = { uTop: { value: null }, uMid: { value: null }, uHor: { value: null }, uFog: { value: null }, uSunC: { value: null }, uSun: { value: this.sunDir }, uCloud: { value: 0 }, uStars: { value: 0 }, uTime: U.time, uFlash: { value: 0 }, uSunI: { value: 1 }, uNoise: U.noise, uLine: { value: skyline() }, uLineA: { value: 1 } };
+    const su = this.su = { uTop: { value: null }, uMid: { value: null }, uHor: { value: null }, uFog: { value: null }, uSunC: { value: null }, uSun: { value: this.sunDir }, uCloud: { value: 0 }, uStars: { value: 0 }, uTime: U.time, uFlash: { value: 0 }, uSunI: { value: 1 }, uNoise: U.noise, uLine: { value: skyline(CITY.skyline) }, uLineA: { value: 1 } };
     const sm = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: su, vertexShader: 'varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*vec4(mat3(modelViewMatrix)*position,1.); gl_Position=p.xyww; }', fragmentShader: SKY_FS });
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), sm); this.sky.frustumCulled = false; this.sky.renderOrder = -10; this.scene.add(this.sky);
     this.pm = new THREE.PMREMGenerator(this.r); if (Q.phone) { const size = this.pm._setSize; this.pm._setSize = function () { size.call(this, 128); }; const make = this.pm._allocateTargets; this.pm._allocateTargets = function () { return Object.defineProperty(make.call(this), 'depthBuffer', { get: () => false, set() {} }); }; /* a sky needs none */ } this.skyScene = new THREE.Scene(); const s2 = this.sky.clone(); s2.material = sm.clone(); s2.material.uniforms = { ...su, uLineA: { value: 0 } }; this.skyScene.add(s2); this.envs = {};
@@ -68,7 +68,7 @@ export class Picture {
   }
   // Reflections: the sky of the month above a photographed street, by night with its lamps.
   bake(a, b, w, ha, hb) {
-    const keep = this.env, sun = this.sunDir.clone(), flash = this.flash, e = this.env = parse(ENV.jan), u = this.around.material.uniforms, C = new THREE.Color(); this.flash = 0; this.mix(e, a, b, w, ha, hb, this.sunDir); this.apply(); this.around.visible = e.stage < 0.5; const n = e.night > 0.5; u.t.value = n ? HDR.night : HDR.day;
+    const keep = this.env, sun = this.sunDir.clone(), flash = this.flash, e = this.env = parse(Object.values(CITY.ENV)[0]), u = this.around.material.uniforms, C = new THREE.Color(); this.flash = 0; this.mix(e, a, b, w, ha, hb, this.sunDir); this.apply(); this.around.visible = e.stage < 0.5; const n = e.night > 0.5; u.t.value = n ? HDR.night : HDR.day;
     C.copy(e.hor).lerp(e.fog, 0.5); if (n) u.k.value.setRGB(0.3, 0.27, 0.26).add(C.multiplyScalar(0.25)); else u.k.value.copy(C).multiplyScalar(1.3); const rt = this.pm.fromScene(this.skyScene, 0, 0.1, 100); this.env = keep; this.flash = flash; this.sunDir.copy(sun); this.apply(); return rt;
   }
   apply() {

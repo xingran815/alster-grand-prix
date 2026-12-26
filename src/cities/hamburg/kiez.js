@@ -1,10 +1,10 @@
 // St. Pauli by night, for March and September: neon bent from real tubes, club fronts, the Grosse Freiheit, the Beatles-Platz.
-import * as THREE from '../vendor/three.module.min.js';
-import { M, U, Q, Batch, sign } from './gfx.js';
-import * as P from './props.js';
-import * as TX from './textures.js';
-import { TAU, clamp, lerp } from './util.js';
-import { bandStage, stroll, amble, bolts, KIEZ, OLD } from './scenes.js'; // used only when a month is built, after both files have loaded
+import * as THREE from '../../../vendor/three.module.min.js';
+import { M, U, Q, Batch, sign } from '../../gfx.js';
+import * as P from '../../props.js';
+import * as TX from '../../textures.js';
+import { TAU, clamp, lerp } from '../../util.js';
+import { bandStage, stroll, amble, bolts, KIEZ, OLD } from '../../kit.js';
 
 const V = new THREE.Vector3(), C = new THREE.Color(), T4 = new THREE.Matrix4();
 const PINK = 0xff2a8a, RED = 0xff2222, BLUE = 0x2a8cff, CYAN = 0x20e0ff, GOLD = 0xffa828, GREEN = 0x30ff80, VIOLET = 0xa040ff, ORANGE = 0xff6a18;

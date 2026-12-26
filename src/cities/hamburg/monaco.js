@@ -1,9 +1,9 @@
 // Miniatur Wunderland, first room: the race track of Monaco. Harbour on the right, grandstand and casino on the left, then the tunnel.
-import * as THREE from '../vendor/three.module.min.js';
-import { waterMaterial } from './gfx.js';
-import * as P from './props.js';
-import * as TX from './textures.js';
-import { TAU } from './util.js';
+import * as THREE from '../../../vendor/three.module.min.js';
+import { waterMaterial } from '../../gfx.js';
+import * as P from '../../props.js';
+import * as TX from '../../textures.js';
+import { TAU } from '../../util.js';
 
 export const WL = -1.75; // the harbour's water
 const RED = 0xc8201c, WHITE = 0xf4f2ec, CREAM = 0xd9c08e, COPPER = 0x5a9a84, KINDS = ['stuckweiss', 'stuckerker', 'stuckocker', 'jugendstil', 'sandstein'], WARM = 0xffc070;

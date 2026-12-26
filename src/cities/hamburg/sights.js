@@ -1,11 +1,11 @@
 // The landmarks among the roofs, as the great leap over the Elbe sees them, and the light that is put on the concert hall.
 // All places as in city.js: metres from the landing, x to the right, f ahead.
-import * as THREE from '../vendor/three.module.min.js';
-import { Batch, Q, U, points } from './gfx.js';
-import { setDusk } from './buildings.js';
+import * as THREE from '../../../vendor/three.module.min.js';
+import { Batch, Q, U, points } from '../../gfx.js';
+import { setDusk } from '../../buildings.js';
 import './landmarks.js';
 import { SPOTS } from './town.js';
-import { TAU, clamp } from './util.js';
+import { TAU, clamp } from '../../util.js';
 
 const HALL = { x: 109, f: -122, k: 0.66 }, BASIN = [150, -85]; // the concert hall on the tip of the right bank; the first bridge over the canal of the warehouse town
 /** Ground that the landmarks here need for themselves. */

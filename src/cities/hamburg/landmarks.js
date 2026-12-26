@@ -1,7 +1,7 @@
 // The landmarks that the great leap over the Elbe looks at: concert hall, main churches, office house with a ship's bow, warehouse town, roof garden.
 // Same kit and same conventions as buildings.js; each model has three levels of detail. from: 1 = the finest one is left out, nobody ever comes close.
-import * as K from './buildings.js';
-import { TAU, clamp, lerp, rng } from './util.js';
+import * as K from '../../buildings.js';
+import { TAU, clamp, lerp, rng } from '../../util.js';
 
 const { LAND, STUCCO, BRICK, CLINKER, ASHLAR, SLATE, CLAY, COPPER, PAINT, CONC, SNOW, WOOD, OLD, WIN, ORN, GLOW, METAL, SKIN, IRON, DISCS, GLAZE, RAIL, CORBEL, CLOCK_B, CLOCK_R, GRANITE, GOLD, VERD, BAND, LEDGE, CORN, arcPts, rise, glass, win, cornice, ridge, pier, clockFace, pinnacle, four, pairs } = K;
 const near = (g) => g.lod < 2;

@@ -3,7 +3,7 @@
 //   five   a row of hands held out beside the road          part   people on the road who run aside
 //   cup    a helper who hands something over                 ball   a football and the goal it belongs into
 //   coin   with toss: thrown from beside the road            cue    something that happens when the player comes past
-import { F } from './track.js';
+import { F } from '../../track.js';
 
 export const FLOAT = (i) => ({ s: 58 + i * 86, side: i % 2 ? 1 : -1, off: 7 }); // parade trucks of July, as scenes.js puts them
 const WATER = [190, 430], STAGE = [[64, -1], [493, 1], [556, -1]]; // tables of April and stages of September [metre, side], as scenes.js puts them

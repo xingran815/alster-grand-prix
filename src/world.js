@@ -5,9 +5,9 @@ import * as P from './props.js';
 import * as TX from './textures.js';
 import { F } from './track.js';
 import { rng, clamp, smooth } from './util.js';
-import { SCENES } from './scenes.js';
+import { C as CITY, trait } from './cities.js';
 import { Crowd } from './people.js';
-import { Houses, KINDS, landmark } from './buildings.js';
+import { Houses, house, landmark } from './buildings.js';
 import { Props } from './models.js';
 import { dress, clear } from './show.js';
 import { lampMap, useLamps } from './light.js';
@@ -16,7 +16,7 @@ import { drawRoof, lift } from './roofs.js';
 import { sights } from './leaps.js';
 
 const AHEAD = 400, BEHIND = 150; // metres in which two months are drawn together
-const V = new THREE.Vector3(), W = new THREE.Vector3(), HOUSE = Object.fromEntries(KINDS.map((k) => [k.name, k]));
+const V = new THREE.Vector3(), W = new THREE.Vector3();
 
 // Context handed to each month's scene builder.
 class Ctx {
@@ -75,9 +75,9 @@ class Ctx {
   street(a, b, side, off, o) {
     const r = this.r; let s = a, last = ''; const row = [];
     while (s < b) {
-      let kind; do kind = r.pick(o.kinds); while (kind === last && o.kinds.length > 1); last = kind; const K = HOUSE[kind], w = K.width * r.range(0.93, 1.08); if (s + w > b + 6) break;
+      let kind; do kind = r.pick(o.kinds); while (kind === last && o.kinds.length > 1); last = kind; const K = house(kind), w = K.width * r.range(0.93, 1.08); if (s + w > b + 6) break;
       const l = w / clamp(1 - side * this.T.k[clamp(Math.floor(this.s0 + s + w / 2), 0, this.T.len - 1)] * (this.hw(s) + off + 1), 0.6, 1.8); // metres of road the house takes up in a bend
-      const m = this.mat(s + l / 2, side * (this.hw(s + l / 2) + off + K.depth / 2 + r() * (o.jit ?? 0.25)), o.y || 0, side > 0 ? -Math.PI / 2 : Math.PI / 2), h = { width: w, seed: r(), ...(o.xmas === false ? { xmas: false } : {}) }; this.houses.add(kind, m, h); row.push([kind, m.clone(), h, K]);
+      const m = this.mat(s + l / 2, side * (this.hw(s + l / 2) + off + K.depth / 2 + r() * (o.jit ?? 0.25)), o.y || 0, side > 0 ? -Math.PI / 2 : Math.PI / 2), h = { width: w, seed: r(), ...((o.xmas ?? trait(this.id).xmas) === false ? { xmas: false } : {}) }; this.houses.add(kind, m, h); row.push([kind, m.clone(), h, K]);
       if (!K.free) for (const q of [-0.28, 0.28]) this.glow(s + l * (0.5 + q), side * (this.hw(s + l / 2) + off - 1.2), 2.6 + (o.y || 0), 0xffb878, 1.5, 4.5); s += l + (o.gap || 0);
     }
     // The open sides of the row get a shallow front of their own, like a corner house
@@ -90,7 +90,7 @@ class Ctx {
   prop(name, m, o) { this.props.add(name, m, o); return this; }
   put(name, s, x, y = 0, ry = 0, o) { return this.prop(name, this.mat(s, x, y, ry), o); }
   land(name, m, ...a) { const g = landmark(name, ...a), h = new THREE.Group(); h.matrixAutoUpdate = false; h.matrix.copy(m); h.add(g); this.g.add(h); this.landmarks.push(g); return g; }
-  lamps(a, b, gap = 28, o = {}) { let k = 0; for (let s = a; s < b; s += gap, k++) { const sd = o.side || (k % 2 ? 1 : -1); if (o.skip && o.skip(s, sd)) continue; if (this.T.fl[clamp(Math.floor(this.s0 + s), 0, this.T.len - 1)] & F.GAP) continue; this.at(s, sd * (this.hw(s) + (o.off ?? 1.6)), 0); P.lamp(this.b, -sd, o.h); } }
+  lamps(a, b, gap = 28, o = {}) { let k = 0; for (let s = a; s < b; s += gap, k++) { const sd = o.side || (k % 2 ? 1 : -1); if (o.skip && o.skip(s, sd)) continue; if (this.T.fl[clamp(Math.floor(this.s0 + s), 0, this.T.len - 1)] & F.GAP) continue; this.at(s, sd * (this.hw(s) + (o.off ?? 1.6)), 0); (o.make || P.lamp)(this.b, -sd, o.h); } }
   // Warm circle of light that a street lamp or a sign throws on the ground.
   pool(s, x, r = 7.5, col = 0xffa050) { this.glow(s, x, 4.5, col, 1.6, r); }
   trees(a, b, gap, off, o = {}) { for (const sd of o.side ? [o.side] : [-1, 1]) for (let s = a + this.r() * gap; s < b; s += gap * this.r.range(0.75, 1.3)) { this.at(s, sd * (this.hw(s) + off + this.r() * (o.spread || 1)), 0); (o.fir && this.r() < o.fir) ? P.fir(this.b, this.r.range(4, 9), o.lights !== false, this.r) : P.bare(this.b, this.r.range(8, 11.5), this.r, o); } }
@@ -107,21 +107,21 @@ class Ctx {
 function targets(c) {
   for (const g of c.T.gaps) {
     const s = g.s1 - c.s0; if (s < 0 || s > c.len) continue; if (g.dip) { runway(c, s); continue; } const b = c.at(s - 0.3, 0, 0), w = c.hw(s) + 0.4, n = 16, k = (w * 2) / n;
-    if (c.id !== 'nov') b.box('plain', 0, -7, 0, w * 2, 5.5, 0.3, 0x15171d); for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) b.box('gloss', -w + (i + 0.5) * k, -1.6 + j * 0.8, 0, k, 0.8, 0.35, (i + j) % 2 ? 0xf6f2e8 : 0x15171d);
+    if (!trait(c.id).model) b.box('plain', 0, -7, 0, w * 2, 5.5, 0.3, 0x15171d); for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) b.box('gloss', -w + (i + 0.5) * k, -1.6 + j * 0.8, 0, k, 0.8, 0.35, (i + j) % 2 ? 0xf6f2e8 : 0x15171d);
     for (let i = 0; i <= 20; i++) { const x = (i / 10 - 1) * w; b.light(x, -1.75, 0.4, 0.6, 0xffc060, 2.2, i / 20); } for (let r = 0; r < 3; r++) for (let i = -4; i <= 4; i++) b.light(i * 0.55, -2.8 - r * 1.3 - Math.abs(i) * 0.3, 0.4, 0.5, 0xff7a2a, 2.2, r / 3);
   }
 }
 // The great leaps come down on a runway: a thin edge of light, stripes behind it, lamps along both sides, and a boom of approach lights in front of it.
 function runway(c, s) {
-  const w = c.hw(s), warm = c.id === 'oct' ? 0xffb050 : 0xffe0a8; let b = c.at(s, 0, 0); b.box('plain', 0, -0.5, 0.05, w * 2 + 0.8, 0.5, 0.5, 0x3a4048); b.box('glow', 0, -0.16, 0.32, w * 2 + 0.8, 0.14, 0.08, warm, 0, 2.2); for (let i = 0; i <= 24; i++) b.light((i / 12 - 1) * (w + 0.3), 0.05, 0.36, 0.45, warm, 2);
+  const w = c.hw(s), warm = trait(c.id).rim ?? 0xffe0a8; let b = c.at(s, 0, 0); b.box('plain', 0, -0.5, 0.05, w * 2 + 0.8, 0.5, 0.5, 0x3a4048); b.box('glow', 0, -0.16, 0.32, w * 2 + 0.8, 0.14, 0.08, warm, 0, 2.2); for (let i = 0; i <= 24; i++) b.light((i / 12 - 1) * (w + 0.3), 0.05, 0.36, 0.45, warm, 2);
   b = c.at(s, 0, 0, 0, true); const y = c.T.p[Math.floor(c.s0 + s)][1] - 1; for (const x of [-0.7, 0.7]) b.box('metal', x, y, 15, 0.16, 0.16, 30, 0x3f8f84); for (let d = 4; d <= 30; d += 5.2) { const h = 1.6 + (30 - d) * 0.13; b.box('metal', 0, y, d, h * 2, 0.14, 0.2, 0x3f8f84); for (let k = -3; k <= 3; k++) b.light(k * h / 3, y + 0.25, d, 1, k ? warm : 0xffffff, 2.3, 1 - d / 34); }
-  for (let d = 1; d < 60; d += 4) for (const e of [-1, 1]) c.at(s + d, e * (w + 0.1), 0.3).light(0, 0, 0, 0.55, warm, 2, d / 30 % 1); if (c.id === 'aug') return; // the rainbow is bright enough
+  for (let d = 1; d < 60; d += 4) for (const e of [-1, 1]) c.at(s + d, e * (w + 0.1), 0.3).light(0, 0, 0, 0.55, warm, 2, d / 30 % 1); if (trait(c.id).rainbow) return; // the rainbow is bright enough
   const on = (d, x) => { const o = c.T.at(c.s0 + s + d, {}), v = (a, k = 1) => new THREE.Vector3(...a).multiplyScalar(k); return c.b.at(new THREE.Matrix4().makeBasis(v(o.r), v(o.u), v(o.t, -1)).setPosition(v(o.p).addScaledVector(v(o.r), x).addScaledVector(v(o.u), 0.03))); }; // flat on the sloping road
   for (let i = 0; i < 12; i++) on(7, (i < 6 ? i - 6.4 : i - 4.6) * (w - 0.6) / 6.6).box('glow', 0, 0, 0, (w - 0.6) / 11, 0.015, 9, 0xf4f0e4, 0, 0.55);
   for (let k = 0; k < 4; k++) for (const e of [-1, 1]) on(18 + k * 8, e * 1.15).box('glow', 0, 0, 0, 0.42, 0.015, 3.2, warm, e * 0.7, 0.9);
 }
 function buildRoad(c, o) {
-  const near = (k) => { const n = T.sections[c.i + k], r = n && SCENES[n.id].road; return r && k < 0 && r.end ? { ...r, ...r.end } : r || undefined; };
+  const near = (k) => { const n = T.sections[c.i + k], r = n && CITY.SCENES[n.id].road; return r && k < 0 && r.end ? { ...r, ...r.end } : r || undefined; };
   const NO = F.GAP | F.ICE; // the lake is its own surface
   const T = c.T, N = 6, STEP = 24, parts = [], pos = [], nor = [], rd = [], uv = [], bx = [], idx = [], S = c.sec, W = {}; let prev = -1;
   for (let s = S.s0; s <= S.s1; s++) {
@@ -139,7 +139,7 @@ function buildRoad(c, o) {
 export class World {
   constructor(course, scene) { this.course = course; this.T = course.track; this.scene = scene; this.sec = []; this.cur = this.near = -1; this.on = []; }
   build(i) {
-    const c = new Ctx(this.T, i, this.course), sc = SCENES[c.id];
+    const c = new Ctx(this.T, i, this.course), sc = CITY.SCENES[c.id];
     sc.build(c); sights(c); dress(c); targets(c); buildRoad(c, sc.road); this.furniture(c); for (const h of c.houses.list) h.worth = worth(c.stars, h.p.x, h.p.y + 8, h.p.z); for (const q of c.crowd.p) q.worth = Math.min(1, worth(c.stars, q.x, q.y, q.z)); c.b.build(c.g); c.houses.build(c.g); c.props.build(c.g); c.crowd.build(c.g, c.signAtlas); for (const l of c.props.lamps) { const m = Math.max(l.color.r, 0.01); c.lampList.push({ p: l.p, color: l.color.clone().multiplyScalar(Math.min(1, 1.15 / m)), r: 3.5 + l.size * 1.8 }); } c.lampMap = lampMap(c.lampList); c.g.visible = false; this.scene.add(c.g); towers(c); this.sec[i] = c; this.cut(this.sec[i - 1], c); this.cut(c, this.sec[i + 1]);
   }
   furniture(c) { // boost pads and ramps that belong to the road surface

@@ -1,9 +1,9 @@
 // The city centre as it lies before the great leap over the Elbe: blocks of houses, streets with traffic, the churches, the town hall and the Alster.
 // All places are metres from the landing: x to the right, f ahead. North is ahead, so the landmarks stand to one another as in Hamburg, only closer.
-import * as THREE from '../vendor/three.module.min.js';
-import { Batch, Q, U } from './gfx.js';
-import * as TX from './textures.js';
-import { TAU, clamp, lerp, smooth } from './util.js';
+import * as THREE from '../../../vendor/three.module.min.js';
+import { Batch, Q, U } from '../../gfx.js';
+import * as TX from '../../textures.js';
+import { TAU, clamp, lerp, smooth } from '../../util.js';
 import { OUTER, reserved, shoreSights, shoreTaken, sights } from './sights.js';
 import { CANALS, GROUND, HAZE, SH, SPOTS, Town, airOf, breathe } from './town.js';
 

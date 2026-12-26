@@ -1,7 +1,7 @@
 // Miniatur Wunderland, second table: Switzerland in the snow. A peak, chalets, a village church, a cable car and tunnel mouths.
-import * as THREE from '../vendor/three.module.min.js';
-import { Batch, buffers } from './gfx.js';
-import { TAU, clamp, smooth } from './util.js';
+import * as THREE from '../../../vendor/three.module.min.js';
+import { Batch, buffers } from '../../gfx.js';
+import { TAU, clamp, smooth } from '../../util.js';
 
 const RED = 0xd2201c, WARM = 0xffc070, M4 = new THREE.Matrix4(), V = new THREE.Vector3();
 
