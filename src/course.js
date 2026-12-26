@@ -111,8 +111,8 @@ export function buildCourse() {
     T.road(60, 0, 6, { f: BRIDGE });
     T.road(85, 52, 0, { f: BRIDGE });
     T.road(105, 0, -6, { f: BRIDGE });
-    const lip = T.len - base + 46;
-    T.leap({ ramp: 46, deg: 29, vmin: 50, g: 12.5, land: 110, w: 10 });
+    const lip = T.len - base + 64;
+    T.leap({ ramp: 64, deg: 40, vmin: 57, g: 9, w: 10, land: 120, flat: 52, fall: 0.32, dip: 6, glide: 0.58, side: 1 });
     T.road(24, 0, 0, { f: BRIDGE, w: 8 });
     mark('pauli', T.len - base - 10);
     T.road(12, 0, 0, { w: 6.5 });
@@ -123,11 +123,11 @@ export function buildCourse() {
     T.road(130, 0, 0);
     const C = T.marks.hsvC - base, D = T.marks.pauliC - base;
     coins(118, 0, 0, 4, 7); coins(C - 78, 2.6, 2.6, 8, 7); kicker(C - 12, 0, 8.4, 10, 1.25, 'club'); coins(C + 38, -2.6, -2.6, 8, 7); boxes(C + 110, [-3.6, -1.2, 1.2, 3.6]);
-    spot('trumpet', 'slow', q + 5, 175); spot('porpoise', 'land', T.gaps[T.gaps.length - 1].s1 - base, 45);
+    spot('trumpet', 'slow', q + 5, 175); spot('porpoise', 'land', T.gaps.at(-1).s1 + 40 - base, 45);
     roofs(q + 150, 5.5, 2.7, 3.2, 12.2, [q + 164, q + 188, q + 212], 'container');
     coins(q + 60, -4, 4, 8); sight(q + 10, q + 165);
     pad(lip - 130, 0, 6); pad(lip - 84, 0, 7); pad(lip - 46, 0, 9);
-    coins(lip + 24, 0, 0, 8, 10); star(lip + 79, -3, 3.5);
+    coins(lip + 40, 0, 0, 6, 16); star(lip + 136, -3, 3.5); /* nothing to collect while time stands still */
     boxes(D - 122, [-3.6, -1.2, 1.2, 3.6]); coins(D - 74, -2.6, -2.6, 7, 8); coins(D + 40, 2.6, 2.6, 7, 8); pad(v + 60, 2);
   });
   // ---- JUN: heatwave, then the Old Elbe Tunnel
@@ -182,13 +182,13 @@ export function buildCourse() {
     T.road(155, 175, -11, { bank: 1.35 });
     T.loop(19, 24, 1);
     T.road(45, 0, 0);
-    T.leap({ ramp: 26, deg: 16, vmin: 44, g: 13, land: 70 });
+    const lip = T.len - base + 44; T.leap({ ramp: 44, deg: 40, vmin: 52.5, g: 9, land: 110, flat: 50, fall: 0.32, dip: 6, glide: 0.58 }); const far = T.len - base;
     T.road(125, -70, -27, { bank: 1.3 });
     T.flags = 0;
     T.road(75, 0, 0);
-    sight(20, 104); sight(930, 1075); boxes(76); pad(124, 0, 6); coins(165, 0, -5, 7); coins(250, -5, -5, 9, 9);
-    pad(368, 0, 6); coins(420, 5, 5, 8, 10); pad(553, 0, 7); star(630, 0); pad(761, 0, 7);
-    coins(808, 0, 0, 5, 12); boxes(950); coins(992, 4, 4, 6);
+    sight(20, 104); const W = T.len - base; sight(W - 175, W - 30); boxes(76); pad(124, 0, 6); coins(165, 0, -5, 7); coins(250, -5, -5, 9, 9);
+    pad(368, 0, 6); coins(420, 5, 5, 8, 10); pad(553, 0, 7); star(630, 0); pad(lip - 44, 0, 7);
+    coins(lip + 34, 0, 0, 5, 16); boxes(W - 155); coins(W - 113, 4, 4, 6);
   });
   // ---- SEP: Reeperbahn Festival: Beatles-Platz, Grosse Freiheit, the stage on the Spielbudenplatz
   month('sep', () => {
@@ -220,7 +220,7 @@ export function buildCourse() {
     mark('hall', 335);
     T.road(150, 0, 0, { f: INDOOR, w: 9 });
     T.flags = WET;
-    T.leap({ ramp: 36, deg: 23, vmin: 46, g: 13, land: 90 });
+    T.leap({ ramp: 36, deg: 23, vmin: 46, g: 13, land: 90, flat: 40, fall: 0.15, dip: 3.5 });
     // Down into the flooded street, under the water, and up again. dive, rise: where the camera goes through the surface.
     T.flags = FLOOD;
     const q = T.len - base, y = T.pos[1]; mark('sink', q);
