@@ -1,7 +1,7 @@
 // Ties simulation, picture and sound together for one race.
 import * as THREE from '../vendor/three.module.min.js';
 import { aimShadows } from './lean.js';
-import { U, Q } from './gfx.js';
+import { U, Q, tidyLists } from './gfx.js';
 import { World } from './world.js';
 import { SCENES } from './scenes.js';
 import { MONTHS, DRIVERS } from './content.js';
@@ -35,7 +35,7 @@ export class Game {
       await step((i + 1) % n / n * 0.7); let t = performance.now(); this.world.build(i); clock.build.push(performance.now() - t); t = performance.now();
       if (i === n - 1) { begin(); for (let s = 0; s < this.T.len; s += 4) this.air(s); this.air(this.T.marks.dive); clock.sky = performance.now() - t; t = performance.now(); } this.warm(i, true); clock.ready.push(performance.now() - t);
     }
-    const t = performance.now(), P = this.pic.r.info.programs; for (let k = 0; k < P.length; k = P.filter((p) => p.isReady()).length) { if (performance.now() - t > 3e4) break; await step(0.7 + 0.2 * k / P.length); } clock.wait = performance.now() - t;
+    tidyLists(); const t = performance.now(), P = this.pic.r.info.programs; for (let k = 0; k < P.length; k = P.filter((p) => p.isReady()).length) { if (performance.now() - t > 3e4) break; await step(0.7 + 0.2 * k / P.length); } clock.wait = performance.now() - t;
     for (let i = 0; i < n; i++) { await step(0.9 + 0.1 * i / n); const t = performance.now(); this.warm(i); clock.warm.push(performance.now() - t); }
   }
   // Shows a month once, very small: it moves to the graphics card, leaves memory, and does not make the race stutter later.
@@ -64,7 +64,7 @@ export class Game {
   // dt in real seconds. Long frames are cut, never skipped.
   update(dt, input) {
     if (this.hello > 0 && (this.hello -= dt) <= 0) { const n = this.race.met.size; for (const k of this.race.karts) k.wave = 1.8; this.show.hype = 1; this.emit('ev', { type: 'moinAll', id: 0, n, s: this.race.me.s, x: this.race.me.x }); } // the square answers
-    const R = this.race, me = R.me; dt = Math.min(dt, 0.05); const gap = me.big && me.air && this.T.gaps.find((g) => me.s > g.s0 - 6 && me.s < g.s1); this.gap = gap; this.fly = gap ? clamp((me.s - gap.s0) / (gap.s1 - gap.s0), 0.01, 1) : 0; /* how far across a gap */ this.flown = gap ? me.s - gap.s0 : me.big ? this.flown : 0; this.own = !!gap && MONTHS[this.T.sectionAt(gap.s0)].id === 'nov'; /* the leap in the model world has a flight of its own */ const high = !!gap?.high, run = this.own ? pace(this.fly) : high ? tempo(this.fly) : 1; this.slow = this.own || high ? damp(this.slow, Math.min(1, (1 - run) * 1.6), 9, dt) : damp(this.slow, this.fly > 0.14 && this.fly < 0.6 ? 1 : 0, 6, dt); this.stop = Math.max(0, (this.stop || 0) - dt); const sp = this.stop ? 0.12 : this.own || high || gap?.dip ? run : lerp(1, 0.5, this.slow); /* a heavy landing holds the picture for a moment */ this.acc += dt * sp; this.simDt = dt * sp;
+    const R = this.race, me = R.me; dt = Math.min(dt, 0.05); const gap = me.big && me.air && this.T.gaps.find((g) => me.s > g.s0 - 6 && me.s < g.s1); this.gap = gap; this.fly = gap ? clamp((me.s - gap.s0) / (gap.s1 - gap.s0), 0.01, 1) : 0; /* how far across a gap */ this.flown = gap ? me.s - gap.s0 : me.big ? this.flown : 0; this.own = !!gap && MONTHS[this.T.sectionAt(gap.s0)].id === 'nov'; /* the leap in the model world has a flight of its own */ const high = !!gap?.high, run = this.own ? pace(this.fly) : high ? tempo(this.fly) : 1; this.slow = this.own || high ? damp(this.slow, Math.min(1, (1 - run) * 1.6), 9, dt) : damp(this.slow, this.fly > 0.14 && this.fly < 0.6 ? 1 : 0, 6, dt); this.stop = Math.max(0, (this.stop || 0) - dt); this.taught = damp(this.taught ?? 1, this.teach ?? 1, 9, dt); const sp = this.taught * (this.stop ? 0.12 : this.own || high || gap?.dip ? run : lerp(1, 0.5, this.slow)); /* a heavy landing holds the picture for a moment */ this.acc += dt * sp; this.simDt = dt * sp;
     while (this.acc >= DT) { if (this.acc < DT * 2) this.keep(R); R.step(input); this.acc -= DT; for (const e of R.events) this.react(e); R.events.length = 0; }
     this.clear = damp(this.clear, me.air && !me.hop && !(this.T.at(me.s, {}).fl & F.STICK) ? 1 : 0, 9, dt); /* time to look around: no blur in the air */ this.t += dt * sp; const back = this.between(R, this.acc / DT); this.draw(dt * sp, dt); back(); return R;
   }

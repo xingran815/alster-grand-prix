@@ -7,3 +7,5 @@
 - Synthesised: basses, leads, engines, effects, and the drums and pads of the electronic months.
 - Old tunes, all in the public domain: Shchedryk, known in English as Carol of the Bells (Mykola Leontovych, 1916, after a Ukrainian folk chant; his melody only, without the later English words or arrangement), Stille Nacht (Gruber, 1818), The Banks of Sacramento, sung in Hamburg as De Hamborger Veermaster (traditional), Jingle Bells (Pierpont, 1857), Die Gedanken sind frei (traditional), Joy to the World (Mason, 1839), Deck the Halls (traditional), Vom Himmel hoch (Luther, 1539).
 - Everything else is original, including the main theme.
+
+On phones the music is played by a decoder built from [minimp3](https://github.com/lieff/minimp3) (public domain, CC0).
