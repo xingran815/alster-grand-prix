@@ -3,7 +3,7 @@
 import { DRIVERS } from './drivers.js';
 
 export const CITIES = { hamburg: 'Hamburg' }; // on the home screen, in this order
-const TRIAL = ['sample']; // can only be reached through the address, #city=...
+const TRIAL = ['sample', 'berlin', 'paris']; // can only be reached through the address, #city=...
 const DEFAULTS = { DRIVERS, GATES: {}, MOMENTS: {}, TRAITS: {}, SOUND: {}, FINDS: [], GAGS: {}, CREDITS: [], WORDS: {} };
 const SOUND = { songs: {}, places: {}, waves: {}, calm: {}, key: {}, turn: {}, cards: {}, tunnel: {}, voices: {}, music: {}, place: {} };
 
