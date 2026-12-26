@@ -5,7 +5,12 @@ export default {
   text: {
     // Menu and settings
     'Loading the race': 'Yarış yükleniyor',
-    'Hamburg 2026': 'Hamburg 2026',
+    'Hamburg': 'Hamburg',
+    'Berlin': 'Berlin',
+    'Paris': 'Paris',
+    'Rome': 'Roma',
+    'Istanbul': 'İstanbul',
+    'City': 'Şehir',
     ', January to December in one race': ', ocaktan aralığa tek yarışta',
     'Driver': 'Sürücü',
     'Level': 'Zorluk',

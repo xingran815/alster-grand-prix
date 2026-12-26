@@ -3,15 +3,15 @@
 import { DRIVERS } from './drivers.js';
 
 export const CITIES = { hamburg: 'Hamburg' }; // on the home screen, in this order
-const TRIAL = ['sample']; // can only be reached through the address, #city=...
-const DEFAULTS = { DRIVERS, GATES: {}, MOMENTS: {}, TRAITS: {}, SOUND: {}, FINDS: [], GAGS: {}, CREDITS: [], WORDS: {} };
+export const SOON = { berlin: 'Berlin', paris: 'Paris', rome: 'Rome', istanbul: 'Istanbul', sample: 'Sample' }; // only through the address, #city=...
+const DEFAULTS = { DRIVERS, GATES: {}, MOMENTS: {}, TRAITS: {}, SOUND: {}, FINDS: [], GAGS: {}, CREDITS: [], SHEETS: {}, WORDS: {} };
 const SOUND = { songs: {}, places: {}, waves: {}, calm: {}, key: {}, turn: {}, cards: {}, tunnel: {}, voices: {}, music: {}, place: {} };
 
 export let C = null;
 /** What is special about a stretch, by its id: see TRAITS in the README. */
 export const trait = (id) => C.TRAITS[id] || NONE;
 const NONE = {};
-export const known = (id) => Object.hasOwn(CITIES, id) || TRIAL.includes(id);
+export const known = (id) => Object.hasOwn({ ...CITIES, ...SOON }, id);
 export async function travel(id) {
   const c = (await import(`./cities/${id}/index.js`)).default;
   C = { ...DEFAULTS, ...c, id }; C.SOUND = { ...SOUND, ...C.SOUND }; return C;

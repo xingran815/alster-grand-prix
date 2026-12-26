@@ -2,7 +2,7 @@
 import { Picture } from './render.js';
 import { initMaterials, Q } from './gfx.js';
 import { setAniso } from './textures.js';
-import { C, CITIES, known, travel } from './cities.js';
+import { C, CITIES, SOON, known, travel } from './cities.js';
 import { Game } from './game.js';
 import { LEVELS } from './race.js';
 import { Input } from './input.js';
@@ -111,14 +111,20 @@ function sliders() {
 }
 // Texts that change while the game runs. The rest of the page changes with speak().
 function words() {
-  [...$('level').querySelectorAll('button')].forEach((b, i) => { b.textContent = t(Object.values(LEVELS)[i].name); }); [...$('month').querySelectorAll('button')].forEach((b, i) => { b.textContent = short(i); });
-  $('town').textContent = t(`${CITIES[C.id] ?? C.id} 2026`); $('show-lang').lastChild.data = LANGS[lang()]; hud.spell(); sound(); if (G.screen === 'title') best();
+  [...$('city').querySelectorAll('button')].forEach((b, i) => { b.textContent = t(Object.values(CITIES)[i]); }); [...$('level').querySelectorAll('button')].forEach((b, i) => { b.textContent = t(Object.values(LEVELS)[i].name); }); [...$('month').querySelectorAll('button')].forEach((b, i) => { b.textContent = short(i); });
+  $('town').textContent = `${t(CITIES[C.id] ?? SOON[C.id])} 2026`; $('show-lang').lastChild.data = LANGS[lang()]; hud.spell(); sound(); if (G.screen === 'title') best();
 }
 function languages() {
   const box = $('langs'), all = Object.keys(LANGS); choice('langs', all.map((l) => [LANGS[l]]), all.indexOf(lang()), async (i) => { const l = all[i]; if (await speak(l)) { words(); try { localStorage.setItem(`${KEY}-lang`, l); } catch { /* private window */ } } [...box.querySelectorAll('button')].forEach((b, n) => b.setAttribute('aria-checked', all[n] === lang())); });
   [...box.querySelectorAll('button')].forEach((b, i) => { b.lang = all[i] === 'zh' ? 'zh-CN' : all[i]; });
 }
+// Another city: the page loads again, because a phone has no room for two.
+function move(id) {
+  if (id === C.id) return; try { localStorage.setItem(`${KEY}-town`, id); } catch { H.set('city', id); } if (H.get('city') && H.get('city') !== id) H.set('city', id);
+  $('load-text').textContent = t(CITIES[id]); screen('load'); history.replaceState(null, '', `#${H}`); location.reload();
+}
 function menus() {
+  const all = Object.keys(CITIES); $('city').hidden = all.length < 2; choice('city', all.map((id) => [t(CITIES[id])]), all.indexOf(C.id), (i) => move(all[i]));
   const lv = Object.keys(LEVELS); choice('driver', DRIVERS.map((d) => [d.name, d.body]), opts.driver, (i) => { opts.driver = i; store(); title(); }); choice('level', lv.map((l) => [t(LEVELS[l].name)]), lv.indexOf(opts.level), (i) => { opts.level = lv[i]; store(); title(); }); choice('month', MONTHS.map((_, i) => [short(i)]), month, (i) => { month = i; at = undefined; });
   const on = (id, fn) => $(id).addEventListener('click', () => { audio.ui('select'); fn(); });
   on('start', () => race()); on('cruise', () => race(true)); on('sound', mute); on('sound2', mute); on('check-on', () => { check.on = !check.on; $('check-on').textContent = `Performance check ${check.on ? 'on' : 'off'}`; $('check-on').setAttribute('aria-pressed', check.on); document.body.classList.toggle('checking', check.on); }); for (const id of ['check-now', 'check-end']) on(id, report); on('show-help', () => sheet('help')); for (const id of ['show-set', 'set2', 'show-lang']) on(id, () => sheet('settings')); sliders(); languages(); for (const id of ['show-finds', 'res-finds']) on(id, () => { hud.finds(); sheet('finds'); }); let taps = [], hold; const h1 = document.querySelector('h1'); h1.addEventListener('pointerdown', () => { clearTimeout(hold); hold = setTimeout(() => { audio.ui('select'); debug(!document.body.classList.contains('debugging')); }, 5000); }); for (const e of ['pointerup', 'pointerleave', 'pointercancel']) h1.addEventListener(e, () => clearTimeout(hold)); h1.addEventListener('click', (e) => { taps = [...taps.filter((t) => e.timeStamp - t < 4000), e.timeStamp]; if (taps.length < 5) return; taps = []; G.bread = !G.bread; if (G.bread) { hud.found.add('bread'); keep('bread'); } audio.ui('select'); title(); }); for (const id of ['show-year', 'res-year']) on(id, () => sheet('facts')); on('show-credits', credits); on('reload', () => location.reload()); on('resume', resume); on('restart', () => race(how.cruise)); on('again', () => { if (performance.now() - shown > 700) race(how.cruise); }); on('quit', title); on('menu', title); for (const b of document.querySelectorAll('.close')) b.addEventListener('click', () => sheet(null));

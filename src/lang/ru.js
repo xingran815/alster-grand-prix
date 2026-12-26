@@ -4,7 +4,12 @@ export default {
   place: (n) => [n, '-е'],
   text: {
     'Loading the race': 'Загружаем гонку',
-    'Hamburg 2026': 'Гамбург 2026',
+    'Hamburg': 'Гамбург',
+    'Berlin': 'Берлин',
+    'Paris': 'Париж',
+    'Rome': 'Рим',
+    'Istanbul': 'Стамбул',
+    'City': 'Город',
     ', January to December in one race': ', с января по декабрь за одну гонку',
     'Driver': 'Гонщик',
     'Level': 'Сложность',

@@ -6,6 +6,7 @@ Start from `sample/index.js`, the smallest city that runs, and look at `hamburg/
 
 - See it: serve the folder and open `index.html#city=<id>&debug&at=300` (`at`: metres from the start; `month=<stretch id>`; `q=0`, `1`, `2` for the quality).
 - Drive it without a picture: `node tools/simulate.mjs normal 3 <id>`. The slowest kart should be home within 5 minutes, with no `rescue`.
+- Look at one stretch: `dev/shot.html?city=<id>&m=<number>`.
 - Check its translations: `node tools/lang.mjs <id>`.
 - A city appears on the home screen once it is in `CITIES` in `src/cities.js`.
 
@@ -23,7 +24,7 @@ Start from `sample/index.js`, the smallest city that runs, and look at `hamburg/
 | `GAGS` | What a find of your own shows: `{ [find id]: { build(F), run(q, me, dt, G), life, found(F, me, G), reset(F), stays } }`. `build` returns a THREE object; `run` moves it, `this` is the `Finds` of `src/finds.js`. |
 | `WORDS` | `hello`, `chatter` (said twice), `all: [every rival greeted, else]`, `ranks` (five, from newcomer to local), `radar: [you drive, caught]`. |
 | `MOMENTS` | Photos on the results page: `{ [event or find id]: [rank, seconds to wait, caption] }`. |
-| `SOUND` | See below. `BOARD`: departure board at the start. `skyline(g, gy, spire)`: silhouette on the horizon. `DRIVERS`: eight of its own. `CREDITS`: paths of further credit files. |
+| `SOUND` | See below. `BOARD`: departure board at the start. `skyline(g, gy, spire)`: silhouette on the horizon. `DRIVERS`: eight of its own. `CREDITS`: paths of further credit files. `SHEETS: { shops, signs }`: your own versions of `assets/buildings/shops.webp` and `signs.webp` (same layout), for shop windows and names in the language of the city. `AO`: shading of its own houses and landmarks, `assets/cities/<id>/ao.bin.json`, made by `tools/art/buildings/ao.mjs --city=<id>` and `tools/art/text.mjs`. |
 
 `stretches([...])` in `src/layout.js` makes `MONTHS`, `ENV`, `SCENES` and `buildCourse` out of one object for each stretch: `{ month, env, lights, road, build(c), lay(L) }`. That way each stretch can be a file.
 

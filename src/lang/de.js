@@ -5,7 +5,12 @@ export default {
   text: {
     // Menu and settings
     'Loading the race': 'Das Rennen lädt',
-    'Hamburg 2026': 'Hamburg 2026',
+    'Hamburg': 'Hamburg',
+    'Berlin': 'Berlin',
+    'Paris': 'Paris',
+    'Rome': 'Rom',
+    'Istanbul': 'Istanbul',
+    'City': 'Stadt',
     ', January to December in one race': ', Januar bis Dezember in einem Rennen',
     'Driver': 'Am Steuer',
     'Level': 'Stufe',
