@@ -4,13 +4,13 @@ import * as K from '../../buildings.js';
 import { TAU, clamp, lerp, smooth } from '../../util.js';
 
 const { LAND, STUCCO, ASHLAR, TUFF, CLAY, COPPER, METAL, ORN, PAINT, CONC, OLD, RAIL, LEDGE, BAND, win } = K;
-const PI = Math.PI, TRAV = [ASHLAR, 0xffe0ac], PALE = [STUCCO, 0xffe8be], BRICKS = [TUFF, 0xf0b880], CORE = [TUFF, 0xe6bc8c];
+const PI = Math.PI, TRAV = [ASHLAR, 0xf6eadb], PALE = [STUCCO, 0xfff4e6], BRICKS = [TUFF, 0xe6a884], CORE = [TUFF, 0xe0c4a4];
 const n3 = (g, a, b, c) => [a, b, c][g.lod], hash = (a, b = 0) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = smooth(x - i), v = smooth(y - j); return lerp(lerp(hash(i, j), hash(i + 1, j), u), lerp(hash(i, j + 1), hash(i + 1, j + 1), u), v); };
 // Multiplies the colour of each face by fn(x, y, z, ny) at its middle: the shader shows one colour for each triangle, so all corners of a face get the same
-function weather(g, fn) {
+function weather(g, fn, w = 0.25) {
   const I = g.I.a, P = g.P.a, A = g.C.a, V = []; for (let i = 0, n = g.I.length; i < n;) { const k = I[i]; V.length = 0; V.push(k, I[i + 1]); while (i < n && I[i] === k) { V.push(I[i + 2]); i += 3; }
-    let x = 0, y = 0, z = 0; for (const v of V) { x += P[v * 3]; y += P[v * 3 + 1]; z += P[v * 3 + 2]; } const q = fn(x / V.length, y / V.length, z / V.length, g.N.a[k * 3 + 1]), warm = 1 - (1 - q) * 0.25; for (const v of V) { A[v * 4] = clamp(A[v * 4] * q * (2 - warm), 0, 255); A[v * 4 + 1] = clamp(A[v * 4 + 1] * q, 0, 255); A[v * 4 + 2] *= q * warm; } }
+    let x = 0, y = 0, z = 0; for (const v of V) { x += P[v * 3]; y += P[v * 3 + 1]; z += P[v * 3 + 2]; } const q = fn(x / V.length, y / V.length, z / V.length, g.N.a[k * 3 + 1]), warm = 1 - (1 - q) * w; for (const v of V) { A[v * 4] = clamp(A[v * 4] * q * (2 - warm), 0, 255); A[v * 4 + 1] = clamp(A[v * 4 + 1] * q, 0, 255); A[v * 4 + 2] *= q * warm; } }
 }
 const verts = (g) => g.P.length / 3;
 
@@ -47,14 +47,16 @@ const ENT = [[0, -2.1], [0.16, -2.08], [0.2, -1.5], [0.26, -1.46], [0.26, -0.75]
 LAND.colosseum = { lod: [215, 390], flood: [1, 0.7, 0.4, 40], make: (g) => {
   const L = g.lod, seg = n3(g, 12, 8, 4), D = 2.5, IN = 7.4, out = (i) => i >= OUT[0] && i < OUT[1], dim = [];
   const pocks = (w, y0, y1, h, n, s) => { if (L) return; const m = [g.m, g.c]; g.mat(TUFF, 0x5a4632); for (let k = 0; k < n; k++) { const x = (hash(k, s) - 0.5) * w, y = lerp(y0, y1, hash(s, k + 9)), q = 0.07 + hash(k + 5, s) * 0.12; if (h && Math.abs(x) < h.w / 2 + 0.6 && y < h.y + h.h + 0.7) continue; g.rect(x - q, y - q * 0.8, x + q, y + q * 0.9, 0.012); } [g.m, g.c] = m; };
+  // Rain has drawn dark streaks down from under the ledges. free: no streak starts before the arch o lower than its crown
+  const rain = (w, top, len, n, s, o) => { if (L > 1) return; const m = [g.m, g.c]; for (let k = 0; k < (L ? n >> 1 : n); k++) { const x = (hash(k + 3, s) - 0.5) * w, q = (0.1 + hash(s, k + 21) ** 2 * 0.42) * (L ? 1.6 : 1), l = len * (0.25 + 0.75 * hash(k + 11, s + 5)), c = !o || Math.abs(x) > o.w / 2 + 0.75 ? l : Math.min(l, top - o.y - o.h - 0.65); if (c < 0.25) continue; g.mat(STUCCO, [0x8e867c, 0xa49a8e, 0x776f68, 0xb4a998][k % 4]); g.poly([[x - q * 0.3, top - c, 0.014], [x + q * 0.2, top - c, 0.014], [x + q, top, 0.014], [x - q, top, 0.014]]); } [g.m, g.c] = m; };
   const vault = (w, y, d0, d1) => { const v = verts(g); g.poly([[-w / 2, y, -d1], [w / 2, y, -d1], [w / 2, y, -d0], [-w / 2, y, -d0]]); g.poly([[-w / 2, y + 0.6, -d0], [w / 2, y + 0.6, -d0], [w / 2, y + 0.6, -d1], [-w / 2, y + 0.6, -d1]]); dim.push([v, v + 4, 0.34]); };
   // The tall outer ring
   for (let i = OUT[0]; i < OUT[1]; i++) {
     bay(g, i, 0, (w) => { TIER.forEach(([y0, y1, a, h], k) => { const o = { y: a, w: 4.25, h }, v = verts(g); g.mat(...TRAV); const r = arcade(g, w + 0.02, y0, y1, o, D, seg); dim.push([r, verts(g), 0.62]);
       g.mat(...PALE); g.mould(L ? ENT1 : ENT, -w / 2 - 0.05, w / 2 + 0.05, y1, 0, ''); if (L < 2) { archivolt(g, o, 0.14, 0.6, seg); for (const s of [-1, 1]) g.box(s > 0 ? 2.12 : -2.85, a + h - 2.45, -0.3, s > 0 ? 2.85 : -2.12, a + h - 2.1, 0.22, 'B'); } if (k && L < 2) g.mould(LEDGE, -w / 2, w / 2, a - 0.25, 0, '');
-      if (k && !L) { g.mat(PAINT, 0x8a8070); g.box(-2.1, a + 1.0, -0.5, 2.1, a + 1.06, -0.44, ''); } pocks(w, y0 + 0.4, y1 - 2.2, o, 34, i * 7 + k); if (k < 2) { g.mat(...CORE); vault(w, y1 - 1.2, D, IN); } });
+      if (k && !L) { g.mat(PAINT, 0x8a8070); g.box(-2.1, a + 1.0, -0.5, 2.1, a + 1.06, -0.44, ''); } pocks(w, y0 + 0.4, y1 - 2.2, o, 34, i * 7 + k); rain(w, y1 - 2.08, 6.5, 9, i * 7 + k, o); if (k < 2) { g.mat(...CORE); vault(w, y1 - 1.2, D, IN); } });
       g.mat(...TRAV); const v = verts(g); if (i % 2 || L > 1) grid(g, -w / 2, TIER[2][1], w / 2, HIGH - 1.4, L ? 1 : 3, n3(g, 7, 4, 2)); else { const l = g.lod; g.lod = 0; const o = { x: 0, y: 38.1, w: 1.7, h: 2.4 }; for (const [a, b] of [[TIER[2][1], 38], [41, HIGH - 1.4]]) grid(g, -w / 2, a, w / 2, b, 3, 3); g.wall(-w / 2, w / 2, 38, 41, [o], 0); g.reveal(o, 0, D); g.lod = l; } g.at(0, 0, -D, PI, () => grid(g, -w / 2, TIER[2][1], w / 2, HIGH, L ? 1 : 3, n3(g, 6, 4, 2))); g.poly([[-w / 2, HIGH, 0.5], [w / 2, HIGH, 0.5], [w / 2, HIGH, -D], [-w / 2, HIGH, -D]]);
-      g.mat(...PALE); g.mould([[0, -1.6], [0.2, -1.5], [0.28, -0.95], [0.8, -0.6], [0.95, -0.15], [0.5, 0], [0, 0]], -w / 2 - 0.05, w / 2 + 0.05, HIGH, 0, ''); if (L < 2) { g.mould(LEDGE, -w / 2, w / 2, 35.6, 0, ''); for (let k = 0; k < 3; k++) { const x = (k - 1) * w / 3.6; g.box(x - 0.28, 42.4, 0, x + 0.28, 43.3, 0.75, 'B'); if (!L) g.box(x - 0.2, 45.6, 0, x + 0.2, 46.9, 0.42, 'B'); } } pocks(w, 35, 46, null, 30, i * 7 + 3); });
+      g.mat(...PALE); g.mould([[0, -1.6], [0.2, -1.5], [0.28, -0.95], [0.8, -0.6], [0.95, -0.15], [0.5, 0], [0, 0]], -w / 2 - 0.05, w / 2 + 0.05, HIGH, 0, ''); if (L < 2) { g.mould(LEDGE, -w / 2, w / 2, 35.6, 0, ''); for (let k = 0; k < 3; k++) { const x = (k - 1) * w / 3.6; g.box(x - 0.28, 42.4, 0, x + 0.28, 43.3, 0.75, 'B'); if (!L) g.box(x - 0.2, 45.6, 0, x + 0.2, 46.9, 0.42, 'B'); } } pocks(w, 35, 46, null, 30, i * 7 + 3); rain(w, HIGH - 1.62, 9, 12, i * 7 + 3); rain(w, 35.5, 1.6, 6, i * 7 + 4); });
   }
   const post = (i, d, f) => { const [x, z, ry] = spot(i, d); g.at(x, 0, z, ry, f); };
   for (let i = OUT[0]; i <= OUT[1]; i++) post(i, -0.06, () => { TIER.forEach(([y0, y1], k) => { g.mat(...PALE); const b = k ? 1.35 : 0.2; if (k) g.box(-0.95, y0 + 0.05, 0, 0.95, y0 + b, 0.95, 'BD'); column(g, 0, y0 + b, 0.02, 0.62, y1 - 2.1 - y0 - b, k, { half: 1, n: n3(g, 10, 10, 4) }); if (L < 2) g.box(-0.72, y1 - 2.1, 0, 0.72, y1 - 0.5, 0.62, 'B'); }); g.mat(...PALE); g.box(-0.55, 35.4, 0, 0.55, HIGH - 1.6, 0.34, 'B'); if (L < 2) g.box(-0.72, 45.8, 0, 0.72, HIGH - 1.5, 0.45, 'B'); });
@@ -67,7 +69,7 @@ LAND.colosseum = { lod: [215, 390], flood: [1, 0.7, 0.4, 40], make: (g) => {
     if (k === n - 1) g.at(e ? X : -X, 0, -D / 2, e ? PI / 2 : -PI / 2, () => { g.mat(...BRICKS); g.rect(-D / 2, 0, D / 2, 9, 0); }); if (L < 2) for (const x of [-w / 2 + 0.3, w / 2 - 0.3]) g.box(x - 0.55, 0, 0, x + 0.55, (x < 0 ? yl : yr) - 0.8, 0.5, 'BD'); }); } }
   // The second ring, seen through the arches of the first and bare where that one is gone. Its top is ragged there.
   for (let i = 0; i < NB; i++) { const j = i > NB / 2 ? i - NB : i, hid = out(j), near = !hid && L < 2; bay(g, i, IN, (w) => { const X = w / 2 + 0.01, rag = (q) => 24.2 + 7.5 * Math.pow(noise(q * 0.42 + 3, 5), 2) + 2.2 * noise(q * 1.7, 9), full = !hid && noise(i * 0.42 + 3.2, 5) > 0.74;
-    TIER.forEach(([y0, y1, a, h], k) => { if (k > 1 && !hid && !full) return; if (k > 1 && hid) return; const o = { y: a, w: 4.0, h: h - 0.5 }; g.mat(...(k === 2 ? CORE : TRAV)); const v0 = verts(g), v = arcade(g, w + 0.02, y0, y1, o, 1.9, near ? seg : Math.max(4, seg >> 1), true); if (hid) dim.push([v0, verts(g), 0.5]); else dim.push([v, verts(g), 0.55]); if (near) { g.mat(...PALE); g.mould(k ? BAND : ENT1, -X, X, y1, 0, ''); archivolt(g, o, 0.1, 0.5, seg); pocks(w, y0 + 0.4, y1 - 1.4, o, 26, i * 5 + k + 400); } if (k < 2) { g.mat(...CORE); vault(w, y1 - 1.2, 1.9, 7.5); } });
+    TIER.forEach(([y0, y1, a, h], k) => { if (k > 1 && !hid && !full) return; if (k > 1 && hid) return; const o = { y: a, w: 4.0, h: h - 0.5 }; g.mat(...(k === 2 ? CORE : TRAV)); const v0 = verts(g), v = arcade(g, w + 0.02, y0, y1, o, 1.9, near ? seg : Math.max(4, seg >> 1), true); if (hid) dim.push([v0, verts(g), 0.5]); else dim.push([v, verts(g), 0.55]); if (near) { g.mat(...PALE); g.mould(k ? BAND : ENT1, -X, X, y1, 0, ''); archivolt(g, o, 0.1, 0.5, seg); pocks(w, y0 + 0.4, y1 - 1.4, o, 26, i * 5 + k + 400); rain(w, y1 - (k ? 0.6 : 2.0), 5.5, 7, i * 5 + k + 400, o); } if (k < 2) { g.mat(...CORE); vault(w, y1 - 1.2, 1.9, 7.5); } });
     const base = hid ? TIER[1][1] : full ? TIER[2][1] : TIER[1][1]; g.mat(...CORE); const m = n3(g, 4, 2, 1); for (let q = 0; q < m; q++) { const xa = lerp(-X, X, q / m), xb = lerp(-X, X, (q + 1) / m), h = (u) => (hid ? 1.5 : full ? 1.2 * noise(u * 9, 2) : rag(u) - TIER[1][1]) + base, a = h(i + q / m), b = h(i + (q + 1) / m); g.poly([[xa, base, 0], [xb, base, 0], [xb, b, 0], [xa, a, 0]]); g.poly([[xb, base, -1.9], [xa, base, -1.9], [xa, a, -1.9], [xb, b, -1.9]]); g.poly([[xa, a, 0], [xb, b, 0], [xb, b, -1.9], [xa, a, -1.9]]); } });
     if (!hid && L < 2) post(i, IN - 0.04, () => { g.mat(...PALE); g.box(-0.62, 0, 0, 0.62, 8.4, 0.42, 'BD'); g.box(-0.55, 11.4, 0, 0.55, 20.4, 0.36, 'BD'); if (!L) { g.box(-0.8, 8, 0, 0.8, 8.5, 0.6, 'B'); g.box(-0.72, 20, 0, 0.72, 20.5, 0.52, 'B'); } }); }
   // The slopes of the seats inside, bare walls that run towards the middle, and the arena with its cellars
@@ -76,8 +78,8 @@ LAND.colosseum = { lod: [215, 390], flood: [1, 0.7, 0.4, 40], make: (g) => {
   g.mat(TUFF, 0xd8c09a); g.poly(Array.from({ length: 24 }, (_, i) => { const s = spot(i * NB / 24, 35.5); return [s[0], 0.2, s[1]]; }));
   // Two steps of travertine round the foot
   for (let i = 0; i < M; i++) for (const [d, y] of [[-3.4, 0.17], [-2.2, 0.34]]) { const f = i * st, j = f > NB / 2 ? f - NB : f, k = j >= OUT[0] - 4 && j < OUT[1] + 4 ? d : d + IN, a = spot(f, k), b = spot(f + st, k), c = spot(f + st, k + 4.5), e = spot(f, k + 4.5); g.mat(...PALE); g.poly([[a[0], y, a[1]], [b[0], y, b[1]], [c[0], y, c[1]], [e[0], y, e[1]]]); g.poly([[a[0], y - 0.2, a[1]], [b[0], y - 0.2, b[1]], [b[0], y, b[1]], [a[0], y, a[1]]]); }
-  weather(g, (x, y, z, ny) => { const u = Math.atan2(x / EA, z / EB) * 86, s = noise(u * 0.55, y * 0.045), f = noise(u * 0.19 + 7, y * 0.11), t = noise(u * 1.3, y * 0.5); return clamp(1.04 - 0.24 * smooth((s - 0.45) * 2.4) * smooth(y / 14) - 0.2 * smooth((f - 0.5) * 2.6) - 0.1 * t - (ny > 0.8 ? 0.05 : 0), 0.42, 1.08); });
-  for (const [a, b, k] of dim) for (let i = a; i < b; i++) for (let c = 0; c < 3; c++) g.C.a[i * 4 + c] *= k * (c === 0 ? 1.08 : c === 2 ? 0.86 : 1);
+  weather(g, (x, y, z, ny) => { const u = Math.atan2(x / EA, z / EB) * 86, s = noise(u * 0.55, y * 0.045), f = noise(u * 0.19 + 7, y * 0.11), t = noise(u * 1.3, y * 0.5); return clamp(1.04 - 0.24 * smooth((s - 0.45) * 2.4) * smooth(y / 14) - 0.2 * smooth((f - 0.5) * 2.6) - 0.1 * t - (ny > 0.8 ? 0.05 : 0), 0.42, 1.08); }, 0.08);
+  for (const [a, b, k] of dim) for (let i = a; i < b; i++) for (let c = 0; c < 3; c++) g.C.a[i * 4 + c] *= k * (c === 0 ? 1.03 : c === 2 ? 0.93 : 1);
 } };
 
 // Straight beam with mouldings on columns; block of masonry with a ragged top
@@ -87,7 +89,7 @@ const old = (k = 0.4) => (x, y, z, ny) => clamp(1.03 - k * 0.6 * smooth((noise((
 
 // ---- Arch of Constantine: 26 x 21 m, three passages -------------------------------------------------------
 LAND.costantino = { lod: [90, 220], flood: [1, 0.75, 0.45, 20], make: (g) => {
-  const L = g.lod, W = 12.85, D = 3.7, S = [ASHLAR, 0xfff0d4], M = [STUCCO, 0xf6e6ca], big = { x: 0, y: 0, w: 6.5, h: 11.45, arch: 'round' }, sm = [-8.35, 8.35].map((x) => ({ x, y: 0, w: 3.36, h: 7.4, arch: 'round' })), holes = [big, ...sm], l = g.lod;
+  const L = g.lod, W = 12.85, D = 3.7, S = [ASHLAR, 0xfaeedc], M = [STUCCO, 0xf8eedc], big = { x: 0, y: 0, w: 6.5, h: 11.45, arch: 'round' }, sm = [-8.35, 8.35].map((x) => ({ x, y: 0, w: 3.36, h: 7.4, arch: 'round' })), holes = [big, ...sm], l = g.lod;
   for (const ry of [0, PI]) g.at(0, 0, 0, ry, () => {
     g.mat(...S); g.lod = 0; g.wall(-W, W, 0, 13.4, holes, D); if (!ry) for (const h of holes) { g.mat(STUCCO, 0xd8c09a); g.reveal(h, D, D * 2); } g.lod = l; g.mat(...S); g.wall(-W, W, 13.4, 20.4, [], D - 0.35);
     g.mat(...M); if (L < 2) { for (const h of holes) g.at(h.x, 0, D, 0, () => archivolt(g, h, 0.18, 0.7, L ? 8 : 14)); g.mould(BAND, -W, W, 5.6, D, ''); g.mould(LEDGE, -5.2, -3.3, 8, D, ''); g.mould(LEDGE, 3.3, 5.2, 8, D, ''); }
