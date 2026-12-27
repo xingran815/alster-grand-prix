@@ -26,7 +26,7 @@ export const traits = { dry: true, dusty: true, look: 'race' };
 
 export function lay({ T, add, pad, boxes, coins, toys, star, sight, mark, here, base }) {
   T.road(70, -40, 0, { w: 7 }); T.road(92, 168, 0, { bank: 0, ease: 0.15 }); T.road(60, 0, 0); T.road(92, -168, 0, { bank: 0, ease: 0.15 }); T.road(70, 0, 0); T.road(80, 74, 0, { bank: 0.3 }); T.road(60, 0, 0); T.road(85, 0, -13); mark('metro', here()); T.flags = F.INDOOR; T.road(60, 0, 0, { w: 6 }); T.tube(135, 1, 8, 1); T.road(120, 40, 0); mark('uscita', here()); T.road(80, 0, 13); T.flags = 0; T.road(60, 0, 0, { w: 8 });
-  const q = T.marks.metro - base; toys('cone', 60, [-5, 5]); pad(166, 0, 4.4); coins(172, -2, 2, 5); boxes(238, [-3.6, -1.2, 1.2, 3.6]); toys('cone', 330, [-4.6, 4.6]); pad(q - 40, 0, 5); coins(q + 14, 0, 0, 5, 8); pad(q + 46, 0, 5); coins(q + 80, 0, 0, 7, 12); star(q + 128, 0); boxes(q + 230, [-3.6, -1.2, 1.2, 3.6]); pad(q + 320, 0, 5); sight(20, 330, -1);
+  const q = T.marks.metro - base; toys('cone', 60, [-5, 5]); pad(166, 0, 4.4); coins(172, -2, 2, 5); boxes(238, [-3.6, -1.2, 1.2, 3.6]); toys('cone', 330, [-4.6, 4.6]); pad(q - 40, 0, 5); coins(q + 14, 0, 0, 5, 8); pad(q + 46, 0, 5); coins(q + 80, 0, 0, 7, 12); star(q + 128, 0); boxes(q + 230, [-3.6, -1.2, 1.2, 3.6]); pad(q + 320, 0, 5); sight(60, 250, -1);
   for (const [a, l, side] of HANDS) add('five', a, 0, { l, side, off: 0.78, look: 'race' }); for (const s of [6, 150, 300]) add('cue', s, 0, { what: 'cheerwave', strength: 0.8 });
 }
 const HANDS = [[8, 34, -1], [332, 44, -1], [332, 44, 1]]; // here the crowd reaches out its hands: from, length, side

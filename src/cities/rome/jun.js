@@ -23,8 +23,8 @@ export const road = { snow: 0, wet: 0, lines: 0, tint: DUSTY };
 export const traits = { dry: true, dusty: true };
 
 export function lay({ T, pad, boxes, coins, star, sight, mark, here }) {
-  T.road(230, 0, 0, { w: HW }); mark('turn', here()); T.road(95, -55, 0, { bank: 0 }); T.road(40, 0, 0, { bank: 0 }); T.road(260, 100, 0, { bank: 0 }); T.road(60, 0, 0); mark('arrivo', here()); /* a later stretch may move the finish, the scenery stays */ T.road(230, 0, 0);
-  boxes(130); boxes(436); coins(40, 3, -3); coins(196, 4, -3, 8); coins(560, -3, 3); pad(170, -4); pad(392, 3.5); pad(700, 0, 5); pad(800, 0, 5); star(520, -4); sight(236, 640, 0.36);
+  T.road(230, 0, 0, { w: HW }); mark('turn', here()); T.road(95, -55, 0, { bank: 0 }); T.road(40, 0, 0, { bank: 0 }); T.road(260, 100, 0, { bank: 0 }); T.road(60, 0, 0); mark('arrivo', here()); /* a later stretch may move the finish, the scenery stays */ T.road(130, 0, 0);
+  boxes(130); boxes(436); coins(40, 3, -3); coins(196, 4, -3, 8); coins(560, -3, 3); pad(170, -4); pad(392, 3.5); pad(690, 0, 5); star(520, -4); sight(236, 520, 0.36);
 }
 
 export function build(c) {
