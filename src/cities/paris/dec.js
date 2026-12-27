@@ -26,7 +26,7 @@ export default {
   build(c) {
     const r = c.r, L = c.len, m0 = (k) => c.mark(k), A = 44, D0 = m0('hall0'), D1 = m0('hall1'), D2 = m0('bore1'), CL = m0('climb'), V = m0('village'), G = c.T.p[c.s0][1], P3 = new THREE.Vector3();
     // the road is dry and bare under the ground
-    c.anims.push((t, dt, s) => { const i = s > D0 - 30 && s < CL + 20, u = c.road.material.userData.u; u.uSnow.value = i ? -1 : 0.42; u.uWet.value = i ? 0.12 : 0.6; });
+    c.anims.push((t, dt, s) => { const i = s > A + 8 && s < CL + 20, u = c.road.material.userData.u; u.uSnow.value = i ? -1 : 0.42; u.uWet.value = i ? 0.12 : 0.6; });
     // ---- Ground above: open where the road goes down
     for (const [a, b] of [[-2, A], [V, L]]) { c.kerb(a, b, 0, 9); c.both('snow', a, b, [[8.8, 0.2], [30, 0.16], [70, 0.1], [190, 0]], 0xffffff, { clamp: true, step: 4, bump: 0.04 }); } for (const [a, b] of [[A, D0 + 2], [CL - 2, V]]) { c.both('walk', a, b, [[1.7, G + 0.14], [9, G + 0.16]], 0xffffff, { abs: true, step: 4 }); c.both('snow', a, b, [[8.8, G + 0.2], [30, G + 0.16], [190, G]], 0xffffff, { abs: true, step: 4 }); }
     // walls of the ramps in white tiles
