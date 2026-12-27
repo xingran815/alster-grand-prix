@@ -5,7 +5,7 @@ import { TAU, clamp, lerp } from '../../util.js';
 
 const { LAND, ASHLAR, TUFF, COPPER, METAL, ORN, GLOW, WOOD, PAINT, RAIL, ARAB, ROSE, CORBEL, GOLD, BAND, LEDGE, CORN, win, glass, pairs } = K;
 const PI = Math.PI, STONE = [ASHLAR, 0xe9dcc4], PALE = [ASHLAR, 0xf6ecd8], MARBLE = [K.STUCCO, 0xf2eee4];
-export const LEAD = [COPPER, 0xffd0e0]; // the seamed sheets of the copper roof, turned to the blue grey of lead
+export const LEAD = [COPPER, 0xffd0e0]; // the seamed sheets of the copper roof; light.js turns them to grey lead
 const n3 = (g, a, b, c) => [a, b, c][g.lod];
 
 // ---- Parts of a mosque --------------------------------------------------------
@@ -90,18 +90,20 @@ function court(g, S, C, h) {
   const X = S * 0.94, L = g.lod, wallAt = (l, n) => { const hs = L > 1 ? [] : pairs(n, 2 * l / n).flatMap((x) => [{ x, y: 1.2, w: 1.3, h: h * 0.3 }, { x, y: h * 0.56, w: 1.1, h: h * 0.24, arch: 'round' }]); return hs; };
   for (const [ry, l, z, n] of [[0, X, S + C, 8], [PI / 2, C / 2, X, 7], [-PI / 2, C / 2, X, 7]]) g.at(0, 0, ry ? S + C / 2 : 0, ry, () => { const hs = wallAt(l, n).filter((q) => ry || Math.abs(q.x) > 4); g.mat(...STONE); g.wall(-l, l, 0, h, hs, z); for (const q of hs) { g.mat(...STONE); win(g, q, { z, d: 0.35, pat: 2, fr: 6, kind: 4, trim: PALE, sur: 0.15, surD: 0.06, sill: false }); } g.mat(...STONE); g.poly([[l, 0, z - 0.6], [-l, 0, z - 0.6], [-l, h + 0.8, z - 0.6], [l, h + 0.8, z - 0.6]]); g.mat(...PALE); g.mould(CORN, -l, l, h, z, 'LR'); if (L < 2) g.mould(LEDGE, -l, l, h * 0.47, z, ''); g.mat(...LEAD); const e = 5.4; g.poly([[-l, h + 0.75, z], [l, h + 0.75, z], [l, h + 1.2, z - e], [-l, h + 1.2, z - e]]);
     const m = ry ? 6 : 7, p = 2 * l / m; for (let i = 0; i < m; i++) { const x = -l + (i + 0.5) * p; g.mat(...STONE); g.lathe(x, h + 0.7, z - 2.8, [[p * 0.42, 0], [p * 0.42, 0.7]], n3(g, 12, 8, 6)); dome(g, x, h + 1.4, z - 2.8, p * 0.42, { k: 0.86, n: n3(g, 18, 10, 6), m: n3(g, 5, 3, 2), rib: L ? 0 : 8, alem: 0.8 }); }
-    if (ry) return; g.mat(...PALE); const G = h * 1.36; g.box(-4, 0, z - 2, 4, G, z + 1.1, 'BD'); g.mat(...LEAD); g.box(-4.3, G, z - 2.2, 4.3, G + 0.3, z + 1.4, 'D'); g.mat(GLOW, 0xffa850, 0, 20); g.rect(-1.7, 0.1, 1.7, h * 0.5, z + 1.14); if (L < 2) { g.mat(WOOD, 0x4a3020); for (const x of [-1.75, -0.9, -0.08, 0.74, 1.59]) g.box(x, 0, z + 1.14, x + 0.16, h * 0.5, z + 1.24, 'B'); for (let k = 0; k < 5; k++) g.box(-1.7, k * h * 0.1, z + 1.14, 1.7, k * h * 0.1 + (k ? 0.14 : h * 0.09), z + 1.22, 'B'); g.mat(ORN, 0xf6ecd8); g.rect(-2.6, h * 0.95, 2.6, h * 1.24, z + 1.18, ARAB); g.mat(...STONE); for (let t = 0; t < 5; t++) { const w = 2.5 - t * 0.5, y = h * 0.52 + t * h * 0.075; for (const s of [-1, 1]) g.box(s > 0 ? w - 0.5 : -w, y, z + 1.1, s > 0 ? w : -w + 0.5, y + h * 0.075, z + 1.32 + t * 0.1, 'B'); } } g.light(0, h * 0.55, z + 2, 3.4, 0xffc070, 0.7, -1); });
+    if (ry) return; g.mat(...PALE); const G = h * 1.36; g.box(-4, 0, z - 2, 4, G, z + 1.1, 'BD'); g.mat(...LEAD); g.box(-4.3, G, z - 2.2, 4.3, G + 0.3, z + 1.4, 'D'); g.mat(GLOW, 0xff9038, 0, 60); g.rect(-1.7, 0.1, 1.7, h * 0.5, z + 1.14); if (L < 2) { g.mat(WOOD, 0x4a3020); for (const x of [-1.75, -0.9, -0.08, 0.74, 1.59]) g.box(x, 0, z + 1.14, x + 0.16, h * 0.5, z + 1.24, 'B'); for (let k = 0; k < 5; k++) g.box(-1.7, k * h * 0.1, z + 1.14, 1.7, k * h * 0.1 + (k ? 0.14 : h * 0.09), z + 1.22, 'B'); g.mat(ORN, 0xf6ecd8); g.rect(-2.6, h * 0.95, 2.6, h * 1.24, z + 1.18, ARAB); g.mat(...STONE); for (let t = 0; t < 5; t++) { const w = 2.5 - t * 0.5, y = h * 0.52 + t * h * 0.075; for (const s of [-1, 1]) g.box(s > 0 ? w - 0.5 : -w, y, z + 1.1, s > 0 ? w : -w + 0.5, y + h * 0.075, z + 1.32 + t * 0.1, 'B'); } } g.light(0, h * 0.55, z + 2, 3.4, 0xffc070, 0.7, -1); });
 }
 
+// Where the floodlights of a mosque stand, see light.js
+const lit = (P, reach) => ({ tiers: [0, P.H + 0.7, P.ys - 1, P.yd], reach, towers: P.min.map(([x, z, , at, r]) => [x, z, r * 2.3, [P.H * 0.8, ...at]]) });
 // Yeni Cami at the end of the bridge: four semi-domes around the great one, two minarets with three balconies each
 export const YENI = { S: 20.5, H: 14, R: 8.9, a: 9.9, ys: 18.2, yd: 26.6, C: 30, ax: 5, nd: 24, sides: 1, gal: 1, min: [[-23, 21.5, 58, [27, 34.5, 42], 1.75], [23, 21.5, 58, [27, 34.5, 42], 1.75]] };
-LAND.yeniCami = { lod: [150, 420], flood: [0.95, 0.6, 0.31, 34], make: (g) => mosque(g, YENI) };
+LAND.yeniCami = { lod: [150, 420], flood: [0.95, 0.6, 0.31, 34], make: (g) => mosque(g, YENI), lit: lit(YENI, 7.5) };
 // Süleymaniye on its hill: two semi-domes, great arches at the sides, four minarets, the pair at the hall the taller one
 export const SULEY = { S: 29, H: 18, R: 13.6, a: 14.8, ys: 25.5, yd: 38.5, C: 40, ax: 7, nd: 32, sides: 0, gal: 1, tu: 3, min: [[-32, 30, 76, [38, 48, 57], 2.2], [32, 30, 76, [38, 48, 57], 2.2], [-30, 70, 57, [33, 42], 1.9], [30, 70, 57, [33, 42], 1.9]] };
-LAND.suleymaniye = { from: 1, lod: [200, 560], flood: [0.95, 0.6, 0.31, 46], make: (g) => mosque(g, SULEY) };
+LAND.suleymaniye = { from: 1, lod: [200, 560], flood: [0.95, 0.6, 0.31, 46], make: (g) => mosque(g, SULEY), lit: lit(SULEY, 10) };
 
 // Galata Tower, 62.6 m: rough stone drum, two storeys of round arches under the gallery, pointed cap
-LAND.galata = { lod: [120, 340], flood: [1.25, 0.66, 0.3, 44], make: (g) => {
+LAND.galata = { lit: { tiers: [0, 35.6, 42.8, 49.6], reach: 20, k: 2.2 }, lod: [120, 340], flood: [1.25, 0.66, 0.3, 44], make: (g) => {
   const L = g.lod, n = n3(g, 40, 24, 14), T = [TUFF, 0xf2dfc0], Rr = (y) => 8.3 - y * 0.012, ring = (y, r, h = 0.5, o = 0.35) => { g.mat(...PALE); g.lathe(0, y, 0, [[r, 0], [r + o * 0.6, h * 0.25], [r + o, h * 0.5], [r + o, h * 0.9], [r, h]], n); };
   g.mat(...T); g.lathe(0, 0, 0, [[9, 0], [8.8, 1.6], [Rr(1.6), 2.2]], n); const m = n3(g, 9, 4, 1); for (let i = 0; i < m; i++) g.lathe(0, 0, 0, [[Rr(2.2 + i * 33 / m), 2.2 + i * 33 / m], [Rr(2.2 + (i + 1) * 33 / m), 2.2 + (i + 1) * 33 / m]], n); ring(18.5, Rr(18.5), 0.5, 0.25); ring(35.2, Rr(35.2), 0.9, 0.5);
   const slots = [[4, 0.9, 2.2, 6, 0], [10, 0.7, 1.9, 7, 0.4], [15, 0.7, 1.9, 7, 0.1], [21.5, 0.8, 2, 9, 0.3], [26.5, 0.8, 2, 9, 0], [31, 0.9, 2.2, 10, 0.2]]; for (const [y, w, h, k, o] of slots) for (let i = 0; i < k; i++) g.at(0, 0, 0, o + i / k * TAU, () => { const R = Rr(y) + 0.04; glass(g, 0, y, w, h, R, 2, 3, i * 3 % 5 < 3 ? 4 : 3, K.WIN, 1, 1, L > 1 ? null : K.arcPts({ x: 0, y, w, h, arch: 'round' }, 6)); if (L < 2) win(g, { x: 0, y, w, h, arch: 'round' }, { bare: 1, z: R - 0.05, sur: 0.24, surD: 0.14, trim: PALE }); });

@@ -5,8 +5,10 @@ import { lerp } from '../../util.js';
 
 const { addHouse, STUCCO, ASHLAR, PAINT, WOOD, CLAY, ORN, METAL, GLOW, SHOP, WALL, RAIL, CORN, BAND, LEDGE, win, glass, cornice, balcony, door, pairs } = K;
 // What is behind a window: a warm room, an office or nobody at home. The shared living rooms (0) have Christmas trees in them.
-const room = (g) => [4, 1, 4, 3, 4, 1, 3][(g.nid || 0) % 7];
+const room = (g) => [4, 1, 4, 4, 3, 1, 4, 4, 3, 1][((g.nRoom = (g.nRoom || 0) + 1) * 7919 % 101) % 10];
 const Z = 6.1, TR = [STUCCO, 0xf4ecdc], WHITE = [PAINT, 0xf0ece0];
+// Which signs fit the goods in a shop window: the number is the shop in assets/buildings/shops.webp. The others are dressed for Christmas.
+export const GOODS = [[0, 'BÖREKÇİ'], [1, 'KURU KAHVE'], [6, 'BAHARAT'], [0, 'BAKLAVA'], [2, 'KİTAPÇI'], [1, 'ÇAY OCAĞI'], [0, 'SICAK SİMİT'], [6, 'LOKUM'], [0, 'ŞEKERCİ'], [2, 'KİTAPÇI']];
 export const SIGNS = { karakoy: [[-4.6, 4.05, 3.7], [4.6, 4.05, 3.7]], cumba: [[0.9, 3.05, 5.2]], apartman: [[0, 3.6, 7.2]] }; // x, y, width in the front plane
 
 // Side and back walls, a few windows on the sides, flat roof
@@ -19,7 +21,7 @@ function shop(g, x, w, h, col, z = 0) {
 }
 
 // Stone office house of the bankers' quarter: arches below, pilasters, pediments, a balustrade on top
-addHouse('karakoy', { w: 14, h: 25, tints: [0xd8c8a8, 0xc9bda6, 0xe0d2b4, 0xbfb09a], make: (g) => {
+addHouse('karakoy', { w: 14, h: 25, tints: [0x9f8f76, 0x948774, 0xa5967e, 0x8d7e6c], make: (g) => {
   const L = g.lod, X = 7, W = [ASHLAR, 0xffffff, WALL], T = [ASHLAR, 0xfff4e0, WALL]; let y = 5.6;
   g.at(0, 0, Z, 0, () => {
     const lo = pairs(3, 4.6).map((x) => ({ x, y: 0.1, w: x ? 3.5 : 2.4, h: 4.7, arch: 'seg' })); g.mat(...W); g.wall(-X, X, 0, y, lo); for (const h of lo) { g.mat(...W); g.reveal(h, 0, 0.5); if (h.x) shop(g, h.x, h.w, 3.75, 0x2a3a34, -0.1); else { door(g, 0, 0.1, 2.4, 4.6, L ? 0.02 : -0.45, 0x3a2418); } if (L < 2) win(g, h, { bare: 1, sur: 0.35, surD: 0.12, hood: 'key', trim: T, sill: false }); }
@@ -29,7 +31,7 @@ addHouse('karakoy', { w: 14, h: 25, tints: [0xd8c8a8, 0xc9bda6, 0xe0d2b4, 0xbfb0
   }); hull(g, 14, y + 0.72, W); return y; } });
 
 // Wooden house: plastered foot, two storeys of boards that lean out over the street, tall narrow windows, wide eaves
-addHouse('cumba', { w: 9, h: 14, tints: [0xb8583c, 0xd8b070, 0x8aa0a0, 0xc9826a, 0x9a6a3c, 0xe0d4bc, 0x74886a], make: (g) => {
+addHouse('cumba', { w: 9, h: 14, tints: [0x9a472f, 0xb58f59, 0x73827f, 0xa86954, 0x81562f, 0xbcac96, 0x616e54], make: (g) => {
   const L = g.lod, X = 4.5, B = [WOOD, 0xffffff, WALL], y0 = 3.9, F = 3.35, H = y0 + 2 * F, out = 0.7, bay = 1.35, bw = 2.05;
   g.at(0, 0, Z - 0.9, 0, () => {
     g.mat(...TR); const d = { x: -3.1, y: 0.1, w: 1.4, h: 2.7 }, s = { x: 0.9, y: 0.1, w: 5.2, h: 2.95 }; g.wall(-X, X, 0, y0, [d, s]); g.mat(...TR); g.reveal(d, 0, 0.3); door(g, d.x, 0.1, 1.4, 2.7, L ? 0.02 : -0.28, 0x3c2a1c); g.mat(...TR); g.reveal(s, 0, 0.4); shop(g, s.x, s.w, 2.85, 0x5a2c20);
@@ -43,7 +45,7 @@ addHouse('cumba', { w: 9, h: 14, tints: [0xb8583c, 0xd8b070, 0x8aa0a0, 0xc9826a,
   const w = B, zf = Z - 0.9 + out; for (const s of [1, -1]) g.at(s * X, 0, 0, s * Math.PI / 2, () => { g.mat(...TR); g.rect(-Z + 0.9, 0, Z, y0, 0); g.mat(...w); g.rect(s > 0 ? -zf : -Z, y0, s > 0 ? Z : zf, H, 0); if (L < 2) for (const y of [y0 + 0.75, y0 + F + 0.75]) for (const x of [-2.4, 1.8]) glass(g, x, y, 0.86, 1.95, 0.03, 0, 5, room(g)); }); g.at(0, 0, -Z, Math.PI, () => { g.mat(...w); g.rect(-X, 0, X, H, 0); }); return H; } });
 
 // Plastered block of flats around 1900: a rounded bay over five storeys, iron balconies on both sides
-addHouse('apartman', { w: 12, h: 23, tints: [0xe8c890, 0xd89a78, 0xcfd0c0, 0xe6ddc8, 0xb8c0b8, 0xd8b4a0], make: (g) => {
+addHouse('apartman', { w: 12, h: 23, tints: [0xb09367, 0xa47156, 0x9d998a, 0xaea290, 0x8b8d84, 0xa48473], make: (g) => {
   const L = g.lod, X = 6, W = [STUCCO, 0xffffff, WALL], T = [STUCCO, 0xfff6e8, 2], y0 = 4.6, F = 3.5, n = 5, H = y0 + n * F, R = 2.1, m = L > 1 ? 3 : 6;
   g.at(0, 0, Z - 0.6, 0, () => {
     const s = [{ x: -3.6, y: 0.1, w: 3.6, h: 3.5 }, { x: 0.9, y: 0.1, w: 3.6, h: 3.5 }, { x: 4.6, y: 0.1, w: 1.6, h: 3.3, arch: 'round' }]; g.mat(...W); g.wall(-X, X, 0, y0, s); for (const h of s.slice(0, 2)) { g.mat(...W); g.reveal(h, 0, 0.4); shop(g, h.x, h.w, 3.4, 0x23403c); } g.mat(...W); g.reveal(s[2], 0, 0.3); door(g, 4.6, 0.1, 1.6, 3.2, L ? 0.02 : -0.28, 0x2c3a30);
