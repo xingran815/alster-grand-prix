@@ -23,6 +23,18 @@ export default {
     jan: { xmas: false }, mar: { xmas: false, dry: true, look: 'race' }, apr: { xmas: false, dry: true }, may: { xmas: false, dry: true }, jun: { xmas: false, dry: true, dusty: true }, jul: { xmas: false, dry: true },
     aug: { xmas: false, dry: true }, sep: { xmas: false, dry: true, dusty: true }, oct: { xmas: false, look: 'travel' }, nov: { xmas: false },
   },
+  SOUND: {
+    music: {
+      'berlin-kino': { len: 31.3044, hot: true, bar: 1.30435 }, 'berlin-kirsche': { len: 31.3044, bar: 2.6087 }, 'berlin-may': { len: 29.0909, hot: true, bar: 1.81818 }, 'berlin-nacht': { len: 29.5385, hot: true, bar: 1.84615 },
+      'berlin-jul': { len: 29.0909, hot: true, bar: 1.81818 }, 'berlin-linden': { len: 34.2857, bar: 1.07143 }, 'berlin-nov': { len: 36.9231, bar: 2.30769 }, 'berlin-tanne': { len: 32.7273, hot: true, bar: 1.36364 },
+    },
+    place: { 'berlin-tram': 24, 'berlin-ubahn': 24, 'berlin-klassik': 24, 'berlin-feld': 24 },
+    songs: { jan: ['jan', 'berlin-kino'], mar: ['apr'], apr: ['berlin-kirsche'], may: ['berlin-may'], jun: ['jun', 'berlin-nacht'], jul: ['berlin-jul'], aug: ['berlin-nacht'], sep: ['aug'], oct: ['berlin-linden'], nov: ['berlin-nov'], dec: ['berlin-tanne'] },
+    places: { jan: ['berlin-tram', 'mar'], mar: ['apr'], apr: ['berlin-feld'], may: ['may', 'aug'], jun: ['jun', 'berlin-ubahn'], jul: ['berlin-klassik'], aug: ['mar'], sep: ['berlin-feld'], oct: ['mar'], nov: ['berlin-tram'], dec: ['market'] },
+    turn: { jan: 'platz', jun: 'ubahn' }, tunnel: { jun: 'berlin-ubahn' }, waves: { mar: 'wave-run', may: 'wave-stadium' },
+    calm: { 'berlin-tram': 0.3, 'berlin-feld': 0.4, 'berlin-klassik': 0.2, apr: 0.4, jun: 0.4 }, voices: { grumble: 'grumble' },
+    key: { 'berlin-kino': 3, 'berlin-kirsche': 5, 'berlin-may': 2, 'berlin-nacht': -2, 'berlin-linden': 5, 'berlin-nov': -2, 'berlin-tanne': 5 },
+  },
   WORDS: { hello: 'Tach', chatter: 'Quasselstrippe!', all: ['Tach, tach!', 'Tach!'], radar: ['', ''], ranks: ['Neu hier', 'Kiezgast', 'Nachteule', 'Kiezlegende', 'Berliner Original'] },
   MOMENTS: {
     leap: [2, 1.1, 'Between giant kites'], clock: [5, 2, 'The planets came along'], boar: [5, 1.8, 'Stop, thief!'], sweets: [5, 2.4, 'It rained chocolate'], fox: [6, 1.9, 'Side by side with a local'],

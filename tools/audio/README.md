@@ -6,6 +6,7 @@
 | --- | --- |
 | `python3 tools/audio/music.py [name ...]` | `audio/music/`: one loop per song, most with a `-hot` layer the game adds for boosts and stunts, and two finish fanfares |
 | `python3 tools/audio/ambience.py [name ...]` | `audio/place/`: what each place and event sounds like |
+| `python3 tools/audio/cities_berlin.py [name ...]`, `cities_paris.py` | The songs and places of that city, `berlin-*` and `paris-*` in both folders; prints the numbers for `SOUND` in the city's `index.js`. `cities.py` is what they share |
 | `python3 tools/audio/sfx.py` | `audio/sfx.mp3`: all effects and vehicle loops in one file; `audio/find/`: rare ones, loaded when they are played |
 | `node tools/audio/record.mjs 0 60 race.mp3` | A recording of an autopilot race, with the full mix |
 
