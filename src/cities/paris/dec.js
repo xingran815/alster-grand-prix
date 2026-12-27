@@ -19,9 +19,9 @@ export default {
     { at: 0, date: '14 December', title: 'The last cardboard ticket', text: 'After 126 years, the small cardboard ticket of the Paris metro is no longer valid.', src: 'https://www.volksstimme.de/panorama/letzte-fahrt-fur-das-traditionelle-metro-ticket-in-paris-4373491' },
     { at: 440, date: 'From 4 December', title: 'Christmas village at the Hôtel de Ville', text: 'A big fir, wooden huts and a carousel stand on the square before the town hall.', src: 'https://www.paris.fr/pages/du-sapin-geant-aux-vitrines-dans-les-coulisses-du-village-de-noel-37354' }] },
   env: ENV, lights: { metro: METRO }, road: { snow: 0.42, wet: 0.6 },
-  lay({ T, coins, boxes, pad, star, mark, here, sight, roofs }) {
+  lay({ T, coins, boxes, pad, star, mark, here, sight, roofs, spot }) {
     T.road(44, 0, 0, { w: 7.5 }); mark('metro', here() + 34); T.road(70, 0, -DN, { w: 6.6 }); T.flags = F.INDOOR; mark('hall0', here()); T.road(80, 0, 0, { w: 6.6 }); mark('hall1', here()); T.tube(112, 1, 8, 1); mark('bore1', here()); T.road(26, 0, 0, { f: F.INDOOR, w: 6.6 }); T.flags = 0; mark('climb', here()); T.road(70, 0, DN, { w: 7 }); mark('up', here() - 24); mark('village', here()); const v = here(); T.road(FI - v, 0, 0, { w: 8 }); mark('finish', here()); T.road(220, 0, 0, { w: 9 });
-    coins(20, -3, 3, 5); coins(130, 3, -3, 6, 8); boxes(170); coins(222, 0, 0, 9, 9); star(262, 0, 2.4); boxes(v - 88); pad(v - 60, 0, 5); coins(v + 12, -4, 4, 7, 8); boxes(v + 60); sight(v + 30, FI + 60);
+    coins(20, -3, 3, 5); coins(130, 3, -3, 6, 8); boxes(170); coins(222, 0, 0, 9, 9); star(262, 0, 2.4); boxes(v - 88); pad(v - 60, 0, 5); coins(v + 12, -4, 4, 7, 8); boxes(v + 60); sight(v + 30, FI + 60); spot('ticket', 'moin', 112, 84);
   },
   build(c) {
     const r = c.r, L = c.len, m0 = (k) => c.mark(k), A = 44, D0 = m0('hall0'), D1 = m0('hall1'), D2 = m0('bore1'), CL = m0('climb'), V = m0('village'), G = c.T.p[c.s0][1], P3 = new THREE.Vector3();

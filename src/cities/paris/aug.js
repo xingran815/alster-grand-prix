@@ -19,13 +19,13 @@ export default {
     { at: 0, date: '7 and 8 August', title: 'High diving into the Seine', text: 'At the Pont de Bir-Hakeim, 23 athletes jumped from a tower 20 metres high into the river.', src: 'https://www.paris.fr/pages/plongeon-de-haut-vol-dans-la-seine-23-athletes-qui-donnent-le-vertige-35989' },
     { at: 600, date: '12 August', title: 'The sun becomes a crescent', text: 'At 8.17 in the evening the moon covered 92 percent of the sun above Paris.', src: 'https://www.paris.fr/pages/paris-a-l-heure-de-l-eclipse-nos-plus-belles-photos-36005' }] },
   env: ENV, lights: { deep: DEEP }, road: { snow: 0, wet: 0.12, cobble: true, tint: 0xffeccc },
-  lay({ T, coins, boxes, pad, star, sight, mark, here, toys }) {
+  lay({ T, coins, boxes, pad, star, sight, mark, here, toys, spot }) {
     const y0 = T.pos[1]; T.road(60, 0, 0, { w: 8.5 }); T.road(60, 14, 0); T.road(60, -14, 0);
     T.leap({ ramp: LIP - 180, deg: 21, vmin: 47, g: 12, w: 8.5, land: 90, flat: 40, fall: 0.15, dip: 3.5, drop: -DROP });
     T.flags = F.FLOOD; const q = here(), y = T.pos[1]; mark('sink', q); T.road(55, 0, -8.6); T.road(105, 26, 0); T.road(50, 0, 8.6); mark('float', here());
     T.level = y + 0.12; const s0 = T.len - here(), deep = T.p.flatMap((p, s) => (s >= s0 + q && p[1] < T.level - (s < s0 + q + 100 ? 2 : 1.3) ? [s] : [])); T.marks.dive = deep[0]; T.marks.rise = deep.at(-1);
     T.road(40, 0, 0); T.flags = 0; T.road(90, -26, y0 - T.pos[1]); mark('quay', here()); T.road(Math.max(60, 950 - here()), 0, 0);
-    const R = T.marks.quay - s0; coins(26, -3, 3, 7); boxes(120); pad(150, 0, 6); star(LIP + 46, 0, 4); pad(q - 44, 0, 6); coins(q + 62, -3, 3, 8, 7); boxes(q + 140); toys('ball', R - 60, [-3, 0, 3]); boxes(R + 24); coins(R + 60, 3, -3, 8, 9); pad(R + 130, 2); sight(20, q + 20);
+    const R = T.marks.quay - s0; coins(26, -3, 3, 7); boxes(120); pad(150, 0, 6); star(LIP + 46, 0, 4); pad(q - 44, 0, 6); coins(q + 62, -3, 3, 8, 7); boxes(q + 140); toys('ball', R - 60, [-3, 0, 3]); boxes(R + 24); coins(R + 60, 3, -3, 8, 9); pad(R + 130, 2); sight(20, q + 20); spot('catfish', 'moin', q + 34, 140);
   },
   build(c) {
     const r = c.r, L = c.len, g0 = c.T.gaps.find((q) => q.s0 > c.s0), lip = g0.s0 - c.s0, land = g0.s1 - c.s0, sink = c.mark('sink'), flo = c.mark('float'), quay = c.mark('quay'), Y = c.T.level, y0 = c.T.p[c.s0][1], B = sink + 42;

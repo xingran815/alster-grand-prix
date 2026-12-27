@@ -24,10 +24,12 @@ LAND.moulin = { lod: [90, 260], flood: [0.4, 0.3, 0.2, 14], make(g) {
   g.mat(...BO2); g.bar([0, 7.4, 1], [0, 7.75, 4.35], 0.5); g.mat(METAL, 0x4a4844); g.at(0, 7.75, 4.3, 0, () => g.box(-0.42, -0.42, -0.15, 0.42, 0.42, 0.3));
   g.mat(...BO2); g.bar([-0.7, 2.2, -2.9], [-0.7, -2, -8.6], 0.2); g.bar([0.7, 2.2, -2.9], [0.7, -2, -8.6], 0.2); g.bar([0, 3, -2.8], [0, -1.6, -10.4], 0.32); if (L < 2) for (let i = 0; i < 16; i++) { const t = i / 16; g.box(-0.75, lerp(2.2, -2, t) - 0.05, lerp(-2.9, -8.6, t) - 0.16, 0.75, lerp(2.2, -2, t) + 0.03, lerp(-2.9, -8.6, t) + 0.16); }
 } };
+/** How fast the sails turn; a hidden find makes the wind blow. */
+export const SAILS = { k: 1 };
 /** The mill with its sails. m: base matrix (front +z), k: scale */
 export function mill(c, m, k) {
   c.land('moulin', m, k); const ps = parts(c, (b) => { for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, M = new THREE.Matrix4().makeRotationZ(a); b.m.copy(M); b.box('plain', 0, 0.2, 0, 0.26, 9.6, 0.2, 0x7a5e40); for (const x of [0.32, 1.05, 1.8]) b.box('plain', x, 1.6, 0.05, 0.07, 7.9, 0.07, 0x8c6e4c); for (let y = 1.6; y < 9.6; y += 0.62) b.box('plain', 0.92, y, 0.07, 1.85, 0.07, 0.07, 0x8c6e4c, 0, 1); b.box('two', 1.05, 1.7, 0.02, 1.5, 7.6, 0.02, 0xe8b9a0, 0); b.box('two', 1.05, 3.4, 0.035, 1.52, 0.5, 0.02, 0xb8402c); b.box('two', 1.05, 7.4, 0.035, 1.52, 0.5, 0.02, 0xb8402c); b.box('plain', -0.25, 1.6, 0.04, 0.3, 7.9, 0.04, 0x9a7c58); } b.m.identity(); b.cyl('plain', 0, 0, -0.1, 0.5, 0.42, 0.5, 0x5a4634, 12, 1, Math.PI / 2); });
-  const O = new THREE.Group(), S = new THREE.Group(); O.applyMatrix4(m.clone().multiply(new THREE.Matrix4().makeScale(k, k, k))); S.position.set(0, 7.75, 4.55); O.add(S); for (const [g, mt] of ps) { const q = new THREE.Mesh(g, mt); q.castShadow = q.receiveShadow = true; q.frustumCulled = false; S.add(q); } c.g.add(O); c.anims.push((t) => { S.rotation.z = -t * 0.42; });
+  const O = new THREE.Group(), S = new THREE.Group(); O.applyMatrix4(m.clone().multiply(new THREE.Matrix4().makeScale(k, k, k))); S.position.set(0, 7.75, 4.55); O.add(S); for (const [g, mt] of ps) { const q = new THREE.Mesh(g, mt); q.castShadow = q.receiveShadow = true; q.frustumCulled = false; S.add(q); } c.g.add(O); c.anims.push((t, dt) => { S.rotation.z -= dt * 0.42 * SAILS.k; });
 }
 
 // ---- Low village houses with shutters

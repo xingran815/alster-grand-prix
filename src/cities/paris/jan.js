@@ -20,9 +20,9 @@ export default {
     { at: 0, date: '7 January', title: 'Skis in Montmartre', text: 'So much snow fell on Paris that people went down the slopes below Sacré-Cœur on skis and sledges.', src: 'https://www.thestar.com.my/news/world/2026/01/07/snow-clogs-transport-in-europe-as-parisians-turn-to-skis' },
     { at: QUAY, date: '17 February', title: 'The Seine comes up onto the quays', text: 'After weeks of rain the river rose over its banks, and the roads beside the water had to close.', src: 'https://www.sortiraparis.com/en/news/in-paris/articles/341511-flooding-on-the-seine-in-paris-bank-side-roads-closed-and-traffic-restrictions-in-place-this-thursday' }] },
   env: ENV, lights: { feb: FEB }, road: { snow: 0.62, wet: 0.35, cobble: true, tint: 0xe8e4e0, end: { snow: 0, wet: 0.8 } },
-  lay({ T, coins, boxes, pad, star, sight, mark, kicker, toys }) {
+  lay({ T, coins, boxes, pad, star, sight, mark, kicker, toys, spot }) {
     T.pos[1] = TOP; T.road(150, 0, 0, { w: 8.5 }); T.road(80, 40, -2); T.road(170, 0, -17); T.road(90, -40, -6, { bank: 0.2 }); mark('quay', QUAY); T.road(60, 0, -0.4, { f: F.WET }); T.road(110, 14, 0, { f: F.FLOOD, bank: 0 }); T.road(110, -14, 0, { f: F.FLOOD, bank: 0 }); T.road(80, 0, 0, { f: F.FLOOD }); T.road(60, 0, 0.4, { f: F.WET }); T.road(40, 0, 0);
-    coins(108, -3, 3, 6, 7); boxes(168); sight(60, 170, -1); coins(236, 3, -3, 6, 7); kicker(318, 0, 9, 12, 1.5); star(352, 0, 2.4); toys('snowman', 392, [-4.5, 4.8]); boxes(446); pad(486, 0, 5); coins(566, -4, 4, 7, 7); sight(660, 800, -1); coins(690, 3, -3, 6, 8); boxes(775); pad(868, 0, 6); coins(890, -2, 2, 5, 7);
+    coins(108, -3, 3, 6, 7); boxes(168); sight(60, 170, -1); coins(236, 3, -3, 6, 7); kicker(318, 0, 9, 12, 1.5); star(352, 0, 2.4); toys('snowman', 392, [-4.5, 4.8]); boxes(446); pad(486, 0, 5); coins(566, -4, 4, 7, 7); sight(660, 800, -1); coins(690, 3, -3, 6, 8); boxes(775); pad(868, 0, 6); coins(890, -2, 2, 5, 7); spot('gargoyle', 'moin', 620, 190);
   },
   build(c) {
     const r = c.r, L = c.len, from = (s, x, y, z, ry = 0) => c.mat(s, 0, 0, 0).clone().multiply(new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z)), at = (m) => c.b.at(m); river(c, WATER, 0x6e5a3c, { reflect: 0.55, wave: 1.6, max: 1.1 }); c.mirrorBare = true; near(c, (s) => (s < 420 ? 250 : 380)); thaw(c, 470, 590, 0.62, 0.02);

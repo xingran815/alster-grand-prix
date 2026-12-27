@@ -11,9 +11,9 @@ const src = 'https://www.paris.fr/pages/3-raisons-de-s-emerveiller-devant-le-feu
 export default {
   month: { id: 'jul', cal: [6], cards: [{ at: 0, date: '13 July', title: '1,600 drones above the Eiffel Tower', text: 'Drones and fireworks drew twelve pictures in the sky, up to 300 metres high, for people on both sides of the tower.', src }] },
   env: ENV, road: { snow: 0, wet: 0.3, cobble: true, tint: 0xf0dcc4 },
-  lay({ T, coins, boxes, pad, star, sight, mark, here }) {
+  lay({ T, coins, boxes, pad, star, sight, mark, here, spot }) {
     T.road(LIP - 40, 0, 0, { w: 9 }); T.leap({ ramp: 40, deg: 23, vmin: 48, g: 12, w: 9, land: 90, flat: 40, fall: 0.15, dip: 3.5 }); T.road(150, 0, 0); T.road(120, 24, 0); T.road(120, -24, 0); mark('champ', here()); T.road(220, 0, 0);
-    coins(30, -3, 3); boxes(120); coins(170, 3, -3); pad(LIP - 66, 0, 7); star(LIP + 60, 0, 4); boxes(TOWER + 40); coins(TOWER + 80, -3, 3); sight(20, LIP - 60);
+    coins(30, -3, 3); boxes(120); coins(170, 3, -3); pad(LIP - 66, 0, 7); star(LIP + 60, 0, 4); boxes(TOWER + 40); coins(TOWER + 80, -3, 3); sight(20, LIP - 60); spot('sparkle', 'slow', TOWER - 45, 90);
   },
   build(c) {
     const r = c.r, L = c.len, g0 = c.T.gaps[0], end = g0.s1 - c.s0, F = c.mark('champ'), at = c.mat(TOWER, 0, 0).clone(); seine(c, -4.7); c.mirrorBare = true;
