@@ -36,5 +36,3 @@ down(140,212,848,908); down(488,562,848,908)
 for x0,x1 in ((138,214),(486,564)):
     a0,a1,b0,b1=R(x0,x1,893,925); P=A[b0:b1,a0:a1]; q=P.max(-1); lo=P.min(-1); m=(lo>120)&(np.arange(b0,b1)[:,None]>912*k); P[m]=[28,52,24]
 Image.fromarray(np.clip(A,0,255).astype('uint8')).save('assets/cities/berlin/shops.webp',quality=82,method=6)
-Image.open('assets/cities/berlin/shops.webp').resize((1400,1400)).crop((0,700,1400,1400)).save('/tmp/s/shopsb.jpg')
-Image.open('assets/cities/berlin/signs.webp').resize((1000,1000)).save('/tmp/s/signsb.jpg')

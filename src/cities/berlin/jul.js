@@ -12,7 +12,7 @@ const ENV = { night: 0.2, top: 0x2b4f96, mid: 0x8ea6d2, hor: 0xffc27a, fog: 0xf0
 const SQ = 128, IN = 190, OUT = IN + 80 + 60 + 80; // where the houses end; first bend; the street behind the square
 
 export default {
-  month: { id: 'jul', cal: [6], cards: [{ at: 0, date: '9 to 14 July', title: 'Classic Open Air', text: 'For five evenings, orchestras played under the open sky on Gendarmenmarkt, between the concert house and the two towers.', src: 'https://www.volksstimme.de/panorama/gershwin-und-garrett-gendarmenmarkt-wird-zur-konzertkulisse-4282945' }] },
+  month: { id: 'jul', cal: [6], cards: [{ at: 0, date: '9 to 14 July', title: 'Classic Open Air', text: 'For several evenings, orchestras played under the open sky on Gendarmenmarkt, between the concert house and the two towers.', src: 'https://www.volksstimme.de/panorama/gershwin-und-garrett-gendarmenmarkt-wird-zur-konzertkulisse-4282945' }] },
   env: ENV, road: { snow: 0, wet: 0, cobble: true, tint: 0xffffff },
   lay({ T, coins, boxes, pad, star, sight, add }) {
     const f = { w: 6.6, bank: 0 }; T.road(IN, 0, 0, f); T.road(80, 80, 0, f); T.road(60, 0, 0, f); T.road(80, -80, 0, f); T.road(650 - OUT, 0, 0, f);

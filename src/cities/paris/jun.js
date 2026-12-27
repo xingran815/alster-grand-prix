@@ -18,8 +18,8 @@ const P0 = 322, P1 = 456, W = -0.55, UP = 6, WET = [[100, 1], [166, -1], [232, 1
 
 export default {
   month: { id: 'jun', cal: [5], cards: [
-    { at: 0, date: '17 June', title: 'Into the canal', text: 'The Canal Saint-Martin opened for swimming. A week later the city measured 40.6 °C, more than ever before in a June.', src: 'https://www.lebonbon.fr/paris/news/canal-saint-martin-ouvre-officiellement-baignade/' },
-    { at: 560, date: '15 June', title: 'A cave on the oldest bridge', text: 'For two weeks a cave of printed cloth, 120 metres long, stood on the Pont Neuf. About 535,000 people walked through it.', src: 'https://www.euronews.com/culture/2026/06/16/on-the-pont-neuf-artist-jrs-caverne-opens-to-the-public' }] },
+    { at: 0, date: '17 June', title: 'Into the canal', text: 'The Canal Saint-Martin opened for swimming, right in the middle of the city.', src: 'https://www.lebonbon.fr/paris/news/canal-saint-martin-ouvre-officiellement-baignade/' },
+    { at: 560, date: 'Until 28 June', title: 'A cave on the oldest bridge', text: 'For two weeks a cave of printed cloth stood on the Pont Neuf. About 535,000 people walked through it.', src: 'https://www.timeout.fr/paris/actualites/plus-dun-demi-million-de-visiteurs-le-bilan-record-de-la-caverne-du-pont-neuf-070726' }] },
   env: ENV, lights: { cave: CAVE }, road: { snow: 0, wet: 0, tint: 0xfff0dc },
   lay({ T, coins, boxes, pad, star, sight, mark, here, zone, add, toys }) {
     T.road(90, 0, 0, { w: 8.5 }); T.road(110, 20, 0); T.road(110, -20, 0); T.road(160, 0, 0, { w: 8 }); mark('bend', here()); T.road(90, 48, 2, { bank: 0.3 }); T.road(70, 0, 3); T.road(80, -48, 1, { bank: 0.2, w: 7.5 }); mark('near', here()); T.road(35, 0, 0); mark('cave', here()); T.road(88, 0, 0, { f: F.INDOOR }); mark('dawn', here()); T.road(32, 0, 0, { f: F.INDOOR }); mark('caveEnd', here()); T.road(30, 0, 0); mark('far', here()); T.road(80, 0, -UP, { w: 8 }); T.road(1100 - here(), 0, 0);

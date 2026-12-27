@@ -14,7 +14,7 @@ const PI = Math.PI, STRAW = [0xf0e0b0, 0xffffff, 0xe8d088], BRIGHT = [0xe8352a, 
 // where the cars stand: [metre, side]; every one throws two streams over the road. Between the second and the third the view of the dome stays free.
 const CARS = [[108, 1], [150, -1], [374, 1], [414, -1]];
 export default {
-  month: { id: 'jun', cal: [5], cards: [{ at: 0, date: '27 June', title: 'The hottest day', text: 'At Tempelhof it is 39.9 °C, a record for Berlin. In front of the Reichstag, police water cannons cool people down.', src: 'https://www.volksstimme.de/panorama/hitze-bestimmt-das-wochenende-in-berlin-rekord-am-samstag-4275962' }] },
+  month: { id: 'jun', cal: [5], cards: [{ at: 0, date: '27 June', title: 'The hottest day', text: 'At Tempelhof it is 39.9 °C, a record for Berlin. At the Brandenburg Gate, police water cannons cool people down.', src: 'https://www.volksstimme.de/panorama/hitze-bestimmt-das-wochenende-in-berlin-rekord-am-samstag-4275962' }] },
   env: { top: 0x3f8fdc, mid: 0xb4dcf4, hor: 0xffe8b8, fog: 0xffe2b0, dens: 0.0014, sun: [-48, 24], sunC: 0xfff0cc, sunI: 6.0, hemi: 1.15, hs: 0xdceaf6, hg: 0xf0d08c, exp: 1.08, cloud: 0, snow: 0, wind: 0, win: 0.1, bloom: 1.05, heat: 2.6 },
   lights: { ubahn: { top: 0x0a1238, mid: 0x1a2a66, hor: 0x2a3c88, fog: 0x18225a, dens: 0.004, sun: [-48, 60], sunC: 0xa8c0ff, sunI: 0.15, hemi: 1.7, hs: 0xc4c0e4, hg: 0xd8b48c, exp: 1.06, cloud: 0, snow: 0, wind: 0, win: 1.4, bloom: 1.0, heat: 0 } },
   road: { snow: 0, wet: 0, tint: 0xfff0dc },
@@ -22,7 +22,7 @@ export default {
     T.road(90, 20, 0, { w: 7 }); T.road(190, 0, 0); const d = here(); mark('dom', d); T.road(80, 62, 0, { ease: 0.3, bank: 0 }); T.road(50, 0, 0); T.road(80, -62, 0, { ease: 0.3, bank: 0 }); T.road(96, 0, -14, { w: 6.5 });
     const q = here(); mark('ubahn', q); T.road(64, 0, 0, { f: F.INDOOR, w: 6 }); T.tube(170, 1, 8, 1); T.road(28, 0, 0, { f: F.INDOOR }); mark('oben', here()); T.road(92, 0, 14, { w: 7 }); T.road(90, -20, 0); T.road(1040 - here(), 0, 0);
     for (const [s, e] of CARS) add('spray', s, e * -2.2, { w: 4.2 }); toys('ball', 196, [2, 4]); toys('ball', 268, [-5, -3]);
-    coins(60, -3, 3, 6, 8); boxes(180, [-3.6, -1.2, 1.2, 3.6]); sight(80, d + 60); coins(225, 0, 0, 5, 8); pad(d - 12, 0); coins(d + 90, 2, -2, 6, 8); pad(q - 24, 0); boxes(q + 40, [-3.6, -1.2, 1.2, 3.6]); coins(q + 84, 0, 0, 5, 12); star(q + 150, 0); coins(q + 176, 0, 0, 4, 12); boxes(q + 320, [-3.6, -1.2, 1.2, 3.6]); coins(q + 370, -3, 3, 6, 9); zone(8, q - 14, 'heat');
+    coins(60, -3, 3, 6, 8); boxes(180, [-3.6, -1.2, 1.2, 3.6]); sight(80, d + 60); coins(225, 0, 0, 5, 8); pad(d - 12, 0); coins(d + 90, 2, -2, 6, 8); pad(q - 24, 0);  coins(q + 84, 0, 0, 5, 12); star(q + 150, 0); coins(q + 176, 0, 0, 4, 12); boxes(q + 276, [-3.6, -1.2, 1.2, 3.6]); coins(q + 370, -3, 3, 6, 9); zone(8, q - 14, 'heat');
   },
   build(c) {
     const r = c.r, L = c.len, hw = (s) => c.hw(s), dom = c.mark('dom'), q = c.mark('ubahn'), up = c.mark('oben') + 92, t = c.T.tubes.find((x) => x.s0 >= c.s0 && x.s0 < c.s0 + L), t0 = t.s0 - c.s0, inA = q, outB = t.s1 - c.s0 + 28, dn = q - 96, yR = (s) => c.T.p[Math.floor(c.s0 + s)][1];

@@ -12,7 +12,7 @@ const ENV = { night: 1, top: 0x081a52, mid: 0x1f3f92, hor: 0x7a6ab4, fog: 0x3443
 const B0 = 44, B1 = 108, IN = 262, OUT = 342, WL = -4.2; // the bridge; the bend before the hall; level of the water
 
 export default {
-  month: { id: 'aug', cal: [7], cards: [{ at: 0, date: '29 August', title: 'Long Night of Museums', text: 'Once a year the museums of Berlin stay open far into the night, with music, tours and long queues of happy people.', src: 'https://www.dhm.de/journal/beitrag/eine-nacht-im-zeichen-des-verbrechens-die-lange-nacht-der-museen-2026' }] },
+  month: { id: 'aug', cal: [7], cards: [{ at: 0, date: '29 August', title: 'Long Night of Museums', text: '75 museums stayed open far into the night, with concerts on the rooftops. More than 50,000 people came.', src: 'https://langenachtdermuseen.berlin/en/highlights-2026/' }] },
   env: ENV, road: { snow: 0, wet: 0.12, cobble: true, tint: 0xe8e4f0 },
   lay({ T, coins, boxes, pad, star, sight, mark, here }) {
     const f = { w: 7, bank: 0 }; T.road(IN, 0, 0, f); T.road(OUT - IN, 78, 0, f); T.road(56, 0, 0, f); T.leap({ ramp: 40, deg: 21, vmin: 44, land: 84, w: 8 }); const u = here(); mark('ufer', u); T.road(100, -78, 0, { w: 7.5, bank: 0 }); T.road(150, -10, 0, { w: 7.5, bank: 0 }); T.road(940 - here(), 10, 0, { w: 7.5, bank: 0 });

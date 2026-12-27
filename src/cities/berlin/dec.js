@@ -16,7 +16,7 @@ const HUT = [494, -1]; // the snack stand: where, and on which side
 const COATS = [0xb8302a, 0x2a4a7a, 0x3a5a3a, 0x8a5a30, 0x2a2c34, 0x6a3a6a, 0xc8bca8, 0x2a6a7a, 0xc8742a], HATS = [0xc8322a, 0xf0ece0, 0x2f5a8a, 0x2a2a2e, 0xe0a030, 0x3a7a5a];
 
 export default {
-  month: { id: 'dec', cal: [11], cards: [{ at: 0, date: '23 November to 31 December', title: 'Christmas market on Gendarmenmarkt', text: 'White tents with golden stars stood between the concert house and the two towers. The market is back on its old square since 2025.', src: 'https://www.volksstimme.de/panorama/bekannte-grosse-weihnachtsmarkte-offnen-einzelhandel-hofft-4361023' }] },
+  month: { id: 'dec', cal: [11], cards: [{ at: 0, date: '23 November to 31 December', title: 'Christmas market on Gendarmenmarkt', text: 'A small town of white tents stands between the concert house and the two towers, until New Year’s Eve.', src: 'https://www.visitberlin.de/de/weihnachtsmarkt-weihnachtszauber-gendarmenmarkt-berlin' }] },
   env: ENV, road: { snow: 0.4, wet: 0.7, cobble: true, reflect: 0.8 },
   lay({ T, coins, boxes, pad, star, sight, spot, kicker, mark, here }) {
     const f = { w: 7, bank: 0 }; T.road(70, 0, 0, f); T.road(74, 46, 0, f); T.road(74, -46, 0, f); T.road(FI - 218, 0, 0, { w: 7.4, bank: 0 }); mark('market', MA); mark('finish', here()); T.road(214, 0, 0, { w: 8.5, bank: 0 });

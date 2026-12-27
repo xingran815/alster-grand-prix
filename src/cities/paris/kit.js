@@ -51,10 +51,10 @@ export function seine(c, y = -7.2) { const m = c.water(y, 0x0a1a30, { reflect: 0
 const SMALL = /^(gloss|plain|metal|glow|leaf|glass|stone)$/, HERE = new THREE.Vector3();
 /** Saves work near the borders of a stretch: small things show up `far` metres ahead while the stretch is still to come, and the water or wet road mirrors them only within `mirror` metres. Wraps the build of a month. */
 export const thrift = (month, { far = 330, mirror = 170 } = {}) => ({ ...month, build(c) {
-  month.build(c); const o = {}; let cells = null, base;
+  month.build(c); const o = {}; let cells = null, base, bare;
   c.anims.push((t, dt, s) => {
-    if (!cells) { cells = []; const flat = []; /* the ground does not show in a wet road */ c.g.traverse((q) => { if (!q.userData.cell || q.parent !== c.g) return; if (SMALL.test(q.name)) cells.push(q); else if (/^(walk|lawn)$/.test(q.name)) flat.push(q); }); cells = cells.map((q) => { const g = new THREE.Group(); q.geometry.boundingSphere || q.geometry.computeBoundingSphere(); g.userData.b = q.geometry.boundingSphere; g.name = q.name; c.g.add(g); g.add(q); return g; }); base = [...c.unmirrored, ...flat]; }
-    const p = c.T.at(c.s0 + s, o).p, lim = s < 0 ? far : far + s * 6; HERE.set(p[0], p[1], p[2]); c.unmirrored = [...base]; for (const g of cells) { const d = g.userData.b.center.distanceTo(HERE) - g.userData.b.radius; g.visible = d < lim; if (d > mirror) c.unmirrored.push(g); }
+    if (!cells) { cells = []; const flat = []; /* the ground does not show in a wet road */ c.g.traverse((q) => { if (!q.userData.cell || q.parent !== c.g) return; if (SMALL.test(q.name)) cells.push(q); else if (/^(walk|lawn)$/.test(q.name)) flat.push(q); }); cells = cells.map((q) => { const g = new THREE.Group(); q.geometry.boundingSphere || q.geometry.computeBoundingSphere(); g.userData.b = q.geometry.boundingSphere; g.name = q.name; c.g.add(g); g.add(q); return g; }); base = [...c.unmirrored, ...flat]; bare = c.unmirrored = [...base]; }
+    const p = c.T.at(c.s0 + s, o).p, lim = s < 0 ? far : far + s * 6; HERE.set(p[0], p[1], p[2]); bare.length = base.length; for (const g of cells) { const d = g.userData.b.center.distanceTo(HERE) - g.userData.b.radius; g.visible = d < lim; if (d > mirror) bare.push(g); }
   });
 } });
 /** The carousel with its twenty horses, drawn only while the player is near. */

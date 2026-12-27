@@ -7,13 +7,13 @@ import { PARIS } from './houses.js';
 import { hut, trunk, treeLamps, iceRink } from './p2-market.js';
 import './p2-arc.js';
 
-const ENV = { night: 0.85, top: 0x0a1c56, mid: 0x2c56a8, hor: 0xe89a80, fog: 0x4a5a90, dens: 0.0011, sun: [180, 24], sunC: 0xa8b8ff, sunI: 0.5, hemi: 0.55, hs: 0x6a86e8, hg: 0xa07060, exp: 1.08, cloud: 0.35, stars: 0.3, snow: 0, wind: 0.2, win: 2.4, bloom: 0.95 };
+const ENV = { night: 0.85, top: 0x0a1c56, mid: 0x2c56a8, hor: 0xe89a80, fog: 0x4a5a90, dens: 0.0011, sun: [180, 24], sunC: 0xa8b8ff, sunI: 0.5, hemi: 0.55, hs: 0x6a86e8, hg: 0xa07060, exp: 1.08, cloud: 0.35, stars: 0.3, snow: 0, wind: 0.2, win: 2.4, bloom: 0.7 };
 const ARC = 610, K = 1.12, RINK = [262, 342], END = 520;
 const COATS = [0x2a3550, 0x8a2a2a, 0x3a5a4a, 0xa87a3a, 0x32343c, 0x6a3a7a, 0xd8d0c0, 0x2a7a8a, 0xc8502a, 0xe0a83a], WOOL = [0xd8322a, 0xf4f0e0, 0x2f6a9a, 0x2a2a30, 0xe8a830, 0x3a8a5a];
 
 export default {
-  month: { id: 'nov', cal: [10], cards: [{ at: 0, date: '22 November', title: 'The Champs-Élysées light up', text: 'Red and golden lights fill the trees. The Christmas market is back after ten years, with about 200 stalls and an ice rink.', src: 'https://fr.euronews.com/2026/11/23/les-champs-elysees-silluminent-pour-les-fetes-et-retrouvent-leur-marche-de-noel' }] },
-  env: ENV, road: { snow: 0, wet: 0.85, cobble: true, reflect: 0.7, tint: 0xe0d8d8 },
+  month: { id: 'nov', cal: [10], cards: [{ at: 0, date: '22 November', title: 'The Champs-Élysées light up', text: 'Warm lights fill the trees. The Christmas market is back after ten years, with about 200 stalls and an ice rink.', src: 'https://fr.euronews.com/2026/11/23/les-champs-elysees-silluminent-pour-les-fetes-et-retrouvent-leur-marche-de-noel' }] },
+  env: ENV, road: { snow: 0, wet: 0.85, cobble: true, reflect: 0.45, tint: 0xe0d8d8 },
   lay({ T, coins, boxes, pad, star, sight, kicker, here }) {
     T.road(50, 0, 0, { w: 9 }); T.road(70, -16, 0); T.road(70, 16, 0); T.road(END - 190, 0, 0); T.road(60, 0, 0, { w: 6.8 }); T.road(60, 0, 0, { w: 6.6 }); T.road(60, 0, 0, { w: 9 }); T.road(80, 30, 0); T.road(80, -30, 0); T.road(950 - here(), 0, 0);
     coins(30, -4, 4, 7, 8); boxes(150); pad(205, 3.5, 5); kicker(232, 3.5, 5, 13, 3, 'stage'); star(262, 3.5, 7.4); coins(240, -4, -4, 7, 8); boxes(350); coins(400, 4, -4, 8, 9); pad(ARC - 60, 0, 5); coins(ARC - 14, 0, 0, 6, 7); boxes(700); coins(740, 3, -3, 6, 9); pad(812, 0, 6); boxes(890); sight(ARC - 200, ARC + 5);

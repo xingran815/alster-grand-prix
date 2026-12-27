@@ -12,7 +12,7 @@ const COL = 138, ST = 222, NAT = 694, TR = 842, DANCE = [0xff5aa8, 0xffe04a, 0x4
 const side = 27; // how far the road swings out round a monument
 
 export default {
-  month: { id: 'sep', cal: [8], cards: [{ at: 0, date: '19 September', title: 'The Techno Parade returns', text: 'Trucks with loudspeakers rolled from the Bastille to the Place de la Nation, and the street danced behind them.', src: 'https://revolutionmagazine.com/techno-parade-paris-loi-ripost-2026.html' }] },
+  month: { id: 'sep', cal: [8], cards: [{ at: 0, date: '19 September', title: 'The Techno Parade returns', text: 'Trucks with loudspeakers rolled from the Bastille to the Place de la Nation, and the street danced behind them.', src: 'https://www.sortiraparis.com/en/what-to-see-in-paris/concerts-music-festival/articles/281740-techno-parade-2026-in-paris-route-floats-djs-and-artists-everything-you-need-to-know' }] },
   env: ENV, road: { snow: 0, wet: 0.05, tint: 0xf6efe4 },
   lay({ T, coins, boxes, pad, star, sight, roofs, kicker, toys, here }) {
     T.road(46, 0, 0, { w: 9 }); T.road(54, 34, 0); T.road(78, -68, 0); T.road(54, 34, 0); // round the July Column

@@ -39,6 +39,6 @@ export default {
     calm: { 'paris-seine': 0.5, 'paris-butte': 0.3, 'paris-metro': 0.2, 'paris-terrasse': 0.2, tunnel: 0.3, apr: 0.4, jun: 0.4, nov: 0.3, vote: 0.2 }, voices: { grumble: 'grumble' },
     key: { 'paris-quarry': -4, 'paris-aqua': -2, 'paris-jul': 3, 'paris-sep': 5, 'paris-musette': -5, 'paris-noel': 3 },
   },
-  WORDS: { hello: 'Salut', chatter: 'Chatter!', all: ['Salut, salut!', 'Salut!'], radar: ['', ''], ranks: ['Touriste', 'Flâneur', 'Titi', 'Montmartrois', 'Vrai Parisien'] },
+  WORDS: { hello: 'Salut', chatter: 'Bavard !', all: ['Salut, salut!', 'Salut!'], radar: ['', ''], ranks: ['Touriste', 'Flâneur', 'Titi', 'Montmartrois', 'Vrai Parisien'] },
   AO: 'assets/cities/paris/ao.bin.json', CREDITS: ['assets/cities/paris/CREDITS.md'], SHEETS: Object.fromEntries(['shops', 'signs', 'fronts', 'rooms'].map((f) => [f, `assets/cities/paris/${f}.webp`])),
 };

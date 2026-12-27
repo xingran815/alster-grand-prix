@@ -1,7 +1,7 @@
 // Houses of the boulevards: cream limestone, tall French windows, iron balconies along the second and the fifth floor, zinc roofs full of dormers and chimney pots.
 import { addHouse, ASHLAR, STUCCO, SHOP, ORN, GLOW, METAL, PAINT, IRON, WOOD, CLAY, RAIL, KEY_, BAND, LEDGE, ROSE, CARTOUCHE_, glass, win, cornice, dormer, door, balcony, pier, enseigne } from './kit.js';
 
-const LIME = [ASHLAR, 0xffffff, 1], TRIM = [STUCCO, 0xffffff, 2], ZINC = 0x7d8b98, X1 = 0.0;
+const LIME = [ASHLAR, 0xffffff, 1], TRIM = [STUCCO, 0xffffff, 2], ZINC = 0x7d8b98;
 // o: n axes, floors [height, window height, style], shop colour of the ground floor
 const boulevard = (o) => ({ w: o.w, h: o.h, tints: [0xf4e6c8, 0xeedcba, 0xf6ead2, 0xe8d6b4], make(g) {
   const W = o.w, X = W / 2, L = g.lod, z0 = 5.7, n = o.n, p = W / n, xs = Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * p); let y = 4.3;
@@ -26,7 +26,8 @@ const boulevard = (o) => ({ w: o.w, h: o.h, tints: [0xf4e6c8, 0xeedcba, 0xf6ead2
     for (const x of xs) dormer(g, x, y + 0.35, -0.42, 1.12, 1.75, { style: 'arch', back: 1.5 });
     // the walls between the houses rise above the roof and carry rows of clay pots
     for (const s of [-1, 1]) { const x = s * (X - 0.32), t = y + h1 + 2.3; g.mat(STUCCO, 0xc8baa0); g.box(x - 0.32, y - 0.3, -D + 0.6, x + 0.32, y + h1 + 0.6, -0.5, 'D'); if (L < 2) for (const [a, b] of [[-3.4, -1.5], [-8.8, -6.6]]) { g.box(x - 0.36, y + h1, a, x + 0.36, t, b, 'D'); if (!L) { g.mat(CLAY, 0xe8a080); for (let q = a + 0.25; q < b; q += 0.42) g.cyl(x, t, q, 0.13, 0.62, 6, 0.1); g.mat(STUCCO, 0xc8baa0); } } }
-    g.mat(...LIME); for (const s of [1, -1]) { const q = [[s * X, 0, 0], [s * X, 0, -D], [s * X, y, -D], [s * X, y, 0]]; g.poly(s > 0 ? q : q.reverse()); } g.poly([[X, 0, -D], [-X, 0, -D], [-X, y, -D], [X, y, -D]]); void X1;
+    g.mat(...LIME); for (const s of [1, -1]) { const q = [[s * X, 0, 0], [s * X, 0, -D], [s * X, y, -D], [s * X, y, 0]]; g.poly(s > 0 ? q : q.reverse()); } g.poly([[X, 0, -D], [-X, 0, -D], [-X, y, -D], [X, y, -D]]);
+    if (L < 2) for (const s of [1, -1]) { const quad = (m, a, b, q0, q1, d) => { const x = s * (X + d), q = [[x, q0, a], [x, q0, b], [x, q1, b], [x, q1, a]]; g.mat(...m); g.poly(s > 0 ? q : q.reverse()); }; for (const [a, b] of [[-3.4, -1.5], [-8.8, -6.6]]) quad([STUCCO, 0xb4a486], a, b, 5, y, 0.02); for (let f = 0; f < 4; f++) for (const z of [-4.6, -9.6]) { quad([PAINT, 0xf0ece2], z + 0.12, z - 1.02, 5.9 + f * 3.4, 7.8 + f * 3.4, 0.03); quad([PAINT, 0x2c3844], z, z - 0.9, 6 + f * 3.4, 7.7 + f * 3.4, 0.05); } } // where a row ends: the flues of the chimneys and small windows show
   }); return y + 6;
 } });
 addHouse('haussmann', boulevard({ w: 17, h: 28, n: 5, arch: true, floors: [[2.9, 1.9, 'key'], [4, 3, 'noble'], [3.6, 2.45, 'flat'], [3.4, 2.3, 'key'], [3.2, 2.35, 'long']] }));

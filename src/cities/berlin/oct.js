@@ -13,7 +13,7 @@ const K = 1.6, SQ = 172, GATE = 372, STERN = 604; // scale of the gate; where th
 const GOLD = [0xd89a30, 0xc8742a, 0xe4b848, 0xa88a34, 0xd86a28];
 
 export default {
-  month: { id: 'oct', cal: [9], cards: [{ at: 0, date: '9 to 18 October', title: 'Festival of Lights', text: 'For ten nights, artists painted about 40 buildings with light. Some three million people came to look.', src: 'https://www.presseportal.de/pm/74846/6373870' }] },
+  month: { id: 'oct', cal: [9], cards: [{ at: 0, date: '9 to 18 October', title: 'Festival of Lights', text: 'For ten nights, artists lit up about 40 places in the city. Some three million people came to look.', src: 'https://www.presseportal.de/pm/74846/6373870' }] },
   env: ENV, road: { snow: 0, wet: 0.9, cobble: true, reflect: 0.75, tint: 0xe8dcd0 },
   lay({ T, coins, boxes, pad, star, sight, spot }) {
     T.road(SQ, 0, 0, { w: 8 }); T.road(120, 0, 0, { w: 9 }); T.road(GATE - SQ - 120 - 22, 0, 0, { w: 5.1 }); T.road(44, 0, 0, { w: 5.1 }); T.road(90, 0, 0, { w: 8.5 }); T.road(120, 0, 0); T.road(100, 60, 0); T.road(110, -60, 0); /* round the Victory Column */

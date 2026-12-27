@@ -16,15 +16,15 @@ const COATS = [0x2a3550, 0x9a2a2a, 0x3a5a4a, 0xa87a3a, 0x32343c, 0x6a3a7a, 0xd8d
 
 export default {
   month: { id: 'dec', cal: [11], cards: [
-    { at: 0, date: '14 December', title: 'The last cardboard ticket', text: 'After 126 years, the small cardboard ticket of the Paris metro is no longer valid.', src: 'https://www.volksstimme.de/panorama/letzte-fahrt-fur-das-traditionelle-metro-ticket-in-paris-4373491' },
+    { at: 0, date: '14 December', title: 'The last cardboard ticket', text: 'After 126 years, the small cardboard ticket of the Paris metro has its last day.', src: 'https://www.volksstimme.de/panorama/letzte-fahrt-fur-das-traditionelle-metro-ticket-in-paris-4373491' },
     { at: 440, date: 'From 4 December', title: 'Christmas village at the Hôtel de Ville', text: 'A big fir, wooden huts and a carousel stand on the square before the town hall.', src: 'https://www.paris.fr/pages/du-sapin-geant-aux-vitrines-dans-les-coulisses-du-village-de-noel-37354' }] },
   env: ENV, lights: { metro: METRO }, road: { snow: 0.42, wet: 0.6 },
   lay({ T, coins, boxes, pad, star, mark, here, sight, roofs, spot }) {
-    T.road(44, 0, 0, { w: 7.5 }); mark('metro', here() + 34); T.road(70, 0, -DN, { w: 6.6 }); T.flags = F.INDOOR; mark('hall0', here()); T.road(80, 0, 0, { w: 6.6 }); mark('hall1', here()); T.tube(112, 1, 8, 1); mark('bore1', here()); T.road(26, 0, 0, { f: F.INDOOR, w: 6.6 }); T.flags = 0; mark('climb', here()); T.road(70, 0, DN, { w: 7 }); mark('up', here() - 24); mark('village', here()); const v = here(); T.road(FI - v, 0, 0, { w: 8 }); mark('finish', here()); T.road(220, 0, 0, { w: 9 });
+    T.road(44, 0, 0, { w: 7.5 }); mark('metro', here() + 34); T.road(70, 0, -DN, { w: 6.6 }); T.flags = F.INDOOR; mark('hall0', here()); T.road(80, 0, 0, { w: 6.6 }); mark('hall1', here()); T.tube(112, 1, 8, 1); T.road(26, 0, 0, { f: F.INDOOR, w: 6.6 }); T.flags = 0; mark('climb', here()); T.road(70, 0, DN, { w: 7 }); mark('up', here() - 24); mark('village', here()); const v = here(); T.road(FI - v, 0, 0, { w: 8 }); mark('finish', here()); T.road(220, 0, 0, { w: 9 });
     coins(20, -3, 3, 5); coins(130, 3, -3, 6, 8); boxes(170); coins(222, 0, 0, 9, 9); star(262, 0, 2.4); boxes(v - 88); pad(v - 60, 0, 5); coins(v + 12, -4, 4, 7, 8); boxes(v + 60); sight(v + 30, FI + 60); spot('ticket', 'moin', 112, 84);
   },
   build(c) {
-    const r = c.r, L = c.len, m0 = (k) => c.mark(k), A = 44, D0 = m0('hall0'), D1 = m0('hall1'), D2 = m0('bore1'), CL = m0('climb'), V = m0('village'), G = c.T.p[c.s0][1], P3 = new THREE.Vector3();
+    const r = c.r, L = c.len, m0 = (k) => c.mark(k), A = 44, D0 = m0('hall0'), D1 = m0('hall1'), CL = m0('climb'), V = m0('village'), G = c.T.p[c.s0][1], P3 = new THREE.Vector3();
     // the road is dry and bare under the ground
     c.anims.push((t, dt, s) => { const i = s > A + 8 && s < CL + 20, u = c.road.material.userData.u; u.uSnow.value = i ? -1 : 0.42; u.uWet.value = i ? 0.12 : 0.6; });
     // ---- Ground above: open where the road goes down
@@ -35,7 +35,7 @@ export default {
     // ---- Houses stand over the station; the street before it
     const front = (s, y, flip) => { for (let i = -4; i <= 4; i++) c.houses.add(PARIS[(i + 8) % 2], c.mat(s, i * 15.1, y, flip ? Math.PI : 0, true).clone(), { width: 15.1, seed: r() }); }; front(D0 + 12, G + 0.1); c.star(D0 + 8, 0, 18, 40); for (const e of [-1, 1]) { c.street(-2, D0 - 6, e, 12, { kinds: PARIS, y: 0 }); }
     { const B = c.at(D0, 0, 0), W = 34; B.geom('stone', (() => { const h = new THREE.Shape(); h.moveTo(-W, -1); h.lineTo(W, -1); h.lineTo(W, DN + 1.2); h.lineTo(-W, DN + 1.2); h.lineTo(-W, -1); const q = new THREE.Path(); q.moveTo(-8.2, -0.8); q.lineTo(-8.2, 3); q.absarc(0, 3, 8.2, Math.PI, 0, true); q.lineTo(8.2, -0.8); q.lineTo(-8.2, -0.8); h.holes.push(q); return new THREE.ShapeGeometry(h, 26).toNonIndexed(); })(), B.local(0, 0, 0.6), 0xe8dcc0); for (let i = 0; i < 17; i++) { const a = ((i + 0.5) / 17) * Math.PI; B.box('gloss', Math.cos(a) * 8.25, 3 + Math.sin(a) * 8.25, 0.75, 1.45, 0.8, 0.5, i % 2 ? 0x2f9a86 : 0xf4ead0, 0, 1, 0, a - Math.PI / 2); } B.string([-7, 9.9, 1.2], [7, 9.9, 1.2], 16, -0.8, [0xffe0a0], 0.4, 1.8); for (const e of [-1, 1]) c.glow(D0 - 6, e * 5, 5, 0xffd8a0, 2.4, 12); }
-    station(c, D0, D1, { coats: COATS, hats: WOOL }); bore(c, D1, CL + 2); tickets(c, D0 + 30, V - 10, 900);
+    station(c, D0, D1, { coats: COATS, hats: WOOL }); bore(c, D1, CL + 2); tickets(c, D0 + 30, V - 10, 700);
     // ---- The village: huts, trees, people, the way to the finish
     const HB = new Batch(), HG = new THREE.Group(); HB.ctx = c; c.g.add(HG); for (const e of [-1, 1]) { for (let s = V + 8, i = 0; s < FI + 34; s += 8.2, i++) { if (Math.abs(s - FI) < 5) continue; hut(HB.at(c.mat(s, e * (c.hw(s) + 7.4), 0.15, -e * Math.PI / 2)), r, i + (e > 0 ? 2 : 0), true); if (i % 2) c.glow(s, e * (c.hw(s) + 4.4), 2.2, 0xffb868, 2.4, 8); } for (let s = FI + 50; s < FI + 172; s += 8.2) hut(HB.at(c.mat(s, e * 41, 0.15, -e * Math.PI / 2)), r, (s / 8) | 0, true); } HB.build(HG);
     const T = []; for (const e of [-1, 1]) for (let s = V - 60, i = 0; s < L - 40; s += 13, i++) { const d = s > FI + 36 ? 46 : 12.6, m = c.mat(s, e * (c.hw(s) + d), 0).elements, y = G + 0.1, h = r.range(8.5, 10); T.push([m[12], y, m[14], h, i]); c.b.at(new THREE.Matrix4().setPosition(m[12], y, m[14])); trunk(c.b, h, r); } treeLamps(c, T, 230);
