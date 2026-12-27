@@ -17,6 +17,7 @@ const PI = Math.PI;
 
 export const env = { top: 0x3f72b4, mid: 0x9cbcdc, hor: 0xffdcb0, fog: 0xdcd0c0, dens: 0.0011, sun: [112, 15], sunC: 0xffcc90, sunI: 4.2, hemi: 0.8, hs: 0xb0c8ec, hg: 0xa09480, exp: 1.0, cloud: 0.5, snow: 0, wind: 0.3, win: 0.3, bloom: 0.5 };
 export const road = { snow: 0, wet: 0, lines: 0 };
+export const traits = { dry: true, look: 'race' };
 
 export function lay(L) {
   const { T, add, pad, boxes, coins, mover, star, sight, mark, here } = L;

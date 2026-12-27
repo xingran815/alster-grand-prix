@@ -19,9 +19,9 @@ export const env = { night: 0.5, top: 0x26367c, mid: 0xa8709c, hor: 0xffa860, fo
 export const road = { snow: 0, wet: 0.8, reflect: 0.5, lines: 0, cobble: true };
 
 export function lay(L) {
-  const { T, add, pad, boxes, coins, star, sight } = L;
+  const { T, add, pad, boxes, coins, star, sight, spot } = L;
   T.flags = F.WET; T.road(120, 0, 2, { w: 8 }); T.road(110, -58, 4); T.road(150, 0, 0); T.road(110, 66, -3); T.road(90, 0, -3); T.road(80, -30, 0); T.flags = 0;
-  coins(70, -4, 4, 8); boxes(150); coins(250, 3, -5, 8, 8); star(330, -5.4); coins(420, 4, -2, 7, 8); add('camera', 300, 0); boxes(560); pad(490, 0, 5); pad(610, 0, 5); sight(90, 480);
+  coins(70, -4, 4, 8); boxes(150); coins(250, 3, -5, 8, 8); star(330, -5.4); coins(420, 4, -2, 7, 8); add('camera', 300, 0); boxes(560); pad(490, 0, 5); pad(610, 0, 5); sight(90, 480); spot('starlings', 'moin', 90, 480);
 }
 
 // Heights: the river, the streets on its other side. KERB: from the road to the parapet above the water

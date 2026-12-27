@@ -2,6 +2,7 @@
 import { stretches } from '../../layout.js';
 import './landmarks.js'; import './houses.js';
 import { MONTHS } from './content.js';
+import { FINDS, GAGS, MOMENTS, BOARD } from './finds.js';
 import { paving } from '../rome/paving.js';
 import { thrift } from './yer.js';
 import * as jan from './jan.js'; import * as feb from './feb.js'; import * as mar from './mar.js'; import * as apr from './apr.js';
@@ -9,15 +10,28 @@ import * as may from './may.js'; import * as jun from './jun.js'; import * as ju
 import * as sep from './sep.js'; import * as oct from './oct.js'; import * as nov from './nov.js'; import * as dec from './dec.js';
 
 const YEAR = [jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec].map((q, i) => ({ month: MONTHS[i], ...q, build(c) { paving(c); q.build(c); thrift(c); } }));
-// What a month file says about its stretch, by the id of the stretch: traits, gate; finds and gags are put together below
+// What a month file says about its stretch, by the id of the stretch: traits, gate
 const of = (key, base) => Object.fromEntries(YEAR.filter((q) => base || q[key]).map((q) => [q.month.id, { ...base, ...q[key] }]));
 
 export default {
   ...stretches(YEAR),
   AO: 'assets/cities/istanbul/ao.bin.json',
-  SOUND: { songs: { mahya: ['jan'] }, places: { mahya: ['harbour'] } }, // borrowed until the city has its own
-  TRAITS: of('traits', { xmas: false }), GATES: of('gate'), FINDS: YEAR.flatMap((q) => q.finds || []), GAGS: Object.assign({}, ...YEAR.map((q) => q.gags)),
-  WORDS: { hello: 'Selam', chatter: 'Laf ebesi!', all: ['Selam selam!', 'Selam!'], radar: ['HIZINIZ', 'HOŞ GELDİNİZ'], ranks: ['Tourist', 'Tea drinker', 'Ferry commuter', 'Neighbour', 'İstanbullu'] },
+  SHEETS: { shops: 'assets/cities/berlin/shops.webp', rooms: 'assets/cities/paris/rooms.webp', fronts: 'assets/cities/paris/fronts.webp' }, // the same shops and flats, without Christmas trees
+  SOUND: {
+    music: {
+      'istanbul-vals': { len: 32, hot: true, bar: 1 }, 'istanbul-aksam': { len: 33.3333, bar: 3.33333 }, 'istanbul-carsi': { len: 32.7273, hot: true, bar: 2.04545 }, 'istanbul-lale': { len: 30, bar: 2 }, 'istanbul-kupa': { len: 29.0909, hot: true, bar: 1.81818 },
+      'istanbul-yunus': { len: 30, bar: 1.875 }, 'istanbul-jetler': { len: 30.4762, hot: true, bar: 1.90476 }, 'istanbul-palamut': { len: 30, hot: true, bar: 1.25 }, 'istanbul-kule': { len: 30, hot: true, bar: 1.875 },
+    },
+    place: { 'istanbul-sokak': 24, 'istanbul-vapur': 24, 'istanbul-pazar': 24, 'istanbul-marmaray': 24, 'istanbul-liman': 24, 'rome-fontana': 24 },
+    songs: { kar: ['istanbul-vals'], mahya: ['istanbul-aksam'], carsi: ['istanbul-carsi'], lale: ['istanbul-lale'], kupa: ['istanbul-kupa'], turkuaz: ['istanbul-yunus'], sahil: ['jun'], jetler: ['istanbul-jetler'], palamut: ['istanbul-palamut'], kule: ['istanbul-kule'], kopru: ['istanbul-aksam'], gar: ['istanbul-vals'] },
+    places: { kar: ['istanbul-sokak'], mahya: ['istanbul-vapur'], carsi: ['istanbul-pazar'], lale: ['rome-fontana'], kupa: ['may'], turkuaz: ['istanbul-vapur'], sahil: ['jun'], jetler: ['aug'], palamut: ['istanbul-liman'], kule: ['istanbul-sokak'], kopru: ['apr'], gar: ['istanbul-sokak'] },
+    tunnel: { gar: 'istanbul-marmaray' }, waves: { kupa: 'wave-stadium', jetler: 'wave-stadium', kopru: 'wave-run' },
+    calm: { 'istanbul-sokak': 0.3, 'istanbul-vapur': 0.5, 'istanbul-pazar': 0.2, 'istanbul-marmaray': 0.2, 'istanbul-liman': 0.4, 'rome-fontana': 0.4, jun: 0.4, apr: 0.5 }, voices: { grumble: 'grumble' },
+    key: { 'istanbul-aksam': 5, 'istanbul-lale': 3, 'istanbul-kupa': -2, 'istanbul-jetler': -5, 'istanbul-palamut': -5, 'istanbul-kule': 2 },
+  },
+  CREDITS: ['assets/cities/istanbul/CREDITS.md'],
+  TRAITS: of('traits', { xmas: false }), GATES: of('gate'), FINDS, GAGS, MOMENTS, BOARD,
+  WORDS: { hello: 'Merhaba', chatter: 'Laf ebesi!', all: ['Merhaba, merhaba!', 'Merhaba!'], radar: ['HIZINIZ', 'HOŞ GELDİNİZ'], ranks: ['Turist', 'Çay tiryakisi', 'Vapur yolcusu', 'Mahalleli', 'Has İstanbullu'] },
   // Süleymaniye and Yeni Cami, Hagia Sophia and Sultanahmet far off, and the Galata Tower
   skyline(g, gy) {
     const dome = (x, w, h) => { g.beginPath(); g.ellipse(x, gy - h, w, w * 0.62, 0, Math.PI, 0); g.fill(); g.fillRect(x - w, gy - h - 1, w * 2, h); }, mosque = (x, k, minarets) => { dome(x, 34 * k, 44 * k); dome(x - 30 * k, 22 * k, 30 * k); dome(x + 30 * k, 22 * k, 30 * k); g.fillRect(x - 62 * k, gy - 26 * k, 124 * k, 26 * k); g.fillRect(x - 1, gy - 74 * k, 2, 12 * k); for (const [q, h] of minarets) { const X = x + q * k; g.fillRect(X - 2.2 * k, gy - h * k, 4.4 * k, h * k); for (const e of [0.62, 0.78]) g.fillRect(X - 4 * k, gy - h * k * e, 8 * k, 3 * k); g.beginPath(); g.moveTo(X - 2.6 * k, gy - h * k); g.lineTo(X, gy - (h + 17) * k); g.lineTo(X + 2.6 * k, gy - h * k); g.fill(); } };

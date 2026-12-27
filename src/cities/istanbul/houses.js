@@ -3,10 +3,10 @@
 import * as K from '../../buildings.js';
 
 const { addHouse, STUCCO, ASHLAR, PAINT, WOOD, CLAY, ORN, SHOP, WALL, RAIL, CORN, BAND, LEDGE, win, glass, cornice, balcony, door, pairs } = K;
-// What is behind a window: a warm room, an office or nobody at home. The shared living rooms (0) have Christmas trees in them.
+// What is behind a window: a warm room, an office or nobody at home.
 const room = (g) => [4, 1, 4, 4, 3, 1, 4, 4, 3, 1][((g.nRoom = (g.nRoom || 0) + 1) * 7919 % 101) % 10];
 const Z = 6.1, TR = [STUCCO, 0xf4ecdc], WHITE = [PAINT, 0xf0ece0];
-// Which signs fit the goods in a shop window: the number is the shop in assets/buildings/shops.webp. The others are dressed for Christmas.
+// Which signs fit the goods in a shop window: the number is the shop in assets/cities/berlin/shops.webp.
 export const GOODS = [[0, 'BÖREKÇİ'], [1, 'KURU KAHVE'], [6, 'BAHARAT'], [0, 'BAKLAVA'], [2, 'KİTAPÇI'], [1, 'ÇAY OCAĞI'], [0, 'SICAK SİMİT'], [6, 'LOKUM'], [0, 'ŞEKERCİ'], [2, 'KİTAPÇI']];
 export const SIGNS = { karakoy: [[-4.6, 4.05, 3.7], [4.6, 4.05, 3.7]], cumba: [[0.9, 3.05, 5.2]], apartman: [[0, 3.6, 7.2]] }; // x, y, width in the front plane
 

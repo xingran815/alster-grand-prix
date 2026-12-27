@@ -23,7 +23,7 @@ const BIRDS = `attribute vec4 at,seed; attribute float wild; uniform float uT,uP
     p+=(seed.w-.5)*wild*vec3(sin(seed.y*90.+T*.8),cos(seed.x*70.+T*.7),sin(seed.z*80.+T*.6)); return at.xyz+p*S*vec3(1.,.62,1.); }
   void main(){ vec3 p=fly(uT); vec4 e=modelViewMatrix*vec4(p,1.), f=modelViewMatrix*vec4(fly(uT+.12),1.); gl_Position=projectionMatrix*e; float s=.95*uPx/max(1.,-e.z); gl_PointSize=clamp(s,2.2,26.);
     vec2 v=f.xy/-f.z-e.xy/-e.z; vR=length(v)>1e-6?normalize(v):vec2(1.,0.); vA=min(1.,.62+s*.12); vC=mix(vec3(.010,.006,.014),uHaze,1.-exp(-max(0.,-e.z-60.)*.0007)); float w=.5+.5*sin(uT*(9.+seed.w*5.)+seed.x*60.); vR*=.55+.45*w; }`;
-const BIRD = `varying vec3 vC; varying float vA; varying vec2 vR; void main(){ vec2 q=(gl_PointCoord-.5)*2.; q.y=-q.y; float l=length(vR); vec2 d=vR/l; vec2 b=vec2(dot(q,d),dot(q,vec2(-d.y,d.x))/l); // b.x: along the flight, b.y: along the wings
+export const BIRD = `varying vec3 vC; varying float vA; varying vec2 vR; void main(){ vec2 q=(gl_PointCoord-.5)*2.; q.y=-q.y; float l=length(vR); vec2 d=vR/l; vec2 b=vec2(dot(q,d),dot(q,vec2(-d.y,d.x))/l); // b.x: along the flight, b.y: along the wings
   float wing=smoothstep(.30,.12,abs(b.x+.34*abs(b.y)-.12))*smoothstep(1.,.72,abs(b.y)), body=smoothstep(.2,.1,abs(b.y))*smoothstep(.62,.42,abs(b.x)); float a=max(wing,body)*vA; if(a<.03) discard; gl_FragColor=vec4(vC,a); }`;
 /** Flocks of starlings. flocks: [x, y, z in the world, size in metres, birds, how many of them stray (0 to 1)]; haze: colour of the far sky */
 export function storni(c, flocks, haze) {

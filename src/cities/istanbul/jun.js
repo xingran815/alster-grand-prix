@@ -19,8 +19,8 @@ export const env = { top: 0x1c74cc, mid: 0x74c4ec, hor: 0xe4f4ec, fog: 0xc0e4e4,
 export const lights = { under: UNDER };
 export const gate = { at: 'dive', until: 'rise', light: 'under', before: 1, after: 1 };
 export const road = { snow: 0, wet: 0, lines: 0 };
+export const traits = { dry: true };
 
-export const finds = [{ id: 'yunus', name: 'Good company', hint: 'Somebody swims along with you under the strait. Say hello.', text: 'Bottlenose dolphins live in the Bosphorus all year. Researchers tell them apart by the edge of the fin on their back.', src: 'https://www.cambridge.org/core/product/7BE9354246C86789C9A5E9B9E5BAC3A2/core-reader' }];
 export function lay(L) {
   const { T, add, pad, boxes, coins, star, spot, sight, mark, here } = L;
   T.road(130, 0, 0, { w: 8.5 }); T.road(80, -42, 0); T.road(60, 0, 0); mark('iskele', here()); T.flags = BRIDGE; T.leap({ ramp: 36, deg: 21, vmin: 46, g: 13, land: 90, flat: 40, fall: 0.15, dip: 3.5, drop: -2.32 });

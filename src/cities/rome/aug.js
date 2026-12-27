@@ -19,7 +19,7 @@ const PI = Math.PI, HAT = [0xf0e0b0, 0xffffff, 0xd8432e, 0x2a5a9a];
 export const env = { night: 0.9, top: 0x0a1438, mid: 0x2a2f6c, hor: 0xa8607c, fog: 0x4c3c60, dens: 0.0016, sun: [-100, 40], sunC: 0xa8b0f4, sunI: 0.6, hemi: 0.62, hs: 0x7480dc, hg: 0xa07850, exp: 1.1, cloud: 0.15, stars: 0.8, snow: 0, wind: 0.05, win: 1.7, bloom: 1.0 };
 export const road = { snow: 0, wet: 0.2, cobble: true, reflect: 0.2 };
 
-export const traits = { dry: true };
+export const traits = { dry: true, dusty: true, look: 'race' };
 
 export function lay(L) {
   const { T, add, pad, boxes, coins, star, sight, mark, here } = L;

@@ -15,6 +15,7 @@ import { balaustra, barcaccia, muro, pedana, scalinata, tenda } from './spagna.j
 import { Plan, TOWN } from './terra.js';
 import './corso.js';
 import './landmarks.js';
+import { pasquino } from './finds.js';
 import { paving } from './paving.js';
 import * as I from './kit.js';
 
@@ -22,11 +23,12 @@ const PI = Math.PI;
 
 export const env = { night: 1, top: 0x050a20, mid: 0x162050, hor: 0x5c3c50, fog: 0x34304c, dens: 0.0020, sun: [75, 42], sunC: 0xa8b4f4, sunI: 0.65, hemi: 0.62, hs: 0x7080dc, hg: 0xb07c4c, exp: 1.12, cloud: 0.2, stars: 0.8, snow: 0, wind: 0.05, win: 1.9, bloom: 1.0 };
 export const road = { snow: 0, wet: 0.35, reflect: 0.4, cobble: true };
+export const traits = { dry: true, dusty: true };
 
 export function lay(L) {
-  const { T, pad, boxes, coins, roofs, star, sight, mark, here } = L;
+  const { T, pad, boxes, coins, roofs, star, sight, spot, mark, here } = L;
   T.road(70, 0, 0, { w: 7 }); T.road(60, -42, 0); mark('navona', here()); T.road(220, 0, 0, { w: 8.5 }); T.road(80, 62, 3, { w: 7 }); T.road(120, 0, 14); T.road(95, -88, 5); T.road(60, 0, 0); mark('gradini', here()); T.leap({ ramp: 26, deg: 12, vmin: 44, g: 13, land: 90, drop: -22 }); mark('spagna', here()); T.road(40, 0, 0, { w: 7.5 }); T.road(80, 70, 0); T.road(150, 0, 0); mark('popolo', here()); T.road(60, 0, 0, { w: 9 }); mark('finish', here()); T.road(210, 0, 0, { w: 9 });
-  const q = T.marks.navona - L.base, g = T.marks.gradini - L.base, e = T.marks.spagna - L.base; coins(40, 3, -3, 5); boxes(q + 40); coins(q + 96, 5, -5, 9, 8); roofs(q + 70, -5.2, 2.5, 3.6, 13, [q + 82, q + 107, q + 132], 'stall', { kick: 0.3 }); pad(q + 250, 0, 5); coins(q + 320, 3, -3, 7); pad(g - 40, 0, 6); star(g + 60, 0, 4); boxes(e + 20); coins(e + 130, -4, 4, 8, 8); pad(e + 200, 0, 6); pad(e + 246, 0, 6); sight(q + 10, q + 200); sight(e + 220, e + 330);
+  const q = T.marks.navona - L.base, g = T.marks.gradini - L.base, e = T.marks.spagna - L.base; coins(40, 3, -3, 5); boxes(q + 40); coins(q + 96, 5, -5, 9, 8); roofs(q + 70, -5.2, 2.5, 3.6, 13, [q + 82, q + 107, q + 132], 'stall', { kick: 0.3 }); pad(q + 250, 0, 5); coins(q + 320, 3, -3, 7); pad(g - 40, 0, 6); star(g + 60, 0, 4); boxes(e + 20); coins(e + 130, -4, 4, 8, 8); pad(e + 200, 0, 6); pad(e + 246, 0, 6); sight(q + 10, q + 200); sight(e + 220, e + 330); { const s = q + 20; mark('pasquino', s); spot('pasquino', 'slow', s - 44, 38); }
 }
 
 const TRAVE = 0xb8ac98, PAVE = 0x9c9184, FLIGHTS = [[0, 27.7], [10, 27.7], [34, 22], [46, 22], [68, 17.4], [82, 17.4], [104, 12.4], [114, 12.4], [138, 8.2], [146, 8.2], [160, 6.1], [170, 6.1]]; // the steps: metres from the upper edge, height
@@ -45,6 +47,7 @@ export function build(c) {
   far.push(paved(c, Array.from({ length: 58 }, (_, i) => [[-1, 3 * i], [1, 3 * i], [1, 3 * i + 3], [-1, 3 * i + 3]].map(([x, d]) => { const e = c.mat(L - 1 + d, x * 9).elements; return [e[12], e[13], e[14], x * 9, L + d + c.s0]; })), { wet: road.wet, cobble: true })); // the Corso goes on behind the end of the race
   // ---- Piazza Navona -----------------------------------------------------------------------------
   const turn = (s, x, y, ry, k = 1) => c.mat(s, x, y, ry).clone().scale(V.set(k, k, k)), great = [c.land('agnese', turn(mid, -42.5, 0.1, PI / 2)), fiumi(c, turn(mid, -21.5, 0.16, 0.2, 1.08)), conca(c, turn(nav + 28, -21.5, 0.16, 0, 1.1), false), conca(c, turn(nav + 194, -21.5, 0.16, 0, 1.1), true)];
+  { const s = c.mark('pasquino'); c.obj(pasquino(), s, -c.hw(s) - 2.1, 0.16, 0.34); c.glow(s - 3, -c.hw(s) - 0.6, 3.4, 0xffd8a8, 1.8, 7); } // the talking statue, see finds.js
   const feast = new THREE.Group(); c.g.add(feast); mercato(c, feast, [[nav + 6, nav + 218, -1, 4.2, (s) => [[mid, 17], [nav + 28, 11], [nav + 194, 11]].some(([m, d]) => Math.abs(s - m) < d)], [nav + 4, nav + 220, 1, 4.2]]); giostra(c, feast, turn(nav + 68, -27, 0.16, 0)); c.glow(nav + 68, -27, 5, 0xffc880, 1.6, 11);
   // ---- Trinità dei Monti, the steps, Piazza di Spagna ------------------------------------------------
   great.push(c.land('trinita', P.at(-116, 537, 27.9, -1.186)), c.land('sallustio', P.at(-128.6, 531.4, 27.6, -1.186)));

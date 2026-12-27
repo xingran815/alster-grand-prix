@@ -26,7 +26,7 @@ export const road = { snow: 0, wet: 0.4, reflect: 0.45 };
 export function lay(L) {
   const { T, pad, boxes, coins, kicker, roofs, toys, mover, star, sight, mark, here } = L;
   T.road(110, 0, 0, { w: 8.5 }); T.road(90, 56, 0); T.flags = BRIDGE; T.road(150, 0, 0, { w: 8 }); mark('mendirek', here()); T.road(100, -76, 0); T.road(90, 0, 0); T.flags = 0; T.road(90, 40, 0, { w: 8.5 }); T.road(80, 0, 0);
-  const q = T.marks.mendirek - L.base; toys('banana', 70, [-3, 0]); boxes(96); coins(150, 4, -3, 6); pad(200, -4.6); roofs(216, -4.6, 3, 3.6, 14, [231, 259, 287], 'container', { kick: 0.3 }); star(312, -4.6, 5); mover(q + 30, 2, 2.4, 'crate', { r: 1.2, len: 1.2, sway: 3.4 }); coins(q + 60, -4, 4, 8, 8); kicker(q + 130, 3.6, 5, 13, 2.6, 'container'); coins(q + 150, 3.6, 3.6, 4, 7); mover(q + 190, -3, 2, 'barrel', { r: 1, len: 1, sway: 3 }); boxes(q + 215); pad(q + 290, 0, 5); sight(20, 130, 1); sight(q + 20, q + 120, -1);
+  const q = T.marks.mendirek - L.base; toys('banana', 70, [-3, 0]); boxes(96); coins(150, 4, -3, 6); pad(200, -4.6); roofs(216, -4.6, 3, 3.6, 14, [231, 259, 287], 'container', { kick: 0.3, find: 'palamut' }); star(312, -4.6, 5); mover(q + 30, 2, 2.4, 'crate', { r: 1.2, len: 1.2, sway: 3.4 }); coins(q + 60, -4, 4, 8, 8); kicker(q + 130, 3.6, 5, 13, 2.6, 'container'); coins(q + 150, 3.6, 3.6, 4, 7); mover(q + 190, -3, 2, 'barrel', { r: 1, len: 1, sway: 3 }); boxes(q + 215); pad(q + 290, 0, 5); sight(20, 130, 1); sight(q + 20, q + 120, -1);
 }
 
 const OIL = [0xf0b414, 0xe8641c], SHIRTS = [0xf0ece0, 0x3a5a7a, 0x2a3a4a, 0xa84a3a, 0xf0b414], CLOTHES = [0xe8e0d0, 0x3a5a7a, 0xa84a3a, 0x7a8a5a, 0xd8a050, 0x4a4a58, 0xc8c0b0, 0x8a3a4a], SEAMEN = [16, 18, 10, 8]; // dungarees of the fishermen, their shirts, the bodies that wear them

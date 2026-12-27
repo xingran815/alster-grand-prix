@@ -7,6 +7,7 @@ import { planes } from './planes.js';
 import { shore } from './far.js';
 import { frame, hem, lamp, level, milky, quay, rise, sea, slope, trail, bench, walkers, MILK } from './land.js';
 import { ices, melons } from './stalls.js';
+import { leaner } from './finds.js';
 import { cart, fleet, stick, vapur } from './kit.js';
 import { EDGE, divers, dog, heat, kites, oldCity, steps, wisteria } from './salacak.js';
 
@@ -14,12 +15,14 @@ const PI = Math.PI, SEA = -2.2;
 
 export const env = { top: 0x3a88d4, mid: 0xb4d8ec, hor: 0xffe4a8, fog: 0xf4dcaa, dens: 0.0016, sun: [-75, 20], sunC: 0xffe8b8, sunI: 6.2, hemi: 1.0, hs: 0xcce4f8, hg: 0xe4c890, exp: 1.05, cloud: 0, snow: 0, wind: 0, win: 0.1, bloom: 0.9, heat: 2.0 };
 export const road = { snow: 0, wet: 0, lines: 0 };
+export const traits = { dry: true, dusty: true };
 
+const KEDI = 405; // the cat of bronze at the kerb
 export function lay(L) {
-  const { T, add, pad, boxes, coins, toys, star, zone, sight, mark } = L;
+  const { T, add, pad, boxes, coins, toys, star, spot, zone, sight, mark } = L;
   T.road(140, 0, 0, { w: 8.5 }); T.road(110, -50, 0); T.road(130, 0, 0); mark('kiz', T.len - L.base - 80); T.road(100, 40, 0); T.road(100, 0, 0); T.road(70, -30, 0);
   for (const [s, x, w] of [[90, 3.6, 3.4], [214, -3.4, 3.4], [420, 3.4, 3.4], [530, -3.4, 3.4]]) add('spray', s, x, { w }); for (const [s, x, w, l] of [[126, -3.2, 3.6, 13], [330, 3.4, 3.4, 14], [500, -3, 3.8, 14]]) add('tar', s, x, { w, l }); toys('ball', 180, [4, 6]); toys('ball', 380, [-5.6, -4]);
-  coins(40, -4, 3, 6); boxes(160); pad(290, 0, 5); coins(250, -2, 4, 7, 8); star(306, -5.6); coins(440, -4, 2, 7); boxes(556); pad(590, 0, 5); zone(8, 620, 'heat'); sight(60, 480, -1);
+  coins(40, -4, 3, 6); boxes(160); pad(290, 0, 5); coins(250, -2, 4, 7, 8); star(306, -5.6); coins(440, -4, 2, 7); boxes(556); pad(590, 0, 5); zone(8, 620, 'heat'); sight(60, 480, -1); spot('kedi', 'slow', KEDI - 26, 48);
 }
 
 export function build(c) {
@@ -49,7 +52,7 @@ export function build(c) {
   const seller = (s, sd, off, fn, n = 5) => { const x = sd * (c.hw(s) + off); fn(c.at(s, x, 0.15, -sd * PI / 2), r); c.crowd.add(c.mat(s, x + sd * 1.0, 0.15, -sd * PI / 2), 0xf4f0e8, 0x8a1c24, 0.1, -1, { calm: 'wave', loud: 'wave', summer: true }); for (let i = 0; i < n * Q.crowd; i++) { const k = r() < 0.4 ? 0.68 : 1; c.crowd.add(c.mat(s + r.range(-2, 2), x - sd * r.range(1.7, 2.6), 0.15, sd * PI / 2 + r.range(-0.4, 0.4)).scale(new THREE.Vector3(k, k, k)), r.pick(SUM), r.pick(SUM), 0, -1, { calm: 'talk', loud: 'talk', summer: true }); } };
   for (const s of [64, 236, 452]) { seller(s, 1, 4.2, ices, 7); stick(c.at(s, c.hw(s) + 5, 0.15, -PI / 2), 'metal', [0.3, 1.25, 0.2], [0.75, 2.15, 1.9], 0.035, 0xc8ccd0, 0.035, 6); c.b.ball('gloss', 0.77, 2.2, 1.98, 0.12, 0xf8e4ea, 1, 1.2, 9).cone('two', 0.77, 2.12, 1.98, 0.08, -0.24, 0xd8a058, 8); } for (const s of [38, 196, 372, 548]) seller(s, 1, 4.4, melons, 3); for (const s of [152, 346, 512]) seller(s, 1, 4.2, samovar, 4); seller(570, -1, 3.6, (b) => cart(b, 0), 3);
   for (let s = 24; s < L - 12; s += r.range(9, 14)) { if (s > 254 && s < 338) continue; parasol(c.at(s, c.hw(s) + 7.8, 0.12), 0, 0, r.pick([0xd8442c, 0x1f8f9a, 0xe8a828, 0xf0ece0])); for (let k = 0; k < 3; k++) if (r() < 0.75) c.crowd.add(c.mat(s + Math.sin(k * 2.1) * 1.1, c.hw(s) + 7.8 + Math.cos(k * 2.1) * 1.1, 0.1, Math.atan2(-Math.cos(k * 2.1), Math.sin(k * 2.1)) + PI), r.pick(SUM), 0xf0e4c0, 0, -1, { calm: 'sit', loud: 'sit', summer: true, low: true }); }
-  for (const sd of [-1, 1]) { walkers(c, 4, L - 8, sd, 2.2, 0.2, 1.8, SUM); c.people(4, L - 6, sd, 1.0, 1.4, 0.24, { ...crowd, amp: 0.7 }); }
+  leaner(c.at(KEDI, c.hw(KEDI) + 1.25, 0.12, -PI / 2)); for (const sd of [-1, 1]) { walkers(c, 4, L - 8, sd, 2.2, 0.2, 1.8, SUM); for (const [a, b] of sd < 0 ? [[4, L - 6]] : [[4, KEDI - 3.5], [KEDI + 3.5, L - 6]]) c.people(a, b, sd, 1.0, 1.4, 0.24, { ...crowd, amp: 0.7 }); }
   heat(c); c.anims.push((t, dt, s) => { c.g.visible = s > c.mark('rise') - 6; }); // nobody sees the shore from under water
 }
 // Tea from a tall brass urn on a cloth, with rows of small glasses

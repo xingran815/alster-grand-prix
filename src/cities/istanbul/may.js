@@ -15,6 +15,7 @@ const PI = Math.PI, SEA = -2.2, TQ = 0x0fa3a6, AM = 0xf29a1a, COATS = [TQ, AM, 0
 
 export const env = { night: 0.8, top: 0x0c1c50, mid: 0x3a4c94, hor: 0xe08870, fog: 0x64587c, dens: 0.0012, sun: [-110, 30], sunC: 0xb4b8f4, sunI: 0.8, hemi: 0.75, hs: 0x8898e4, hg: 0x987060, exp: 1.08, cloud: 0.35, stars: 0.3, snow: 0, wind: 0.05, win: 1.6, bloom: 0.95 };
 export const road = { snow: 0, wet: 0.15, reflect: 0.1 };
+export const traits = { dry: true, look: 'race' };
 
 export function lay(L) {
   const { T, add, pad, boxes, coins, kicker, star, sight, mark, here } = L;

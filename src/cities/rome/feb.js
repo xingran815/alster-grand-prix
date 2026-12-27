@@ -8,6 +8,7 @@ import { clamp, lerp, smooth } from '../../util.js';
 import { grove } from './land.js';
 import { Plan, TOWN } from './terra.js';
 import { arrows, ducks, lakeMaterial, pedalo, tape, umbrellas } from './circo.js';
+import { bocca } from './finds.js';
 import { paving } from './paving.js';
 import { veil } from './apart.js';
 import * as I from './kit.js';
@@ -16,11 +17,12 @@ const { WET, FLOOD } = F, PI = Math.PI;
 
 export const env = { top: 0x56687e, mid: 0x8e9cac, hor: 0xd8d8d2, fog: 0xb4bcc0, dens: 0.0030, sun: [-40, 50], sunC: 0xf4ecdc, sunI: 1.7, hemi: 1.15, hs: 0xb8c8d8, hg: 0x8a8672, exp: 1.0, cloud: 1, rain: 0.5, snow: 0, wind: 0.5, win: 0.9, bloom: 0.5 };
 export const road = { snow: 0, wet: 1, reflect: 0.9, lines: 0 };
+export const traits = { dry: true };
 
 export function lay(L) {
-  const { T, pad, boxes, coins, kicker, mover, star, sight, mark, here } = L;
+  const { T, pad, boxes, coins, kicker, mover, star, sight, spot, mark, here } = L;
   T.road(90, 24, -3, { w: 9 }); T.flags = FLOOD; mark('lago', here()); T.road(215, 0, -1); T.road(96, -172, 0, { bank: 0, ease: 0.107 }); T.road(150, 0, 1); T.flags = WET; mark('riva', here()); T.road(95, 82, 4); T.flags = 0; T.road(60, 0, 0);
-  const q = T.marks.lago - L.base, z = T.marks.riva - L.base; pad(q - 26, 0, 6); coins(q + 24, -5, 5, 8, 9); boxes(q + 118, [-6, -2, 2, 6]); kicker(q + 160, -4, 5.4, 13, 2.6, 'stall'); star(q + 183, -4, 4.4); coins(q + 236, 3, 3, 7, 8); coins(z - 120, -4, 4, 8, 9); mover(z - 70, 2, 2, 'barrel', { r: 1, len: 1, sway: 4 }); pad(z + 20, 0, 5); sight(q + 30, q + 200, 1);
+  const q = T.marks.lago - L.base, z = T.marks.riva - L.base; pad(q - 26, 0, 6); coins(q + 24, -5, 5, 8, 9); boxes(q + 118, [-6, -2, 2, 6]); kicker(q + 160, -4, 5.4, 13, 2.6, 'stall'); star(q + 183, -4, 4.4); coins(q + 236, 3, 3, 7, 8); coins(z - 120, -4, 4, 8, 9); mover(z - 70, 2, 2, 'barrel', { r: 1, len: 1, sway: 4 }); pad(z + 20, 0, 5); sight(q + 30, q + 200, 1); { const s = here() - 14; mark('bocca', s); spot('bocca', 'slow', s - 44, 38); }
 }
 
 // The field lies along a line of its own: u metres along it, away from the start, v metres to the right, where the Palatine is
@@ -58,6 +60,7 @@ export function build(c) {
   const bank = (u0, u1, v0, v1, n, turn) => { for (let i = 0; i < n * Q.crowd; i++) { const u = r.range(u0, u1), v = r.range(v0, v1), [X, f] = xy(u, v), q = P.near(X, f); if (q.d > q.hw + 3.4) for (let k = r() < 0.5 ? 2 : 1; k > 0; k--) man(ground(u + k * 0.75, v + r() * 0.4, 0, turn + r.range(-0.5, 0.5)), r() < 0.5 ? {} : { kind: r.pick(['idle', 'talk']) }); } }; bank(-70, 150, 58, 74, 70, -PI / 2); bank(-20, 160, -76, -60, 70, PI / 2); bank(-70, 70, -7, 7, 14, 0); for (const [a, b, sd] of [[4, 60, 1], [4, 60, -1], [318, 408, 1], [L - 90, L - 6, 1], [L - 60, L - 6, -1]]) for (let s = a; s < b; s += r.range(2, 6) / Q.crowd) man(c.mat(s, sd * (c.hw(s) + (s > 300 && s < 420 ? 4.6 : 3) + r() * 1.6), s > 62 && s < L - 48 ? 0 : 0.16, sd > 0 ? -PI / 2 : PI / 2));
   umbrellas(c, held, [0xe03a30, 0xf4c430, 0x2a7ac0, 0x2a9a6a, 0xf0f0ea, 0x26282e, 0xd84a90, 0xf08030, 0x7a4aa0]);
   // Two in a paddle boat, one more tied to the spina, ducks and gulls on the new lake
+  { const s = c.mark('bocca'); c.obj(bocca(), s, c.hw(s) + 1.9, 0.14, -0.34); } // the marble mask by the church, see finds.js
   const level = (u, v) => P.near(...xy(u, v)).y - 0.03; for (const [u, v, t, col] of [[34, 22, 2.5, 0xe8442a], [112, 4, 0.7, 0xf0b820], [-10, -21, -0.6, 0x2a8ac0]]) { const m = put(u, v, level(u, v), t).clone(); pedalo(c.b.at(m), col); if (col !== 0x2a8ac0) for (const x of [-0.42, 0.42]) c.crowd.add(m.clone().multiply(new THREE.Matrix4().makeRotationY(PI).setPosition(x, 0.14, 0.42)), r.pick(COAT), r.pick(COAT), 0, -1, { calm: 'sit', loud: 'sit', low: true }); }
   ducks(c, [[-40, 22, 7], [8, 20, 6], [66, 22, 7], [124, 26, 6], [104, -24, 7], [40, -20, 6], [-34, -21, 6], [30, 52, 4], [20, -53, 4]].map(([u, v, q]) => { const e = put(u, v, level(u, v)).elements; return [e[12], e[13], e[14], q]; }), lv ? 6 : 3); for (let i = 0; i < 22; i++) { const u = r.range(-70, 120), v = r.pick([-1, 1]) * r.range(17, 24); c.prop('gull', put(u, v, level(u, v) - 0.05, r() * 6)); } gulls(c, 10, 200, -30, 14); gulls(c, 8, 420, 20, 17);
 }

@@ -24,6 +24,7 @@ const { BRIDGE } = F, PI = Math.PI, SEA = -2.2;
 
 export const env = { top: 0x1660c0, mid: 0x64acec, hor: 0xe8f0f0, fog: 0xc4dce8, dens: 0.0006, sun: [100, 36], sunC: 0xfff0d0, sunI: 6.0, hemi: 0.85, hs: 0xa8d0fa, hg: 0xa8b0a0, exp: 0.97, cloud: 0.3, snow: 0, wind: 0.1, win: 0.1, bloom: 0.45 };
 export const road = { snow: 0, wet: 0, lines: 0 };
+export const traits = { dry: true, dusty: true };
 
 export function lay(L) {
   const { T, add, pad, boxes, coins, star, sight, mark, here } = L;
