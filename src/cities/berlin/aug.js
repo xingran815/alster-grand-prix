@@ -2,7 +2,7 @@
 import * as THREE from '../../../vendor/three.module.min.js';
 import { U, Q } from '../../gfx.js';
 import { boat, candelabra } from '../paris/kit.js';
-import { watchers, tree } from './kit.js';
+import { watchers, tree, thrift } from './kit.js';
 import { LINDEN } from './houses.js';
 import { skyBeams, NEON } from './lights.js';
 import { clear, glowAt } from './jul.js';
@@ -20,7 +20,7 @@ export default {
   },
   build(c) {
     const r = c.r, L = c.len, b = c.b, gap = c.T.gaps.find((q) => q.s0 >= c.s0 && q.s0 < c.sec.s1), lip = gap.s0 - c.s0, g1 = gap.s1 - c.s0, u = c.mark('ufer'), M4 = () => new THREE.Matrix4(), base = c.mat(IN, 0, 0).clone(), loc = (x, f, y = 0, ry = 0) => base.clone().multiply(M4().makeRotationY(ry).setPosition(x, y, -f));
-    c.water(WL, 0x0c2048, { reflect: 1, max: 3 }); c.mirrorBare = true;
+    c.water(WL, 0x0c2048, { reflect: 1, max: 3 }); c.mirrorBare = true; thrift(c);
     // ---- Land: the street before the bridge, the garden on the island, the far bank
     const slab = (x0, x1, f0, f1) => { b.at(loc((x0 + x1) / 2, (f0 + f1) / 2)); b.box('walk', 0, WL - 1, 0, x1 - x0, -WL + 0.95, f1 - f0, 0xf0e8dc); b.box('plain', 0, WL - 1, 0, x1 - x0 + 0.5, -WL + 0.8, f1 - f0 + 0.5, 0xa89a88); };
     slab(-190, 190, -IN - 60, -IN + B0); slab(-150, 124, -IN + B1, 190); slab(120, 168, -IN + B1, 34); c.kerb(-2, B0, 0, 30); c.kerb(B1, lip - 40, 0, 6); c.both('glow', lip - 44, lip, [[0.02, 0.05], [0.12, 0.3], [0.3, 0.3], [0.36, 0.05]], 0x3a8aff, { frame: true, step: 2, k: 1.5 }); for (let s = lip - 42, i = 0; s < lip + 1; s += 7, i++) for (const e of [-1, 1]) { c.at(s, e * (c.hw(s) + 0.9), 0); b.box('metal', 0, -0.5, 0, 0.14, 3.6, 0.14, 0x2a3040); b.ball('glow', 0, 3.4, 0, 0.36, NEON[(i * 2) % 7], 2, 1.2, 9); b.light(0, 3.4, 0, 2.6, NEON[(i * 2) % 7], 1); c.glow(s, e * c.hw(s), 2.5, NEON[(i * 2) % 7], 3.4, 9); } c.deck(B0, B1); c.both('plain', B0, B1, [[0, 0.02], [0.02, 0.16], [3, 0.18], [3.05, 1.1], [3.3, 1.15], [3.5, 1.1], [3.5, -1.4]], 0xc8bca8, { step: 4 });

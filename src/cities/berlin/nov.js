@@ -4,7 +4,7 @@ import { Q, Batch } from '../../gfx.js';
 import { crown } from '../../props.js';
 import { confetti } from '../../kit.js';
 import { candelabra } from '../paris/kit.js';
-import { watchers } from './kit.js';
+import { watchers, thrift } from './kit.js';
 import { mist } from './b1-kit.js';
 import { wall, hang, tram, train, SPAN, HALF } from './b2-wall.js';
 
@@ -21,7 +21,7 @@ export default {
     coins(24, 3, 4, 6, 9); boxes(100); coins(150, 4, -4, 7, 9); pad(270, 0, 5); star(A + 90, 4.4); coins(A + 20, 3, 3, 6, 9); pad(Z + 14, 0, 6); kicker(Z + 44, 0, 7, 14, 2.6, 'stage'); coins(Z + 64, 0, 0, 4, 7); boxes(Z + 128); coins(Z + 200, -4, 4, 7, 9); pad(Z + 268, 0, 5); sight(0, 200); sight(A - 30, Z);
   },
   build(c) {
-    const r = c.r, L = c.len, b = c.b, small = new Batch(), M4 = () => new THREE.Matrix4(), G = (s, x, y = 0, ry = 0) => c.mat(s, x, y, ry).clone(); c.mirrorY = c.T.at(c.s0 + 10, {}).p[1] - 0.02; c.mirrorBare = true;
+    const r = c.r, L = c.len, b = c.b, small = new Batch(), M4 = () => new THREE.Matrix4(), G = (s, x, y = 0, ry = 0) => c.mat(s, x, y, ry).clone(); c.mirrorY = c.T.at(c.s0 + 10, {}).p[1] - 0.02; c.mirrorBare = true; thrift(c);
     // ---- Ground on both sides, the railway cutting between
     c.kerb(-2, A, 0, 7); c.both('walk', -2, A, [[6.8, 0.2], [14, 0.2]], 0xffffff, { step: 4 }); c.both('lawn', -2, A, [[13.8, 0.2], [30, 0.3], [70, 0.6], [150, 1.2]], 0x7a7a48, { step: 6 }); c.kerb(Z, L, 0, 40); const mid = G((A + Z) / 2, 0), W = Z - A; b.at(mid); b.box('plain', 0, -9.2, 0, 420, 0.6, W + 60, 0x4a4640); for (const e of [-1, 1]) { b.box('plain', 0, -9, e * (W / 2 + 0.4), 420, 8.88, 0.8, 0x7a746c); for (let i = -20; i <= 20; i++) b.box('plain', i * 10, -9, e * (W / 2 - 0.1), 1, 9, 0.5, 0x8a847a); }
     for (let k = 0; k < 7; k++) { const z = -W / 2 + 22 + k * ((W - 44) / 6); for (const e of [-0.72, 0.72]) b.box('metal', 0, -8.55, z + e, 420, 0.16, 0.08, 0xb0a89c); for (let i = -80; i <= 80; i++) b.box('plain', i * 2.6, -8.66, z, 0.26, 0.12, 2.5, 0x5a5248); if (k % 2 === 0) for (const x of [-60, 60]) { b.box('metal', x, -8.6, z + 6, 0.24, 7, 0.24, 0x5a6a68); b.light(x, -1.9, z + 6, 2.6, k % 4 ? 0x60ff90 : 0xff5040, 1); } } for (const [k, n, v] of [[1, 6, 13], [3, 8, -9], [5, 6, 11]]) train(c, mid.clone().multiply(M4().setPosition(0, -8.55, -W / 2 + 22 + k * ((W - 44) / 6))), n, v, 260);
@@ -43,7 +43,7 @@ export default {
     for (const e of [-1, 1]) c.street(-2, A - 12, e, 27, { kinds: e < 0 ? OLD : OLD2, xmas: false });
     // ---- Trees that lose their leaves; leaves lie on the wet ground
     const gold = (s, x, h) => { b.at(G(s, x, 0.2)); b.cyl('plain', 0, 0, 0, 0.24, 0.13, h * 0.62, 0x2e2824, 7); crown(b, h, r, 0.64, 0.32, LEAF, 130); }; for (let s = 6; s < A - 8; s += 15) { gold(s, c.hw(s) + r.range(12, 14), r.range(9, 12)); if (s > 90) gold(s + 7, -(c.hw(s) + r.range(13, 15)), r.range(9, 12)); } for (let s = 14; s < A - 6; s += 26) candelabra(c, s, c.hw(s) + 2.6, 0.15, { h: 4.6 });
-    for (let i = 0; i < 1500; i++) { const s = r() * L, x = (r() < 0.5 ? -1 : 1) * (c.hw(s) - 2.6 + r() ** 0.8 * 7); if (s > A - 2 && s < Z + 2 && (x < -7 || x > 8)) continue; small.at(G(s, x, Math.abs(x) > c.hw(s) ? 0.19 : 0.012, r() * 6)); small.box('two', 0, 0, 0, r.range(0.14, 0.3), 0.004, r.range(0.12, 0.22), r.pick(LEAF), 0, r.range(0.7, 1.1)); } confetti(c, 0, A - 10, 150, LEAF); confetti(c, Z + 10, L - 10, 130, LEAF);
+    for (let i = 0; i < 1500; i++) { const s = r() * L, x = (r() < 0.5 ? -1 : 1) * (c.hw(s) - 2.6 + r() ** 0.8 * 7); if (s > A - 2 && s < Z + 2 && (x < -7 || x > 8)) continue; small.at(G(s, x, Math.abs(x) > c.hw(s) ? 0.19 : 0.012, r() * 6)); small.box('plain', 0, 0, 0, r.range(0.14, 0.3), 0.004, r.range(0.12, 0.22), r.pick(LEAF), 0, r.range(0.7, 1.1)); } confetti(c, 0, A - 10, 150, LEAF); confetti(c, Z + 10, L - 10, 130, LEAF);
     const low = small.build(new THREE.Group(), false); c.g.add(low); c.unmirrored.push(low); // small things on the ground cost nothing twice
     // ---- Behind the bridge: a street of old houses
     watchers(c, Z + 4, R1 + 10, -1, 5.4, 3, 90, L, { summer: false, coats: COATS, hats: HATS, phones: 0.1 }); for (const e of [-1, 1]) { c.street(Z + 6, L + 2, e, e < 0 ? 13 : 11, { kinds: e < 0 ? OLD2 : OLD, xmas: false }); watchers(c, e < 0 ? R1 + 12 : Z + 4, L - 3, e, 1.4, 3.6, e < 0 ? 150 : 260, L, { summer: false, coats: COATS, hats: HATS, phones: 0.1 }); for (let s = Z + 16; s < L - 6; s += 16) { if (e < 0 && s < R1 + 6) continue; gold(s, e * (c.hw(s) + 7), r.range(8, 10)); candelabra(c, s + 8, e * (c.hw(s) + 2.6), 0.15, { h: 4.6 }); } } for (let s = Z + 12; s < L; s += 14) for (const e of [-1, 1]) c.glow(s, e * (c.hw(s) + 2), 3, 0xffb060, 1.3, 8);

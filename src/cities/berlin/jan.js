@@ -2,7 +2,7 @@
 import * as THREE from '../../../vendor/three.module.min.js';
 import * as P from '../../props.js';
 import { stroll, COATS, HATS } from '../../kit.js';
-import { watchers, gaslamp, mast } from './kit.js';
+import { watchers, gaslamp, mast, thrift } from './kit.js';
 import { LINDEN } from './houses.js';
 import { skyBeams } from './lights.js';
 import { coach, icicles, walkers, hat } from './b1-kit.js';
@@ -22,7 +22,7 @@ export default {
     T.road(112, 0, 0, { w: 8.5 }); T.road(82, -34, 0); T.road(108, 0, 0); T.road(82, 34, 0); T.road(100, 0, 0, { w: 7.5 }); T.road(200, 0, 0); T.road(62, 22, 0, { bank: 0 }); T.road(62, -22, 0, { bank: 0 });
     mark('platz', PLATZ); boxes(128); coins(66, -3, 3, 6, 7); coins(168, 4, 2, 5, 7); pad(222, -3); kicker(250, -3, 5, 12, 2.2); star(276, -3, 4.2); coins(300, -3, 3, 5, 8); boxes(PLATZ + 30); coins(PLATZ + 70, 0, 0, 7, 9); sight(PLATZ + 30, MID + 20); pad(MID - 28, 0, 5); coins(MID + 10, 3, -3, 6, 8); boxes(MID + 96);
   },
-  build(c) { morning(c); platz(c); },
+  build(c) { morning(c); platz(c); thrift(c, ['two', 'walk', 'lawn', 'snow', 'stone']); },
 };
 // ---- The morning: trams that cannot move, ice on every wire, men with hammers on lifting trucks
 function morning(c) {

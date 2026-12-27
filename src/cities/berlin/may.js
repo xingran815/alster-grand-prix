@@ -26,7 +26,7 @@ export default {
   build(c) {
     const r = c.r, L = c.len, hw = (s) => c.hw(s), lap = c.mark('lap'), out = c.mark('out'), al = c.mark('allee');
     const span = (a, b, fn) => { const n = c.g.children.length; fn(); const l = c.g.children.slice(n); c.anims.push((t, dt, s) => { const on = s > a && s < b; for (const o of l) o.visible = on; }); };
-    span(-1e3, al + 40, () => { stadion(c, 0, MID); confetti(c, lap + 10, out - 10, 1500, [0x1a5ad0, 0xffffff, 0xd8262c, 0xffd040, 0xffffff]); });
+    span(-1e3, al - 40, () => { stadion(c, 0, MID); confetti(c, lap + 10, out - 10, 1500, [0x1a5ad0, 0xffffff, 0xd8262c, 0xffd040, 0xffffff]); });
     // ---- the way in and out: pale slabs, walls, people with flags
     c.both('stone', -1, 100, [[-0.03, -0.03], [0, 0.12], [0.3, 0.14], [0.31, 0.1]], 0xd8ccb0, { step: 2 }); c.both('walk', -1, 104, [[0.3, 0.12], [9, 0.12]], 0xf0e2c4, { step: 4 }); c.strip('lawn', -1, 100, 1, [[9, 0.12], [22, 0.2], [80, 0.2]], 0xa8c070, { step: 5 }); c.strip('lawn', -1, 100, -1, [[9, 0.12], [14, 0.1]], 0xa8c070, { step: 5 });
     c.strip('walk', 100, lap + 4, 1, [[0, 0.03], [16, 0.03]], 0xe4d6b8, { step: 3 }); c.strip('walk', 100, lap + 4, -1, [[0, 0.03], [10, 0.03]], 0xe4d6b8, { step: 3 }); c.strip('walk', out - 4, out + 52, 1, [[0, 0.03], [16, 0.03]], 0xe4d6b8, { step: 3 }); c.strip('walk', out - 4, out + 52, -1, [[0, 0.03], [10, 0.03]], 0xe4d6b8, { step: 3 });

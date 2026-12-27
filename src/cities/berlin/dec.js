@@ -4,6 +4,7 @@ import { Q } from '../../gfx.js';
 import { fir, bare, snowman, FAIRY } from '../../props.js';
 import { fireworks, carousel, pyramid } from '../../kit.js';
 import { candelabra } from '../paris/kit.js';
+import { thrift } from './kit.js';
 import { LINDEN } from './houses.js';
 import { glowAt } from './jul.js';
 import { tents, gate, star as glowStar } from './b2-market.js';
@@ -21,7 +22,7 @@ export default {
     coins(26, -3, 4, 7, 9); boxes(92); coins(122, 4, -4, 8, 9); pad(236, 0, 6); kicker(262, 0, 8, 13, 2.3, 'snow'); star(281, 0, 6.4); coins(330, 0, -4, 7, 9); boxes(410); coins(446, 4, 3, 7, 9); pad(520, 0, 6); sight(MA - 40, FI - 10);
   },
   build(c) {
-    const r = c.r, L = c.len, b = c.b, M4 = () => new THREE.Matrix4(), base = c.mat(FI, 0, 0).clone(), loc = (x, f, y = 0, ry = 0) => base.clone().multiply(M4().makeRotationY(ry).setPosition(x, y, FI - f)), G = (s, x, y = 0, ry = 0) => c.mat(s, x, y, ry).clone(); c.mirrorY = c.T.at(c.s0 + 10, {}).p[1] - 0.02; c.mirrorBare = true;
+    const r = c.r, L = c.len, b = c.b, M4 = () => new THREE.Matrix4(), base = c.mat(FI, 0, 0).clone(), loc = (x, f, y = 0, ry = 0) => base.clone().multiply(M4().makeRotationY(ry).setPosition(x, y, FI - f)), G = (s, x, y = 0, ry = 0) => c.mat(s, x, y, ry).clone(); c.mirrorY = c.T.at(c.s0 + 10, {}).p[1] - 0.02; c.mirrorBare = true; thrift(c);
     // ---- Snow, kerbs, the ground of the square
     c.snowGround(-2, L, 0, 90, { y: -0.1 }); c.kerb(-2, L, 0, 9); b.at(loc(0, FI + 160)); b.box('snow', 0, -0.36, 0, 300, 0.3, 330, 0xffffff); for (const e of [-1, 1]) c.fence(2, L - 6, e);
     // ---- The three stars of the square
