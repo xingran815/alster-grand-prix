@@ -3,7 +3,7 @@ import * as THREE from '../../../vendor/three.module.min.js';
 import { Batch } from '../../gfx.js';
 import { TAU, lerp } from '../../util.js';
 import { LAND, addHouse, CLINKER, BRICK, STUCCO, ASHLAR, CONC, METAL, SKIN, PAINT, ORN, GRANITE, SLATE, CORN, BAND, LEDGE, SCROLL_, glass, win, cornice, door, clockFace, CLOCK_W, pairs, along } from './kit.js';
-import { limb } from './figures.js';
+import { limb } from '../../figures.js';
 import { tower, quad, ring } from './b1-kit.js';
 
 // The television tower: a shaft of concrete that grows out of the ground, a ball of steel scales with two rows of windows, a mast in red and white. Drawn at three fifths of its height; the halls at its foot keep their size.

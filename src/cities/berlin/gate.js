@@ -2,7 +2,7 @@
 // Real measures but one: the passage in the middle is a good metre wider, for the karts. It faces the square, +z.
 import { LAND, STUCCO, ASHLAR, PAINT, ORN, GLOW, SLATE, METAL, GRANITE, LEDGE, SCROLL_, WREATH_, along, pairs } from './kit.js';
 import { TAU, lerp } from '../../util.js';
-import { limb, horse, robed, wing } from './figures.js';
+import { limb, horse, robed, wing } from '../../figures.js';
 
 const S1 = [STUCCO, 0xf0dcb2], S2 = [ASHLAR, 0xeed8ae], S3 = [STUCCO, 0xd8c298], CU = [PAINT, 0x5f9a80], CU2 = [PAINT, 0x3f7660], AU = [METAL, 0xe0b040];
 const WALLS = [-15.5, -9.9, -4.3, 4.3, 9.9, 15.5], HC = 13.6; // middle lines of the six cross walls, height of the columns

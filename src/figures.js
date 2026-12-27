@@ -1,5 +1,5 @@
-// Bronze and stone figures for the monuments of Berlin: bodies drawn as rings along a line. Front is +z, feet on y = 0.
-import { TAU, lerp } from '../../util.js';
+// Bronze and stone figures for monuments: bodies drawn as rings along a line. Front is +z, feet on y = 0.
+import { TAU, lerp } from './util.js';
 
 const nrm = (a) => { const l = Math.hypot(...a) || 1; return a.map((q) => q / l); }, X = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 /** A smooth body through rings [x, y, z, a, b]: a is the half width along `side`, b the half width across it. */

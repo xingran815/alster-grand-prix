@@ -1,6 +1,6 @@
 // Sacré-Cœur on its hill and Notre-Dame with its new spire. Front is +z, the origin lies on the ground in the middle of the front.
 import { LAND, ASHLAR, SLATE, METAL, ORN, GLOW, GOLD, RAIL, ROSE, CORBEL, BAND, LEDGE, CORN, arcPts, win, glass, four, pairs, ridge } from './kit.js';
-import { limb, horse, robed } from '../berlin/figures.js';
+import { limb, horse, robed } from '../../figures.js';
 import { TAU, lerp } from '../../util.js';
 
 const near = (g) => g.lod < 2, half = Math.PI / 2;

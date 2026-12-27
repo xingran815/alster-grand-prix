@@ -1,7 +1,7 @@
 // Gendarmenmarkt: the concert house on its wide stairs, and the two towers with columns and a dome that stand on either side of it. July and December both use them.
 import { LAND, STUCCO, ASHLAR, PAINT, ORN, GLOW, METAL, GRANITE, LEDGE, BAND, CORN, SCROLL_, WREATH_, win, door, pairs } from './kit.js';
 import { TAU, lerp } from '../../util.js';
-import { limb, horse, robed, wing } from './figures.js';
+import { limb, horse, robed, wing } from '../../figures.js';
 
 const ST = [ASHLAR, 0xf2dfba], TR = [STUCCO, 0xf6e6c6], SH = [STUCCO, 0xd6c29a], CU = [PAINT, 0x5a8c78], AU = [METAL, 0xe8b440], ROOF = [METAL, 0x82928e], FEST_ = [0, 1 - 382.5 / 2048, 1, 1 - 257.5 / 2048];
 /** Draws fn k times as large about the origin of the present frame. */

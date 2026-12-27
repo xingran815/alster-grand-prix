@@ -1,7 +1,7 @@
 // The old airport: one long bent building of pale stone with a roof that reaches out over the apron, a radar tower, an old propeller aeroplane.
 import { LAND, STUCCO, ASHLAR, PAINT, GLOW, METAL, CONC, LEDGE, glass } from './kit.js';
 import { TAU, lerp } from '../../util.js';
-import { limb } from './figures.js';
+import { limb } from '../../figures.js';
 
 const ST = [ASHLAR, 0xe6dcc4], TR = [STUCCO, 0xf0e8d4], STEEL = [METAL, 0x8a9498];
 LAND.flughafen = { lod: [190, 460], flood: [0, 0, 0, 30], make: (g) => {

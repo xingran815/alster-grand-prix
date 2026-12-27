@@ -1,7 +1,7 @@
 // Museum Island: the long hall of columns, the cathedral with its great dome, the round museum at the tip, figures for the bridge, and the television tower far behind.
 import { LAND, STUCCO, ASHLAR, PAINT, ORN, GLOW, METAL, GRANITE, LEDGE, BAND, CORN, SCROLL_, WREATH_, win, pairs } from './kit.js';
 import { TAU, lerp } from '../../util.js';
-import { horse, robed, wing } from './figures.js';
+import { horse, robed, wing } from '../../figures.js';
 import { pillar } from './b2-gendarmenmarkt.js';
 
 const ST = [ASHLAR, 0xe6d8bc], TR = [STUCCO, 0xeee0c4], SH = [STUCCO, 0xc8b896], DK = [ASHLAR, 0xd0c2a6], CU = [PAINT, 0x5aa08a], CU2 = [PAINT, 0x3f7c6a], AU = [METAL, 0xf0c050], FEST_ = [0, 1 - 382.5 / 2048, 1, 1 - 257.5 / 2048];
