@@ -30,7 +30,7 @@ export function watchers(c, a, b, side, off, depth, n, to, o = {}) {
   for (let i = 0; i < n; i++) {
     const s = a + ((i + r()) / n) * (b - a), row = (o.even ? r() : r() * r()) * depth, x = side * ((o.abs ? 0 : c.hw(s)) + off + row), m = c.mat(s, x, o.y || 0, 0, o.abs).clone(); P.setFromMatrixPosition(m); const front = row < 1.2 && r() < 0.7, yaw = front ? Math.atan2(-side * c.dir(s).z * -1, 0) : 0; void yaw;
     if (front) m.copy(c.mat(s, x, o.y || 0, (side > 0 ? -1 : 1) * Math.PI / 2 + r.range(-0.5, 0.5), o.abs)); else { const e = m.elements, t = Math.atan2(Z[12] - P.x, Z[14] - P.z) + r.range(-0.45, 0.45); e.set?.(e); m.makeRotationY(t).setPosition(P); }
-    const k = r.range(0.88, 1.08) * (r() < 0.12 ? 0.72 : 1); m.scale(S.set(k, k, k)); const calm = r() < 0.5; c.crowd.add(m, r.pick(o.coats || SUM), r.pick([0xf0ece0, 0x2f5a8a, 0x222222, 0xc8322a]), o.amp ?? (calm ? 0.1 : r() < 0.4 ? 1.4 : 0.9), -1, { summer: true });
+    const k = r.range(0.88, 1.08) * (r() < 0.12 ? 0.72 : 1); m.scale(S.set(k, k, k)); const calm = r() < 0.5; c.crowd.add(m, r.pick(o.coats || SUM), r.pick(o.hats || [0xf0ece0, 0x2f5a8a, 0x222222, 0xc8322a]), o.amp ?? (calm ? 0.1 : r() < 0.4 ? 1.4 : 0.9), -1, { summer: o.summer ?? true });
     if (r() < (o.phones ?? 0.3)) { const bt = c.b.at(m); bt.box('plain', 0.2, 1.72, 0.36, 0.09, 0.17, 0.014, 0x111318, 0, 1, -0.25); bt.box('glow', 0.2, 1.73, 0.35, 0.078, 0.15, 0.004, r.pick([0xffb060, 0xffd090, 0x90b8ff]), 0, 1.5, -0.25); bt.light(0.2, 1.8, 0.33, 0.26, r.pick([0xffc890, 0xbcd4ff]), 0.9); }
   }
 }

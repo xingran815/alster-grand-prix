@@ -1,0 +1,23 @@
+// Works of light for the autumn nights: gates of light over the road, hearts, lantern trees, beams.
+import * as THREE from '../../../vendor/three.module.min.js';
+import { U } from '../../gfx.js';
+import { TAU } from '../../util.js';
+
+export const NEON = [0xff2f6a, 0xff8a1e, 0xffd83a, 0x37d67a, 0x2aa8ff, 0x9a4dff, 0xff4fc8];
+const outline = (n) => Array.from({ length: n + 1 }, (_, i) => { const t = (i / n) * TAU; return [Math.sin(t) ** 3, (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16]; }); // a heart, 2 wide
+/** Hearts of light tubes that the road runs through. list: [{ s, w, h }]; one draw call, the colours run from gate to gate. */
+export function heartGates(c, list) {
+  const P = [], N = [], K = [], M = 7, n = 72, V = new THREE.Vector3(), Q = new THREE.Vector3();
+  list.forEach(({ s, w, h, sink = 0.5 }, q) => { for (const [k, r, z] of [[1, 0.17, 0], [1.075, 0.09, 0.5], [0.93, 0.07, -0.4]]) { const L = outline(n), m = c.mat(s, 0, 0).clone(), X = (i) => { const [x, y] = L[(i + n) % n]; return [x * w * k, (y * k + 0.93 - sink) / (1.93 - sink) * h, z]; };
+    for (let i = 0; i < n; i++) { const A = X(i), B = X(i + 1); if (A[1] < 0.1 && B[1] < 0.1) continue; const f = (p, e) => { const o = X(e + 1), u = X(e - 1), tx = o[0] - u[0], ty = o[1] - u[1], l = Math.hypot(tx, ty) || 1; return (a) => [[p[0] + (ty / l) * Math.cos(a) * r, p[1] - (tx / l) * Math.cos(a) * r, p[2] + Math.sin(a) * r], [(ty / l) * Math.cos(a), -(tx / l) * Math.cos(a), Math.sin(a)]]; }, fa = f(A, i), fb = f(B, i + 1);
+      for (let j = 0; j < M; j++) { const a0 = (j / M) * TAU, a1 = ((j + 1) / M) * TAU, v = [fa(a0), fb(a0), fb(a1), fa(a1)], t = [i / n, (i + 1) / n, (i + 1) / n, i / n]; for (const e of [0, 1, 2, 0, 2, 3]) { V.set(...v[e][0]).applyMatrix4(m); Q.set(...v[e][1]).transformDirection(m); P.push(V.x, V.y, V.z); N.push(Q.x, Q.y, Q.z); K.push(t[e], q, k); } } } } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('k', new THREE.Float32BufferAttribute(K, 3));
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uT: U.time }, vertexShader: 'attribute vec3 k; varying vec3 v,n,e; void main(){ v=k; vec4 p=modelViewMatrix*vec4(position,1.); n=normalize(normalMatrix*normal); e=normalize(-p.xyz); gl_Position=projectionMatrix*p; }', fragmentShader: `uniform float uT; varying vec3 v,n,e;
+    vec3 hue(float h){ h=fract(h)*4.; vec3 a=vec3(1.,.04,.2), b=vec3(1.,.42,.03), d=vec3(.06,.42,1.), e=vec3(.55,.06,1.); return h<1.?mix(a,b,h):h<2.?mix(b,d,smoothstep(.35,.65,h-1.)):h<3.?mix(d,e,h-2.):mix(e,a,h-3.); } void main(){ float y=abs(v.x-.5)*2., run=fract(y*1.5-uT*.55+v.y*.21), spark=exp(-pow((run-.5)*9.,2.)); vec3 c=hue(v.y*.17+y*.25-uT*.06); float core=pow(abs(dot(normalize(n),normalize(e))),2.); gl_FragColor=vec4(mix(c,vec3(1.,.95,.9),core*.10+spark*.45)*(1.15+spark*1.9)*(v.z==1.?1.:.75),1.); }` })); m.name = 'light'; c.g.add(m);
+  list.forEach(({ s, w }, q) => { const col = NEON[(q * 2) % 7]; for (const e of [-1, 1]) c.glow(s, e * w * 0.7, 3.4, col, 2.2, 10); });
+}
+/** Tilted beams of coloured light that slowly sweep the sky. spots: [[s, x, y]] */
+export function skyBeams(c, spots, cols, len = 170) {
+  const g = new THREE.ConeGeometry(len * 0.045, len, 12, 1, true).translate(0, -len / 2, 0).rotateX(Math.PI), I = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: U.time }, vertexShader: 'attribute vec3 col; attribute float ph; uniform float uT; varying vec2 v; varying vec3 n,e,k; void main(){ v=uv; k=col; float a=sin(uT*.22+ph)*.34, b=.16+cos(uT*.17+ph*1.7)*.2; mat3 R=mat3(cos(a),sin(a),0.,-sin(a),cos(a),0.,0.,0.,1.)*mat3(1.,0.,0.,0.,cos(b),sin(b),0.,-sin(b),cos(b)); vec4 p=modelViewMatrix*instanceMatrix*vec4(R*position,1.); n=normalize(mat3(modelViewMatrix)*mat3(instanceMatrix)*R*normal); e=normalize(-p.xyz); gl_Position=projectionMatrix*p; }', fragmentShader: 'varying vec2 v; varying vec3 n,e,k; void main(){ gl_FragColor=vec4(k*pow(abs(dot(n,e)),1.8)*pow(v.y,1.5)*.42,1.); }' }), spots.length), C = new Float32Array(spots.length * 3), F = new Float32Array(spots.length);
+  spots.forEach(([s, x, y], i) => { I.setMatrixAt(i, c.mat(s, x, y)); const q = new THREE.Color(cols[i % cols.length]); C.set([q.r, q.g, q.b], i * 3); F[i] = i * 2.1; }); g.setAttribute('col', new THREE.InstancedBufferAttribute(C, 3)); g.setAttribute('ph', new THREE.InstancedBufferAttribute(F, 1)); I.frustumCulled = false; I.name = 'light'; I.renderOrder = 3; c.g.add(I); return I;
+}
