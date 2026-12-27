@@ -31,7 +31,7 @@ export function layout() {
   const zone = (s, l, kind) => add('zone', s, 0, { l, kind });
   // Something to look at from a to b: everybody drives more slowly there, and the camera turns a little to its side.
   const views = [], sight = (a, b, side = 0) => views.push([base + a, base + b, side]);
-  const mark = (name, s) => { T.marks = T.marks || {}; T.marks[name] = base + s; };
+  const mark = (name, s) => { T.marks = T.marks || {}; if (name in T.marks) throw new Error(`the mark ${name} is set twice`); T.marks[name] = base + s; };
   // Where the road stands now, in metres from the start of the stretch.
   const here = () => T.len - base, of = (name) => T.marks[name] - base;
   // Closes the course. The city must have set the mark 'finish'. shows(T) from its events.js adds what plays along.

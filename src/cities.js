@@ -2,8 +2,8 @@
 // there says what belongs to it (see src/cities/README.md). Read C inside functions only: it is empty until travel() has finished.
 import { DRIVERS } from './drivers.js';
 
-export const CITIES = { hamburg: 'Hamburg' }; // on the home screen, in this order
-export const SOON = { berlin: 'Berlin', paris: 'Paris', rome: 'Rome', istanbul: 'Istanbul', sample: 'Sample' }; // only through the address, #city=...
+export const CITIES = { hamburg: 'Hamburg', berlin: 'Berlin', paris: 'Paris' }; // on the home screen, in this order
+export const SOON = { rome: 'Rome', istanbul: 'Istanbul', sample: 'Sample' }; // only through the address, #city=...
 const DEFAULTS = { DRIVERS, GATES: {}, MOMENTS: {}, TRAITS: {}, SOUND: {}, FINDS: [], GAGS: {}, CREDITS: [], SHEETS: {}, WORDS: {} };
 const SOUND = { songs: {}, places: {}, waves: {}, calm: {}, key: {}, turn: {}, cards: {}, tunnel: {}, voices: {}, music: {}, place: {} };
 
