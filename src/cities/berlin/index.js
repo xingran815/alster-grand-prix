@@ -14,6 +14,10 @@ import dec from './dec.js';
 
 export default {
   ...stretches([jan, mar, apr, may, jun, jul, aug, sep, oct, nov, dec]),
-  TRAITS: { jan: { xmas: false }, mar: { xmas: false }, apr: { xmas: false }, may: { xmas: false }, jun: { xmas: false }, jul: { xmas: false }, aug: { xmas: false }, sep: { xmas: false }, oct: { xmas: false }, nov: { xmas: false }, dec: { xmas: false } },
+  GATES: { jan: { at: 'platz', light: 'kino', before: 70, after: 20 }, may: { at: 'allee', light: 'karneval', before: 40, after: 40 }, jun: { at: 'ubahn', until: 'oben', light: 'ubahn', before: 16, after: 24 } },
+  TRAITS: {
+    jan: { xmas: false }, mar: { xmas: false, dry: true, look: 'race' }, apr: { xmas: false, dry: true }, may: { xmas: false, dry: true }, jun: { xmas: false, dry: true, dusty: true }, jul: { xmas: false, dry: true },
+    aug: { xmas: false, dry: true }, sep: { xmas: false, dry: true, dusty: true }, oct: { xmas: false, look: 'travel' }, nov: { xmas: false },
+  },
   WORDS: { hello: 'Tach', chatter: 'Chatter!', all: ['Tach, tach!', 'Tach!'], radar: ['', ''], ranks: ['Guest', 'Walker', 'Regular', 'Local', 'Legend'] },
 };

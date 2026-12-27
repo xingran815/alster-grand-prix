@@ -15,6 +15,13 @@ import dec from './dec.js';
 
 export default {
   ...stretches([jan, mar, apr, may, jun, jul, aug, sep, oct, nov, dec]),
-  TRAITS: { jan: { xmas: false }, mar: { xmas: false }, apr: { xmas: false }, may: { xmas: false }, jun: { xmas: false }, jul: { xmas: false }, aug: { xmas: false }, sep: { xmas: false }, oct: { xmas: false }, nov: { xmas: false }, dec: { xmas: false } },
+  GATES: {
+    jan: { at: 'quay', light: 'feb', before: 40, after: 40 }, apr: { at: 'quarry', until: 'out', light: 'quarry', before: 12, after: 22 }, jun: { at: 'cave', until: 'dawn', light: 'cave', before: 10, after: 34 },
+    aug: { at: 'dive', until: 'rise', light: 'deep', before: 1, after: 1 }, dec: { at: 'metro', until: 'up', light: 'metro', before: 24, after: 24 },
+  },
+  TRAITS: {
+    jan: { xmas: false }, mar: { xmas: false, dry: true }, apr: { xmas: false, dry: true, look: 'race' }, may: { xmas: false, dry: true }, jun: { xmas: false, dry: true, dusty: true }, jul: { xmas: false, dry: true, dusty: true, look: 'travel' },
+    aug: { xmas: false }, sep: { xmas: false, dry: true, look: 'dance' }, oct: { xmas: false, dry: true }, nov: { xmas: false },
+  },
   WORDS: { hello: 'Salut', chatter: 'Chatter!', all: ['Salut, salut!', 'Salut!'], radar: ['', ''], ranks: ['Guest', 'Walker', 'Regular', 'Local', 'Legend'] },
 };
