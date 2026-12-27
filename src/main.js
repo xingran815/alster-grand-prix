@@ -31,7 +31,7 @@ const keep = (id) => { if (!book.eggs.includes(id)) { book.eggs.push(id); store(
 const SET = { steer: [50, 150], music: [0, 100], sfx: [0, 100] }, tune = { steer: 100, music: 100, sfx: 100 };
 try { const s = JSON.parse(localStorage.getItem(`${KEY}-settings`)); for (const n in SET) if (Number.isFinite(s?.[n])) tune[n] = clamp(s[n], ...SET[n]); } catch { /* as above */ }
 const opts = save.opts; if (H.has('driver')) opts.driver = H.get('driver'); opts.driver = pick(opts.driver, 7); if (Object.hasOwn(LEVELS, H.get('level'))) opts.level = H.get('level'); if (!Object.hasOwn(LEVELS, opts.level)) opts.level = 'normal';
-let month = Math.max(0, MONTHS.findIndex((m) => m.id === H.get('month'))), at = H.has('at') ? pick(H.get('at'), 3000) : undefined, G, pic, hud, how = {}, last = 0, wait = 0;
+let month = Math.max(0, MONTHS.findIndex((m) => m.id === H.get('month'))), at = H.has('at') ? pick(H.get('at'), 1e5) : undefined, G, pic, hud, how = {}, last = 0, wait = 0;
 
 // Every race starts in January. Debug mode (#debug in the address, or five seconds on the name of the game) lets testers choose the month.
 function debug(on) { document.body.classList.toggle('debugging', on); if (!on) { $('month').querySelector('button')?.click(); month = 0; at = undefined; } }
