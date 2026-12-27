@@ -1,7 +1,7 @@
 // August: the night of open museums. Over the bridge with the marble figures, across the garden in front of the hall of columns, round the cathedral, over the river, and along the water to the round museum.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { U, Q } from '../../gfx.js';
-import { boat, candelabra } from '../paris/kit.js';
+import { boat, candelabra } from '../../kit.js';
 import { watchers, tree, thrift } from './kit.js';
 import { LINDEN } from './houses.js';
 import { skyBeams, NEON } from './lights.js';

@@ -4,7 +4,7 @@ import { buffers, U } from '../../gfx.js';
 import * as TX from '../../textures.js';
 import { TAU, clamp, lerp, smooth, rng } from '../../util.js';
 import { LAND, ASHLAR, METAL, ORN, RAIL, GOLD, BAND, LEDGE, CORN, four } from './kit.js';
-import { limb, wing } from '../berlin/figures.js';
+import { limb, wing } from '../../figures.js';
 
 let _t; const N3 = new THREE.Vector3();
 // Sawn blocks and layers of warm limestone with the marks of the pick; the lowest band is laid with round pebbles in a pattern.

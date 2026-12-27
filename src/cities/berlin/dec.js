@@ -3,7 +3,7 @@ import * as THREE from '../../../vendor/three.module.min.js';
 import { Q } from '../../gfx.js';
 import { fir, bare, snowman, FAIRY } from '../../props.js';
 import { fireworks, carousel, pyramid } from '../../kit.js';
-import { candelabra } from '../paris/kit.js';
+import { candelabra } from '../../kit.js';
 import { thrift } from './kit.js';
 import { LINDEN } from './houses.js';
 import { glowAt } from './jul.js';

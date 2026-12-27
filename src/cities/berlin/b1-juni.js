@@ -4,7 +4,7 @@ import { Q, U, buffers } from '../../gfx.js';
 import * as TX from '../../textures.js';
 import { LAND, ASHLAR, STUCCO, CONC, METAL, GLOW, GRANITE, ORN, LEDGE, BAND, SCROLL_, glass, pairs } from './kit.js';
 import { column, entablature } from './gate.js';
-import { robed } from './figures.js';
+import { robed } from '../../figures.js';
 import { coach } from './b1-kit.js';
 import { lerp, TAU } from '../../util.js';
 

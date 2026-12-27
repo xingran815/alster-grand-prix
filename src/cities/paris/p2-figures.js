@@ -1,5 +1,5 @@
 // Figures and ornaments that the late months of Paris share. Bodies come from Berlin's sculptor; feet on y = 0, front +z.
-import { limb, robed, wing, horse } from '../berlin/figures.js';
+import { limb, robed, wing, horse } from '../../figures.js';
 import { TAU } from '../../util.js';
 
 const orn = (x, y, w, h) => [x / 2048, 1 - (y + h) / 2048, (x + w) / 2048, 1 - y / 2048], row = (i) => orn(0, i * 128 + 1.5, 2048, 125);

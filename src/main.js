@@ -154,7 +154,7 @@ function ease(dt) {
 }
 function loop(now) {
   requestAnimationFrame(loop); const dt = last ? Math.max(0, (now - last) / 1000) : 0.016; last = now;
-  if (!input.active && !document.querySelector('.sheet.open') && input.press()) $({ title: 'start', results: 'again', pause: 'resume' }[G.screen])?.click(); if (G.screen === 'pause') return;
+  if (!input.active && !document.querySelector('.sheet.open') && input.press()) $({ title: 'start', results: 'again', pause: 'resume' }[G.screen])?.click(); if (G.screen === 'pause' || G.screen === 'load') return;
   const real = Math.min(dt, 0.05);
   if (G.screen === 'title') G.draw(real, real);
   else {

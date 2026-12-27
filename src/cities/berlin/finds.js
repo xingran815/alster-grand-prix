@@ -1,7 +1,7 @@
 // The hidden finds of Berlin and what each of them sets in motion. Animals look along -z, like the karts.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { Batch, buffers } from '../../gfx.js';
-import { limb } from './figures.js';
+import { limb } from '../../figures.js';
 import { star, tray, slice, SLICE } from './b2-market.js';
 import { TAU, clamp, lerp } from '../../util.js';
 

@@ -2,7 +2,7 @@
 import * as THREE from '../../../vendor/three.module.min.js';
 import { Q } from '../../gfx.js';
 import { parasol } from '../../kit.js';
-import { candelabra } from '../paris/kit.js';
+import { candelabra } from '../../kit.js';
 import { watchers, tree } from './kit.js';
 import { LINDEN } from './houses.js';
 import { orchestra, seated } from './b2-orchestra.js';
