@@ -304,7 +304,7 @@ export class GameAudio {
     this.voices++; src.onended = () => { this.voices--; this.drop(src, g, ...(p ? [p] : [])); }; if (buffer) { src.start(t); if (buffer.duration > 5) this.solo = { base: { src, gain: g } }; } else src.start(t, s[0] + this.offset, s[1]); return true;
   }
   // What people say in this city, from SOUND.voices; a short horn where no greeting has been recorded.
-  voice(what, vol = 1, o = {}) { const n = C.SOUND.voices[what]; if (n) this.shot(n, vol, o); else if (what === 'hello') this.shot('use-horn', vol * 0.35, { ...o, rate: 1.5 }); }
+  say(what, vol = 1, o = {}) { const n = C.SOUND.voices[what]; if (n) this.shot(n, vol, o); else if (what === 'hello') this.shot('use-horn', vol * 0.35, { ...o, rate: 1.5 }); }
   // A crowd nearby cheers: the one of this place, or the two party crowds in turn
   crowd(vol, delay = 0, name = `wave-party-${this.take}`) {
     const t = this.ctx.currentTime; if (t - (this.cheered ?? -9) < 3 && vol < this.loud + 0.2) return; // let one cheer end before the next, unless that one is bigger
@@ -363,10 +363,10 @@ export class GameAudio {
       case 'near': if (me) play('near', 0.9, { pan: (e.side || 0) * 0.7 }); break;
       case 'smash': play(CRASH[e.kind] ?? (e.kind ? `smash-${e.kind}` : 'smash'), me ? 0.9 : 0.5); break;
       // greeting, and being greeted
-      case 'moin': if (!me) break; if (e.to === 'march') { this.crowd(0.4, 0.3, 'wave-quiet'); break; } this.voice('hello', 0.9, { rate: 0.97 + Math.random() * 0.06 }); // nobody shouts at the protest
-        if (e.to === 'kart') this.voice((e.who || 0) % 2 ? 'reply2' : 'reply', 0.8, { delay: 0.6, pan: 0.4, rate: 0.92 + ((e.who || 0) % 5) * 0.04 }); else if (e.to === 'crowd') { this.voice('crowd', 0.9, { delay: 0.6 }); this.crowd(0.35, 0.7); } break;
-      case 'gesabbel': if (me) this.voice('grumble', 0.8, { delay: 0.45 }); break;
-      case 'moinAll': this.voice('hello'); this.voice('all', 1, { delay: 0.75 }); this.crowd(0.6, 1); this.dip(0.3, 2.2); break;
+      case 'moin': if (!me) break; if (e.to === 'march') { this.crowd(0.4, 0.3, 'wave-quiet'); break; } this.say('hello', 0.9, { rate: 0.97 + Math.random() * 0.06 }); // nobody shouts at the protest
+        if (e.to === 'kart') this.say((e.who || 0) % 2 ? 'reply2' : 'reply', 0.8, { delay: 0.6, pan: 0.4, rate: 0.92 + ((e.who || 0) % 5) * 0.04 }); else if (e.to === 'crowd') { this.say('crowd', 0.9, { delay: 0.6 }); this.crowd(0.35, 0.7); } break;
+      case 'gesabbel': if (me) this.say('grumble', 0.8, { delay: 0.45 }); break;
+      case 'moinAll': this.say('hello'); this.say('all', 1, { delay: 0.75 }); this.crowd(0.6, 1); this.dip(0.3, 2.2); break;
       case 'note': { const n = clamp(e.n || 0, 0, 7); if (me) this.shot(n < 4 ? 'note-0' : 'note-1', 0.9, { rate: 2 ** ((KEYS[n] - (n < 4 ? 0 : 9)) / 12) }); } break;
       case 'melody': this.shot('melody'); this.dip(0.06, 6 * this.stretch()); break;
       case 'slip': if (me) this.slip = true; break;

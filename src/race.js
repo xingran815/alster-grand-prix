@@ -271,7 +271,7 @@ export class Race {
         if (dropped > fy + 0.045 && k.v > 8) {
           k.air = true; k.airT = 0; k.hop = false; k.big = 0; k.lsl = o.sl; k.vy = k.vyG || 0; k.trickOk = k.vy > 4.6;
           if (k.vy > 3) this.emit('jump', k);
-        } else { k.vyG = (fy - k.y) / dt; if (Math.abs(k.vyG) > 40) k.vyG = 0; k.y = fy; k.h = g ? g.h : 0; this.onDeck(k, g); }
+        } else { k.vyG = Math.min((fy - k.y) / dt, (o.sl + (g ? g.sl : 0)) * k.v + 3); if (k.vyG < -40) k.vyG = 0; /* a step onto a ramp from the side is no climb */ k.y = fy; k.h = g ? g.h : 0; this.onDeck(k, g); }
       }
     }
     if (gap && k.air && !k.big) { // rolled or hopped over the lip: still a full leap
