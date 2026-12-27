@@ -228,4 +228,12 @@ export function makeRunner(seed = 1) {
   };
   update(0); return { g, update };
 }
+// Movements of a city's own, for example riders on a scooter. rig(): what the crowd's bodies are made of; clips[sex][name] = [first
+// row, rows, rows per second, metres per second]. addRows(rows): puts new rows (bones * 8 numbers each) behind the others and returns
+// the number of the first; then name them in clips. Call it while a city is being built, once per name.
+export const rig = () => ({ rows: S.u.pAnim.value.image.data, bones: S.J.bones, pivots: PIVOTS, clips: S.J.anims, cast: S.cast });
+export function addRows(rows) {
+  const old = S.u.pAnim.value, im = old.image, all = new Int16Array(im.data.length + rows.length); all.set(im.data); all.set(rows, im.data.length);
+  const t = old.clone(); t.source = new THREE.Source({ data: all, width: im.width, height: all.length / im.width / 4 }); t.needsUpdate = true; S.u.pAnim.value = t; old.dispose(); return im.height;
+}
 export const _build = { S, person, setRow, dataTex, listGeo }; // for the tool that draws the far pictures (dev/people.html?bake=1)

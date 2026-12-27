@@ -36,15 +36,21 @@ async function loadPack(url) {
   }
 }
 
-// ---- The karts in winter: fir garland, wreaths, fairy lights, snow in the corners. Their triangles stand last in the
-// list, so a summer month simply draws fewer.
-const FESTIVE = ([r, g, b], [rough, , layer, last]) => layer === 13 || last === 223 || (layer === 0 && rough === 153 && !last && g > r) || (layer === 14 && g > r) || (layer === 5 && rough === 89 && !last && r > 2 * g) || (layer === 0 && rough === 31 && last === 80);
-function sortFestive(b) {
-  const ix = b.index.array, C = b.attributes.aCol.array, M = b.attributes.aMat.array, plain = [], fest = [];
-  for (let i = 0; i < ix.length; i += 3) { const v = ix[i] * 4; (FESTIVE(C.subarray(v, v + 3), [M[v], M[v + 1], M[v + 2] % 32, M[v + 3]]) ? fest : plain).push(ix[i], ix[i + 1], ix[i + 2]); }
+// ---- Christmas on the karts: fir garland, wreaths, fairy lights, snow in the corners, the fur on Ole's cap, the bow on
+// the boxes. Their triangles stand last in the list, so a month without Christmas simply draws fewer.
+const FESTIVE = { // model: [group, does the triangle belong to Christmas? (colour, roughness, layer, coat or light, height)]
+  kart: ['body', ([r, g], rough, layer, last) => layer === 13 || last === 223 || (layer === 0 && rough === 153 && !last && g > r) || (layer === 14 && g > r) || (layer === 5 && rough === 89 && !last && r > 2 * g) || (layer === 0 && rough === 31 && last === 80)],
+  d_Ole: ['d', (c, rough, layer, last, y) => rough === 242 && layer !== 4 && y > 0.6],
+  box: ['body', (c, rough, layer, last, y) => layer === 5 && y > 0.599],
+};
+const festiveShapes = () => Object.entries(FESTIVE).flatMap(([n, [g, is]]) => (lib[n]?.groups[g] || []).map((b) => [b, is]));
+function sortFestive([b, is]) {
+  const ix = b.index.array, C = b.attributes.aCol.array, M = b.attributes.aMat.array, P = b.attributes.position.array, plain = [], fest = [];
+  for (let i = 0; i < ix.length; i += 3) { const v = ix[i], m = v * 4; (is(C.subarray(m, m + 3), M[m], M[m + 2] % 32, M[m + 3], P[v * 3 + 1]) ? fest : plain).push(v, ix[i + 1], ix[i + 2]); }
   ix.set(plain); ix.set(fest, plain.length); b.userData.plain = plain.length;
 }
-export function festive(on) { S.salt.value = on ? 1 : 0.2; for (const b of lib.kart?.groups.body || []) b.setDrawRange(0, on ? Infinity : b.userData.plain); }
+export function festive(on) { S.salt.value = on ? 1 : 0.2; for (const [b] of festiveShapes()) b.setDrawRange(0, on ? Infinity : b.userData.plain); }
+const whole = (b) => { const q = new THREE.BufferGeometry(); q.index = b.index; Object.assign(q.attributes, b.attributes); return q; }; // the same shape, whatever the month
 
 // ---- The material -------------------------------------------------------------
 export const S = { snow: { value: 0.0 }, glow: { value: 1 }, salt: { value: 1 } }; // loose snow on upward faces, brightness of lamps, winter dirt
@@ -219,13 +225,13 @@ export function model(name, { lod = 0, snow = true, lights = true } = {}) {
   for (const k in L.groups) { if (k === 'snow' && !snow) continue; const m = new THREE.Mesh(geoOf(n, k, lod), mt), pv = (L.pivot || {})[k]; m.name = k; m.castShadow = m.receiveShadow = true; m.customDepthMaterial = depthMat(); if (pv) m.position.set(...pv);
     const at = (L.at || {})[k]; if (!at) { g.add(m); g[k] = m; continue; } g[k] = at.map((p) => { const c = m.clone(); c.customDepthMaterial = m.customDepthMaterial; c.position.set(...p); g.add(c); return c; }); } // one mesh, several places
   if (g.wingL) g.wings = [g.wingL, g.wingR];
-  if (L.santa) { const def = { name: 'Ole', body: 0xa81c18, trim: 0xffffff, coat: 0xa81814 }, D = makeDriver(def, propMaterial({ tint: [def.body, def.trim, def.coat], snow: { value: 0 } }), lod, []); D.dr.position.set(...L.santa); D.dr.scale.setScalar(1.25); g.add(D.dr); D.pose({ cheer: 0.15, yaw: 0.25 }); }
+  if (L.santa) { const def = { name: 'Ole', body: 0xa81c18, trim: 0xffffff, coat: 0xa81814 }, D = makeDriver(def, propMaterial({ tint: [def.body, def.trim, def.coat], snow: { value: 0 } }), lod, []); D.dr.traverse((o) => { if (o.isSkinnedMesh) o.geometry = whole(o.geometry); }); D.dr.position.set(...L.santa); D.dr.scale.setScalar(1.25); g.add(D.dr); D.pose({ cheer: 0.15, yaw: 0.25 }); }
   if (lights && L.lights && L.lights.length) { const P = [], C = [], A = []; for (const q of L.lights) { P.push(q[0], q[1], q[2]); LC.setRGB(q[4], q[5], q[6], THREE.SRGBColorSpace); C.push(LC.r * q[7], LC.g * q[7], LC.b * q[7]); A.push(q[3], q[3] < 0.4 ? Math.random() : -1); } g.add(points(P, C, A)); }
   return g;
 }
 
 let _p; export function loadModels(base = 'assets/props/') {
-  return _p || (_p = (async () => { const [det, hd, cd] = await Promise.all([image(base + 'detail.webp'), image(base + 'heads.webp'), image(base + 'cards.webp'), ...['kart.bin', 'drivers.bin', 'street.bin'].map((f) => loadPack(base + f))]); lib.racer = racer(); lib.kart.groups.body.forEach(sortFestive); tex.detail = detailArray(det, Q.big ? 512 : 256); det.close();
+  return _p || (_p = (async () => { const [det, hd, cd] = await Promise.all([image(base + 'detail.webp'), image(base + 'heads.webp'), image(base + 'cards.webp'), ...['kart.bin', 'drivers.bin', 'street.bin'].map((f) => loadPack(base + f))]); lib.racer = racer(); festiveShapes().forEach(sortFestive); tex.detail = detailArray(det, Q.big ? 512 : 256); det.close();
     const pic = (im) => { const h = once(new THREE.Texture(im)); h.flipY = false; h.anisotropy = 4; h.generateMipmaps = true; h.minFilter = THREE.LinearMipmapLinearFilter; h.needsUpdate = true; return h; }; if (Q.phone && !Q.tiny) { const s = await createImageBitmap(hd, { premultiplyAlpha: 'none', resizeWidth: hd.width / 2, resizeHeight: hd.height / 2, resizeQuality: 'high' }); hd.close(); tex.heads = pic(s); } else tex.heads = pic(hd); tex.cards = pic(cd);
   })());
 }
