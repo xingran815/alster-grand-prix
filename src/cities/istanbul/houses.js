@@ -1,9 +1,8 @@
 // Houses of Istanbul: wooden houses with bays on brackets, stone offices of Karaköy, plastered flats with round bays. Conventions as in src/buildings.js.
 // SIGNS says where a house carries its shop sign; the texts are put there by the scene, in Turkish.
 import * as K from '../../buildings.js';
-import { lerp } from '../../util.js';
 
-const { addHouse, STUCCO, ASHLAR, PAINT, WOOD, CLAY, ORN, METAL, GLOW, SHOP, WALL, RAIL, CORN, BAND, LEDGE, win, glass, cornice, balcony, door, pairs } = K;
+const { addHouse, STUCCO, ASHLAR, PAINT, WOOD, CLAY, ORN, SHOP, WALL, RAIL, CORN, BAND, LEDGE, win, glass, cornice, balcony, door, pairs } = K;
 // What is behind a window: a warm room, an office or nobody at home. The shared living rooms (0) have Christmas trees in them.
 const room = (g) => [4, 1, 4, 4, 3, 1, 4, 4, 3, 1][((g.nRoom = (g.nRoom || 0) + 1) * 7919 % 101) % 10];
 const Z = 6.1, TR = [STUCCO, 0xf4ecdc], WHITE = [PAINT, 0xf0ece0];
@@ -25,7 +24,7 @@ addHouse('karakoy', { w: 14, h: 25, tints: [0x9f8f76, 0x948774, 0xa5967e, 0x8d7e
   const L = g.lod, X = 7, W = [ASHLAR, 0xffffff, WALL], T = [ASHLAR, 0xfff4e0, WALL]; let y = 5.6;
   g.at(0, 0, Z, 0, () => {
     const lo = pairs(3, 4.6).map((x) => ({ x, y: 0.1, w: x ? 3.5 : 2.4, h: 4.7, arch: 'seg' })); g.mat(...W); g.wall(-X, X, 0, y, lo); for (const h of lo) { g.mat(...W); g.reveal(h, 0, 0.5); if (h.x) shop(g, h.x, h.w, 3.75, 0x2a3a34, -0.1); else { door(g, 0, 0.1, 2.4, 4.6, L ? 0.02 : -0.45, 0x3a2418); } if (L < 2) win(g, h, { bare: 1, sur: 0.35, surD: 0.12, hood: 'key', trim: T, sill: false }); }
-    if (L < 2) { g.mat(...T); for (let k = 0; k < 7; k++) for (const q of [-X, -2.35 - 0.0, 1.55, X - 0.8]) g.box(q, 0.1 + k * 0.72, 0, q + 0.8, 0.7 + k * 0.72, 0.12, 'B'); g.mould(CORN, -X, X, y - 0.5, 0, ''); }
+    if (L < 2) { g.mat(...T); for (let k = 0; k < 7; k++) for (const q of [-X, -2.35, 1.55, X - 0.8]) g.box(q, 0.1 + k * 0.72, 0, q + 0.8, 0.7 + k * 0.72, 0.12, 'B'); g.mould(CORN, -X, X, y - 0.5, 0, ''); }
     for (let f = 0; f < 4; f++) { const h = [4.4, 4.1, 3.9, 3.5][f], hs = pairs(5, 2.62).map((x) => ({ x, y: y + 0.75, w: 1.35, h: h - 1.35, arch: f === 3 ? 'round' : null })); g.mat(...W); g.wall(-X, X, y, y + h, hs); hs.forEach((q, i) => { g.mat(...W); win(g, q, { d: 0.3, sur: 0.17, pat: 0, kind: room(g), fr: 2, trim: T, cons: 1, hood: f === 0 ? (i % 2 ? 'seg' : 'tri') : f < 3 ? 'flat' : 'key', frz: 0.16 }); }); if (L < 2) { g.mat(...T); g.mould(f ? LEDGE : BAND, -X, X, y + 0.05, 0, ''); if (f < 3) for (const x of pairs(6, 2.62)) { const q = Math.max(-X + 0.3, Math.min(X - 0.3, x)); g.box(q - 0.24, y + 0.3, 0, q + 0.24, y + h, 0.16, 'B'); if (!L) { g.m = ORN; g.rect(q - 0.36, y + h - 0.7, q + 0.36, y + h - 0.02, 0.2, K.ARAB); g.m = T[0]; } } } if (f === 1) balcony(g, 0, y + 0.4, 4.6, { rail: 1, trim: T, box: false }); y += h; }
     cornice(g, -X, X, y, { trim: T, step: 1.05 }); g.mat(...T); if (L < 2) { g.m = ORN; for (let x = -X; x < X - 0.1; x += 2) g.rect(x, y + 0.74, x + 2, y + 1.7, 0.4, RAIL[4]); g.m = T[0]; g.box(-X, y + 1.7, 0.2, X, y + 1.86, 0.5); g.box(-2.2, y + 0.74, 0, 2.2, y + 2.6, 0.5, 'D'); g.m = ORN; g.rect(-0.9, y + 0.85, 0.9, y + 2.5, 0.54, K.ROSE); }
   }); hull(g, 14, y + 0.72, W); return y; } });
@@ -52,4 +51,4 @@ addHouse('apartman', { w: 12, h: 23, tints: [0xb09367, 0xa47156, 0x9d998a, 0xaea
     for (let f = 0; f < n; f++) { const y = y0 + f * F; for (const [a, b, x] of [[-X, -R, -4], [R, X, 4]]) { const h = { x, y: y + 0.35, w: 1.5, h: 2.5, arch: f === n - 1 ? 'round' : 'seg' }; g.mat(...W); g.wall(a, b, y, y + F, [h]); g.mat(...W); win(g, h, { sur: 0.16, trim: T, hood: 'key', pat: 0, kind: room(g), fr: f % 2 ? 2 : 0, sill: false }); if (L < 2 && f) balcony(g, x, y + 0.32, 2.7, { d: 0.9, rail: f % 3, trim: T, box: false }); }
       for (let i = 0; i < m; i++) { const st = Math.PI / m, a = -Math.PI / 2 + (i + 0.5) * st, q = R * Math.cos(st / 2), w = 2 * R * Math.sin(st / 2); g.at(0, 0, 0, a, () => { const h = { x: 0, y: y + 0.8, w: w * 0.72, h: 2.05 }; g.mat(...W); g.wall(-w / 2, w / 2, y, y + F, [h], q); g.mat(...W); win(g, h, { z: q, d: 0.1, sur: 0.07, trim: T, pat: 0, kind: room(g), fr: 0 }); if (L < 2) { g.mat(...T); g.mould(BAND, -w / 2, w / 2, y - 0.05, q, ''); } }); } if (L < 2) { g.mat(...T); g.mould(LEDGE, -X, -R, y - 0.05, 0, ''); g.mould(LEDGE, R, X, y - 0.05, 0, ''); } }
     g.mat(...T); g.lathe(0, y0 - 1.3, 0, [[0.2, 0], [0.9, 0.35], [1.5, 0.8], [R, 1.3]], m * 2, true, 0, -Math.PI / 2, Math.PI / 2); g.lathe(0, H, 0, [[R, 0], [R + 0.5, 0.35], [R + 0.5, 0.7], [0.05, 1.7]], m * 2, true, 0, -Math.PI / 2, Math.PI / 2); cornice(g, -X, -R, H, { trim: T }); cornice(g, R, X, H, { trim: T });
-  }); hull(g, 12, H + 0.7, W); void lerp; void METAL; void GLOW; return H; } });
+  }); hull(g, 12, H + 0.7, W); return H; } });

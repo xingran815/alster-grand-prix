@@ -2,14 +2,15 @@
 import * as THREE from '../../../vendor/three.module.min.js';
 import { U, buffers } from '../../gfx.js';
 
+const LEAD = 'diffuseColor.rgb=alb;'; let told = false;
 /* Lights a landmark the way the city does: each storey has lamps of its own at its foot, so walls glow below and fade upwards, one side stays cool.
-   tiers: heights of those feet; towers: [x, z, radius, [height of the lamps on the roof beside it, heights of its balconies]]; key: where most of the light comes from (x, z). */
-export function floodlit(group, { tiers, towers = [], key = [0.45, 0.9], k = 2.1, reach = 11 }) {
-  const four = (l, w) => new THREE.Vector4(...[0, 1, 2, 3].map((i) => l[i] ?? w)), u = { uTier: { value: four(tiers, 1e4) }, uRing: { value: [0, 1, 2, 3].map((i) => four(towers[i]?.[3] || [], 1e4)) }, uTow: { value: [0, 1, 2, 3].map((i) => new THREE.Vector3(...(towers[i] || [1e4, 0, 0]).slice(0, 3))) }, uKey: { value: new THREE.Vector4(...key, k, reach) } };
+   tiers: heights of those feet; towers: [x, z, radius, [height of the lamps on the roof beside it, heights of its balconies]]. Most of the light comes from the right and the front. */
+export function floodlit(group, { tiers, towers = [], k = 2.1, reach }) {
+  const four = (l, w) => new THREE.Vector4(...[0, 1, 2, 3].map((i) => l[i] ?? w)), u = { uTier: { value: four(tiers, 1e4) }, uRing: { value: [0, 1, 2, 3].map((i) => four(towers[i]?.[3] || [], 1e4)) }, uTow: { value: [0, 1, 2, 3].map((i) => new THREE.Vector3(...(towers[i] || [1e4, 0, 0]).slice(0, 3))) }, uKey: { value: new THREE.Vector4(0.45, 0.9, k, reach) } };
   group.traverse((o) => {
-    const m = o.isMesh && o.material; if (!m || m.userData.flood === undefined) return; if (m.userData.lit) { Object.assign(m.userData.lit, u); return; } m.userData.lit = u; const old = m.onBeforeCompile; m.customProgramCacheKey = () => 'bldlit';
+    const m = o.isMesh && o.material; if (!m || m.userData.flood === undefined || m.userData.lit) return; m.userData.lit = true; const old = m.onBeforeCompile; m.customProgramCacheKey = () => 'bldlit';
     m.onBeforeCompile = (s) => {
-      old(s); Object.assign(s.uniforms, m.userData.lit); const a = s.fragmentShader.indexOf('vec2 H=normalize(vWN.xz+1e-4)'), b = s.fragmentShader.indexOf('totalEmissiveRadiance+=diffuseColor.rgb*E*bAo'); if (a < 0 || b < a) return; // the shared shader has changed: keep its own light
+      old(s); Object.assign(s.uniforms, u); const a = s.fragmentShader.indexOf('vec2 H=normalize(vWN.xz+1e-4)'), b = s.fragmentShader.indexOf('totalEmissiveRadiance+=diffuseColor.rgb*E*bAo'); if (a < 0 || b < a || !s.fragmentShader.includes(LEAD)) { if (!told) console.warn('istanbul: the shader in src/buildings.js has changed, no light of its own for the landmarks'); told = true; return; }
       s.fragmentShader = (s.fragmentShader.slice(0, a) + `vec2 H=normalize(vWN.xz+1e-4); float y=vLP.y, foot=0., ring=0.; bool tw=false; vec4 rg=uTier; for(int i=0;i<4;i++) if(distance(vLP.xz,uTow[i].xy)<uTow[i].z){ tw=true; rg=uRing[i]; }
         for(int i=0;i<4;i++){ float t=rg[i]; if(y>t-.1&&t>foot) foot=t; if(tw&&i>0) ring+=exp(-abs(y-t-.7)*.95); }
         float h=max(y-foot,0.), near=exp(-h/uKey.w)*(tw?1.:.55+.45*exp(-h*.5)), sd=.5+.5*dot(H,normalize(uKey.xy)), up=max(0.,dot(N,normalize(vec3(H.x,-.8,H.y)))), fan=mix(1.,.25+1.7*pow(.5+.5*cos((vLP.x+vLP.z)*(tw?0.:1.05)),2.),tw?0.:exp(-h*.14)*.85);
@@ -18,7 +19,7 @@ export function floodlit(group, { tiers, towers = [], key = [0.45, 0.9], k = 2.1
         if(mt==32) totalEmissiveRadiance=bEm*=vec3(1.8,.86,.3);
       ` + s.fragmentShader.slice(b)).replace('#include <common>', '#include <common>\nuniform vec4 uTier,uRing[4],uKey; uniform vec3 uTow[4];')
         // lead instead of copper, and blocks of stone that differ
-        .replace('diffuseColor.rgb=alb;', `if(mt==7){ float q=dot(alb,vec3(.3,.5,.2)); alb=vec3(.300,.285,.265)*mix(.72,1.18,mac)*mix(.75,1.1,smoothstep(.02,.22,q)); bRough=.55; bMetal=0.; }
+        .replace(LEAD, `if(mt==7){ float q=dot(alb,vec3(.3,.5,.2)); alb=vec3(.300,.285,.265)*mix(.72,1.18,mac)*mix(.75,1.1,smoothstep(.02,.22,q)); bRough=.55; bMetal=0.; }
         else if(mt==3||mt==0||mt==4) alb*=.68*mix(vec3(.72,.70,.68),vec3(1.08,1.01,.92),smoothstep(.28,.68,texture2D(uNoise,vec2(vLP.x+vLP.z,vLP.y*1.7)*.05).g*.6+texture2D(uNoise,vec2(vLP.x-vLP.z,vLP.y*2.)*.17).r*.4));
         diffuseColor.rgb=alb;`);
     }; m.needsUpdate = true;
