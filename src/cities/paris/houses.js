@@ -1,5 +1,5 @@
 // Houses of the boulevards: cream limestone, tall French windows, iron balconies along the second and the fifth floor, zinc roofs full of dormers and chimney pots.
-import { addHouse, ASHLAR, STUCCO, SHOP, ORN, GLOW, METAL, PAINT, IRON, WOOD, CLAY, RAIL, KEY_, BAND, LEDGE, ROSE, CARTOUCHE_, glass, win, cornice, dormer, door, balcony, pier, enseigne } from './kit.js';
+import { addHouse, ASHLAR, STUCCO, SHOP, ORN, METAL, PAINT, IRON, WOOD, CLAY, RAIL, BAND, LEDGE, CARTOUCHE_, glass, win, cornice, dormer, door, balcony, enseigne } from './kit.js';
 
 const LIME = [ASHLAR, 0xffffff, 1], TRIM = [STUCCO, 0xffffff, 2], ZINC = 0x7d8b98;
 // o: n axes, floors [height, window height, style], shop colour of the ground floor
@@ -33,4 +33,3 @@ const boulevard = (o) => ({ w: o.w, h: o.h, tints: [0xf4e6c8, 0xeedcba, 0xf6ead2
 addHouse('haussmann', boulevard({ w: 17, h: 28, n: 5, arch: true, floors: [[2.9, 1.9, 'key'], [4, 3, 'noble'], [3.6, 2.45, 'flat'], [3.4, 2.3, 'key'], [3.2, 2.35, 'long']] }));
 addHouse('haussmann2', boulevard({ w: 13.2, h: 27, n: 4, floors: [[3, 1.95, 'arch'], [3.8, 2.9, 'noble'], [3.5, 2.4, 'key'], [3.3, 2.2, 'flat'], [3.1, 2.3, 'long']] }));
 export const PARIS = ['haussmann', 'haussmann2'];
-void pier; void GLOW; void ROSE; void KEY_;

@@ -32,7 +32,7 @@ export default {
     c.strip('walk', 100, lap + 4, 1, [[0, 0.03], [16, 0.03]], 0xe4d6b8, { step: 3 }); c.strip('walk', 100, lap + 4, -1, [[0, 0.03], [10, 0.03]], 0xe4d6b8, { step: 3 }); c.strip('walk', out - 4, out + 52, 1, [[0, 0.03], [16, 0.03]], 0xe4d6b8, { step: 3 }); c.strip('walk', out - 4, out + 52, -1, [[0, 0.03], [10, 0.03]], 0xe4d6b8, { step: 3 });
     for (const e of [-1, 1]) { c.people(2, 98, e, 1.6, 7, 1.5, { pair: e > 0 ? RED : BLUE, amp: 1.2, summer: true, y: 0.13, turn: 0.3 }); walkers(c, 0, 100, e, 6, 22, { coats: e > 0 ? [0xd8262c, 0xf4f0ec, 0xb81c24] : [0x1450c0, 0xf0f4f8, 0x2a68d8], y: 0.13, w: 6, summer: true }); for (let s = 8; s < 98; s += 11) { const m = c.mat(s, e * (hw(s) + (e > 0 ? 17 + r() * 6 : 11.5)), 0.15, r() * 6, true); tree(c.b.at(m), r.range(8, 11), r, 100); } }
     c.lamps(14, 96, 26, { off: 2.4, make: gaslamp(c, 0.5) }); const fl = []; for (let i = 0; i < 16; i++) { const e = i % 2 ? 1 : -1, s = 10 + (i >> 1) * 11.5; fl.push({ k: e > 0 ? 'b1rot' : 'b1blau', s, x: e * (hw(s) + 3 + r() * 2), len: 5.4, w: 2.6 }); }
-    for (let s = lap + 14; s < out - 8; s += 13) { const e = -1; fl.push({ k: s < lap + 213 ? 'b1rot' : 'b1blau', s, x: -(hw(s) + 3.4 + r() * 3), len: 4.6, w: 2.4 }); void e; }
+    for (let s = lap + 14; s < out - 8; s += 13) { const e = -1; fl.push({ k: s < lap + 213 ? 'b1rot' : 'b1blau', s, x: -(hw(s) + 3.4 + r() * 3), len: 4.6, w: 2.4 }); }
     // inside the lap: people on the grass who dance, photographers, stewards
     c.people(lap + 30, out - 30, -1, 2.0, 5, 0.5, { pair: [...RED, ...BLUE], amp: 1.6, summer: true, mix: ['jump', 'clap', 'dance', '', 'cheer'], y: 0.05 }); for (let s = lap + 24; s < out - 20; s += 15) c.crowd.add(c.mat(s, hw(s) + 1.3, 0.05, PI / 2), 0xd4f020, 0xff8a1a, 0, -1, { kind: 'idle', summer: true });
     { const m = (lap + 71 + 39), M0 = c.mat(m, -46, 0.05).clone(); for (let i = 0; i < 26; i++) { const a = (i / 26) * PI * 2, x = Math.sin(a) * 11, z = Math.cos(a) * 11; c.crowd.add(new THREE.Matrix4().makeRotationY(a + PI).setPosition(x, 0, z).premultiply(M0), i % 2 ? 0xf4f0ec : 0xd8262c, 0xffffff, 1.8, -1, { kind: i % 3 ? 'jump' : 'cheer', summer: true }); } }
@@ -49,4 +49,3 @@ export default {
     for (let i = 0; i < 24; i++) { const s = al + 12 + i * 21; if (s < L - 4) fl.push({ k: i % 2 ? 'b1gold' : 'b1tuerkis', s, x: (i % 4 < 2 ? 1 : -1) * (hw(s) + 7.7), len: 5, w: 2.2 }); } confetti(c, al, L, 1700, HOT); litter(c, al, L, 2600); for (let s = al + 60; s < L; s += 105) c.star(s, 0, 15, 44); c.star(lap + 300, -44, 16, 125); flags(c, fl); c.star(lap + 103, -44, 16, 125); c.star(40, 0, 14, 60);
   },
 };
-void IN;

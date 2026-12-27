@@ -1,6 +1,6 @@
 // The hill of Montmartre: vines in October gold, a windmill with turning sails, low houses with shutters, the pink one with its red ivy.
 import * as THREE from '../../../vendor/three.module.min.js';
-import { LAND, addHouse, STUCCO, ASHLAR, WOOD, PAINT, CLAY, SLATE, SHOP, METAL, GLOW, TUFF, LEDGE, BAND, glass, win, door, enseigne } from './kit.js';
+import { LAND, addHouse, STUCCO, ASHLAR, WOOD, PAINT, CLAY, SLATE, SHOP, METAL, TUFF, LEDGE, BAND, glass, win, door, enseigne } from './kit.js';
 import { parts, scatter } from '../../kit.js';
 import { rng, TAU, lerp } from '../../util.js';
 
@@ -53,4 +53,3 @@ export const BUTTE = ['vigne', 'vigne2', 'vigne3'];
 
 /** Ivy on a wall: a: [x0, x1, y0, y1] of the picture, holes keep windows free */
 export function ivy(b, r, [x0, x1, y0, y1], z, n, cols, free = []) { const Z = new THREE.Vector3(0, 0, 1); for (let i = 0; i < n; i++) { const x = r.range(x0, x1), y = r.range(y0, y1), e = Math.min(1, (y1 - y) / (y1 - y0) + 0.12); if (r() > e || free.some(([a, c, d, f]) => x > a && x < c && y > d && y < f)) continue; const s = r.range(0.28, 0.46), v = new THREE.Vector3((r() - 0.5) * 0.8, 0.25 + r() * 0.4, 1).normalize(), g = new THREE.PlaneGeometry(2, 2).toNonIndexed().applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(), new THREE.Quaternion().setFromUnitVectors(Z, v).multiply(new THREE.Quaternion().setFromAxisAngle(Z, r() * TAU)), new THREE.Vector3(s, s, s))); b.geom('leaf', g, b.local(x, y, z + r() * 0.12), r.pick(cols), 0.7 + r() * 0.45); } }
-void GLOW;

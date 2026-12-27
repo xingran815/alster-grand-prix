@@ -13,7 +13,7 @@ export default {
   road: { snow: 0, wet: 0, tint: 0xf8eeea },
   lay({ T, coins, boxes, pad, star, sight, kicker }) {
     T.road(90, 0, 0, { w: 6.6 }); T.road(130, 22, 0); T.road(140, -30, 0); T.road(120, 0, 0); T.road(100, 24, 0); T.road(70, -14, 0);
-    coins(60, -3, 3, 8, 8); boxes(118, [-3.6, -1.2, 1.2, 3.6]); sight(140, 300); star(270, 0); coins(300, 3, -3, 8, 9); pad(BRIDGE - 30, 0); coins(BRIDGE + 20, 0, 0, 5, 8); boxes(BRIDGE + 100, [-3.6, -1.2, 1.2, 3.6]); coins(576, -3, 3, 8, 9); void kicker;
+    coins(60, -3, 3, 8, 8); boxes(118, [-3.6, -1.2, 1.2, 3.6]); sight(140, 300); star(270, 0); coins(300, 3, -3, 8, 9); pad(BRIDGE - 30, 0); coins(BRIDGE + 20, 0, 0, 5, 8); boxes(BRIDGE + 100, [-3.6, -1.2, 1.2, 3.6]); coins(576, -3, 3, 8, 9);
   },
   build(c) {
     const r = c.r, L = c.len, hw = (s) => c.hw(s); c.both('stone', 0, L, [[-0.03, -0.03], [0, 0.1], [0.24, 0.12], [0.26, 0.1]], 0xa8a29a, { step: 2 }); c.strip('lawn', 0, L, -1, [[0.24, 0.1], [4.6, 0.2]], 0xb0cc74, { step: 3 }); c.strip('walk', 0, L, -1, [[4.6, 0.2], [8.2, 0.2]], 0xffe8d8, { step: 3 }); c.strip('lawn', 0, L, -1, [[8.2, 0.2], [14, 0.3], [22, 0.36], [31, 0.3], [90, 0.3]], 0xa8c86c, { step: 4 }); c.strip('lawn', 0, L, 1, [[0.24, 0.1], [4.6, 0.2], [8.4, 0.2]], 0xb0cc74, { step: 3 }); c.strip('stone', 0, L, 1, [[8.4, 0.2], [10.6, 1], [23, 1], [25.4, 0.1]], 0x9a8e84, { step: 3 }); c.strip('lawn', 0, L, 1, [[25.4, 0.1], [34, 0.4], [110, 0.6]], 0xa8c86c, { step: 4 });

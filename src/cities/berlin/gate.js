@@ -1,6 +1,6 @@
 // The Brandenburg Gate: twelve Doric columns, five passages, the relief on the attic and the four horses above; a guard house like a small temple on each side.
 // Real measures but one: the passage in the middle is a good metre wider, for the karts. It faces the square, +z.
-import { LAND, STUCCO, ASHLAR, CONC, PAINT, ORN, GLOW, SLATE, METAL, GRANITE, LEDGE, SCROLL_, KEY_, WREATH_, along, pairs } from './kit.js';
+import { LAND, STUCCO, ASHLAR, PAINT, ORN, GLOW, SLATE, METAL, GRANITE, LEDGE, SCROLL_, WREATH_, along, pairs } from './kit.js';
 import { TAU, lerp } from '../../util.js';
 import { limb, horse, robed, wing } from './figures.js';
 
@@ -55,7 +55,6 @@ LAND.brandenburg = { lod: [130, 420], flood: [0.5, 0.36, 0.2, 40], make: (g) => 
     g.mat(SLATE, 0x9aa4a0); for (const e of [-1, 1]) { const p = [[e * (W + 0.5), t + 0.38, D + 0.5], [e * (W + 0.5), t + 0.38, -D - 0.5], [0, t + ph + 0.62, -D - 0.5], [0, t + ph + 0.62, D + 0.5]]; g.poly(e > 0 ? p : p.reverse()); } g.lod = L0; });
   for (const s of [-1, 1]) { g.mat(...S2); g.box(Math.min(s * 16.3, s * 18.2), 0, -3, Math.max(s * 16.3, s * 18.2), 7.4, -1.4, 'D'); }
 } };
-void CONC; void KEY_; void along;
 
 // The Victory Column: a hall of round pillars on a square base, four drums with golden cannons, a golden winged figure. 67 m.
 LAND.siegessaeule = { from: 1, lod: [150, 500], flood: [3, 2, 1, 110], make: (g) => {

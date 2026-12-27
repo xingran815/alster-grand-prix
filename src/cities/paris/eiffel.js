@@ -39,7 +39,7 @@ function pillar(g, sx, sz, ys) {
   const L = g.lod, P = (i, y) => { const o = outer(y), q = gap(y); return [[sx * o, y, sz * o], [sx * q, y, sz * o], [sx * q, y, sz * q], [sx * o, y, sz * q]][i]; }, N = [[0, 0.3, sz], [-sx, -0.3, 0], [0, -0.3, -sz], [sx, 0.3, 0]].map(unit);
   for (let j = 0; j + 1 < ys.length; j++) { const y0 = ys[j], y1 = ys[j + 1], wide = outer(y0) - gap(y0), w = clamp(wide * 0.062, 0.45, 1.5);
     for (let i = 0; i < 4; i++) { const a0 = P(i, y0), a1 = P((i + 1) % 4, y0), b0 = P(i, y1), b1 = P((i + 1) % 4, y1); girder(g, a0, b0, N[i], w * 1.15, w * 1.15, SOLID, IRON);
-      if (wide > 15 && L < 2 && Math.hypot(...sub(a1, a0)) > 15) { const m0 = mid(a0, a1), m1 = mid(b0, b1); girder(g, m0, m1, N[i], w * 0.9, 0.6); const h = (p, q) => mid(p, q); void h; for (const [p, q, r, s] of [[a0, m0, b0, m1], [m0, a1, m1, b1]]) panel(g, p, q, r, s, N[i], w * 0.72, { fine: !L }); } else panel(g, a0, a1, b0, b1, N[i], w * 0.9); }
+      if (wide > 15 && L < 2 && Math.hypot(...sub(a1, a0)) > 15) { const m0 = mid(a0, a1), m1 = mid(b0, b1); girder(g, m0, m1, N[i], w * 0.9, 0.6); const h = (p, q) => mid(p, q); for (const [p, q, r, s] of [[a0, m0, b0, m1], [m0, a1, m1, b1]]) panel(g, p, q, r, s, N[i], w * 0.72, { fine: !L }); } else panel(g, a0, a1, b0, b1, N[i], w * 0.9); }
     if (L < 2) { const c = [0, 1, 2, 3].map((i) => P(i, y1)); girder(g, c[0], c[2], [0, 1, 0], w * 0.7, 0.4); girder(g, c[1], c[3], [0, 1, 0], w * 0.7, 0.4); } }
 }
 // Stone foot under one corner of a pillar, and the lamps that light the iron from below
@@ -65,7 +65,7 @@ function lace(g) {
   sides(g, () => {
     for (let i = 0; i < n; i++) { const a = lerp(-a1, a1, i / n), b = lerp(-a1, a1, (i + 1) / n), f = [0, 0, 1];
       for (const d of L > 1 ? [0] : [0, 1.7]) quad(g, [P(R, a, d), P(R, b, d), P(R + W, b, d), P(R + W, a, d)], [[a * R, 0], [b * R, 0], [b * R, 1], [a * R, 1]], RINGS, IRON, 82);
-      girder(g, P(R, a, 0.8), P(R, b, 0.8), nn, 0.7, 2.2, SOLID, 0xd8b080); girder(g, P(R + W, a, 0.8), P(R + W, b, 0.8), nn, 0.6, 2.1, SOLID, IRON); void f;
+      girder(g, P(R, a, 0.8), P(R, b, 0.8), nn, 0.7, 2.2, SOLID, 0xd8b080); girder(g, P(R + W, a, 0.8), P(R + W, b, 0.8), nn, 0.6, 2.1, SOLID, IRON);
       const t0 = P(R + W, a), t1 = P(R + W, b); if (t0[1] < 45 && t1[1] < 45 && t0[1] > 19 && t1[1] > 19) quad(g, [t0, t1, [t1[0], 45.6, outer(45.6) + 0.4], [t0[0], 45.6, outer(45.6) + 0.4]], [[t0[0], t0[1]], [t1[0], t1[1]], [t1[0], 45.6], [t0[0], 45.6]], MESH, IRON, 44);
       if (!L && i % 2) g.light(...P(R - 0.5, a, 0.8), 1.1, 0xffb050, 0.5); }
     const y0 = 45.6, y1 = 51.6, m = 8, X = gap(48) + 1; for (const back of L > 1 ? [0] : [0, 2]) { const z0 = outer(y0) + 0.3 - back, z1 = outer(y1) + 0.3 - back, k = (i) => lerp(-X, X, i / m); for (let i = 0; i < m; i++) panel(g, [k(i), y0, z0], [k(i + 1), y0, z0], [k(i), y1, z1], [k(i + 1), y1, z1], [0, 0.3, 1], 0.7, { fine: !L && !back }); for (let i = 0; i <= m; i++) girder(g, [k(i), y0, z0], [k(i), y1, z1], [0, 0, 1], 0.55, 0.5, SOLID); girder(g, [-X, y0, z0], [X, y0, z0], [0, 0, 1], 1, 0.8, SOLID, 0xd0a878); }

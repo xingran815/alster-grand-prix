@@ -2,7 +2,7 @@
 import * as THREE from '../../../vendor/three.module.min.js';
 import { Batch } from '../../gfx.js';
 import { TAU, lerp } from '../../util.js';
-import { LAND, addHouse, CLINKER, BRICK, STUCCO, ASHLAR, CONC, METAL, SKIN, PAINT, GLOW, ORN, GLAZE, GRANITE, SLATE, CORN, BAND, LEDGE, SCROLL_, WREATH_, glass, win, cornice, door, clockFace, CLOCK_W, pinnacle, pairs, along } from './kit.js';
+import { LAND, addHouse, CLINKER, BRICK, STUCCO, ASHLAR, CONC, METAL, SKIN, PAINT, ORN, GRANITE, SLATE, CORN, BAND, LEDGE, SCROLL_, glass, win, cornice, door, clockFace, CLOCK_W, pairs, along } from './kit.js';
 import { limb } from './figures.js';
 import { tower, quad, ring } from './b1-kit.js';
 
@@ -41,7 +41,7 @@ LAND.rotesrathaus = { lod: [130, 380], flood: [0.5, 0.28, 0.2, 40], make: (g) =>
     side(() => { g.at(0, 57.2, 5.75, 0, () => { clockFace(g, 0, 0, 0.12, 2.5, CLOCK_W); }); });
     for (const e of [-1, 1]) for (const f of [-1, 1]) g.at(e * 5.9, 0, zc + f * 5.9, 0, () => { g.mat(...RED2); g.lathe(0, 26, 0, [[1.15, 0], [1.15, 14], [1.4, 14.4], [1.05, 15], [1.05, 27], [1.35, 27.4], [0.95, 28], [0.95, 35.6], [1.25, 36], [1.25, 36.8], [0.7, 37], [0.7, 39], [0, 42]], 8, L > 0 ? false : true); });
     side(() => { g.at(0, 71.4, 4.7, 0, () => { g.mat(...RED2); for (let i = 0; i < 7; i++) g.box(-4.6 + i * 1.4, 0, -0.5, -4.6 + i * 1.4 + 0.8, 1.7, 0.05, 'D'); }); }); g.mat(METAL, 0xb8c0c4); g.lathe(0, 71.4, zc, [[0.22, 0], [0.08, 15]], 6); });
-} }; void WREATH_; void GLAZE; void GLOW; void pinnacle;
+} };
 
 // The fountain of Neptune: a round basin of red granite, rocks, the sea god of green bronze on a shell with his trident, four women on the rim.
 const BR = [PAINT, 0x5a9680], BR2 = [PAINT, 0x3f7464];
@@ -75,7 +75,6 @@ export function worldClock(c, s, x) {
   const g = new THREE.Group(), H = new Batch(); g.applyMatrix4(M); H.at(new THREE.Matrix4()); for (let i = 0; i < 24; i++) { const a = (i / 24) * TAU, day = i > 5 && i < 18; H.at(new THREE.Matrix4().makeRotationY(a).setPosition(Math.sin(a) * R * 1.0, 4.52, Math.cos(a) * R * 1.0)); H.box('gloss', 0, 0, 0, w, 0.6, 0.1, day ? (i % 6 ? 0xf4e4b0 : 0xe8542a) : i % 6 ? 0x24405e : 0xe8542a); H.box('gloss', 0, 0.12, 0.07, 0.1, 0.36, 0.03, day ? 0x20242a : 0xf4ecd8); if (i % 3) H.box('gloss', 0.22, 0.12, 0.07, 0.1, 0.36, 0.03, day ? 0x20242a : 0xf4ecd8); } H.build(g); g.updateMatrix(); c.g.add(g);
   const q = new THREE.Group(), P = new Batch(); P.at(new THREE.Matrix4()); P.cyl('metal', 0, 6.6, 0, 0.1, 0.06, 3.2, 0xb0b8bc, 8); P.ball('gloss', 0, 9.9, 0, 0.62, 0xf0b030, 1, 1, 14); for (const [r, y, a, k, col] of [[1.5, 9.4, 0.4, 0.17, 0xb8a090], [2.1, 9.9, 2, 0.24, 0xe0c080], [2.7, 9.2, 3.6, 0.26, 0x3a7ac0], [3.3, 10.1, 5, 0.2, 0xc8502a], [4, 9.5, 1.2, 0.46, 0xd8b088], [4.7, 9.9, 4.2, 0.38, 0xe8d090]]) { P.torus('metal', 0, y, 0, r, 0.035, 0xc4ccd0, 1, 0, Math.PI / 2, 36); P.ball('gloss', Math.sin(a) * r, y, Math.cos(a) * r, k, col, 1, 1, 10); P.box('metal', Math.sin(a) * r / 2, y, Math.cos(a) * r / 2, 0.03, 0.03, r, 0xc4ccd0, a); } q.applyMatrix4(M); P.build(q); c.g.add(q); const A = g.matrix.clone(), B = q.matrix.clone(); g.matrixAutoUpdate = q.matrixAutoUpdate = false; const T = new THREE.Matrix4(); c.anims.push((t) => { g.matrix.copy(A).multiply(T.makeRotationY(t * 0.05)); q.matrix.copy(B).multiply(T.makeRotationY(-t * 0.18)); g.matrixWorldNeedsUpdate = q.matrixWorldNeedsUpdate = true; }); b.at(M);
 }
-void ring;
 // The hall of the city railway: arches of brick, above them a long roof of glass on steel ribs. 66 m, the trains run along x at 7.4 m.
 LAND.stadtbahnhof = { lod: [140, 400], flood: [0.3, 0.3, 0.4, 20], make: (g) => {
   const L = g.lod, X = 33, Z = 11.5, Y = 7.4, B = [CLINKER, 0xd89878], n = 9, p = (2 * X) / n; g.mat(CONC, 0xb8b0a4); g.box(-X, Y - 0.5, -Z, X, Y, Z, '');

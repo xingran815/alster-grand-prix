@@ -3,7 +3,7 @@ import * as THREE from '../../../vendor/three.module.min.js';
 import * as P from '../../props.js';
 import { F } from '../../track.js';
 import { Q } from '../../gfx.js';
-import { parasol, tuft, SUM, confetti } from '../../kit.js';
+import { parasol, tuft, SUM } from '../../kit.js';
 import { watchers, gaslamp } from './kit.js';
 import { walkers } from './b1-kit.js';
 import './b1-alex.js';
@@ -50,10 +50,10 @@ export default {
     // houses stand on both sides of the cutting and over the station
     { const kinds = ['linden', 'platzhaus', 'platzstein', 'platzhotel']; let i = 0; for (const [a, b] of [[dn - 46, inA + 26], [outB - 26, up + 8]]) for (const e of [-1, 1]) for (let s = a; s < b;) { const k = kinds[(i++ * 3 + (e > 0 ? 1 : 0)) % 4], w = { linden: 22, platzhaus: 17, platzstein: 20, platzhotel: 27 }[k]; const y = s + w / 2 > dn ? -yR(s + w / 2) : 0; c.houses.add(k, c.mat(s + w / 2, e * (hw(s + w / 2) + 17 + 5.7), y + 0.1, -e * PI / 2).clone(), { width: w, seed: r(), xmas: false }); s += w; } }
     { // the ground above the cutting stays level: strips with the height taken out
-      for (const [a, b] of [[dn, up]]) for (const e of [-1, 1]) for (let s = a; s < b; s += 6) { const s1 = Math.min(b, s + 6), H0 = -yR(s), H1 = -yR(Math.min(L - 1, s1)), H = (H0 + H1) / 2; void H; const inTube = s >= t0 - 1 && s < t.s1 - c.s0 + 1; if (inTube) continue; const A = world(s, e * (hw(s) + 1.7), H0 + 0.1), B = world(s1, e * (hw(s1) + 1.7), H1 + 0.1), C2 = world(s1, e * (hw(s1) + 90), H1 + 0.3), D = world(s, e * (hw(s) + 90), H0 + 0.3), bf = c.b.buf('lawn'), l = e > 0 ? [A, D, C2, A, C2, B] : [A, C2, D, A, B, C2]; for (const p of l) { bf.p.push(...p); bf.n.push(0, 1, 0); bf.c.push(0.95, 0.52, 0.2); bf.t.push(0, 0); } } }
+      for (const [a, b] of [[dn, up]]) for (const e of [-1, 1]) for (let s = a; s < b; s += 6) { const s1 = Math.min(b, s + 6), H0 = -yR(s), H1 = -yR(Math.min(L - 1, s1)), H = (H0 + H1) / 2; const inTube = s >= t0 - 1 && s < t.s1 - c.s0 + 1; if (inTube) continue; const A = world(s, e * (hw(s) + 1.7), H0 + 0.1), B = world(s1, e * (hw(s1) + 1.7), H1 + 0.1), C2 = world(s1, e * (hw(s1) + 90), H1 + 0.3), D = world(s, e * (hw(s) + 90), H0 + 0.3), bf = c.b.buf('lawn'), l = e > 0 ? [A, D, C2, A, C2, B] : [A, C2, D, A, B, C2]; for (const p of l) { bf.p.push(...p); bf.n.push(0, 1, 0); bf.c.push(0.95, 0.52, 0.2); bf.t.push(0, 0); } } }
     for (const [s, ry] of [[inA, 0], [outB, PI]]) { const b = c.at(s + (ry ? 0.6 : -0.6), 0, 0, ry), W0 = hw(s) + 1, H = 14.4; for (const e of [-1, 1]) { b.box('stone', e * (W0 + 7), 0, 0, 14, H + 1, 1.2, 0xf0dcb4); b.box('stone', e * (W0 + 0.5), 0, 0.5, 1.2, 9.2, 1.4, 0xf8e8c8); b.box('glow', e * (W0 + 0.5), 1, 1.24, 0.3, 7, 0.06, 0x6a90ff, 0, 1.6); } b.box('stone', 0, 11.4, 0, 2 * W0, H - 10.4, 1.2, 0xf0dcb4); b.box('stone', 0, H + 1, 0, 2 * W0 + 30, 0.5, 1.8, 0xf8ecd0); b.cyl('gloss', 0, H + 3.5, -0.3, 2.1, 2.1, 0.6, 0x101c50, 40, 1, PI / 2); b.torus('metal', 0, H + 3.5, 0.3, 2.05, 0.14, 0xe8b848, 1.2, 0, 0, 40); b.geom('glow', STAR, b.local(0, H + 3.5, 0.32, 0, 0, 0, 1.45, 1.45, 1), 0xffc848, 1.25); for (let i = 0; i < 9; i++) { const a = i * 0.7 + 0.35; b.light(Math.cos(a) * 1.6, H + 3.5 + Math.sin(a) * 1.6, 0.4, 0.5, 0xfff0c0, 1.3, i / 9); } const sh = new THREE.Shape(); sh.moveTo(-W0, 4.4); sh.absarc(0, 4.4, W0, PI, 0, true); sh.lineTo(W0, 11.5); sh.lineTo(-W0, 11.5); const me = new THREE.Mesh(new THREE.ShapeGeometry(sh, 20), new THREE.MeshStandardMaterial({ color: 0xe8d4ac, side: THREE.DoubleSide, roughness: 0.9 })); c.obj(me, s, 0, 0, ry); c.star(s, 0, 7, 20); }
     span(dn - 150, up + 40, () => starway(c, inA, t0, outB)); for (const e of [-1, 1]) watchers(c, inA + 3, t0 - 3, e, 1.8, e > 0 ? 7 : 2.6, 80, t0, { coats: SUM, hats: STRAW, summer: true, y: 1.0, phones: 0.3, amp: 0.6, even: true }); c.star(q + 30, 0, 6, 60);
     // ---- the other side: houses along the street
-    c.street(up + 8, L - 6, -1, 17, { kinds: ['linden', 'platzstein', 'platzhaus'], xmas: false }); c.street(up + 8, L - 6, 1, 17, { kinds: ['platzhaus', 'linden', 'platzstein'], xmas: false }); c.star(outB + 40, 0, 3, 30); void confetti;
+    c.street(up + 8, L - 6, -1, 17, { kinds: ['linden', 'platzstein', 'platzhaus'], xmas: false }); c.street(up + 8, L - 6, 1, 17, { kinds: ['platzhaus', 'linden', 'platzstein'], xmas: false }); c.star(outB + 40, 0, 3, 30);
   },
 };

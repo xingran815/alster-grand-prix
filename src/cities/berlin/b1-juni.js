@@ -36,7 +36,7 @@ LAND.reichstag = { lod: [170, 480], flood: [0.55, 0.42, 0.24, 46], make: (g) => 
 } };
 /** The parliament with the glass of its dome, people on the ramps, flags on the towers. */
 export function reichstag(c, m) {
-  c.land('reichstag', m); const g = new THREE.Group(), n = 26, k = 12, p = [], nn = [], P = (i, j) => { const a = (i / n) * TAU, t = (j / k) * 1.42; return [Math.sin(a) * Math.cos(t) * (DR + 0.1), DY + Math.sin(t) * 22.1, Math.cos(a) * Math.cos(t) * (DR + 0.1)]; }; for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)]; for (const e of [0, 1, 2, 0, 2, 3]) p.push(...q[e]); } const G = buffers({ position: p }); G.computeVertexNormals(); void nn;
+  c.land('reichstag', m); const g = new THREE.Group(), n = 26, k = 12, p = [], nn = [], P = (i, j) => { const a = (i / n) * TAU, t = (j / k) * 1.42; return [Math.sin(a) * Math.cos(t) * (DR + 0.1), DY + Math.sin(t) * 22.1, Math.cos(a) * Math.cos(t) * (DR + 0.1)]; }; for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)]; for (const e of [0, 1, 2, 0, 2, 3]) p.push(...q[e]); } const G = buffers({ position: p }); G.computeVertexNormals();
   const me = new THREE.Mesh(G, new THREE.MeshStandardMaterial({ color: 0x7ab8e0, transparent: true, opacity: 0.5, roughness: 0.06, metalness: 0.35, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.6 })); me.applyMatrix4(m); me.renderOrder = 4; g.add(me); c.g.add(g);
   const e = m.elements; c.stars.push({ s: c.mark('dom'), p: new THREE.Vector3(e[12], e[13] + 26, e[14]), r: 78 }); return g;
 }

@@ -1,6 +1,5 @@
 // The night sky of a feast: drones that fly in formation, shells with golden trails, fans of fire from the tower, its sparkle and its beam.
 import * as THREE from '../../../vendor/three.module.min.js';
-import { U } from '../../gfx.js';
 import { pm } from '../../kit.js';
 import * as TX from '../../textures.js';
 import { TAU, clamp, lerp } from '../../util.js';
@@ -57,7 +56,6 @@ export function sparkle(c, m, k0, from = -1e4, n = 4200) {
   const B = new THREE.Group(); B.applyMatrix4(m); B.translateY(287 * k0); const cone = new THREE.ConeGeometry(17, 620, 18, 1, true).translate(0, -310, 0).rotateZ(Math.PI / 2 + 0.035), bm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying float l; varying vec3 n,e; void main(){ l=length(position)/620.; vec4 p=modelViewMatrix*vec4(position,1.); n=normalize(normalMatrix*normal); e=normalize(-p.xyz); gl_Position=projectionMatrix*p; }', fragmentShader: 'varying float l; varying vec3 n,e; void main(){ float f=pow(abs(dot(n,e)),1.5)*pow(1.-l,1.6); gl_FragColor=vec4(vec3(.62,.74,1.)*f*.75,1.); }' });
   for (const e of [0, Math.PI]) { const k = new THREE.Mesh(cone, bm); k.rotation.y = e; k.frustumCulled = false; B.add(k); } c.g.add(B); c.anims.push((t, dt, s) => { q.visible = B.visible = s > from; B.rotation.y = t * 0.28; });
 }
-void U;
 /** A row of water cannons, lit from below: high slanting jets that fall apart into mist. list: matrices of the nozzles; h height, lean metres they reach along +z. */
 export function jets(c, list, h, lean) {
   const K = 150, n = list.length * K, a = new Float32Array(n * 3), b = new Float32Array(n * 4), g = new THREE.BufferGeometry(), r = c.r; list.forEach((m, j) => { for (let i = 0; i < K; i++) { const e = m.elements, k = (j * K + i); a.set([e[12], e[13], e[14]], k * 3); b.set([r(), r() * TAU, r(), r()], k * 4); } }); const e = list[0].elements; g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.setAttribute('d', new THREE.BufferAttribute(b, 4));

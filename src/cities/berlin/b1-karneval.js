@@ -2,8 +2,8 @@
 import * as THREE from '../../../vendor/three.module.min.js';
 import { Q, U, Batch, buffers } from '../../gfx.js';
 import { EGG } from '../../kit.js';
-import { LAND, addHouse, ASHLAR, STUCCO, SHOP, ORN, GLOW, METAL, PAINT, CONC, BAND, LEDGE, GRANITE, WREATH_, SCROLL_, glass, win, cornice, balcony, pairs, clockFace, CLOCK_W } from './kit.js';
-import { column, entablature } from './gate.js';
+import { LAND, addHouse, ASHLAR, STUCCO, SHOP, ORN, GLOW, METAL, CONC, BAND, LEDGE, GRANITE, WREATH_, SCROLL_, glass, win, cornice, balcony, pairs } from './kit.js';
+import { column } from './gate.js';
 import { lerp, TAU } from '../../util.js';
 
 const PI = Math.PI, TILE = [ASHLAR, 0xffffff, 1], TRIM = [STUCCO, 0xfff4dc, 2], WARM = [STUCCO, 0xe0b878];
@@ -68,4 +68,3 @@ export function wagon(c, s, side, kind, F) {
 export function litter(c, a, b, n) { const I = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.13, 0.2).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.7 }), n), C = new THREE.Color(), r = c.r; for (let i = 0; i < n; i++) { const s = r.range(a, b), h = c.hw(s), e = r() < 0.5 ? -1 : 1, x = e * (h + 7 - r() * r() * (h + 6)); I.setMatrixAt(i, c.mat(s, x, Math.abs(x) > h ? 0.05 : 0.025, r() * 6)); I.setColorAt(i, C.set(r.pick(HOT))); } I.frustumCulled = false; I.receiveShadow = true; c.g.add(I); }
 /** A drum on the belly of somebody in the crowd. */
 export function drummers(c, a, b, side, x0, x1, coat) { const r = c.r; for (let s = a; s < b; s += 2.1) for (let x = x0; x <= x1; x += 2) { const m = c.mat(s, side * (c.hw(s) + x), 0.03, (side > 0 ? -1 : 1) * 0.5).clone(); c.crowd.add(m, coat[0], coat[1], 0.8, -1, { kind: 'clap', summer: true }); const k = c.b.at(m); k.cyl('gloss', 0, 0.8, 0.42, 0.24, 0.28, 0.42, r.pick([0xe02a2a, 0x2a60d8, 0xffb010, 0x18a060]), 14); k.cyl('plain', 0, 1.215, 0.42, 0.275, 0.27, 0.02, 0xfaf4e4, 14); k.torus('metal', 0, 1.2, 0.42, 0.285, 0.025, 0xf0f0ec, 1, 0, PI / 2, 16); } }
-void entablature; void PAINT; void clockFace; void CLOCK_W;

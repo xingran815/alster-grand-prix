@@ -1,5 +1,5 @@
 // Gendarmenmarkt: the concert house on its wide stairs, and the two towers with columns and a dome that stand on either side of it. July and December both use them.
-import { LAND, STUCCO, ASHLAR, PAINT, ORN, GLOW, SLATE, METAL, GRANITE, LEDGE, BAND, CORN, SCROLL_, WREATH_, win, door, pairs } from './kit.js';
+import { LAND, STUCCO, ASHLAR, PAINT, ORN, GLOW, METAL, GRANITE, LEDGE, BAND, CORN, SCROLL_, WREATH_, win, door, pairs } from './kit.js';
 import { TAU, lerp } from '../../util.js';
 import { limb, horse, robed, wing } from './figures.js';
 
@@ -61,7 +61,7 @@ LAND.konzerthaus = { lod: [120, 330], flood: [0.62, 0.45, 0.24, 42], make: (g) =
 
 /** One of the two towers; col is the colour of its dome. */
 const tower = (col, gold) => ({ lod: [105, 300], flood: [0.6, 0.45, 0.25, 62], make: (g) => {
-  const L = g.lod; g.mat(...GRANITE); for (const [w, y] of [[16.2, 0], [15.7, 0.4], [15.2, 0.8]]) g.box(-w, y, -w, w, y + 0.4, w, 'D'); const Y = 1.2, HC = 11.6, C = 9.6, W = 8.7, Zp = 14.2; void Y;
+  const L = g.lod; g.mat(...GRANITE); for (const [w, y] of [[16.2, 0], [15.7, 0.4], [15.2, 0.8]]) g.box(-w, y, -w, w, y + 0.4, w, 'D'); const Y = 1.2, HC = 11.6, C = 9.6, W = 8.7, Zp = 14.2;
   let y = 0; for (let q = 0; q < 4; q++) g.at(0, 0, 0, q * Math.PI / 2, () => { // four fronts alike: six Corinthian columns under a gable
     g.mat(...ST); const hs = [{ x: 0, y: 1.2, w: 2.4, h: 6 }, { x: -5, y: 3, w: 1.7, h: 4.2, arch: 'round' }, { x: 5, y: 3, w: 1.7, h: 4.2, arch: 'round' }]; g.at(0, 0, C, 0, () => { g.mat(...ST); g.wall(-C, C, 1.2, 14.9, hs); door(g, 0, 1.2, 2.4, 6, L ? 0.02 : -0.4, 0x3f2a1a); g.mat(...ST); for (const h of hs.slice(1)) { win(g, h, { pat: 2, fr: 3, d: 0.4, sur: 0.3, trim: TR, hood: 'key' }); g.mat(...ST); } if (!L) { g.mat(ORN, 0xf0ddb4); for (const x of [-5, 5]) g.frieze(FEST_, x - 1.7, x + 1.7, 9, 10.4, 0.05, 6.8); } });
     for (const x of pairs(6, (2 * W - 1.5) / 5)) pillar(g, x, Zp - 0.85, 0.58, HC, 1.2, 'cor'); for (const s of [-1, 1]) { g.mat(...ST); g.box(Math.min(s * (W - 0.7), s * (W + 0.05)), 1.2, C, Math.max(s * (W - 0.7), s * (W + 0.05)), 1.2 + HC, C + 1.6, 'BTD'); }
@@ -77,4 +77,3 @@ const tower = (col, gold) => ({ lod: [105, 300], flood: [0.6, 0.45, 0.25, 62], m
   y += hd - 0.1; g.mat(...TR); g.lathe(0, y, 0, [[1.9, -0.4], [2.1, 0], [2.1, 0.4], [1.2, 0.45]], 20); g.mat(GLOW, 0xffc070, 0, 120); g.lathe(0, y + 0.4, 0, [[0.95, 0], [0.95, 2.6]], 12); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; g.mat(...TR); g.cyl(Math.sin(a) * 1.5, y + 0.4, Math.cos(a) * 1.5, 0.2, 2.7, 7); } g.lathe(0, y + 3.1, 0, [[1.9, 0], [2, 0.3], [1.7, 0.4]], 20); g.mat(...(gold ? AU : [PAINT, col])); g.lathe(0, y + 3.4, 0, [[1.7, 0], [1.5, 0.8], [0.9, 1.4], [0.3, 1.7], [0.3, 2.2]], 16); y += 5.4; g.mat(...AU); g.at(0, y, 0, 0, () => big(g, 1.9, () => { const l = g.lod; g.lod = 0; robed(g, { arms: [[[-0.4, 1.3, 0.2], [-0.5, 1.1, 0.4]], [[0.4, 1.75, 0.1], [0.55, 2.2, 0.2]]] }); g.lod = l; })); g.light(0, y + 2, 1, 3, 0xffd080, 0.5);
 } });
 LAND.franzdom = tower(0x5d8c86, false); LAND.deutschdom = tower(0x4c6e78, true);
-void SLATE;

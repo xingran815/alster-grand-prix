@@ -3,7 +3,7 @@ import * as THREE from '../../../vendor/three.module.min.js';
 import { U, buffers } from '../../gfx.js';
 import { TAU, lerp, rng } from '../../util.js';
 import { pm } from '../../kit.js';
-import { LAND, CLINKER, ASHLAR, CONC, METAL, GLOW, PAINT, SKIN, STUCCO, GOLD, glass } from './kit.js';
+import { LAND, CLINKER, ASHLAR, CONC, METAL, GLOW, SKIN, glass } from './kit.js';
 import { tower, quad, ring } from './b1-kit.js';
 
 // A tower of dark brick that climbs in steps, with ribs from the ground to small golden points. 103 m.
@@ -26,7 +26,7 @@ const G0 = 0.36; // half the angle of the gap for the road
 LAND.forum = { lod: [150, 420], flood: [0.25, 0.2, 0.6, 60], make: (g) => {
   const L = g.lod, n = L ? 7 : 12, o = { bay: 2.7, fh: 3.9, rib: [0.1, 0.35, METAL, 0xccd6dc], span: [0.5, SKIN, 0x9ab4c8], pat: 5, fr: 6, kind: 1, para: 0.8, cap: [METAL, 0xb4bcc4], line: true, open: true };
   for (const s of [0, 1]) { const a0 = s * Math.PI + G0, a1 = (s + 1) * Math.PI - G0, inn = ring(RF, a1, a0, n), W = Math.sin(G0) * RF, zc = Math.cos(G0) * RF * (s ? -1 : 1), k = s ? -1 : 1, out = [[k * W, 68], [k * 58, 68], [k * 70, 52], [k * 70, -52], [k * 58, -68], [k * W, -68]], F = s ? out.slice().reverse() : out;
-    tower(g, inn, 4.6, 9, o); tower(g, F, 4.6, 9, { ...o, bay: 3.4, span: [0.8, SKIN, 0x8aa0b0] }); const e = [[k * W, zc], [k * W, k * 68]], f = [[k * W, -k * 68], [k * W, -zc]]; void e; void f;
+    tower(g, inn, 4.6, 9, o); tower(g, F, 4.6, 9, { ...o, bay: 3.4, span: [0.8, SKIN, 0x8aa0b0] }); const e = [[k * W, zc], [k * W, k * 68]], f = [[k * W, -k * 68], [k * W, -zc]];
     for (const q of [1, -1]) { const p = [k * W, q * 68], i = [k * W, q * Math.cos(G0) * RF]; tower(g, k * q > 0 ? [i, p] : [p, i], 4.6, 9, o); }
     const Y = 4.6 + 9 * 3.9 + 0.8; g.mat(CONC, 0x8a9096); for (let i = 0; i < n; i++) { const t0 = lerp(a0, a1, i / n), t1 = lerp(a0, a1, (i + 1) / n), P = (t, r) => { const x = Math.sin(t) * r, z = Math.cos(t) * r, m = Math.max(Math.abs(x) / 70, Math.abs(z) / 68, 1e-3); return r > RF ? [x / m * Math.min(1, 1), z / m] : [x, z]; }, A = P(t0, RF), B = P(t1, RF), C = P(t1, 200), D = P(t0, 200); g.poly([[A[0], Y - 0.6, A[1]], [D[0], Y - 0.6, D[1]], [C[0], Y - 0.6, C[1]], [B[0], Y - 0.6, B[1]]]); }
     // the ground floor: warm rooms behind tall panes, slim round pillars
@@ -58,4 +58,3 @@ const DISC = (() => { let g; return () => { if (g) return g; const s = new THREE
 export function reel(c, s, x, r, ry, col = 0xe8b040) { const b = c.at(s, x, 0, ry); b.box('plain', 0, 0, 0, r * 1.3, 0.4, 1.6, 0x24262c); for (const z of [-0.42, 0.42]) b.geom('metal', DISC(), b.local(0, r + 0.35, z, 0, 0, z, r, r, r * 2), col); b.cyl('plain', 0, r + 0.35, -0.4, r * 0.8, r * 0.8, 0.8, 0x15161a, 28, 1, Math.PI / 2); b.cyl('metal', 0, r + 0.35, -0.6, 0.3, 0.3, 1.2, 0xf4d890, 10, 1, Math.PI / 2); for (const z of [-0.5, 0.5]) for (let i = 0; i < 26; i++) { const a = (i / 26) * TAU; b.light(Math.cos(a) * r, r + 0.35 + Math.sin(a) * r, z * 1.1, 0.42, 0xffd890, 1.6, i / 26); } c.glow(s, x, r, 0xffc060, 2.4, 9); }
 /** Flash lights of the photographers. list: [[s, x, y]] */
 export function flashes(c, list) { const p = [], a = [], r = rng(5); for (const [s, x, y] of list) { const e = c.mat(s, x, y).elements; p.push(e[12], e[13], e[14]); a.push(r(), r()); } const g = buffers({ position: p }); g.setAttribute('q', new THREE.Float32BufferAttribute(a, 2)); const m = new THREE.Points(g, pm('attribute vec2 q; uniform float uT,uPx; varying float vA; void main(){ float t=fract(uT*(.16+q.y*.2)+q.x); vA=smoothstep(0.,.006,t)*(1.-smoothstep(.012,.045,t)); vec4 e=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*e; gl_PointSize=vA>.01?clamp(3.4*uPx/-e.z,2.,150.):0.; }', 'uniform sampler2D map; varying float vA; void main(){ float d=length(gl_PointCoord-.5); gl_FragColor=vec4(vec3(.9,.95,1.)*(texture2D(map,gl_PointCoord).a*.9+smoothstep(.16,.0,d)*1.4)*vA,1.); }')); m.frustumCulled = false; m.name = 'light'; m.renderOrder = 4; c.g.add(m); }
-void PAINT; void STUCCO; void GOLD;

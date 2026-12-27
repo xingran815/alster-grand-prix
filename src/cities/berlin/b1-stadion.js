@@ -1,11 +1,11 @@
 // The Olympic stadium from the inside: stone towers at the Marathon Gate, the blue track, two tiers of people, a white ring for a roof.
 // Plan coordinates: X = right of the middle of the field, F = ahead of it, r = metres from the spine of the oval, y = metres above the grass.
 import * as THREE from '../../../vendor/three.module.min.js';
-import { M as MATS, Q, U, Batch, buffers } from '../../gfx.js';
+import { Q, U, Batch, buffers } from '../../gfx.js';
 import * as TX from '../../textures.js';
 import { tiers } from '../../people.js';
 import { summery } from './b1-kit.js';
-import { LAND, ASHLAR, STUCCO, CONC, METAL, GLOW, PAINT, SHOP, LEDGE, GRANITE, glass } from './kit.js';
+import { LAND, ASHLAR, STUCCO, CONC, METAL, GLOW, PAINT, LEDGE, GRANITE } from './kit.js';
 import { clamp, lerp, TAU } from '../../util.js';
 
 const PI = Math.PI, H = 39, G = 27 * PI / 180, C = new THREE.Color(), V = new THREE.Vector3(), W = new THREE.Vector3(), Y3 = new THREE.Vector3();
@@ -47,7 +47,7 @@ export function stadion(c, s0, mid) { // s0: a metre of the straight that leads 
   // ---- outside: two storeys of piers in pale limestone, a gallery behind them
   const y0 = GROUND - 0.1, y1 = GROUND + 9.6, y2 = GROUND + 18.4; sweep('stone', [[ru, yu], [ru + 0.4, yu + 1.3], [OUT - 1.2, yu + 1.3], [OUT - 1.2, y2 + 0.9]], [0xc8bea8, 0xd8ceb6, 0xd8ceb6]); for (const [a, b] of [[y0, y1], [y1 + 1, y2]]) { sweep('plain', [[OUT - 3.2, b], [OUT - 3.2, a]], 0x7a7060); sweep('glow', [[OUT - 3.1, a + 3.6], [OUT - 3.1, a + 0.4]], 0xffb868, 0.55); }
   sweep('stone', [[OUT + 0.5, y2 + 0.9], [OUT + 0.5, y2 - 0.6], [OUT - 0.4, y2 - 0.6], [OUT - 3.2, y2 - 0.6]], STONE_); sweep('stone', [[OUT - 1.2, y2 + 0.9], [OUT + 0.5, y2 + 0.9]], STONE_); sweep('stone', [[OUT - 3.2, y1 + 1], [OUT + 0.35, y1 + 1], [OUT + 0.35, y1], [OUT - 3.2, y1]], STONE_); each(OUT - 0.2, 4.9, (X, F, nx, nf) => { B.at(at(X, F, 0, Math.atan2(nx, -nf))); B.box('stone', 0, y0, 0, 1.35, y2 - y0, 1.2, STONE_); }); B.at(M);
-  { const l = [...S]; for (let i = 0; i <= 8; i++) { const t = lerp(PI * 1.5 - G, PI * 1.5 + G, i / 8); l.push([0, -H, Math.cos(t), Math.sin(t)]); } sweep('walk', [[OUT - 3, GROUND - 0.12], [OUT + 16, GROUND - 0.12]], 0xe8dcc0, 1, S); sweep('lawn', [[OUT + 16, GROUND - 0.13], [OUT + 40, GROUND - 0.13], [OUT + 85, GROUND - 0.16]], 0xa8c070, 1, S); void l; }
+  { const l = [...S]; for (let i = 0; i <= 8; i++) { const t = lerp(PI * 1.5 - G, PI * 1.5 + G, i / 8); l.push([0, -H, Math.cos(t), Math.sin(t)]); } sweep('walk', [[OUT - 3, GROUND - 0.12], [OUT + 16, GROUND - 0.12]], 0xe8dcc0, 1, S); sweep('lawn', [[OUT + 16, GROUND - 0.13], [OUT + 40, GROUND - 0.13], [OUT + 85, GROUND - 0.16]], 0xa8c070, 1, S); }
   // ---- the ring of the roof: white skin on steel, open over the gate, a line of light along its inner edge
   { const n = 5, o = { p: [], n: [], c: [], t: [] }, u = { p: [], n: [], c: [], t: [] }, ri = 60.5, ro = OUT - 1, top = (t, v) => lerp(35.6, 30.4, t) + 1.5 * Math.sin(t * PI) + 0.5 * Math.sin(v * PI), low = (t, v) => lerp(34.4, 28.6, t) - 1.1 * Math.sin(t * PI) + 0.35 * Math.sin(v * PI); for (let i = 0; i + 1 < S.length; i++) for (let j = 0; j < n; j++) { const a = S[i], b = S[i + 1], t0 = j / n, t1 = (j + 1) / n, R0 = lerp(ri, ro, t0), R1 = lerp(ri, ro, t1); for (const [q, f, z, k] of [[o, top, 1, 0.96], [u, low, -1, i % 2 ? 0.98 : 0.86]]) quad(q, P(a, R0, f(t0, 0)), P(b, R0, f(t0, 1)), P(b, R1, f(t1, 1)), P(a, R1, f(t1, 0)), [0, 0, z], 0xffffff, k); }
     const mk = (q, e, k) => { const m = new THREE.Mesh(buffers({ position: q.p, normal: q.n, color: q.c }), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, color: 0xf2f0ea, roughness: 0.75, emissive: e, emissiveIntensity: k })); m.receiveShadow = true; g.add(m); return m; }; mk(o, 0xffffff, 0.05).castShadow = true; mk(u, 0xffe2b8, 0.42);
@@ -70,4 +70,3 @@ export function stadion(c, s0, mid) { // s0: a metre of the straight that leads 
   { const fl = new THREE.Mesh(new THREE.PlaneGeometry(4, 6).translate(0, 2.7, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: U.time, uN: U.noise }, vertexShader: 'varying vec2 v; void main(){ v=uv; vec4 c=modelViewMatrix*vec4(0.,position.y,0.,1.); gl_Position=projectionMatrix*(c+vec4(position.x,0.,0.,0.)); }', fragmentShader: 'uniform float uT; uniform sampler2D uN; varying vec2 v; void main(){ float n=texture2D(uN,vec2(v.x*.5,v.y*.35-uT*.45)).r*.6+texture2D(uN,vec2(v.x*1.1+.3,v.y*.8-uT*.9)).g*.4; float w=(1.-v.y)*(.62+.5*n); float x=abs(v.x-.5)*2./max(w*.95,.01); float f=smoothstep(1.,.25,x+v.y*.35)*smoothstep(1.05,.2,v.y+(1.-n)*.62)*smoothstep(0.,.05,v.y); vec3 c=mix(vec3(1.,.25,.03),vec3(1.,.82,.35),clamp(f*1.3-.2,0.,1.)); gl_FragColor=vec4(c*f*2.4,f); }' })); fl.applyMatrix4(at(0, -H - 72, 7.4)); fl.frustumCulled = false; fl.renderOrder = 9; g.add(fl); c.lampList.push({ p: L(0, -H - 72, 9).clone(), color: new THREE.Color(0xff8a30).multiplyScalar(2), r: 16 }); }
   land('goldpokal', 0, 0, 0, 0.4); B.build(g); return { g, M, at, S, P };
 }
-void MATS; void clamp; void SHOP; void glass;

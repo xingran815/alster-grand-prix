@@ -1,5 +1,5 @@
 // Houses of the middle of Berlin: sandstone fronts around Pariser Platz, the long hotel with its green roof.
-import { addHouse, ASHLAR, STUCCO, SHOP, ORN, GLOW, METAL, PAINT, CONC, CORN, BAND, LEDGE, GRANITE, WREATH_, glass, win, cornice, dormer, door, balcony, pairs } from './kit.js';
+import { addHouse, ASHLAR, STUCCO, SHOP, ORN, GLOW, METAL, PAINT, CONC, BAND, LEDGE, GRANITE, WREATH_, glass, win, cornice, dormer, door, balcony, pairs } from './kit.js';
 
 const STONE = [ASHLAR, 0xffffff, 1], TRIM = [STUCCO, 0xffffff, 2], ROOF = [METAL, 0x78a08c];
 // o: n axes, floors [height, window width, window height, style], ground: arcade or shops, roof: green mansard with dormers or flat
@@ -17,7 +17,7 @@ const front = (o) => ({ w: o.w, h: o.h, tints: o.tints || [0xf0dfba, 0xe6d3aa, 0
     g.mat(...STONE); for (const s of [1, -1]) { const q = [[s * X, 0, 0], [s * X, 0, -D], [s * X, y, -D], [s * X, y, 0]]; g.poly(s > 0 ? q : q.reverse()); } g.poly([[X, 0, -D], [-X, 0, -D], [-X, y, -D], [X, y, -D]]);
     if (L < 2) for (const s of [1, -1]) { const quad = (m, a, b, q0, q1, d) => { const x = s * (X + d), q = [[x, q0, a], [x, q0, b], [x, q1, b], [x, q1, a]]; g.mat(...m); g.poly(s > 0 ? q : q.reverse()); }; quad([STUCCO, 0xc8b490], 0, -D, 0.3, 4.6, 0.02); for (let t = 5.6; t + 2.4 < y; t += 3.6) for (const z of [-2.6, -5.4, -8.2]) { quad([PAINT, 0xf0ece2], z + 0.13, z - 1.13, t - 0.1, t + 1.9, 0.03); quad([PAINT, 0x2c3844], z, z - 1, t, t + 1.8, 0.05); } } // where a row ends: a plaster base and small windows
   }); return y + (o.mansard ? 6.4 : 3);
-} }); void CORN;
+} });
 addHouse('platzhotel', front({ w: 27, h: 32, n: 7, g: 6, arch: true, glow: true, mansard: true, tints: [0xf6e2b0, 0xf2d8a0], floors: [[4.6, 1.7, 3.1, 'noble'], [4, 1.6, 2.5, 'key'], [3.8, 1.6, 2.3, 'sill'], [3.6, 1.5, 2.1, 'sill']] }));
 addHouse('platzstein', front({ w: 20, h: 24, n: 6, g: 5.4, frames: 3, tints: [0xd8d4cc, 0xf2ece0, 0xc4b49c], floors: [[4.2, 2.1, 3, 'grid'], [4, 2.1, 2.8, 'grid'], [4, 2.1, 2.8, 'grid'], [3.6, 2.1, 2.3, 'grid']] }));
 addHouse('platzhaus', front({ w: 17, h: 20, n: 5, g: 5, arch: true, tints: [0xf0e4cc, 0xe8c8a0, 0xdcd8c8], floors: [[4.4, 1.5, 2.9, 'noble'], [3.8, 1.5, 2.3, 'key'], [3.2, 1.4, 1.6, 'sill']] }));

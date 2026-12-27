@@ -2,12 +2,11 @@
 import * as THREE from '../../../vendor/three.module.min.js';
 import { U, Q, Batch } from '../../gfx.js';
 import * as K from '../../buildings.js';
-import { SUM, CABLE, pennant, carousel } from '../../kit.js';
+import { SUM, pennant, carousel } from '../../kit.js';
 import { crown } from '../../props.js';
 export * from '../../buildings.js';
 const orn = (x, y, w, h) => [x / 2048, 1 - (y + h) / 2048, (x + w) / 2048, 1 - y / 2048];
 export const KEY_ = orn(513, 1793, 254, 254), CARTOUCHE_ = orn(1, 1281, 510, 510);
-void K; void CABLE;
 /** The board with the name of the shop, on brackets above its awning (35: the sign sheet in src/buildings.js, 255: the sign that goes with the shop behind the glass). */
 export const enseigne = (g, x, y, w, z = 0.1) => { if (g.lod > 1) return; const h = w / 8; g.mat(K.PAINT, 0x2a2420); g.box(x - w / 2 - 0.06, y - 0.05, 0, x + w / 2 + 0.06, y + h + 0.05, z, g.lod ? '' : 'B'); g.mat(35); g.id = 255; g.rect(x - w / 2, y, x + w / 2, y + h, z + 0.015, [0, 0, 1, 1]); g.id = 0; };
 export const TRI = [0x1d3fa8, 0xf6f4ee, 0xd8232c];
@@ -30,7 +29,7 @@ export function candelabra(c, s, x, y = 0, o = {}) {
 export function watchers(c, a, b, side, off, depth, n, to, o = {}) {
   const r = c.r, P = new THREE.Vector3(), Z = c.mat(to, o.tox || 0).elements.slice(), S = new THREE.Vector3(); n = Math.round(n * Q.crowd);
   for (let i = 0; i < n; i++) {
-    const s = a + ((i + r()) / n) * (b - a), row = (o.even ? r() : r() * r()) * depth, x = side * ((o.abs ? 0 : c.hw(s)) + off + row), m = c.mat(s, x, o.y || 0, 0, o.abs).clone(); P.setFromMatrixPosition(m); const front = row < 1.2 && r() < 0.7, yaw = front ? Math.atan2(-side * c.dir(s).z * -1, 0) : 0; void yaw;
+    const s = a + ((i + r()) / n) * (b - a), row = (o.even ? r() : r() * r()) * depth, x = side * ((o.abs ? 0 : c.hw(s)) + off + row), m = c.mat(s, x, o.y || 0, 0, o.abs).clone(); P.setFromMatrixPosition(m); const front = row < 1.2 && r() < 0.7, yaw = front ? Math.atan2(-side * c.dir(s).z * -1, 0) : 0;
     if (front) m.copy(c.mat(s, x, o.y || 0, (side > 0 ? -1 : 1) * Math.PI / 2 + r.range(-0.5, 0.5), o.abs)); else { const e = m.elements, t = Math.atan2(Z[12] - P.x, Z[14] - P.z) + r.range(-0.45, 0.45); e.set?.(e); m.makeRotationY(t).setPosition(P); }
     const k = r.range(0.88, 1.08) * (r() < 0.12 ? 0.72 : 1); m.scale(S.set(k, k, k)); const calm = r() < 0.5; c.crowd.add(m, r.pick(o.coats || SUM), r.pick(o.hats || [0xf0ece0, 0x2f5a8a, 0x222222, 0xc8322a]), o.amp ?? (calm ? 0.1 : r() < 0.4 ? 1.4 : 0.9), -1, { summer: o.summer ?? true });
     if (r() < (o.phones ?? 0.3)) { const bt = c.b.at(m); bt.box('plain', 0.2, 1.72, 0.36, 0.09, 0.17, 0.014, 0x111318, 0, 1, -0.25); bt.box('glow', 0.2, 1.73, 0.35, 0.078, 0.15, 0.004, r.pick([0xffb060, 0xffd090, 0x90b8ff]), 0, 1.5, -0.25); bt.light(0.2, 1.8, 0.33, 0.26, r.pick([0xffc890, 0xbcd4ff]), 0.9); }

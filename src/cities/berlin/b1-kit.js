@@ -2,7 +2,7 @@
 import * as THREE from '../../../vendor/three.module.min.js';
 import { M, Q, U, buffers } from '../../gfx.js';
 import { loft, parts } from '../../kit.js';
-import { CONC, GLAZE, METAL, WIN, STUCCO, glass, along } from './kit.js';
+import { CONC, METAL, WIN, STUCCO, glass, along } from './kit.js';
 import { TAU } from '../../util.js';
 
 export const BLOCK = [[-1, 1], [1, 1], [1, -1], [-1, -1]];
@@ -21,13 +21,13 @@ export function tower(g, foot, y0, floors, o = {}) {
 }
 /** Points on a circle, seen from inside (dir -1) or from outside (1), from angle a to b; 0 is the front. */
 export const ring = (r, a, b, n, k = 1) => Array.from({ length: n + 1 }, (_, i) => { const t = a + ((b - a) * i) / n; return [Math.sin(t) * r, Math.cos(t) * r * k]; });
-export const LIGHT = [STUCCO, 0xf4f0e6], STEEL = [METAL, 0xb8c0c6]; void GLAZE;
+export const LIGHT = [STUCCO, 0xf4f0e6], STEEL = [METAL, 0xb8c0c6];
 
 const HULL = (w, y0, y1, h) => ({ low: [[-w * 0.93, y0], [-w, y0 + 0.3], [-w, y1], [w, y1], [w, y0 + 0.3], [w * 0.93, y0]], mid: [[-w, y1], [-w * 0.985, h - 0.75], [w * 0.985, h - 0.75], [w, y1]], roof: [[-w * 0.985, h - 0.75], [-w * 0.95, h - 0.3], [-w * 0.72, h], [w * 0.72, h], [w * 0.95, h - 0.3], [w * 0.985, h - 0.75]] });
-const lid = (p) => p; void lid;
+const lid = (p) => p;
 /** One car of a tram or train along z, its middle at the place of the batch. o: { len, w, h, col, low, band, nose: -1 | 1 | 0, frost, win: strength of the light inside, doors } */
 export function coach(b, o) {
-  const l = o.len / 2, w = o.w / 2, P = HULL(w, o.y0 ?? 0.35, 1.25 + (o.up || 0), o.h), n = o.nose || 0, R = (k, d) => { const q = [[-l, 1, 1], [l, 1, 1]]; if (n) { const t = n < 0 ? 0 : 1, s = n; q.splice(t ? 1 : 0, 1, ...(t ? [[l - 1.9, 1, 1], [l - 0.7, 0.96, 1], [l - d, k, 1]] : [[-l + d, k, 1], [-l + 0.7, 0.96, 1], [-l + 1.9, 1, 1]])); void s; } return q; };
+  const l = o.len / 2, w = o.w / 2, P = HULL(w, o.y0 ?? 0.35, 1.25 + (o.up || 0), o.h), n = o.nose || 0, R = (k, d) => { const q = [[-l, 1, 1], [l, 1, 1]]; if (n) { const t = n < 0 ? 0 : 1, s = n; q.splice(t ? 1 : 0, 1, ...(t ? [[l - 1.9, 1, 1], [l - 0.7, 0.96, 1], [l - d, k, 1]] : [[-l + d, k, 1], [-l + 0.7, 0.96, 1], [-l + 1.9, 1, 1]])); } return q; };
   loft(b, 'gloss', P.low, R(0.8, 0), o.low ?? o.col); loft(b, o.mid ? 'gloss' : 'glass', P.mid, R(0.76, 0.22), o.mid ?? 0xffffff); if (o.mid) for (const x of [-1, 1]) b.box('glass', x * w * 0.994, 1.33 + (o.up || 0), 0, 0.05, o.h - 2.16 - (o.up || 0), o.len - 1.5, 0xffffff); if (o.mid && n) b.box('glass', 0, 1.5 + (o.up || 0), n * (l - 0.28), o.w * 0.66, o.h - 2.35 - (o.up || 0), 0.2, 0xffffff); loft(b, 'gloss', P.roof, R(0.7, 0.75), o.col); if (o.units) for (const z of [-l * 0.45, l * 0.4]) { b.box('metal', 0, o.h - 0.02, z, o.w * 0.62, 0.32, 1.7, 0xb4bcc0); for (const e of [-0.4, 0, 0.4]) b.box('plain', 0, o.h + 0.08, z + e, o.w * 0.63, 0.12, 0.2, 0x3a4044); } if (o.frost) b.box('snow', 0, o.h - 0.02, 0, o.w * 0.72, 0.14, o.len - 2.4);
   const y1 = 1.25 + (o.up || 0), hh = o.h - 0.75 - y1, m = Math.max(2, Math.round((o.len - 1.2 - (n ? 1.6 : 0)) / 1.75)), a = -l + 0.6 + (n < 0 ? 1.6 : 0), p = (o.len - 1.2 - (n ? 1.6 : 0)) / m;
   for (const x of [-1, 1]) for (let i = 0; i < m; i++) { const z = a + (i + 0.5) * p, door = o.doors?.includes(i); if (door) { b.box('gloss', x * w * 1.002, (o.y0 ?? 0.35) + 0.15, z, 0.05, o.h - 1.05 - (o.y0 ?? 0.35), p * 0.86, o.door ?? 0x2a2e33); for (const e of [-1, 1]) b.box('glow', x * w * 1.012, 1.0 + (o.up || 0), z + e * p * 0.21, 0.05, o.h - 2.1 - (o.up || 0), p * 0.32, 0xffdca8, 0, o.win ?? 0.6); } else { const q = o.win ?? 0.6, W = x * w * 0.996; b.box('glow', W, y1 + 0.1 + hh * 0.42, z, 0.04, hh * 0.44, p * 0.84, 0xffd49a, 0, q * 0.8); b.box('glow', W, y1 + 0.1, z, 0.04, hh * 0.42, p * 0.84, 0xb08a60, 0, q * 0.55); for (const e of [-0.24, 0.2]) if ((i * 7 + (x > 0 ? 3 : 0) + (e > 0 ? 1 : 0)) % 3) { b.box('plain', W * 1.004, y1 + 0.1, z + e * p, 0.04, 0.3, 0.4, 0x2a2628, 0, 0.6); b.ball('plain', W * 1.0, y1 + 0.52, z + e * p, 0.13, 0x3a2a24, 0.7, 1.15, 6); } } b.box('gloss', x * w, y1, z + p / 2, 0.06, hh, 0.13, o.band ?? 0x1c2024); }

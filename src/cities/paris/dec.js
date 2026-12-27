@@ -48,6 +48,6 @@ export default {
     for (let i = -7; i <= 7; i++) c.glow(L - 1, i * 9.6, 3, i % 2 ? 0xffa850 : 0xffc080, 3.0, 15); for (const x of [-60, -30, 0, 30, 60]) c.glow(L - 1, x, 20, 0xffb060, 1.2, 18); { const c0 = HM.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.02, -1)); const g = new THREE.Mesh(new THREE.PlaneGeometry(420, 170).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xd8e0f0, roughness: 0.9 })); g.applyMatrix4(c0); g.position.y -= 0.12; g.receiveShadow = true; c.g.add(g); }
     { const b = c.at(FI + 118, 25, 0.1); fir(b, 26, true, r); for (let i = 0; i < 700; i++) { const t = r(), a = r() * 6.283, R = 6.9 * (1 - t) + 0.1; b.light(Math.cos(a) * R, 3 + t * 22.6, Math.sin(a) * R, 1.0, [0xffd890, 0xffffff, 0xff5a30][i % 3], 1.9, r()); } b.light(0, 26.6, 0, 4, 0xfff0c0, 1.6); c.glow(FI + 112, 25, 3, 0xffb860, 3, 15); c.star(FI + 118, 25, 12, 30); }
     merry(c, FI + 66, -21.5); c.star(FI + 66, -21.5, 4, 13); for (let k = 0; k < 3; k++) c.glow(FI + 60 + k * 6, -14.5, 3, 0xffc070, 2.4, 10); iceRink(c, FI + 40, FI + 96, 1, 6, 17, { up: 0.8, coats: COATS, hats: WOOL, n: 52 }); for (const [s, x] of [[V + 30, 13], [FI + 50, -13], [FI + 120, -15]]) snowman(c.at(s, x, 0.1, x > 0 ? -1.2 : 1.2), 1.1); for (const [s, x] of [[FI + 60, -40], [FI + 140, -34], [FI + 150, 36]]) fir(c.at(s, x, 0.1), r.range(8, 11), true, r);
-    fireworks(c, L + 10, 0, 92, (s) => s > FI - 70); void bare;
+    fireworks(c, L + 10, 0, 92, (s) => s > FI - 70);
   },
 };

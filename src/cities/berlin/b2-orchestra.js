@@ -1,12 +1,12 @@
 // An evening concert outdoors: people on chairs, a stage with a light shell, an orchestra whose bows move.
 import * as THREE from '../../../vendor/three.module.min.js';
-import { U, Q } from '../../gfx.js';
+import { U } from '../../gfx.js';
 import { parts, scatter } from '../../kit.js';
-import { TAU, lerp } from '../../util.js';
+import { lerp } from '../../util.js';
 
 const M4 = () => new THREE.Matrix4(), HAIR = [0x2a1c14, 0x4a3020, 0x7a5430, 0xc8a060, 0x9a9690, 0xd8d4cc, 0x1a1a1c], SKIN = [0xe8b898, 0xd8a078, 0xc08058, 0x8a5a3c, 0xf0c8a8];
 // Sitting figure, 1.3 m to the crown, front +z: [material part, how it is coloured]
-const seat = (b, n) => { if (n < 7) { b.box('plain', 0, 0.42, 0, 0.47, 0.06, 0.45, 0xffffff); b.box('plain', 0, 0.62, -0.21, 0.45, 0.34, 0.03, 0xffffff); return; } for (const x of [-0.22, 0.22]) for (const z of [-0.2, 0.2]) b.box('plain', x, 0, z, 0.035, z < 0 ? 0.95 : 0.45, 0.035, 0xffffff); b.box('plain', 0, 0.44, 0, 0.47, 0.04, 0.45, 0xffffff); b.box('plain', 0, 0.68, -0.21, 0.45, 0.26, 0.03, 0xffffff); void n; };
+const seat = (b, n) => { if (n < 7) { b.box('plain', 0, 0.42, 0, 0.47, 0.06, 0.45, 0xffffff); b.box('plain', 0, 0.62, -0.21, 0.45, 0.34, 0.03, 0xffffff); return; } for (const x of [-0.22, 0.22]) for (const z of [-0.2, 0.2]) b.box('plain', x, 0, z, 0.035, z < 0 ? 0.95 : 0.45, 0.035, 0xffffff); b.box('plain', 0, 0.44, 0, 0.47, 0.04, 0.45, 0xffffff); b.box('plain', 0, 0.68, -0.21, 0.45, 0.26, 0.03, 0xffffff); };
 const body = (b, n) => { if (n < 7) { b.box('plain', 0, 0.48, -0.06, 0.42, 0.5, 0.24, 0xffffff); return; } b.cyl('plain', 0, 0.48, -0.06, 0.18, 0.21, 0.36, 0xffffff, n); b.cyl('plain', 0, 0.84, -0.06, 0.21, 0.09, 0.17, 0xffffff, n); for (const e of [-1, 1]) { b.cyl('plain', e * 0.23, 0.92, -0.04, 0.062, 0.052, 0.3, 0xffffff, n > 7 ? 6 : 4, 1, Math.PI * 0.86, e * 0.12); } };
 const legs = (b, n) => { if (n < 7) { b.box('plain', 0, 0.45, 0.2, 0.34, 0.16, 0.5, 0xffffff); b.box('plain', 0, 0, 0.42, 0.3, 0.5, 0.13, 0xffffff); return; } for (const e of [-1, 1]) { b.cyl('plain', e * 0.1, 0.53, -0.06, 0.09, 0.075, 0.46, 0xffffff, n > 7 ? 7 : 4, 1, Math.PI / 2); b.cyl('plain', e * 0.1, 0.06, 0.4, 0.05, 0.068, 0.48, 0xffffff, n > 7 ? 7 : 4); b.box('plain', e * 0.1, 0, 0.46, 0.09, 0.08, 0.25, 0x777777); } };
 const skin = (b, n) => { if (n < 7) { b.cyl('plain', 0, 0.98, -0.02, 0.09, 0.11, 0.27, 0xffffff, 5); return; } b.cyl('plain', 0, 0.98, -0.05, 0.055, 0.05, 0.12, 0xffffff, 6); b.ball('plain', 0, 1.17, -0.03, 0.105, 0xffffff, 1, 1.25, n); for (const e of [-1, 1]) b.cyl('plain', e * 0.24, 0.67, 0.02, 0.045, 0.036, 0.28, 0xffffff, 5, 1, Math.PI / 2, 0); };
@@ -39,5 +39,4 @@ export function orchestra(c, O) {
   for (let i = 0; i < 6; i++) { const M = at(9.8 + (i % 2) * 1.3, 1.38, 3.6 - i * 1.25, -1.1); b.at(M.clone().multiply(M4().makeRotationX(-0.12).setPosition(0, 0, 0.45))); b.cyl('gloss', 0, 0.42, 0, 0.36, 0.36, 0.22, 0x8a4420, 14, 1, Math.PI / 2); b.cyl('gloss', 0, 0.98, 0, 0.27, 0.27, 0.22, 0x8a4420, 14, 1, Math.PI / 2); b.box('gloss', 0, 0.5, 0.11, 0.36, 0.5, 0.2, 0x8a4420); b.box('gloss', 0, 1.2, 0.12, 0.06, 0.85, 0.05, 0x2a1a10); c.crowd.add(M, 0x15161a, 0x2a1c14, 0, -1, {}); }
   for (let i = 0; i < 3; i++) { b.at(at(-3 + i * 1.5, 1.38, -4.7)); b.ball('metal', 0, 0.62, 0, 0.55, 0xc87a3a, 1, 0.8, 14); b.cyl('plain', 0, 0.62, 0, 0.56, 0.56, 0.12, 0xf0ece0, 18); } b.at(at(2.2, 1.38, -4.7)); b.cyl('gloss', 0, 0.85, 0, 0.62, 0.62, 0.4, 0xa8322a, 20, 1, Math.PI / 2); b.cyl('plain', 0, 0.85, 0.38, 0.6, 0.6, 0.05, 0xf4f0e4, 20, 1, Math.PI / 2);
   b.at(at(-10.6, 1.38, 2.4, 0.9)); { const s = new THREE.Shape(); s.moveTo(-0.45, 0); s.lineTo(0.5, 1.6); s.quadraticCurveTo(0.1, 1.5, -0.1, 1.72); s.quadraticCurveTo(-0.3, 1.86, -0.52, 1.72); s.lineTo(-0.5, 1.6); s.quadraticCurveTo(-0.25, 1.7, -0.12, 1.56); s.quadraticCurveTo(0.05, 1.4, 0.28, 1.45); s.lineTo(-0.42, 0.24); s.lineTo(-0.52, 1.6); s.lineTo(-0.6, 1.6); s.closePath(); const h = new THREE.ExtrudeGeometry(s, { depth: 0.12, bevelEnabled: false }); b.geom('gloss', h.index ? h.toNonIndexed() : h, b.local(0, 0, 0, 0, 0, 0, 1.15, 1.15, 1), 0xe0a838); } c.crowd.add(at(-11.4, 1.38, 1.9, 0.9), 0x2a4a8a, 0x5a3a20, 0, -1, { summer: true });
-  void TAU; void Q;
 }
