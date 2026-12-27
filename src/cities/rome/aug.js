@@ -22,7 +22,7 @@ export const traits = { dry: true, dusty: true, look: 'race' };
 
 export function lay(L) {
   const { T, add, pad, boxes, coins, star, sight, mark, here } = L;
-  T.road(120, 0, 5, { w: 8 }); T.road(90, -46, 4); T.road(60, 0, 1); mark('neve', here()); T.road(150, 0, 0, { w: 9.5 }); T.road(100, 58, 0, { w: 8 }); T.road(110, 0, -4);
+  T.road(120, 0, 5, { w: 8 }); T.road(90, -46, 4); T.road(60, 0, 1); mark('neve', here()); T.road(150, 0, 0, { w: 9.5 }); T.road(100, 58, 0, { w: 8 }); T.road(60, 0, -4);
   const q = T.marks.neve - L.base; coins(60, -4, 4, 7); coins(170, 3, -3, 6); star(q + 76, -5); coins(q + 90, -4, 5, 7, 8); boxes(q + 190); pad(q + 215, 0, 5); coins(q + 270, 3, -3, 6); sight(q - 90, q + 130, -1);
   for (const side of [-1, 1]) add('five', q + 30, 0, { l: 46, side, off: 0.7 }); add('cue', q + 10, 0, { what: 'cheerwave', strength: 0.7 });
 }

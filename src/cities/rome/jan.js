@@ -22,8 +22,8 @@ export function lay(L) {
   const { T, pad, boxes, coins, kicker, mover, star, sight, mark, here } = L;
   T.road(150, 0, 0, { w: 8 }); T.road(110, 38, 0); T.road(60, 0, 0);
   T.flags = WET; T.road(90, 0, -5); mark('banchina', here()); T.flags = FLOOD; T.road(120, -34, 0, { bank: 0 }); T.flags = WET; T.road(80, 0, 5); T.flags = 0;
-  T.road(90, -40, 0); T.road(70, 0, 0);
-  const q = T.marks.banchina - L.base; boxes(96); coins(170, -4, 4, 7); kicker(FALL, 3.4, 5.4, 15, 3, 'stall'); star(306, 3.4, 4.6); coins(q + 10, 4, -4, 8); mover(q + 84, 0, 2, 'crate', { r: 1.2, len: 1.2, sway: 4 }); pad(q + 140, 0, 5); boxes(q + 262); pad(q + 300, 0, 5); sight(60, 250, -1); sight(q, q + 110, -1);
+  T.road(90, -40, 0); T.road(40, 0, 0);
+  const q = T.marks.banchina - L.base; boxes(96); coins(170, -4, 4, 7); kicker(FALL, 3.4, 5.4, 15, 3, 'stall'); star(306, 3.4, 4.6); coins(q + 10, 4, -4, 8); mover(q + 84, 0, 2, 'crate', { r: 1.2, len: 1.2, sway: 4 }); pad(q + 140, 0, 5); boxes(q + 262); pad(q + 300, 0, 5); sight(90, 230, -1); sight(q + 30, q + 100, -1);
 }
 
 // Metres of the stretch: where the road goes down to the lower bank, where it is up again, where Ponte Fabricio crosses
