@@ -3,13 +3,12 @@ import { stretches } from '../../layout.js';
 import './landmarks.js'; import './houses.js';
 import { MONTHS } from './content.js';
 import { FINDS, GAGS, MOMENTS, BOARD } from './finds.js';
-import { paving } from '../rome/paving.js';
 import { thrift } from './yer.js';
 import * as jan from './jan.js'; import * as feb from './feb.js'; import * as mar from './mar.js'; import * as apr from './apr.js';
 import * as may from './may.js'; import * as jun from './jun.js'; import * as jul from './jul.js'; import * as aug from './aug.js';
 import * as sep from './sep.js'; import * as oct from './oct.js'; import * as nov from './nov.js'; import * as dec from './dec.js';
 
-const YEAR = [jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec].map((q, i) => ({ month: MONTHS[i], ...q, build(c) { paving(c); q.build(c); thrift(c); } }));
+const YEAR = [jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec].map((q, i) => ({ month: MONTHS[i], ...q, build(c) { q.build(c); thrift(c); } }));
 // What a month file says about its stretch, by the id of the stretch: traits, gate
 const of = (key, base) => Object.fromEntries(YEAR.filter((q) => base || q[key]).map((q) => [q.month.id, { ...base, ...q[key] }]));
 

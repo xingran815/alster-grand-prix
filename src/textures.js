@@ -13,8 +13,9 @@ export const once = (t) => {
   t.onUpdate = () => { free(t.image); t.onUpdate = null; }; return t; };
 let ANISO = 4;
 export const setAniso = (n) => { ANISO = n; };
-function tex(c, { srgb = true, repeat = true } = {}) {
-  const t = once(new THREE.CanvasTexture(c));
+// live: painted again later, so its canvas stays
+function tex(c, { srgb = true, repeat = true, live = false } = {}) {
+  const t = new THREE.CanvasTexture(c); if (!live) once(t);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = ANISO; return t;

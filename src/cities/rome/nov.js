@@ -10,7 +10,6 @@ import { lampioni } from './lampioni.js';
 import { river } from './tiber.js';
 import { foglie, platani, storni } from './storni.js';
 import './vaticano.js';
-import { paving } from './paving.js';
 import * as I from './kit.js';
 
 const PI = Math.PI;
@@ -27,7 +26,7 @@ export function lay(L) {
 // Heights: the river, the streets on its other side. KERB: from the road to the parapet above the water
 const LEVEL = 4.4, OVER = 11, KERB = 2.6, TRAVE = 0xb8ac98, WALLS = 0xc8b49c, MOSS = 0x5c5a40;
 export function build(c) {
-  paving(c); I.modest(c, 'gloss', 'metal', 'walk', 'ground');
+  I.modest(c, 'gloss', 'metal', 'walk', 'ground');
   const P = new Plan(c), r = c.r, lv = Q.level ?? 2, L = c.len, sign = I.boards(c), V = new THREE.Vector3(), beside = (s, d) => P.where(s, -c.hw(s) - KERB - d);
   // ---- The river: it comes from the left, turns along the road and runs off into the evening ---------------
   const A = [[-900, 40], [-640, 40], [-450, 40], [-300, 40], [-180, 40], [-100, 40], [-52, 43], [-26, 53], ...[84, 110, 135, 160, 185, 210, 240, 270, 300, 330, 360, 384].map((s) => beside(s, 0)), [-232, 306], [-278, 333], [-328, 355], [-380, 369], [-440, 373], [-520, 365], [-640, 335], [-900, 235]];

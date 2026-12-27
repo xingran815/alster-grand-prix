@@ -11,7 +11,6 @@ import { carpet, petals, soffio, tavolino } from './esquilino.js';
 import { grove } from './land.js';
 import { lampioni } from './lampioni.js';
 import { Plan, TOWN } from './terra.js';
-import { paving } from './paving.js';
 import * as I from './kit.js';
 
 const PI = Math.PI, HAT = [0xf0e0b0, 0xffffff, 0xd8432e, 0x2a5a9a];
@@ -29,7 +28,6 @@ export function lay(L) {
 }
 
 export function build(c) {
-  paving(c);
   const L = c.len, r = c.r, lv = Q.level ?? 2, q = c.mark('neve'), P = new Plan(c), sign = I.boards(c), V = new THREE.Vector3(), hw = (s) => c.hw(s), A = q - 8, B = q + 168; // A..B: the square
   summer(c); const [X0, F0] = P.where(q, 0), [X1, F1] = P.where(q + 100, 0), U = [(X1 - X0) / 100, (F1 - F0) / 100], sq = (t, x) => [X0 + U[0] * t + U[1] * x, F0 + U[1] * t - U[0] * x], turn = Math.atan2(-U[0], U[1]), Y = c.mat(q + 100, 0).elements[13]; // t metres across the square from its near edge, x to the right
   const put = (t, x, y = 0, ry = 0) => P.at(...sq(t, x), Y + y, turn + ry), VASCA = [184, -18];

@@ -15,7 +15,6 @@ import { river } from './tiber.js';
 import { grove } from './land.js';
 import { summer } from './troop.js';
 import { Plan, TOWN, curve, inside } from './terra.js';
-import { paving } from './paving.js';
 import * as I from './kit.js';
 import './castello.js';
 
@@ -34,7 +33,7 @@ const PI = Math.PI, Y = 6, QUAY = 6.2, TRAVE = 0xc8b89c, STONE = 0xdccdb4, MOSS 
 // The great things on the map: [X, f] and the way their fronts look
 const CASTLE = [345, 849], TO_RIVER = [-0.59, -0.807], CHURCH = [231, 1017], TO_AVENUE = [0.934, -0.358], NUMBER = [246, 618], FLY = [0.588, 0.809], SIZE = 0.72, facing = ([x, f]) => Math.atan2(x, -f);
 export function build(c) {
-  paving(c); I.modest(c, 'gloss', 'metal', 'walk', 'boards', 'stone'); c.mirrorBare = true;
+  I.modest(c, 'gloss', 'metal', 'walk', 'boards', 'stone'); c.mirrorBare = true;
   const L = c.len, r = c.r, lv = Q.level ?? 2, P = new Plan(c), V = new THREE.Vector3(), sign = I.boards(c), UP = 190, LUNGO = c.mark('lungo'), gap = c.T.gaps.find((g) => g.s0 >= c.s0), LIP = gap.s0 - c.s0, LAND = gap.s1 - c.s0; summer(c); bricks();
   const go = ([X, f], [x, z], d, side = 0) => [X + x * d - z * side, f + z * d + x * side], away = new THREE.Group(), south = new THREE.Group(), north = new THREE.Group(), all = c.g; c.g.add(away, south, north); c.anims.push((t, dt, s) => { away.visible = s > UP - 30 && s < L - 402; south.visible = s > 40 && s < LUNGO + 60; north.visible = s > 40; }); // away: the town beyond the border, seen only from the air, before the next stretch comes into view; south and north: what no one sees yet from the first street, or no more once we have turned to the church
   // ---- River: it comes from the last stretch, turns under the landing and runs west past the park. near: its left bank -----------------

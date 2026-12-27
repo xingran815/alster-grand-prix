@@ -8,7 +8,6 @@ import { grove, lane } from './land.js';
 import { Plan, TOWN } from './terra.js';
 import { FOOT, HEAD, RISE } from './capitol.js';
 import { Runners, arch, band, bunch, cups, water } from './maratona.js';
-import { paving } from './paving.js';
 import * as I from './kit.js';
 
 const PI = Math.PI, DUSTY = new THREE.Color(1.42, 1.34, 1.24), WAY = 7, STONE = 0xc8bca6; // WAY: width of the runners' way
@@ -27,7 +26,6 @@ export function lay(L) {
 
 const TABLES = [[325, 351], [615, 641]]; // where the drinks stand
 export function build(c) {
-  paving(c);
   const P = new Plan(c), r = c.r, lv = Q.level ?? 2, L = c.len, sign = I.boards(c), V = new THREE.Vector3(), END = L - 46, at = (m, x, y, z, ry = 0) => m.clone().multiply(new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z)), face = (s, x, y = 0.17) => c.mat(s, x, y, x > 0 ? -PI / 2 : PI / 2).clone();
   // ---- The Capitol lies ahead of the straight, on its hill --------------------------------
   const CX = -164, CF = 499, TURN = 0.314, CY = 2.8, SN = Math.sin(TURN), CS = Math.cos(TURN), cap = (x, z) => [CX + x * CS + z * SN, CF + x * SN - z * CS], loc = (X, f) => [(X - CX) * CS + (f - CF) * SN, (X - CX) * SN - (f - CF) * CS];
