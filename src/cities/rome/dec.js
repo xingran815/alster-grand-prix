@@ -16,7 +16,6 @@ import { Plan, TOWN } from './terra.js';
 import './corso.js';
 import './landmarks.js';
 import { pasquino } from './finds.js';
-import { paving } from './paving.js';
 import * as I from './kit.js';
 
 const PI = Math.PI;
@@ -33,7 +32,7 @@ export function lay(L) {
 
 const TRAVE = 0xb8ac98, PAVE = 0x9c9184, FLIGHTS = [[0, 27.7], [10, 27.7], [34, 22], [46, 22], [68, 17.4], [82, 17.4], [104, 12.4], [114, 12.4], [138, 8.2], [146, 8.2], [160, 6.1], [170, 6.1]]; // the steps: metres from the upper edge, height
 export function build(c) {
-  paving(c); I.modest(c, 'gloss', 'metal', 'walk', 'ground');
+  I.modest(c, 'gloss', 'metal', 'walk', 'ground');
   const P = new Plan(c), r = c.r, lv = Q.level ?? 2, L = c.len, sign = I.boards(c), V = new THREE.Vector3(), nav = c.mark('navona'), top = c.mark('gradini'), foot = c.mark('spagna'), sq = c.mark('popolo'), fin = sq + 60, F = fin + 84, EDGE = top + 28, BEND = [nav + 418, top - 64],  mid = nav + 110;
   const height = (s) => c.T.p[Math.floor(c.s0 + clamp(s, 0, L - 1))][1], level = (s) => { const d = s - EDGE; if (d <= 0) return FLIGHTS[0][1]; const i = FLIGHTS.findIndex((q) => q[0] >= d); if (i < 0) return 6.1; const [a, b] = [FLIGHTS[i - 1], FLIGHTS[i]]; return lerp(a[1], b[1], (d - a[0]) / (b[0] - a[0])); }, wide = (s) => 15 + 7 * smooth((s - EDGE) / 34) - 5 * smooth((s - EDGE - 40) / 28) + 12 * smooth((s - EDGE - 76) / 60);
   c.mirrorY = c.T.p[c.s0][1]; c.mirrorBare = true; { const o = {}; c.anims.push((t, dt, s) => { if (s > -200) { c.mirrorY = c.T.at(c.s0 + clamp(s + 10, 0, L - 1), o).p[1]; c.mirrorOff = s > top - 6 && s < foot; } }); } // the mirror lies where the road is; not in the air

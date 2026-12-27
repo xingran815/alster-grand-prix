@@ -7,7 +7,6 @@ import { lerp, smooth } from '../../util.js';
 import { legions } from './legion.js';
 import { arches, bricks, cityGate, farm, flock, mausoleum, meadow, tomb, torn } from './campagna.js';
 import { borders, ground, grove, nearest, slabs } from './land.js';
-import { paving } from './paving.js';
 import { apart } from './apart.js';
 import * as I from './kit.js';
 
@@ -23,7 +22,6 @@ export function lay({ T, pad, boxes, coins, star, sight, spot, mark, here, base 
 }
 
 export function build(c) {
-  paving(c);
   bricks(); const L = c.len, r = c.r, lv = Q.level ?? 2, V = new THREE.Vector3(), up = c.mark('arcate'), gap = c.T.gaps.map((g) => [g.s0 - c.s0, g.s1 - c.s0]).find(([a]) => a > 0 && a < L), GATE = L - 30, edge = borders(c), near = nearest(c), Y0 = c.T.p[c.s0][1], roadY = (s) => c.T.p[Math.max(0, Math.min(c.T.len - 1, Math.floor(c.s0 + s)))][1];
   // ---- Ground: gentle waves of pasture, flat beside the road, hills far off ----------------------------------
   const H = (x, z) => { const [d, s, y] = near(x, z), low = s < up + 25 || s > L - 75 ? smooth((d - 16) / 50) : 0.25 + 0.75 * smooth((d - 14) / 60), w = 2.6 * Math.sin(x * 0.017 + 1) * Math.sin(z * 0.021) + 1.5 * Math.sin(x * 0.041 + z * 0.03) - 0.4, hill = smooth((d - 300) / 420) * (30 + 26 * Math.sin(x * 0.0052 + z * 0.0031) + 14 * Math.sin(x * 0.013 - z * 0.011)); return (s < up || s > L - 62 ? lerp(y, Y0, smooth((d - 24) / 16)) : Y0) - (d < 10 ? 0.3 : 0.15) + w * low + Math.max(0, hill) * smooth((-edge.over(x, z)) / 160); };

@@ -10,7 +10,6 @@ import { OVAL } from './landmarks.js';
 import { paved } from './land.js';
 import { Plan } from './terra.js';
 import { COUNTRIES, RIDERS, Parade } from './vespa.js';
-import { paving } from './paving.js';
 import { veil } from './apart.js';
 import * as I from './kit.js';
 
@@ -28,7 +27,6 @@ export function lay({ T, pad, boxes, coins, star, sight, mark, here }) {
 }
 
 export function build(c) {
-  paving(c);
   const L = c.len, fin = c.mark('arrivo'), r = c.r, F = c.mat(0, 0).clone(), inv = F.clone().invert(), V = new THREE.Vector3(), lv = Q.level ?? 2;
   const at = (X, f, y = 0, ry = 0) => F.clone().multiply(new THREE.Matrix4().makeRotationY(ry).setPosition(X, y, -f)), on = (...a) => c.b.at(at(...a)), where = (s, x) => { const e = c.mat(s, x).elements; V.set(e[12], e[13], e[14]).applyMatrix4(inv); return [V.x, -V.z]; };
   // Where no other stretch joins on, the avenue goes on for some metres behind the start and the end. over: metres that a spot lies beyond the border to a neighbour

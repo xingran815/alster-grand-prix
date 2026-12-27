@@ -13,7 +13,6 @@ import { metro } from './metro.js';
 import { borders, ground, grove, nearest } from './land.js';
 import { Plan } from './terra.js';
 import { OVAL } from './landmarks.js';
-import { paving } from './paving.js';
 import * as I from './kit.js';
 
 const PI = Math.PI, HAT = [0xf0e0b0, 0xffffff, 0xd8432e, 0x2a5a9a], COLOSSEO = [2872, 500, 0.52], RING = [2966, 584, 14]; // place and turn of the theatre; circle on which a car drifts
@@ -32,7 +31,6 @@ export function lay({ T, add, pad, boxes, coins, toys, star, sight, mark, here, 
 const HANDS = [[8, 34, -1], [332, 44, -1], [332, 44, 1]]; // here the crowd reaches out its hands: from, length, side
 
 export function build(c) {
-  paving(c);
   const L = c.len, r = c.r, lv = Q.level ?? 2, V = new THREE.Vector3(), q = c.mark('metro'), up = c.mark('uscita'), hw = (s) => c.hw(s), edge = borders(c), near = nearest(c), P = new Plan(c), sign = I.boards(c), tube = c.T.tubes.find((t) => t.s0 > c.s0 && t.s1 < c.s0 + L), S = { ramp: q - 86, mouth: q - 34, hall: q + 8, tube: tube.s0 - c.s0, end: tube.s1 - c.s0, deep: up, out: up + 25, top: up + 79 }, TOP = 0.88;
   const W = (x, z, ry = 0, y = TOP) => new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z), on = (s, x, ry = 0, y = TOP) => { const m = c.mat(s, x, 0, ry, true).clone(); m.elements[13] = y; return m; }, free = (m) => edge.over(m.elements[12], m.elements[14]) < -7;
   const coat = I.dust(0).clone(); coat.color.set(0x8a857e); // the same dust by night

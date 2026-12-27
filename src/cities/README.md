@@ -51,6 +51,8 @@ Finds without code of your own: `spot(name, 'slow' | 'land' | 'moin', s, l)`, `t
 - Landmarks: `LAND.<name> = { make(g), from, lod }` from `src/buildings.js`, as in `hamburg/landmarks.js`. House kinds: `addHouse(name, { w, h, tints, make(g) })`, then usable in `c.street`.
 - Flags: add to `FLAGS` in `src/kit.js` from your own file: `FLAGS.roma = ['#8e1f2f', '#f0b323']`.
 - `c.lamps(a, b, gap, { make: (b, dir) => ... })` for street lamps of your own.
+- `c.ahead = 200`: metres before the end of this stretch at which the next one is first drawn. 400 without it; less saves draw calls in dense streets.
+- A picture you paint again later (a display): `TX.canvasTexture(canvas, { live: true })`. All others leave memory once they are on the graphics card.
 - The iPhone counts: few draw calls and shapes, no pictures larger than 1024. Compare with `hamburg` in `G.pic.r.info`.
 
 ## Sound

@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import * as TX from './textures.js';
 import { G as GR } from './light.js';
 
-export const U = { time: { value: 0 }, noise: { value: null }, mirror: { value: null }, mirrorMat: { value: new THREE.Matrix4() }, cheer: { value: 0.4 }, night: { value: 0 }, cover: { value: 0.5 }, px: { value: 900 }, hasMirror: { value: 0 } };
+export const U = { time: { value: 0 }, noise: { value: null }, mirror: { value: null }, mirrorMat: { value: new THREE.Matrix4() }, cheer: { value: 0.4 }, night: { value: 0 }, cover: { value: 0.5 }, damp: { value: 0.5 }, px: { value: 900 }, hasMirror: { value: 0 } };
 export const M = {};
 // near: how far full detail reaches; less on a slow device
 export const Q = { mirror: true, crowd: 1, near: 1, get big() { return this.level > 0 && !this.phone; }, get tex() { return this.big ? 1024 : 512; } }; // big: room for the largest pictures
@@ -46,15 +46,18 @@ export function initMaterials() {
           vec2 q=vec2(vW.x+vW.z,vW.y); float st=texture2D(uNoise,q*vec2(.02,.11)).r*.6+texture2D(uNoise,q*vec2(.13,.4)).g*.4; vec3 k=mix(vec3(.075,.06,.05),vec3(.30,.25,.20),smoothstep(.25,.75,st)); gR=smoothstep(.80,.62,wn.y+(b.g-.5)*.35); diffuseColor.rgb*=mix(g,k,gR); }`)
       .replace('#include <normal_fragment_maps>', '{ vec3 wn=inverseTransformDirection(normal,viewMatrix); vec2 e=texture2D(uSn,vW.xz*.45).xy+texture2D(uSn,vW.xz*1.7).xy-1., f=texture2D(uSn,vec2(vW.x+vW.z,vW.y)*.16).xy*2.-1.; normal=normalize((viewMatrix*vec4(normalize(wn+mix(vec3(e.x,0.,e.y)*.8,vec3(f.x,f.y,-f.x)*.9,gR)),0.)).xyz); }');
   }, 'moss');
-  // Pavement: stone slabs with trodden snow on them.
+  // Pavement: stone slabs, with trodden snow where snow lies and wet spots as far as the road is wet (U.damp); the spots mirror the houses.
   M.walk = patch(std({ color: 0xffffff, roughness: 0.8, vertexColors: true }), (s) => {
-    Object.assign(s.uniforms, GR, { uCov: U.cover }); WPOS_V(s);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nprecision highp sampler2DArray; varying vec3 vW; uniform sampler2DArray uGC,uGN; uniform sampler2D uNoise; uniform float uTime,uCov; float gS,gW; vec2 gT;')
+    Object.assign(s.uniforms, GR, { uCov: U.cover, uDamp: U.damp, uMir: U.mirror, uMirM: U.mirrorMat, uHasM: U.hasMirror }); WPOS_V(s);
+    s.vertexShader = s.vertexShader.replace('varying vec3 vW;', 'varying vec3 vW; varying vec4 vM; uniform mat4 uMirM;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vM=uMirM*modelMatrix*vec4(position,1.);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nprecision highp sampler2DArray; varying vec3 vW; varying vec4 vM; uniform sampler2DArray uGC,uGN; uniform sampler2D uNoise,uMir; uniform float uTime,uCov,uDamp,uHasM; float gS,gW; vec2 gT;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-        { vec2 p=vW.xz; vec4 nA=texture2D(uNoise,p*.031), nB=texture2D(uNoise,p*.19); vec3 a=texture(uGN,vec3(p*.33,2.)).rgb, t=texture(uGN,vec3(p*.36,3.)).rgb; float c=uCov*1.5-.25+(nA.r-.5)*1.5+(nB.g-.5)*.5; gS=smoothstep(.36,.62,c+(.5-a.z)*.5+(t.z-.5)*.35); gW=(1.-gS)*smoothstep(.45,.7,nA.b+uCov*.2);
+        { vec2 p=vW.xz; vec4 nA=texture2D(uNoise,p*.031), nB=texture2D(uNoise,p*.19); vec3 a=texture(uGN,vec3(p*.33,2.)).rgb, t=texture(uGN,vec3(p*.36,3.)).rgb; float c=uCov*1.5-.25+(nA.r-.5)*1.5+(nB.g-.5)*.5; gS=smoothstep(.36,.62,c+(.5-a.z)*.5+(t.z-.5)*.35); gS*=smoothstep(0.,.06,uCov); gW=(1.-gS)*uDamp*smoothstep(.45,.7,nA.b+uCov*.2);
           vec3 st=texture(uGC,vec3(p*.33,2.)).rgb*mix(.62,.95,nB.r)*mix(1.,.55,gW); vec3 sw=mix(texture(uGC,vec3(p*.36,3.)).rgb,texture(uGC,vec3(p*.21,4.)).rgb,smoothstep(.5,.75,nA.g)); sw*=mix(.66,1.,smoothstep(.2,.9,gS)); diffuseColor.rgb*=mix(st,sw,gS); gT=mix(a.xy,t.xy,gS)*2.-1.; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.8,.16,gW),.7,gS);')
-      .replace('#include <normal_fragment_maps>', '{ vec3 wn=inverseTransformDirection(normal,viewMatrix); normal=normalize((viewMatrix*vec4(normalize(wn+vec3(gT.x,0.,-gT.y)*.8*(1.-gW*.8)),0.)).xyz); }');
+      .replace('#include <normal_fragment_maps>', '{ vec3 wn=inverseTransformDirection(normal,viewMatrix); normal=normalize((viewMatrix*vec4(normalize(wn+vec3(gT.x,0.,-gT.y)*.8*(1.-gW*.8)),0.)).xyz); }')
+      .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n radiance*=mix(1.,.22,gW);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if(uHasM>0.&&gW>.01){ vec2 mu=vM.xy/vM.w+(texture2D(uNoise,vW.xz*.12).rg-.5)*.03; float fr=.05+.6*pow(1.-max(dot(normalize(vViewPosition),normal),0.),3.2); totalEmissiveRadiance+=min(texture2D(uMir,mu).rgb,vec3(1.))*fr*gW*uHasM; }');
   }, 'walk');
 
   // Summer lawn, burnt yellow in places.

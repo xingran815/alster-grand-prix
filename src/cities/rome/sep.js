@@ -15,7 +15,6 @@ import { drift, river } from './tiber.js';
 import { relics } from './fondo.js';
 import { fly, hail, icing, ombrelli, soglia, stranded, tombini, verdi } from './nubifragio.js';
 import { Plan, TOWN, curve, inside } from './terra.js';
-import { paving } from './paving.js';
 import * as I from './kit.js';
 
 const { WET, FLOOD } = F, PI = Math.PI, LEVEL = 1.12, HIGH = 6.4; // the river tonight; the street on top of the embankment
@@ -38,7 +37,7 @@ export function lay(L) {
 
 const STONE = 0xdccdb4, TRAVE = 0xb8ac98, MUD = 0x8a7458, KERB = [[0, -0.02], [0.02, 0.15], [0.3, 0.16], [5, 0.16], [5.3, -0.4]], CAPS = [0xc8322a, 0x2a5a9a, 0xe0b030, 0x26282e, 0x2a8a6a, 0xd85a90, 0xe8e4dc];
 export function build(c) {
-  paving(c); I.modest(c, 'gloss', 'metal', 'walk'); c.anims.push((t, dt, s) => { c.mirrorBare = s > c.len - 160; });
+  I.modest(c, 'gloss', 'metal', 'walk'); c.anims.push((t, dt, s) => { c.mirrorBare = s > c.len - 160; });
   const L = c.len, r = c.r, lv = Q.level ?? 2, P = new Plan(c), sign = I.boards(c), V = new THREE.Vector3(), hw = (s) => c.hw(s), wade = c.mark('fiume'), sink = c.mark('sink'), float = c.mark('float'), LIP = sink - 190, LAND = sink - 90, OUT = float + 52; // LIP: end of the ramp, LAND: where the karts come down, OUT: where the road leaves the water
   summer(c); bricks();
   const street = [c.b, c.g], shore = [new Batch(), new THREE.Group()], into = ([b, g]) => { c.b = b; c.g = g; }; shore[0].ctx = c; c.g.add(shore[1]); c.anims.push((t, dt, s) => { shore[1].visible = s > LIP - 125; }); // everything at the river has a batch of its own: nothing of it is drawn before one can see it
