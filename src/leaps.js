@@ -97,8 +97,8 @@ const nearby = (G) => { const s = G.race.me.s; return G.T.gaps.find((g) => g.dip
 /** Once for every picture, before the camera. G.leap: what a leap remembers from one picture to the next; every race starts with an empty one. */
 export function ride(G, dt) {
   const S = G.leap, cam = G.pic.cam, g = nearby(G); if (S.fov) cam.fov = S.fov; S.fov = 0; if (!g || g.high) return;
-  const T = G.T, me = G.race.me, P = G.parts, r = Math.random, kart = G.karts[0].g.position, f = T.at(clamp(me.s, 0, T.len - 2), {}), air = me.big && me.air; // the storm: rain that flies past, and a heavy landing
-  if (air || (me.s > g.s0 - 60 && me.s < g.s0)) for (S.rain = (S.rain || 0) + dt * 190; S.rain > 1; S.rain--) { const a = r() * TAU, R = 5 + r() * 9, d = 30 + r() * 30; V.copy(kart).add(W.set(f.r[0] * Math.cos(a) * R + f.t[0] * d, Math.sin(a) * R + 1, f.r[2] * Math.cos(a) * R + f.t[2] * d)); P.add(V, W.set(-f.t[0] * 60, 0, -f.t[2] * 60), 0.5, 0xdfe8ff, 1, 0.09, 0.05, 0, 0); }
+  const T = G.T, me = G.race.me, P = G.parts, r = Math.random, kart = G.karts[0].g.position, f = T.at(clamp(me.s, 0, T.len - 2), {}), air = me.big && me.air, dry = trait(T.sections[T.sectionAt(g.s0)].id).dry; // the storm: rain that flies past, and a heavy landing
+  if (!dry && (air || (me.s > g.s0 - 60 && me.s < g.s0))) for (S.rain = (S.rain || 0) + dt * 190; S.rain > 1; S.rain--) { const a = r() * TAU, R = 5 + r() * 9, d = 30 + r() * 30; V.copy(kart).add(W.set(f.r[0] * Math.cos(a) * R + f.t[0] * d, Math.sin(a) * R + 1, f.r[2] * Math.cos(a) * R + f.t[2] * d)); P.add(V, W.set(-f.t[0] * 60, 0, -f.t[2] * 60), 0.5, 0xdfe8ff, 1, 0.09, 0.05, 0, 0); }
   if (S.air && !me.air) { S.land = 0; for (let k = 0; k < 2; k++) for (let i = 0; i < 90; i++) { const a = (i / 90) * TAU, v = k ? 30 : 17; P.add(V.copy(kart).add(W.set(Math.cos(a), 0.15, Math.sin(a))), W.set(Math.cos(a) * v, 0.6 + k, Math.sin(a) * v), 0.8, k ? 0xffd9a0 : 0xe8ecf4, k, k ? 0.08 : 0.8, k ? 0.02 : 3, 0, 1.4); } G.cam.shake = 2.2; }
   S.air = air; if (S.land !== undefined) S.land += dt;
 }

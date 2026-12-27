@@ -19,7 +19,7 @@ Start from `sample/index.js`, the smallest city that runs, and look at `hamburg/
 | `ENV` | Light and weather by name: one for each stretch id, more for `GATES`. |
 | `SCENES` | `{ [id]: { road, build(c) } }`. `road`: `snow`, `wet`, `tint`, `cobble` and more, see `roadMaterial` in `src/gfx.js`. Write `snow: 0` for summer, the default is winter. |
 | `GATES` | Light that changes within a stretch: `{ [id]: { at: mark, light: env, before, after, until: mark } }`, for tunnels, halls and dives. |
-| `TRAITS` | What is special about a stretch, by id: `dry` (no spray), `dusty` (landings), `xmas: false` (no Christmas lights on houses), `look` (clothes of those who play along: `race`, `dance`, `pride`, `kiez`, `travel`, `model`), `party` (fountains and fireworks under its high leap), `trucks`, `rainbow`, `rim`, `model` (see marks). |
+| `TRAITS` | What is special about a stretch, by id: `dry` (no spray, no rain in a leap with `dip`), `dusty` (landings), `xmas: false` (no Christmas lights on houses, and no garland, lights or snow on the karts; leave it out for a December), `look` (clothes of those who play along: `race`, `dance`, `pride`, `kiez`, `travel`, `model`), `party` (fountains and fireworks under its high leap), `trucks`, `rainbow`, `rim`, `model` (see marks). |
 | `FINDS` | Hidden finds: `{ id, name, hint, text, src }`, id in small letters. Only finds in this list can be found. |
 | `GAGS` | What a find of your own shows: `{ [find id]: { build(F), run(q, me, dt, G), life, found(F, me, G), reset(F), stays } }`. `build` returns a THREE object; `run` moves it, `this` is the `Finds` of `src/finds.js`. |
 | `WORDS` | `hello`, `chatter` (said twice), `all: [every rival greeted, else]`, `ranks` (five, from newcomer to local), `radar: [you drive, caught]`. |

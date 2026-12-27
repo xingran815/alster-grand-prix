@@ -4,7 +4,7 @@ import { aimShadows } from './lean.js';
 import { U, Q, tidyLists } from './gfx.js';
 import { World } from './world.js';
 import { C, trait } from './cities.js';
-import { makeKart, poseKart, loadModels, S as PROP } from './models.js';
+import { makeKart, poseKart, loadModels, festive, S as PROP } from './models.js';
 import { loadPeople } from './people.js';
 import { loadBuildings, setSnow } from './buildings.js';
 import { loadGround } from './light.js';
@@ -55,7 +55,7 @@ export class Game {
   air(s) {
     const S = this.T.sections, B = this.T.blend, i = this.T.sectionAt(s), id = (k) => S[k].id, head = (k) => { const t = this.T.t[S[k].s0 + 20]; return Math.atan2(t[0], t[2]); }, snow = (k) => ((s > this.T.small[0] && k === this.T.small[2]) || (s > this.T.marks.dive && s < this.T.marks.rise) ? 0 : C.SCENES[id(k)].road.snow || 0);
     let b = i; if (S[i + 1] && s > S[i + 1].s0 - B.before) b = i + 1; const a = b > i ? i : i && s < S[i].s0 + B.after ? i - 1 : i, w = a < b ? smooth((s - S[b].s0 + B.before) / (B.before + B.after)) : 0;
-    const sn = lerp(snow(a), snow(b), w); setSnow(clamp(sn * 1.8)); PROP.snow.value = clamp(sn * 1.6); U.cover.value = clamp(sn * 1.5); const g = C.GATES[id(a)], M = this.T.marks, gate = !g ? -1e3 : g.until && s > (M[g.at] + M[g.until]) / 2 ? M[g.until] - s : s - M[g.at];
+    const sn = lerp(snow(a), snow(b), w); setSnow(clamp(sn * 1.8)); PROP.snow.value = clamp(sn * 1.6); U.cover.value = clamp(sn * 1.5); festive(trait(id(i)).xmas !== false); const g = C.GATES[id(a)], M = this.T.marks, gate = !g ? -1e3 : g.until && s > (M[g.at] + M[g.until]) / 2 ? M[g.until] - s : s - M[g.at];
     if (a < b) this.pic.blend(gate > 0 ? g.light : id(a), id(b), w, head(a), head(b)); else if (g?.night && gate > 40) { const [n0, n1] = this.world.sec[a]?.dusk || [0, 1], q = s - S[a].s0; this.pic.blend(g.light, g.night, smooth((q - n0) / 70) * (1 - smooth((q - n1) / 60)), head(a)); } else this.pic.blend(id(a), gate > -100 ? g.light : id(a), g ? smooth((gate + g.before) / (g.before + g.after)) : 0, head(a)); this.pic.fx.zoom = a === this.T.small[2] ? smooth((gate + 20) / 15) * (1 - smooth((gate + 4) / 22)) * 0.55 : 0; /* the world grows around the player */
   }
   emit(type, d = {}) { for (const h of this.hooks) h(type, d); }
