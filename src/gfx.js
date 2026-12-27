@@ -132,7 +132,7 @@ export function roadMaterial(o) {
 
 // Lake ice, harbour water and wet squares. ice: 0 = open water, 1 = frozen.
 export function waterMaterial(o) {
-  const u = { uIce: { value: o.ice ?? 0 }, uCol: { value: new THREE.Color(o.color ?? 0x0a1a24) }, uDeep: { value: o.wave ?? 1 }, uR: { value: o.reflect ?? 1 }, uMx: { value: o.max ?? 1e3 }, uCutA: { value: new THREE.Vector4() }, uCutB: { value: new THREE.Vector4() } }; // cuts: point and direction (x, z) of the border to a month with water of its own
+  const u = { uIce: { value: o.ice ?? 0 }, uCol: { value: new THREE.Color(o.color ?? 0x0a1a24) }, uDeep: { value: o.wave ?? 1 }, uR: { value: o.reflect ?? 1 }, uMx: { value: o.max ?? 1e3 }, uCutA: { value: new THREE.Vector4(0, 0, 0, 0) }, uCutB: { value: new THREE.Vector4(0, 0, 0, 0) } }; // cuts: point and direction (x, z) of the border to a month with water of its own
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.12, metalness: 0, envMapIntensity: 0.3 }); m.defines.NO_LAMPS = ''; m.userData.u = u; // the mirror picture already holds the lamps
   return patch(m, (s) => {
     Object.assign(s.uniforms, u, { uSn: { value: M.sn }, uMir: U.mirror, uMirM: U.mirrorMat, uHasM: U.hasMirror }); WPOS_V(s);

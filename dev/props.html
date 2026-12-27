@@ -1,6 +1,6 @@
 <!DOCTYPE html><meta charset="utf-8"><style>body{margin:0;background:#000}canvas{display:block}</style><canvas id="c"></canvas><script type="module">
 // Viewer for karts and props under the game's own light and picture chain. ?env=dec&q=1 ; window.view(name) draws a set-up.
-import * as THREE from '../vendor/three.module.min.js'; import { Picture } from '../src/render.js'; import { initMaterials, Q, U, M, roadMaterial } from '../src/gfx.js'; import { setAniso } from '../src/textures.js'; import * as MD from '../src/models.js'; import { DRIVERS } from '../src/content.js';
+import * as THREE from '../vendor/three.module.min.js'; import { Picture } from '../src/render.js'; import { initMaterials, Q, U, M, roadMaterial } from '../src/gfx.js'; import { setAniso } from '../src/textures.js'; import * as MD from '../src/models.js'; import { DRIVERS } from '../src/drivers.js'; import { travel } from '../src/cities.js'; await travel('hamburg');
 const q = new URLSearchParams(location.search); Q.level = +(q.get('q') ?? 1); const pic = new Picture(document.getElementById('c')); setAniso(4); initMaterials(); pic.init(); await MD.loadModels('../assets/props/');
 const env = q.get('env') || 'alster'; pic.setEnv(env, 1, Math.PI); const S = pic.scene, night = pic.env.night > 0.5; MD.S.snow.value = 0.35;
 // a stretch of road with snowy verge, using the game's own road
