@@ -7,12 +7,14 @@ import * as may from './may.js'; import * as jun from './jun.js'; import * as ju
 import * as sep from './sep.js'; import * as oct from './oct.js'; import * as nov from './nov.js'; import * as dec from './dec.js';
 
 const YEAR = [jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec].map((q, i) => ({ month: MONTHS[i], ...q }));
+// What a month file says about its stretch, by the id of the stretch: traits, gate; finds and gags are put together below
+const of = (key, base) => Object.fromEntries(YEAR.filter((q) => base || q[key]).map((q) => [q.month.id, { ...base, ...q[key] }]));
 
 export default {
   ...stretches(YEAR),
   AO: 'assets/cities/istanbul/ao.bin.json',
   SOUND: { songs: { mahya: ['jan'] }, places: { mahya: ['harbour'] } }, // borrowed until the city has its own
-  TRAITS: { mahya: { xmas: false } },
+  TRAITS: of('traits', { xmas: false }), GATES: of('gate'), FINDS: YEAR.flatMap((q) => q.finds || []), GAGS: Object.assign({}, ...YEAR.map((q) => q.gags)),
   WORDS: { hello: 'Selam', chatter: 'Laf ebesi!', all: ['Selam selam!', 'Selam!'], radar: ['HIZINIZ', 'HOŞ GELDİNİZ'], ranks: ['Tourist', 'Tea drinker', 'Ferry commuter', 'Neighbour', 'İstanbullu'] },
   // Süleymaniye and Yeni Cami, Hagia Sophia and Sultanahmet far off, and the Galata Tower
   skyline(g, gy) {

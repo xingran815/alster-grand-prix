@@ -3,8 +3,8 @@ import { F } from '../../track.js';
 
 const { ICE, WET, FLOOD, BRIDGE, INDOOR } = F;
 
-export const env = null;
-export const road = { snow: 0, wet: 0 };
+export const env = { night: 1, top: 0x040a24, mid: 0x0e1c50, hor: 0x5a3c5c, fog: 0x2a2648, dens: 0.0022, sun: [120, 48], sunC: 0x90a0f0, sunI: 0.5, hemi: 0.5, hs: 0x5a6cd8, hg: 0x8a5c40, exp: 1.1, cloud: 0.1, stars: 0.9, snow: 0, wind: 0.05, win: 1.6, bloom: 1.0 };
+export const road = { snow: 0, wet: 0.15, reflect: 0.1, lines: 0 };
 
 export function lay(L) {
   const { T, add, pad, boxes, coins, kicker, roofs, toys, mover, star, zone, sight, mark, here } = L;

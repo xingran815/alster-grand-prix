@@ -3,7 +3,7 @@ import * as THREE from '../../../vendor/three.module.min.js';
 import { U, M, Q, buffers, send } from '../../gfx.js';
 import * as TX from '../../textures.js';
 import { TAU, lerp } from '../../util.js';
-import { Crowd, _build } from '../../people.js';
+import { Crowd, rig, addRows } from '../../people.js';
 import { stick, loft, shape, patch } from './kit.js';
 
 const PI = Math.PI, P = 0xffffff, CR = 0x9da3a8, DK = 0x1a1a1c; // P: painted in the colour of the scooter (see paint()), chrome, rubber
@@ -58,24 +58,24 @@ function flagMesh(c, n) {
 // ---- Movements of the riders ------------------------------------------------------------------
 // Two more movements for the people of the crowd, made like those in src/moves.js: 'ride' with both hands on the bars, 'ridewave' with one, 'pillion' and 'pillionwave' behind.
 const REST = { m: { hip: [0.088, 0.895, 0], knee: [0.109, 0.497, 0.016], foot: [0.117, 0.102, -0.015], sh: [0.21, 1.428, -0.025], el: [0.416, 1.23, -0.019], ha: [0.588, 1.046, 0.081], sp: [0, 1.015, -0.002], hd: [0, 1.587, 0.008] }, f: { hip: [0.088, 0.923, 0], knee: [0.104, 0.499, -0.032], foot: [0.118, 0.1, -0.063], sh: [0.172, 1.38, -0.061], el: [0.359, 1.21, -0.063], ha: [0.524, 1.063, 0.031], sp: [0, 1.044, -0.002], hd: [0, 1.522, -0.056] } };
-let taught = null; const HEAD = {};
+const HEAD = {}; // where the head is in each of them
 function teach() {
-  const S = _build.S, tex = S.u.pAnim.value, nb = S.J.bones; if (taught === tex) return; const src = tex.image.data, piv = S.u.pJ.value, out = [], n0 = tex.image.height; let n = n0;
+  const { rows: src, bones: nb, pivots: piv, clips } = rig(), out = [], made = []; if (clips.m.ride) return;
   const qa = new THREE.Quaternion(), A = new THREE.Vector3(), B = new THREE.Vector3(), D = new THREE.Vector3(), N = new THREE.Vector3(), Rx = new THREE.Vector3(1, 0, 0), limb = (i, k) => Array.from({ length: k }, (_, j) => i + j), trunk = limb(1, 19), wave = (t, k = 1) => Math.sin(t * k * TAU);
-  for (const sex of ['m', 'f']) { const an = S.J.anims[sex], R0 = REST[sex], idle = an.idle, joint = {}; for (const [j, k] of [[1, 'sp'], [5, 'hd'], [7, 'sh'], [8, 'el'], [9, 'ha'], [20, 'hip'], [21, 'knee'], [22, 'foot']]) { joint[j] = R0[k]; if (j > 5) joint[j + (j < 20 ? 7 : 4)] = [-R0[k][0], R0[k][1], R0[k][2]]; }
-    const make = (name, fn) => { an[name] = [n, 40, 12, 0]; for (let i = 0; i < 40; i++) {
+  for (const sex of ['m', 'f']) { const an = clips[sex], R0 = REST[sex], idle = an.idle, joint = {}; for (const [j, k] of [[1, 'sp'], [5, 'hd'], [7, 'sh'], [8, 'el'], [9, 'ha'], [20, 'hip'], [21, 'knee'], [22, 'foot']]) { joint[j] = R0[k]; if (j > 5) joint[j + (j < 20 ? 7 : 4)] = [-R0[k][0], R0[k][1], R0[k][2]]; }
+    const make = (name, fn) => { made.push([an, name]); for (let i = 0; i < 40; i++) {
       const F = Array.from({ length: nb }, (_, b) => { const o = ((idle[0] + 8) * nb + b) * 8; return { q: new THREE.Quaternion(src[o], src[o + 1], src[o + 2], src[o + 3]).normalize(), p: new THREE.Vector3(src[o + 4], src[o + 5], src[o + 6]).divideScalar(8191) }; });
       const at = (j) => new THREE.Vector3(...joint[j]).sub(A.set(piv[j * 3], piv[j * 3 + 1], piv[j * 3 + 2])).applyQuaternion(F[j].q).add(F[j].p), turn = (bones, r, c) => { for (const b of bones) { F[b].q.premultiply(r); F[b].p.sub(c).applyQuaternion(r).add(c); } };
       const reach = (j, k, to, pole) => { const s = at(j), e = at(j + 1), h = at(j + 2), a = s.distanceTo(e), b = e.distanceTo(h); D.set(...to).sub(s); const L = Math.min(D.length(), (a + b) * 0.985); D.normalize(); const x = (a * a - b * b + L * L) / (2 * L), y = Math.sqrt(Math.max(a * a - x * x, 0)); N.set(...pole); N.addScaledVector(D, -N.dot(D)).normalize(); const e2 = s.clone().addScaledVector(D, x).addScaledVector(N, y), h2 = s.clone().addScaledVector(D, L); turn(limb(j, k), qa.setFromUnitVectors(A.copy(e).sub(s).normalize(), B.copy(e2).sub(s).normalize()).clone(), s); const h1 = at(j + 2); turn(limb(j + 1, k - 1), qa.setFromUnitVectors(A.copy(h1).sub(e2).normalize(), B.copy(h2).sub(e2).normalize()).clone(), e2); };
       const down = R0.hip[1] - 0.915; for (const f of F) f.p.y -= down; fn({ at, turn, reach, bend: (a) => { turn(trunk, qa.setFromAxisAngle(Rx, a).clone(), at(1)); turn([5], qa.setFromAxisAngle(Rx, -a * 0.9).clone(), at(5)); } }, i / 40);
       if (!i) { const h = at(5); HEAD[sex + name] = [h.x, h.y + 0.085, h.z + 0.02]; }
-      for (const f of F) out.push(...[f.q.x, f.q.y, f.q.z, f.q.w].map((u) => Math.round(u * 32767)), ...[f.p.x, f.p.y, f.p.z].map((u) => Math.round(u * 8191)), 0); } n += 40; };
+      for (const f of F) out.push(...[f.q.x, f.q.y, f.q.z, f.q.w].map((u) => Math.round(u * 32767)), ...[f.p.x, f.p.y, f.p.z].map((u) => Math.round(u * 8191)), 0); } };
     const legs = (F, x, y, z) => { for (const s of [1, -1]) F.reach(s > 0 ? 20 : 24, 4, [s * x, y, z], [s * 0.35, 0.8, 0.9]); };
     make('ride', (F, t) => { F.bend(0.16); legs(F, 0.15, 0.36, 0.3); for (const s of [1, -1]) F.reach(s > 0 ? 7 : 14, 6, [s * 0.29, 1.09 + 0.004 * wave(t, 2), 0.5], [s * 0.8, -0.8, -0.1]); });
     make('ridewave', (F, t) => { F.bend(0.12); legs(F, 0.15, 0.36, 0.3); F.reach(14, 6, [-0.29, 1.09, 0.5], [-0.8, -0.8, -0.1]); F.reach(7, 6, [0.5 + 0.07 * wave(t, 3), 1.5, 0.12], [0.7, -0.8, 0]); });
     make('pillion', (F, t) => { F.bend(0.06 + 0.02 * wave(t)); legs(F, 0.24, 0.4, 0.2); for (const s of [1, -1]) F.reach(s > 0 ? 7 : 14, 6, [s * 0.17, 1.06, 0.34], [s * 0.9, -0.6, -0.2]); });
     make('pillionwave', (F, t) => { F.bend(0); legs(F, 0.24, 0.4, 0.2); F.reach(7, 6, [0.17, 1.06, 0.34], [0.9, -0.6, -0.2]); F.reach(14, 6, [-0.44 - 0.08 * wave(t, 3), 1.62, 0.12], [-0.7, -0.8, 0]); }); }
-  const all = new Int16Array(n * nb * 8); all.set(src); all.set(out, src.length); const t = new THREE.DataTexture(all, nb * 2, n, THREE.RGBAIntegerFormat, THREE.ShortType); t.internalFormat = 'RGBA16I'; t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; S.u.pAnim.value = t; tex.dispose(); taught = t;
+  const first = addRows(out); made.forEach(([an, name], i) => { an[name] = [first + i * 40, 40, 12, 0]; });
 }
 
 // ---- The parade ---------------------------------------------------------------------------------
@@ -94,7 +94,7 @@ export class Parade {
     this.lanes = lanes.map((l) => { const n = Math.ceil(l.b - l.a) + 1, p = new Float32Array(n * 4); for (let i = 0; i < n; i++) { const e = c.mat(l.a + i, l.x(l.a + i), 0).elements; p.set([e[12], e[13], e[14], Math.atan2(e[8], e[10])], i * 4); } for (let i = 1; i < n; i++) { let d = p[i * 4 + 3] - p[i * 4 - 1]; d -= Math.round(d / TAU) * TAU; p[i * 4 + 3] = p[i * 4 - 1] + d; } return { ...l, n, p }; });
     const club = () => ({ left: r.int(8, 18), cols: r() < 0.82 ? [r.pick(PASTEL)] : [r.pick(PASTEL), r.pick(PASTEL), r.pick(PASTEL)], nat: r() < 0.3 ? 0 : r.int(1, COUNTRIES - 1), shirt: r.pick(SHIRT), deco: r() < 0.22 ? 0.75 : r() < 0.25 ? -0.6 : 0 }), I = new THREE.Matrix4();
     const add = (o, cl) => { o.col = new THREE.Color(r.pick(cl.cols)); o.nat = r() < (o.lane < 0 ? 0.2 : 0.42) ? cl.nat : -1; o.deco = r() < cl.deco || r() < 0.06 ? 1 : r() < -cl.deco || r() < 0.05 ? 2 : 0; o.hc = new THREE.Color(r() < 0.5 ? r.pick(cl.cols) : r.pick([0xf4f0e6, 0xd8342a, 0x2a2a2e, 0xf0c040])); o.sway = r() * TAU; o.p = [];
-      if (o.lane >= 0) { const who = (clip, z) => { const cast = r.pick(RIDERS), k = this.crowd.p.length, sex = _build.S.cast[cast].sex; this.crowd.add(I, r() < 0.78 ? cl.shirt : r.pick(SHIRT), r.pick(PASTEL), 0, -1, { calm: clip, loud: clip, cast, summer: true, low: true, mode: 1, group: 0 }); o.p.push({ k, z, h: HEAD[sex + clip], c: this.crowd.p[k].coat }); }; who(r() < 0.22 ? 'ridewave' : 'ride', 0.13); if (o.deco !== 2 && r() < 0.32) who(r() < 0.45 ? 'pillionwave' : 'pillion', 0.52); } this.list.push(o); };
+      if (o.lane >= 0) { const who = (clip, z) => { const cast = r.pick(RIDERS), k = this.crowd.p.length, sex = rig().cast[cast].sex; this.crowd.add(I, r() < 0.78 ? cl.shirt : r.pick(SHIRT), r.pick(PASTEL), 0, -1, { calm: clip, loud: clip, cast, summer: true, low: true, mode: 1, group: 0 }); o.p.push({ k, z, h: HEAD[sex + clip], c: this.crowd.p[k].coat }); }; who(r() < 0.22 ? 'ridewave' : 'ride', 0.13); if (o.deco !== 2 && r() < 0.32) who(r() < 0.45 ? 'pillionwave' : 'pillion', 0.52); } this.list.push(o); };
     this.lanes.forEach((l, lane) => { let cl = club(), s = r() * 5; while (s < l.b - l.a - 3) { add({ lane, s }, cl); s += l.gap * r.range(0.72, 1.3); if (--cl.left < 0) { cl = club(); s += r.range(1, 6); } } });
     { let cl = club(); for (const [m, k] of parked) { const e = m.elements; if (--cl.left < 0) { cl = club(); cl.left = k - 1; } add({ lane: -1, x: e[12], y: e[13], z: e[14], w: Math.atan2(e[8], e[10]) }, cl); } }
     const n = this.list.length, inst = (g, m, k, cast) => { const o = new THREE.InstancedMesh(g, m, k); o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(k * 3).fill(1), 3); for (const a of [o.instanceMatrix, o.instanceColor]) a.setUsage(THREE.DynamicDrawUsage); o.count = 0; o.name = 'scooters'; o.castShadow = cast; o.receiveShadow = true; o.userData.all = true; o.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); c.g.add(o); return o; };

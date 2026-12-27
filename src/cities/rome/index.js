@@ -7,12 +7,14 @@ import * as may from './may.js'; import * as jun from './jun.js'; import * as ju
 import * as sep from './sep.js'; import * as oct from './oct.js'; import * as nov from './nov.js'; import * as dec from './dec.js';
 
 const YEAR = [jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec].map((q, i) => ({ month: MONTHS[i], ...q }));
+// What a month file says about its stretch, by the id of the stretch: traits, gate; finds and gags are put together below
+const of = (key, base) => Object.fromEntries(YEAR.filter((q) => base || q[key]).map((q) => [q.month.id, { ...base, ...q[key] }]));
 
 export default {
   ...stretches(YEAR),
   AO: 'assets/cities/rome/ao.bin.json',
   SOUND: { songs: { vespa: ['may'] }, places: { vespa: ['apr'] } }, // borrowed until the city has its own
-  TRAITS: { vespa: { xmas: false, dry: true, dusty: true } },
+  TRAITS: of('traits', { xmas: false }), GATES: of('gate'), FINDS: YEAR.flatMap((q) => q.finds || []), GAGS: Object.assign({}, ...YEAR.map((q) => q.gags)),
   WORDS: { hello: 'Ciao', chatter: 'Mamma mia!', all: ['Ciao a tutti!', 'Ciao!'], radar: ['VELOCITÀ', 'PIANO PIANO!'], ranks: ['Tourist', 'Gelato taster', 'Scooter rider', 'Neighbour', 'Romano'] },
   // St Peter's, umbrella pines, the Colosseum and the Vittoriano
   skyline(g, gy) {

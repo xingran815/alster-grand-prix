@@ -17,6 +17,7 @@ const STRAW = [0xf0e0b0, 0xffffff, 0xe8d088, 0xd8b878], TRAVE = 0xd6cdbd;
 export const env = { top: 0x1550b4, mid: 0x5a9ee0, hor: 0xd8e6f4, fog: 0xc6d8ec, dens: 0.0007, sun: [-118, 26], sunC: 0xffd49e, sunI: 6.6, hemi: 0.72, hs: 0xa8c8f8, hg: 0xc8b49c, exp: 0.96, cloud: 0.42, snow: 0, wind: 0.1, win: 0.1, bloom: 0.35, heat: 0.12 };
 const DUSTY = new THREE.Color(1.55, 1.46, 1.34); // dry stone in the sun is lighter than the wet north
 export const road = { snow: 0, wet: 0, lines: 0, tint: DUSTY };
+export const traits = { dry: true, dusty: true };
 
 export function lay({ T, pad, boxes, coins, star, sight, mark, here }) {
   T.road(230, 0, 0, { w: HW }); mark('turn', here()); T.road(95, -55, 0, { bank: 0 }); T.road(40, 0, 0, { bank: 0 }); T.road(260, 100, 0, { bank: 0 }); T.road(60, 0, 0); mark('arrivo', here()); mark('finish', here()); /* a later stretch may move the finish, the scenery stays */ T.road(230, 0, 0);
