@@ -14,9 +14,9 @@ const SQ = 128, IN = 190, OUT = IN + 80 + 60 + 80; // where the houses end; firs
 export default {
   month: { id: 'jul', cal: [6], cards: [{ at: 0, date: '9 to 14 July', title: 'Classic Open Air', text: 'For five evenings, orchestras played under the open sky on Gendarmenmarkt, between the concert house and the two towers.', src: 'https://www.volksstimme.de/panorama/gershwin-und-garrett-gendarmenmarkt-wird-zur-konzertkulisse-4282945' }] },
   env: ENV, road: { snow: 0, wet: 0, cobble: true, tint: 0xffffff },
-  lay({ T, coins, boxes, pad, star, sight }) {
+  lay({ T, coins, boxes, pad, star, sight, add }) {
     const f = { w: 6.6, bank: 0 }; T.road(IN, 0, 0, f); T.road(80, 80, 0, f); T.road(60, 0, 0, f); T.road(80, -80, 0, f); T.road(650 - OUT, 0, 0, f);
-    coins(36, -4, 4, 8, 8); boxes(118); pad(166, 0, 5); coins(IN + 14, -4, -5, 7, 9); star(IN + 108, 4.6); coins(IN + 152, 4, 5, 6, 9); pad(OUT + 18, 0, 5); boxes(OUT + 74); coins(OUT + 110, 4, -4, 8, 9); sight(SQ - 20, OUT - 20);
+    for (let i = 0; i < 8; i++) add('key', 26 + i * 10.5, Math.sin(i * 0.9) * 3, { n: i, w: 3.4 }); boxes(118); pad(166, 0, 5); coins(IN + 14, -4, -5, 7, 9); star(IN + 108, 4.6); coins(IN + 152, 4, 5, 6, 9); pad(OUT + 18, 0, 5); boxes(OUT + 74); coins(OUT + 110, 4, -4, 8, 9); sight(SQ - 20, OUT - 20);
   },
   build(c) {
     const r = c.r, L = c.len, b = c.b, M4 = () => new THREE.Matrix4(), base = c.mat(IN, 0, 0).clone(), loc = (x, f, y = 0, ry = 0) => base.clone().multiply(M4().makeRotationY(ry).setPosition(x, y, -f)); // x to the right, f metres ahead of the first bend

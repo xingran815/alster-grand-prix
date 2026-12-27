@@ -7,19 +7,20 @@ import { candelabra } from '../paris/kit.js';
 import { thrift } from './kit.js';
 import { LINDEN } from './houses.js';
 import { glowAt } from './jul.js';
-import { tents, gate, star as glowStar } from './b2-market.js';
+import { tents, gate, snacks, star as glowStar } from './b2-market.js';
 import './b2-gendarmenmarkt.js';
 
 const ENV = { night: 1, top: 0x070d26, mid: 0x1b2656, hor: 0x6a4c66, fog: 0x3a3a5c, dens: 0.0026, sun: [70, 42], sunC: 0xb0c0ff, sunI: 0.5, hemi: 0.62, hs: 0x8094e0, hg: 0x8a6a62, exp: 1.12, cloud: 0.4, stars: 0.7, snow: 0.5, wind: 0.08, win: 2.0, bloom: 0.95 };
 const MA = 296, FI = 600, KH = FI + 250; // the market begins; the finish; the front of the concert house
+const HUT = [494, -1]; // the snack stand: where, and on which side
 const COATS = [0xb8302a, 0x2a4a7a, 0x3a5a3a, 0x8a5a30, 0x2a2c34, 0x6a3a6a, 0xc8bca8, 0x2a6a7a, 0xc8742a], HATS = [0xc8322a, 0xf0ece0, 0x2f5a8a, 0x2a2a2e, 0xe0a030, 0x3a7a5a];
 
 export default {
   month: { id: 'dec', cal: [11], cards: [{ at: 0, date: '23 November to 31 December', title: 'Christmas market on Gendarmenmarkt', text: 'White tents with golden stars stood between the concert house and the two towers. The market is back on its old square since 2025.', src: 'https://www.volksstimme.de/panorama/bekannte-grosse-weihnachtsmarkte-offnen-einzelhandel-hofft-4361023' }] },
   env: ENV, road: { snow: 0.4, wet: 0.7, cobble: true, reflect: 0.8 },
-  lay({ T, coins, boxes, pad, star, sight, kicker, mark, here }) {
+  lay({ T, coins, boxes, pad, star, sight, spot, kicker, mark, here }) {
     const f = { w: 7, bank: 0 }; T.road(70, 0, 0, f); T.road(74, 46, 0, f); T.road(74, -46, 0, f); T.road(FI - 218, 0, 0, { w: 7.4, bank: 0 }); mark('market', MA); mark('finish', here()); T.road(214, 0, 0, { w: 8.5, bank: 0 });
-    coins(26, -3, 4, 7, 9); boxes(92); coins(122, 4, -4, 8, 9); pad(236, 0, 6); kicker(262, 0, 8, 13, 2.3, 'snow'); star(281, 0, 6.4); coins(330, 0, -4, 7, 9); boxes(410); coins(446, 4, 3, 7, 9); pad(520, 0, 6); sight(MA - 40, FI - 10);
+    coins(26, -3, 4, 7, 9); boxes(92); coins(122, 4, -4, 8, 9); pad(236, 0, 6); kicker(262, 0, 8, 13, 2.3, 'snow'); star(281, 0, 6.4); coins(330, 0, -4, 7, 9); boxes(410); coins(446, 4, 3, 7, 9); pad(520, 0, 6); sight(MA - 40, FI - 10); spot('curry', 'slow', HUT[0] - 30, 64);
   },
   build(c) {
     const r = c.r, L = c.len, b = c.b, M4 = () => new THREE.Matrix4(), base = c.mat(FI, 0, 0).clone(), loc = (x, f, y = 0, ry = 0) => base.clone().multiply(M4().makeRotationY(ry).setPosition(x, y, FI - f)), G = (s, x, y = 0, ry = 0) => c.mat(s, x, y, ry).clone(); c.mirrorY = c.T.at(c.s0 + 10, {}).p[1] - 0.02; c.mirrorBare = true; thrift(c);
@@ -31,7 +32,7 @@ export default {
     // ---- The avenue
     for (const e of [-1, 1]) { c.street(-4, MA - 34, e, 11, { kinds: LINDEN, xmas: true }); for (let s = 8; s < MA - 40; s += 21) lit(c, s + r.range(-1, 1), e * (c.hw(s) + r.range(6.8, 7.4)), r.range(8.5, 10)); for (let s = 15; s < MA - 40; s += 30) candelabra(c, s, e * (c.hw(s) + 2.2), 0.1, { h: 4.6 }); c.people(2, MA - 20, e, 1.2, 4.4, 2, { amp: 0.5, turn: 0.15, coats: COATS, hats: HATS, mix: ['', '', 'talk', 'mug', 'lantern'] }); } for (let s = 22; s < MA - 50; s += 34) { const w = c.hw(s) + 9; c.at(s, 0, 0); b.string([-w, 11, 0], [w, 11, 0], 44, 1.2, FAIRY, 0.3, 1.8); for (const x of [-w * 0.62, -w * 0.3, 0, w * 0.3, w * 0.62]) { const y = 11 - 1.2 * 4 * (0.5 + x / w / 2) * (0.5 - x / w / 2); b.box('metal', x, y - 0.9, 0, 0.03, 0.9, 0.03, 0x2a2a2e); glowStar(b, x, y - 1.5, 0, x ? 0.75 : 1.15); } }
     // ---- The market: rows of tents left and right, goldens stars over them
-    const list = [], back = [], CAR = [452, 24], PYR = [372, -25], TREE = [FI + 62, -27], free = (s, x) => Math.hypot(s - CAR[0], x - CAR[1]) > 13 && Math.hypot(s - PYR[0], x - PYR[1]) > 9; for (const e of [-1, 1]) for (const [off, a, z, face] of [[8.6, MA, FI + 18, 1], [20, MA + 3, FI + 18, -1], [31, MA, FI + 18, 1]]) for (let s = a; s < z; s += 6.6) { const x = e * (c.hw(s) + off); if (!free(s, x) || Math.abs(s - FI) < 5) continue; (off > 15 ? back : list).push(G(s, x, 0, (-e * face * Math.PI) / 2)); } for (const e of [-1, 1]) for (let s = FI + 30; s < FI + 128; s += 6.6) back.push(G(s, e * 44, 0, -e * Math.PI / 2)); tents(c, list, 138); tents(c, back, 138, true);
+    const list = [], back = [], CAR = [452, 24], PYR = [372, -25], TREE = [FI + 62, -27], free = (s, x) => Math.hypot(s - CAR[0], x - CAR[1]) > 13 && Math.hypot(s - PYR[0], x - PYR[1]) > 9 && !(x * HUT[1] > 0 && Math.abs(x) < 18 && Math.abs(s - HUT[0]) < 7); for (const e of [-1, 1]) for (const [off, a, z, face] of [[8.6, MA, FI + 18, 1], [20, MA + 3, FI + 18, -1], [31, MA, FI + 18, 1]]) for (let s = a; s < z; s += 6.6) { const x = e * (c.hw(s) + off); if (!free(s, x) || Math.abs(s - FI) < 5) continue; (off > 15 ? back : list).push(G(s, x, 0, (-e * face * Math.PI) / 2)); } for (const e of [-1, 1]) for (let s = FI + 30; s < FI + 128; s += 6.6) back.push(G(s, e * 44, 0, -e * Math.PI / 2)); tents(c, list, 138); tents(c, back, 138, true); snacks(c, HUT[0], HUT[1] * (c.hw(HUT[0]) + 8.4));
     for (let s = MA + 3; s < FI + 16; s += 6.6) for (const e of [-1, 1]) { c.glow(s, e * (c.hw(s) + 5.6), 2.2, 0xffb464, 1.7, 6.5); if (((s - MA) / 6.6 | 0) % 2) c.glow(s, e * (c.hw(s) + 25.5), 3, 0xffb464, 1.8, 10); }
     for (const e of [-1, 1]) { c.people(MA - 18, FI + 20, e, 1.1, 3.4, 2.3, { amp: 0.7, turn: 0.35, coats: COATS, hats: HATS, mix: ['mug', '', 'talk', '', 'mug', 'lantern'] }); c.people(MA, FI + 16, e, 23.5, 4, 0.9, { amp: 0.3, turn: 0.5, coats: COATS, hats: HATS, mix: ['mug', 'talk', 'idle'] }); c.people(FI + 22, L - 4, e, 1.1, 9, 2.9, { amp: 1.2, coats: COATS, hats: HATS, mix: ['', '', '', 'mug', 'lantern'] }); c.people(FI + 26, FI + 132, e, 27, 5, 1.4, { amp: 0.4, turn: 0.6, coats: COATS, hats: HATS, mix: ['mug', 'talk'] }); c.street(MA - 26, FI + 128, e, 62, { kinds: LINDEN, xmas: true }); }
     for (let s = MA + 8, i = 0; s < FI - 12; s += 36, i++) { const w = c.hw(s) + 5.9; c.at(s, 0, 0); b.string([-w, 6.6, 0], [w, 6.6, 0], 36, 0.5, FAIRY, 0.26, 1.8); b.string([-w, 6.6, 0], [w, 6.6, -36], 44, 1.1, FAIRY, 0.24, 1.5); b.string([w, 6.6, 0], [-w, 6.6, -36], 44, 1.1, FAIRY, 0.24, 1.5); for (const x of [-w, w]) { b.cyl('metal', x, 0, 0, 0.09, 0.07, 6.7, 0x2a302c, 7); glowStar(b, x, 7.2, 0, 0.6); } }

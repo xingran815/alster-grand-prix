@@ -16,9 +16,9 @@ export default {
   month: { id: 'mar', cal: [2], cards: [{ at: 0, date: '29 March', title: 'The half marathon', text: 'A record 42,563 people had signed up to run through the middle of Berlin.', src: 'https://www.runnersworld.de/news-fotos/berliner-halbmarathon-2026/' }] },
   env: { top: 0x1f6fd0, mid: 0x7fbcf0, hor: 0xe6f1f6, fog: 0xcfe2f0, dens: 0.0012, sun: [112, 29], sunC: 0xfff0d4, sunI: 3.9, hemi: 0.95, hs: 0xb4d4ff, hg: 0xc4c4bc, exp: 0.93, cloud: 0.22, snow: 0, wind: 0.2, win: 0.25, bloom: 0.42 },
   road: { snow: 0, wet: 0.08, blue: true, tint: 0xf4f0ea },
-  lay({ T, coins, boxes, pad, star, sight, mark, mover }) {
+  lay({ T, coins, boxes, pad, star, sight, spot, mark, mover }) {
     T.road(120, 0, 0, { w: 8 }); T.road(80, 30, 0); T.road(140, 0, 0); T.road(80, -30, 0); T.road(170, 0, 0); T.road(55, -11, 0); T.road(55, 11, 0);
-    coins(36, -4, 4, 7, 8); pad(84, 3); boxes(112); coins(BRIDGE + 20, 4, -2, 6, 8); sight(CLOCK - 40, TOWER, -1); star(CLOCK + 24, -4); pad(TOWER + 10, 2); boxes(TOWER + 60); sight(HALL - 60, HALL + 30, -1); coins(HALL - 40, -4, 3, 8, 9); pad(HALL + 90, -3); coins(HALL + 106, 3, -3, 6, 8); boxes(HALL + 166);
+    coins(36, -4, 4, 7, 8); pad(84, 3); boxes(112); coins(BRIDGE + 20, 4, -2, 6, 8); sight(CLOCK - 40, TOWER, -1); star(CLOCK + 24, -4); pad(TOWER + 10, 2); boxes(TOWER + 60); sight(HALL - 60, HALL + 30, -1); coins(HALL - 40, -4, 3, 8, 9); pad(HALL + 90, -3); coins(HALL + 106, 3, -3, 6, 8); boxes(HALL + 166); spot('clock', 'slow', CLOCK - 26, 56);
   },
   build(c) {
     const r = c.r, L = c.len, E = L - 10, hw = (s) => c.hw(s); c.kerb(0, L, -1, 14); c.kerb(0, L, 1, 14); c.both('walk', 0, L, [[13.8, 0.2], [30, 0.2], [120, 0.22]], 0xffffff, { step: 5, clamp: true });

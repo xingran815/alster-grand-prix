@@ -16,12 +16,12 @@ export default {
   env: { top: 0x2a5cb0, mid: 0xa8b4d8, hor: 0xffc890, fog: 0xe8c0a0, dens: 0.0012, sun: [-28, 14], sunC: 0xffc88c, sunI: 3.4, hemi: 1.0, hs: 0xa8c0f0, hg: 0xd8b090, exp: 0.98, cloud: 0.3, snow: 0, wind: 0.1, win: 1.0, bloom: 0.6 },
   lights: { karneval: { top: 0x1f7ae0, mid: 0x7cc4f4, hor: 0xe8f4fa, fog: 0xdcecf2, dens: 0.0014, sun: [38, 46], sunC: 0xffeec4, sunI: 4.8, hemi: 1.1, hs: 0xd4e0f0, hg: 0xffdca8, exp: 0.94, cloud: 0.25, snow: 0, wind: 0.1, win: 0.2, bloom: 0.5 } },
   road: { snow: 0, wet: 0, tint: 0xfff2e4 },
-  lay({ T, coins, boxes, pad, star, sight, mark, here }) {
+  lay({ T, coins, boxes, pad, star, sight, spot, mark, here }) {
     T.road(100, 0, 0, { w: 6 }); T.road(50, 0, -5, { bank: 0 });
     const lap = here(); mark('lap', lap); T.road(24, 52, 0, { bank: 0, ease: 0.3 }); T.road(40, -52, 0, { bank: 0, ease: 0.12 }); T.road(78, 0, 0, { bank: 0 }); T.road(142, -180, 0, { bank: 0, ease: 0.05 }); T.road(78, 0, 0, { bank: 0 }); T.road(40, -52, 0, { bank: 0, ease: 0.12 }); T.road(24, 52, 0, { bank: 0, ease: 0.3 });
     const out = here(); mark('out', out); T.road(50, 0, 5, { bank: 0 }); T.road(12, 0, 0); T.road(230, 180, 0, { w: 7, bank: 0 }); const al = here(); mark('allee', al);
     T.road(110, 0, 0, { w: 7 }); T.road(110, 12, 0); T.road(110, -12, 0); T.road(1290 - here(), 0, 0);
-    coins(60, 0, 0, 5, 8); sight(90, out - 60); boxes(170, [-3.6, -1.2, 1.2, 3.6]); coins(lap + 70, 3, 3, 8, 8); pad(lap + 140, 0); star(lap + 213, 0); coins(lap + 292, -3, -3, 8, 8); boxes(out + 78, [-3.6, -1.2, 1.2, 3.6]); coins(out + 130, 3, 3, 8, 9); pad(lap + 330, 0); pad(out + 64, 0); pad(al + 60, 0); coins(al + 110, -4, 4, 10, 8); boxes(al + 230, [-3.6, -1.2, 1.2, 3.6]); coins(al + 290, 4, -4, 10, 8); sight(al + 250, al + 410);
+    coins(60, 0, 0, 5, 8); sight(90, out - 60); boxes(170, [-3.6, -1.2, 1.2, 3.6]); coins(lap + 70, 3, 3, 8, 8); pad(lap + 140, 0); star(lap + 213, 0); coins(lap + 292, -3, -3, 8, 8); boxes(out + 78, [-3.6, -1.2, 1.2, 3.6]); coins(out + 130, 3, 3, 8, 9); pad(lap + 330, 0); pad(out + 64, 0); pad(al + 60, 0); coins(al + 110, -4, 4, 10, 8); boxes(al + 230, [-3.6, -1.2, 1.2, 3.6]); coins(al + 290, 4, -4, 10, 8); sight(al + 250, al + 410); spot('boar', 'moin', out + 62, al - out - 70);
   },
   build(c) {
     const r = c.r, L = c.len, hw = (s) => c.hw(s), lap = c.mark('lap'), out = c.mark('out'), al = c.mark('allee');
