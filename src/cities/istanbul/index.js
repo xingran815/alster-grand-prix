@@ -8,6 +8,7 @@ const mahya = { month: { id: 'mahya', cal: [1], cards: [{ at: 0, date: '18 Febru
 export default {
   ...stretches([mahya]),
   AO: 'assets/cities/istanbul/ao.bin.json',
+  SOUND: { songs: { mahya: ['jan'] }, places: { mahya: ['harbour'] } }, // borrowed until the city has its own
   TRAITS: { mahya: { xmas: false } },
   WORDS: { hello: 'Selam', chatter: 'Laf ebesi!', all: ['Selam selam!', 'Selam!'], radar: ['HIZINIZ', 'HOŞ GELDİNİZ'], ranks: ['Tourist', 'Tea drinker', 'Ferry commuter', 'Neighbour', 'İstanbullu'] },
   // Süleymaniye and Yeni Cami, Hagia Sophia and Sultanahmet far off, and the Galata Tower

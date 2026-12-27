@@ -8,6 +8,7 @@ const vespa = { month: { id: 'vespa', cal: [5], cards: [{ at: 0, date: '27 June'
 export default {
   ...stretches([vespa]),
   AO: 'assets/cities/rome/ao.bin.json',
+  SOUND: { songs: { vespa: ['may'] }, places: { vespa: ['apr'] } }, // borrowed until the city has its own
   TRAITS: { vespa: { xmas: false, dry: true, dusty: true } },
   WORDS: { hello: 'Ciao', chatter: 'Mamma mia!', all: ['Ciao a tutti!', 'Ciao!'], radar: ['VELOCITÀ', 'PIANO PIANO!'], ranks: ['Tourist', 'Gelato taster', 'Scooter rider', 'Neighbour', 'Romano'] },
   // St Peter's, umbrella pines, the Colosseum and the Vittoriano
