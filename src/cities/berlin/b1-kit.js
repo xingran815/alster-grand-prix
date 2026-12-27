@@ -1,7 +1,7 @@
 // Tools shared by the first half of Berlin's year: towers and walls from a footprint, trams and trains, people on their feet.
 import * as THREE from '../../../vendor/three.module.min.js';
-import { Q, buffers } from '../../gfx.js';
-import { loft } from '../../kit.js';
+import { M, Q, buffers } from '../../gfx.js';
+import { loft, parts } from '../../kit.js';
 import { CONC, GLAZE, METAL, WIN, STUCCO, glass, along } from './kit.js';
 import { TAU } from '../../util.js';
 
@@ -28,7 +28,7 @@ const lid = (p) => p; void lid;
 /** One car of a tram or train along z, its middle at the place of the batch. o: { len, w, h, col, low, band, nose: -1 | 1 | 0, frost, win: strength of the light inside, doors } */
 export function coach(b, o) {
   const l = o.len / 2, w = o.w / 2, P = HULL(w, o.y0 ?? 0.35, 1.25 + (o.up || 0), o.h), n = o.nose || 0, R = (k, d) => { const q = [[-l, 1, 1], [l, 1, 1]]; if (n) { const t = n < 0 ? 0 : 1, s = n; q.splice(t ? 1 : 0, 1, ...(t ? [[l - 1.9, 1, 1], [l - 0.7, 0.96, 1], [l - d, k, 1]] : [[-l + d, k, 1], [-l + 0.7, 0.96, 1], [-l + 1.9, 1, 1]])); void s; } return q; };
-  loft(b, 'gloss', P.low, R(0.8, 0), o.low ?? o.col); loft(b, 'glass', P.mid, R(0.76, 0.22), 0xffffff); loft(b, 'gloss', P.roof, R(0.7, 0.75), o.col); if (o.units) for (const z of [-l * 0.45, l * 0.4]) { b.box('metal', 0, o.h - 0.02, z, o.w * 0.62, 0.32, 1.7, 0xb4bcc0); for (const e of [-0.4, 0, 0.4]) b.box('plain', 0, o.h + 0.08, z + e, o.w * 0.63, 0.12, 0.2, 0x3a4044); } if (o.frost) b.box('snow', 0, o.h - 0.02, 0, o.w * 0.72, 0.14, o.len - 2.4);
+  loft(b, 'gloss', P.low, R(0.8, 0), o.low ?? o.col); loft(b, o.mid ? 'gloss' : 'glass', P.mid, R(0.76, 0.22), o.mid ?? 0xffffff); if (o.mid) for (const x of [-1, 1]) b.box('glass', x * w * 0.994, 1.33 + (o.up || 0), 0, 0.05, o.h - 2.16 - (o.up || 0), o.len - 1.5, 0xffffff); if (o.mid && n) b.box('glass', 0, 1.5 + (o.up || 0), n * (l - 0.28), o.w * 0.66, o.h - 2.35 - (o.up || 0), 0.2, 0xffffff); loft(b, 'gloss', P.roof, R(0.7, 0.75), o.col); if (o.units) for (const z of [-l * 0.45, l * 0.4]) { b.box('metal', 0, o.h - 0.02, z, o.w * 0.62, 0.32, 1.7, 0xb4bcc0); for (const e of [-0.4, 0, 0.4]) b.box('plain', 0, o.h + 0.08, z + e, o.w * 0.63, 0.12, 0.2, 0x3a4044); } if (o.frost) b.box('snow', 0, o.h - 0.02, 0, o.w * 0.72, 0.14, o.len - 2.4);
   const y1 = 1.25 + (o.up || 0), hh = o.h - 0.75 - y1, m = Math.max(2, Math.round((o.len - 1.2 - (n ? 1.6 : 0)) / 1.75)), a = -l + 0.6 + (n < 0 ? 1.6 : 0), p = (o.len - 1.2 - (n ? 1.6 : 0)) / m;
   for (const x of [-1, 1]) for (let i = 0; i < m; i++) { const z = a + (i + 0.5) * p, door = o.doors?.includes(i); if (door) { b.box('gloss', x * w * 1.002, (o.y0 ?? 0.35) + 0.15, z, 0.05, o.h - 1.05 - (o.y0 ?? 0.35), p * 0.86, o.door ?? 0x2a2e33); for (const e of [-1, 1]) b.box('glow', x * w * 1.012, 1.0 + (o.up || 0), z + e * p * 0.21, 0.05, o.h - 2.1 - (o.up || 0), p * 0.32, 0xffdca8, 0, o.win ?? 0.6); } else { const q = o.win ?? 0.6, W = x * w * 0.996; b.box('glow', W, y1 + 0.1 + hh * 0.42, z, 0.04, hh * 0.44, p * 0.84, 0xffd49a, 0, q * 0.8); b.box('glow', W, y1 + 0.1, z, 0.04, hh * 0.42, p * 0.84, 0xb08a60, 0, q * 0.55); for (const e of [-0.24, 0.2]) if ((i * 7 + (x > 0 ? 3 : 0) + (e > 0 ? 1 : 0)) % 3) { b.box('plain', W * 1.004, y1 + 0.1, z + e * p, 0.04, 0.3, 0.4, 0x2a2628, 0, 0.6); b.ball('plain', W * 1.0, y1 + 0.52, z + e * p, 0.13, 0x3a2a24, 0.7, 1.15, 6); } } b.box('gloss', x * w, y1, z + p / 2, 0.06, hh, 0.13, o.band ?? 0x1c2024); }
   for (const x of [-1, 1]) b.box('gloss', x * w * 1.002, (o.y0 ?? 0.35) + 0.02, 0, 0.03, 0.3, o.len - (n ? 2.6 : 0.4), o.skirt ?? 0x3a4046); if (o.stripe) for (const x of [-1, 1]) b.box('gloss', x * w * 1.003, y1 - 0.12, n * -0.9, 0.03, 0.14, o.len - 2, o.stripe);
@@ -44,5 +44,12 @@ const SPIKE = (() => { const p = []; for (let i = 0; i < 3; i++) { const a = (i 
 export function icicles(b, x0, y0, z0, x1, y1, z1, gap, r, k = 1) { const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0, z1 - z0) / gap)); for (let i = 0; i < n; i++) { const t = (i + r()) / n, l = (0.16 + r() * r() * 0.75) * k, w = 0.022 + l * 0.035; b.geom(i % 3 ? 'gloss' : 'glow', SPIKE, b.local(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t, 0, r() * 3, 0, w, l, w), i % 3 ? 0xd8ecff : 0xb8d8f4, i % 3 ? 1 : 0.8); } }
 /** A light that flashes now and then, as cameras do. list: [[s, x, y]], one draw call. */
 export { THREE };
+/** A train that drives on its own way: n cars, place(i, t) gives the matrix of car i, or null when it is not there. One draw call for each material. */
+export function train(c, n, o, place) {
+  const mk = (nose) => parts(null, (b) => { b.light = () => b; coach(b, { ...o, nose }); }), g = new THREE.Group(), all = []; c.g.add(g);
+  for (const [nose, at] of [[1, [0]], [0, Array.from({ length: n - 2 }, (_, i) => i + 1)], [-1, [n - 1]]]) for (const [geo, mat] of mk(nose)) { const I = new THREE.InstancedMesh(geo, mat, at.length); I.frustumCulled = false; I.castShadow = mat !== M.glow; I.name = 'train'; g.add(I); all.push([I, at]); }
+  const Z = new THREE.Matrix4().makeScale(0, 0, 0); c.anims.push((t, dt, s) => { g.visible = o.near ? o.near(s) : true; if (!g.visible) return; for (const [I, at] of all) { at.forEach((i, k) => I.setMatrixAt(k, place(i, t) || Z)); I.instanceMatrix.needsUpdate = true; } }); return g;
+}
+export const SBAHN = { len: 17.6, w: 3, h: 3.9, up: 0.35, y0: 0.55, col: 0x5a5f64, low: 0x8e161c, mid: 0xdd9f2e, band: 0xdd9f2e, doors: [2, 5, 8], door: 0x8e161c, win: 0.35 };
 /** Traffic cone. */
 export function hat(b) { b.box('plain', 0, 0, 0, 0.42, 0.05, 0.42, 0x20242a); b.cyl('plain', 0, 0.05, 0, 0.16, 0.04, 0.62, 0xff5a14, 8); b.cyl('gloss', 0, 0.26, 0, 0.122, 0.092, 0.15, 0xf8f4ec, 8); }
