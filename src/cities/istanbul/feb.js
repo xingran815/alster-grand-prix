@@ -25,7 +25,7 @@ export const env = { night: 0.78, top: 0x0a1740, mid: 0x2b4a92, hor: 0xa0809c, f
 export const road = { snow: 0, wet: 0.8, reflect: 0.1 };
 
 export function lay({ T, add, pad, boxes, coins, star, sight, mark, here }) {
-  T.road(95, 0, 0, { w: 8 }); T.road(80, -75, 0, { bank: 0.12 }); T.road(40, 0, 5, { w: 8.5 }); mark('deck0', here()); T.road(270, 0, 0); mark('deck1', here()); T.road(85, -95, -5, { bank: 0.12 }); T.road(60, 0, 0, { w: 9 }); mark('shore', here()); mark('finish', here()); /* a later stretch may move the finish, the shore stays */ T.road(150, 0, 0);
+  T.road(95, 0, 0, { w: 8 }); T.road(80, -75, 0, { bank: 0.12 }); T.road(40, 0, 5, { w: 8.5 }); mark('deck0', here()); T.road(270, 0, 0); mark('deck1', here()); T.road(85, -95, -5, { bank: 0.12 }); T.road(60, 0, 0, { w: 9 }); mark('shore', here()); /* a later stretch may move the finish, the shore stays */ T.road(150, 0, 0);
   boxes(130); boxes(445); coins(40, 3, -3); coins(235, -4, 4, 8); coins(520, 4, -2); pad(205, 0, 5); pad(400, -3.5); star(345, 4); add('coin', 345, 0); sight(230, 520, -0.12);
 }
 
@@ -140,8 +140,6 @@ export function build(c) {
   for (const [n, s, x, h] of [[Math.round(26 * Q.crowd), d0 + 90, -26, 9], [Math.round(26 * Q.crowd), d1 - 20, 30, 12]]) { gulls(c, n, s, x, h); const g = c.g.children.at(-1); g.geometry.scale(0.5, 0.5, 0.5); g.material.emissive.set(0x2c2824); }
   I.steam(c, smoke);
 
-  // ---- Goal ----------------------------------------------------------------------------------
-  if (c.mark('finish') === fin) { const w = c.hw(fin) + 0.75, b = c.at(fin, 0, 0); for (const s of [-1, 1]) { b.cyl('plain', s * w, 0, 0, 0.5, 0.42, 1, 0x7a1420, 12); b.cyl('gloss', s * w, 1, 0, 0.24, 0.2, 6, 0x7a1420, 12); b.ball('metal', s * w, 7.2, 0, 0.36, 0xd8a840, 1, 1, 12); b.cone('metal', s * w, 7.5, 0, 0.12, 0.9, 0xd8a840, 8); b.light(s * w, 7.2, 0, 1.6, 0xffc870, 1.3); } for (let i = 0; i < 26; i++) for (let j = 0; j < 2; j++) b.box('gloss', -w + (i + 0.5) * w * 2 / 26, 5.6 + j * 0.6, 0, w * 2 / 26, 0.6, 0.12, (i + j) % 2 ? 0xf4f0e6 : 0x15171d); for (const y of [5.5, 6.86]) for (const z of [-0.1, 0.1]) b.string([-w, y, z], [w, y, z], 40, 0, [0xffd890], 0.4, 1.7); for (const q of [0, PI]) sign.put('VARIŞ', c.at(fin, 0, 5.62, q).local(0, 0, 0.1), 6, 1.16); }
   { const b = c.at(d1 + 52, c.hw(d1 + 52) + BED + 2.8, 0.2, -PI / 2); for (const q of [-1.6, 1.6]) b.box('plain', q, 0, 0, 0.1, 2.9, 0.1, 0x3a4246); sign.put('EMİNÖNÜ', b.local(0, 2.2, 0.08), 3.4); }
   columns(c, wet); sign.done(); fold(c, { metal: 'gloss' });
   c.star(d1 + 10, 20, 20, 240); c.star(d0 + 60, 0, 5, 200); c.star(110, 40, 10, 170);

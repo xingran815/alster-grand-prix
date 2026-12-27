@@ -23,8 +23,8 @@ export const road = { snow: 0, wet: 0, lines: 0, tint: DUSTY };
 export const traits = { dry: true, dusty: true };
 
 export function lay({ T, pad, boxes, coins, star, sight, mark, here }) {
-  T.road(230, 0, 0, { w: HW }); mark('turn', here()); T.road(95, -55, 0, { bank: 0 }); T.road(40, 0, 0, { bank: 0 }); T.road(260, 100, 0, { bank: 0 }); T.road(60, 0, 0); mark('arrivo', here()); mark('finish', here()); /* a later stretch may move the finish, the scenery stays */ T.road(230, 0, 0);
-  boxes(130); boxes(436); coins(40, 3, -3); coins(196, 4, -3, 8); coins(560, -3, 3); pad(170, -4); pad(392, 3.5); star(520, -4); sight(236, 640, 0.36);
+  T.road(230, 0, 0, { w: HW }); mark('turn', here()); T.road(95, -55, 0, { bank: 0 }); T.road(40, 0, 0, { bank: 0 }); T.road(260, 100, 0, { bank: 0 }); T.road(60, 0, 0); mark('arrivo', here()); /* a later stretch may move the finish, the scenery stays */ T.road(230, 0, 0);
+  boxes(130); boxes(436); coins(40, 3, -3); coins(196, 4, -3, 8); coins(560, -3, 3); pad(170, -4); pad(392, 3.5); pad(700, 0, 5); pad(800, 0, 5); star(520, -4); sight(236, 640, 0.36);
 }
 
 export function build(c) {
@@ -108,7 +108,5 @@ export function build(c) {
   ppl(0, 230, 1, 4.6, 1.35); ppl(0, 222, -1, 4.6, 1.35); ppl(222, 380, -1, 3.4, 1.2); ppl(232, 650, 1, 3.8, 1.1); ppl(380, fin, -1, 4.6, 1.3); ppl(fin - 34, fin + 60, 1, 3.6, 1.2); ppl(fin, fin + 90, -1, 3.6, 1.2); ppl(fin + 90, L - 10, 1, 3, 0.6); ppl(fin + 90, L - 10, -1, 3, 0.6);
   for (let s = 20; s < L - 20; s += 44) for (const sd of [-1, 1]) { const x = sd * (OUTER + 5.2); parasol(c.b.at(face(s + (sd > 0 ? 12 : 0), x)), 0, 0, r.pick([0xe85a4a, 0xf4c84a, 0x3a9aa8, 0xf0f0e4, 0xe88ab0])); }
   I.litter(c, 0, L, lv === 0 ? 900 : 2600); if (lv) confetti(c, 236, 640, lv > 1 ? 900 : 500, [0x1f9a55, 0xffffff, 0xd8323e, 0xf8c8d8, 0xf6d860]);
-  // ---- Finish ----------------------------------------------------------------------------
-  if (c.mark('finish') === fin) { const m = c.mat(fin, 0, 0).clone(), w = c.hw(fin) + 1.15; I.arrivo(c.b.at(m), w, r); for (const z of [0.72, -0.72]) sign.put('ARRIVO', m.clone().multiply(new THREE.Matrix4().makeRotationY(z < 0 ? PI : 0).setPosition(0, 7.05, z)), 9.6, 1.75); parade.big = [m.clone().multiply(new THREE.Matrix4().makeRotationY(PI / 2).setPosition(0.4, 9.2, 0)).scale(V.set(3.6, 3.6, 3.6))]; }
   sign.done();
 }
