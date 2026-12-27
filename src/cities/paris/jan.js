@@ -1,10 +1,10 @@
 // January and February: snow on Montmartre under the domes of Sacré-Cœur, down the hill beside the stairs, and along the quay that the Seine has flooded.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { bare } from '../../props.js';
-import { gulls, carousel, amble } from '../../kit.js';
+import { gulls, amble } from '../../kit.js';
 import { launch, rib } from '../../ships.js';
 import { F } from '../../track.js';
-import { watchers, candelabra, tricolours } from './kit.js';
+import { merry, watchers, candelabra, tricolours } from './kit.js';
 import { river, thaw, row, BIG, BUTTE, reverbere, stairs, sliders, umbrella, bald, near } from './p1-kit.js';
 import { PARIS } from './houses.js';
 import './p1-landmarks.js';
@@ -46,7 +46,7 @@ export default {
     for (let i = 0; i < 26; i++) { const s = r.range(A - 6, B + 20), x = -(c.hw(s) + r.range(28, 46)); c.at(s, x, 0); bare(c.b, r.range(8, 12), r, {}); }
     c.street(236, 400, 1, 5.2, { kinds: [...BUTTE, 'butte1', 'haussmann2'], y: -0.4 }); c.snowbank(236, 420, 1, 0.55); for (let s = 246; s < 470; s += 26) reverbere(c, s, c.hw(s) + 1.7, 0.1, { snow: 1, glow: 0.6 }); amble(c, 240, 470, 1, 2.4, 60, 0.15); c.people(236, 470, 1, 1.8, 2.6, 0.5, { coats: COATS });
     // ---- Foot of the hill: a carousel, the first big houses
-    carousel(c, 428, -23); c.street(446, 500, -1, 9, { kinds: PARIS, y: -0.3 }); c.street(402, 498, 1, 5.6, { kinds: PARIS, y: -0.4 }); for (let i = 0; i < 40; i++) { const s = r.range(410, 446), x = -(c.hw(s) + r.range(3, 7)); c.crowd.add(c.mat(s, x, 0.1, r() * 6), r.pick(COATS), r.pick(HATS), r() < 0.5 ? 0.9 : 0.1); }
+    merry(c, 428, -23); c.street(446, 500, -1, 9, { kinds: PARIS, y: -0.3 }); c.street(402, 498, 1, 5.6, { kinds: PARIS, y: -0.4 }); for (let i = 0; i < 40; i++) { const s = r.range(410, 446), x = -(c.hw(s) + r.range(3, 7)); c.crowd.add(c.mat(s, x, 0.1, r() * 6), r.pick(COATS), r.pick(HATS), r() < 0.5 ? 0.9 : 0.1); }
     // rows of roofs below the hill, and the iron tower far away
     for (const [s, x, y, n, ry] of [[236, 34, 3, 9, 0.2], [262, 58, -3, 10, -0.1], [300, 84, -6, 10, 0.1], [330, 34, 0, 8, -0.4], [236, -190, 2, 8, 0], [290, -200, -3, 9, 0], [340, -176, -5, 8, 0], [400, -170, -7, 7, 0]]) row(c, s, x, y - 1, ry, BIG, n, { abs: true });
     { const g = c.land('eiffel', c.mat(880, 330, -4, 0.5, true).clone(), 0.86); c.anims.push((t, dt, s) => { g.visible = s < 470; }); }

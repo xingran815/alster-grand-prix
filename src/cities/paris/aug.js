@@ -4,6 +4,7 @@ import { F } from '../../track.js';
 import { watchers, tree, tricolours, boat, seine, candelabra } from './kit.js';
 import { gulls } from '../../kit.js';
 import { PARIS } from './houses.js';
+import './eiffel.js';
 import { metro, DECK } from './p2-bridge.js';
 import { under, divers } from './p2-river.js';
 import { eclipse } from './p2-eclipse.js';
@@ -55,7 +56,7 @@ export default {
     divers(c, tops, Y);
     // ---- The bridge with its trains
     const bm = c.mat(B, 0, Y, 0, true).clone().scale(new THREE.Vector3(BR, BR, BR)); c.land('birhakeim', c.mat(B, 0, Y, 0, true).clone(), BR); metro(c, bm, BR); { const up = new THREE.Matrix4(); for (let i = 0; i < 150; i++) { const x = r.range(-118, 118); if (Math.abs(x) < 24) continue; c.crowd.add(bm.clone().multiply(up.makeRotationY(r.range(-0.4, 0.4)).setPosition(x, DECK, 9.6 - r() * 1.4)).scale(new THREE.Vector3(1 / BR, 1 / BR, 1 / BR)), r.pick(SUM), r.pick([0xf0ece0, 0x2f5a8a, 0xc8322a]), r() < 0.5 ? 1.2 : 0.3, -1, { summer: true }); } }
-    for (const x of [-70, -30, 0, 30, 70]) c.star(B, x, 12, 26);
+    for (const x of [-70, -30, 0, 30, 70]) c.star(B, x, 12, 26); { const g = c.land('eiffel', c.mat(B + 90, 205, y0 - 0.5, 0.5, true).clone(), 0.86); c.anims.push((t, dt, s) => { g.visible = s > 0 && s < sink; }); }
     boat(c, lip + 70, -84, -34, Y + 0.4, 1.6, 40); boat(c, lip + 30, 34, 84, Y + 0.4, 1.3, 34); gulls(c, 9, sink - 20, 0, 22);
     // ---- Out of the water: the quay on the other side, everybody looks at the sun through cardboard glasses
     c.at(quay + 1, 0, y0, 0, true).box('stone', 0, -14, 4, 420, 13.9, 1.4, 0xdcc8a4); c.deck(flo + 34, quay + 2); c.both('stone', flo + 34, quay + 2, [[0.1, 0], [0.12, 0.95], [0.6, 0.95], [0.62, -1.6]], 0xe8d6b4, { step: 3 });

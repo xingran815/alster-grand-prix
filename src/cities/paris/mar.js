@@ -1,8 +1,8 @@
 // March: cherry blossom in the gardens below the Eiffel Tower, then the great spring fair, where the road becomes a roller coaster.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { wheel } from '../../props.js';
-import { carousel, amble } from '../../kit.js';
-import { watchers, candelabra } from './kit.js';
+import { amble } from '../../kit.js';
+import { merry, watchers, candelabra } from './kit.js';
 import { row, BIG, near } from './p1-kit.js';
 import { CANDY, PINK, YOUNG, bloom, chairs, pirate, drop, coaster, balloons, booth, loopTrack, gate, petals } from './p1-fair.js';
 import './eiffel.js';
@@ -34,7 +34,7 @@ export default {
     gate(c, FAIR + 6); c.fence(FAIR + 12, A - 30); c.fence(B + 30, L - 4);
     loopTrack(c, A, B, R, SHIFT); const off = (s) => (s > A - 26 && s < B + 14); let n = 0; for (const e of [-1, 1]) for (let s = FAIR + 18; s < L - 6; s += 8.4) { if (off(s)) continue; const x = e * (c.hw(s) + 11.5); n++; if (n % 6 === 5) { const b = c.at(s, x, 0.08); balloons(b, 0, 0.9, 0, 22, 1.25); c.crowd.add(c.mat(s, x, 0.08, -e * Math.PI / 2).clone(), r.pick(CANDY), 0xf4f0e8, 0.1); continue; } booth(c.at(s, x, 0.08, -e * Math.PI / 2), n, r, 6.4); c.glow(s, x - e * 2, 2, 0xffd8a0, 0.5, 5); }
     for (const e of [-1, 1]) for (const [a, b] of [[FAIR + 14, A - 28], [B + 16, L]]) { const k = (b - a) / 100; watchers(c, a, b, e, 1.3, 3.2, 64 * k, a + 160, { hats: CANDY, phones: 0.2 }); watchers(c, a, b, e, 1.3, 3.2, 56 * k, a + 160, { summer: false, coats: LIGHT, hats: CANDY, phones: 0.2 }); amble(c, a, b, e, 5.4, 40 * k, 0.1); amble(c, a, b, e, 7, 26 * k, 0.1); watchers(c, a, b, e, 15, 26, 46 * k, a + 100, { summer: false, coats: LIGHT, hats: CANDY, even: true, phones: 0.1 }); for (let s = a; s < b; s += 14) { const q = c.at(s, e * (c.hw(s) + 4.8 + r() * 2), 0.1); balloons(q, 0.3, 1.3, 0, 3, 0.9); } }
-    chairs(c, 392, 32, 0.08, 16); carousel(c, 366, -26); carousel(c, 940, 30); pirate(c, B + 70, -27, 0.9, 0.08); drop(c, B + 250, 32, 48); chairs(c, B + 330, -31, 0.08, 14);
+    chairs(c, 392, 32, 0.08, 16); merry(c, 366, -26); merry(c, 940, 30); pirate(c, B + 70, -27, 0.9, 0.08); drop(c, B + 250, 32, 48); chairs(c, B + 330, -31, 0.08, 14);
     { const g = new THREE.Group(); g.applyMatrix4(frame(B, 40, 31.5, -176, -0.25)); c.g.add(g); const f = wheel(g, 27); g.traverse((o) => { o.castShadow = o.castShadow && !o.isInstancedMesh; o.userData.cell = false; }); c.anims.push((t, dt, s) => { g.visible = s > FAIR - 60; if (g.visible) f(t); }); c.stars.push({ s: B + 180, p: g.position.clone(), r: 32 }); }
     c.star(392, 32, 12, 16); c.star(B + 70, -27, 8, 14); c.star(B + 250, 32, 24, 26); c.star(B + 330, -31, 10, 16);
     coaster(c, B + 210, frame(B + 90, -34, 0.1, 6, 0), [[0, 3, -10], [-6, 5, -60], [-20, 24, -104], [-46, 30, -112], [-66, 20, -84], [-60, 7, -46], [-40, 16, -20], [-22, 21, 6], [-34, 9, 34], [-66, 13, 22], [-82, 25, -14], [-70, 14, -60], [-46, 6, -86], [-26, 9, -60], [-22, 6, -10], [-10, 4, 14]], 0x2a8ad8, 0xfff4e0, { v: 17, trains: 2 });

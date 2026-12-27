@@ -2,7 +2,7 @@
 import * as THREE from '../../../vendor/three.module.min.js';
 import { U, Q, Batch } from '../../gfx.js';
 import * as K from '../../buildings.js';
-import { SUM, CABLE, pennant } from '../../kit.js';
+import { SUM, CABLE, pennant, carousel } from '../../kit.js';
 import { crown } from '../../props.js';
 export * from '../../buildings.js';
 const orn = (x, y, w, h) => [x / 2048, 1 - (y + h) / 2048, (x + w) / 2048, 1 - y / 2048];
@@ -46,3 +46,14 @@ export function boat(c, s, x0, x1, y, v, L = 46) {
 export function tree(b, h, r, n = 150) { const a = r() * 6, H = h * 0.5; b.cyl('plain', 0, 0, 0, h * 0.026, h * 0.02, h * 0.34, 0x8a7c66, 7); for (let i = 0; i < 4; i++) { const q = a + i * 1.6, M = b.m.clone(); b.m.multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(Math.sin(q) * 0.55, 0, Math.cos(q) * 0.55)).setPosition(0, h * 0.32, 0)); b.cyl('plain', 0, 0, 0, h * 0.015, h * 0.006, H * 0.7, 0x82745e, 5); b.m.copy(M); } crown(b, h, r, 0.64, 0.36, undefined, n); }
 /** The river: it mirrors the scene, but not the lamps of the photographed street that light the rest. */
 export function seine(c, y = -7.2) { const m = c.water(y, 0x0a1a30, { reflect: 0.8, wave: 0.8, max: 0.85 }), k = m.material, f = k.onBeforeCompile; for (const q of ['uCutA', 'uCutB']) k.userData.u[q].value.set(0, 0, 0, 0); /* no border yet: a new Vector4 has w = 1 and would cut the river away */ k.onBeforeCompile = (s, r) => { f(s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\nradiance*=.1; iblIrradiance*=.4;'); }; k.customProgramCacheKey = () => 'seine'; return m; }
+const SMALL = /^(gloss|plain|metal|glow|leaf|glass|stone)$/, HERE = new THREE.Vector3();
+/** Saves work near the borders of a stretch: small things show up `far` metres ahead while the stretch is still to come, and the water or wet road mirrors them only within `mirror` metres. Wraps the build of a month. */
+export const thrift = (month, { far = 330, mirror = 170 } = {}) => ({ ...month, build(c) {
+  month.build(c); const o = {}; let cells = null, base;
+  c.anims.push((t, dt, s) => {
+    if (!cells) { cells = []; c.g.traverse((q) => { if (q.userData.cell && SMALL.test(q.name) && q.parent === c.g) cells.push(q); }); cells = cells.map((q) => { const g = new THREE.Group(); q.geometry.boundingSphere || q.geometry.computeBoundingSphere(); g.userData.b = q.geometry.boundingSphere; g.name = q.name; c.g.add(g); g.add(q); return g; }); base = c.unmirrored; }
+    const p = c.T.at(c.s0 + s, o).p, lim = s < 0 ? far : far + s * 6; HERE.set(p[0], p[1], p[2]); c.unmirrored = [...base]; for (const g of cells) { const d = g.userData.b.center.distanceTo(HERE) - g.userData.b.radius; g.visible = d < lim; if (d > mirror) c.unmirrored.push(g); }
+  });
+} });
+/** The carousel with its twenty horses, drawn only while the player is near. */
+export function merry(c, s, x) { carousel(c, s, x); const g = c.g.children.at(-1); c.unmirrored.push(g); c.anims.push((t, dt, q) => { g.visible = Math.abs(q - s) < 170; }); }

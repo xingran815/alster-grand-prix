@@ -1,5 +1,6 @@
 // Paris 2026, driven through its year. #city=paris
 import { stretches } from '../../layout.js';
+import { thrift } from './kit.js';
 import './landmarks.js';
 import jan from './jan.js';
 import mar from './mar.js';
@@ -14,7 +15,7 @@ import nov from './nov.js';
 import dec from './dec.js';
 
 export default {
-  ...stretches([jan, mar, apr, may, jun, jul, aug, sep, oct, nov, dec]),
+  ...stretches([jan, mar, apr, may, jun, jul, aug, sep, oct, nov, dec].map((m) => thrift(m))),
   GATES: {
     jan: { at: 'quay', light: 'feb', before: 40, after: 40 }, apr: { at: 'quarry', until: 'out', light: 'quarry', before: 12, after: 22 }, jun: { at: 'cave', until: 'dawn', light: 'cave', before: 10, after: 34 },
     aug: { at: 'dive', until: 'rise', light: 'deep', before: 1, after: 1 }, dec: { at: 'metro', until: 'up', light: 'metro', before: 24, after: 24 },
