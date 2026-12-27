@@ -1,6 +1,6 @@
 // The hill of Montmartre: vines in October gold, a windmill with turning sails, low houses with shutters, the pink one with its red ivy.
 import * as THREE from '../../../vendor/three.module.min.js';
-import { LAND, addHouse, STUCCO, ASHLAR, WOOD, PAINT, CLAY, SLATE, SHOP, METAL, GLOW, TUFF, LEDGE, BAND, glass, win, door } from './kit.js';
+import { LAND, addHouse, STUCCO, ASHLAR, WOOD, PAINT, CLAY, SLATE, SHOP, METAL, GLOW, TUFF, LEDGE, BAND, glass, win, door, enseigne } from './kit.js';
 import { parts, scatter } from '../../kit.js';
 import { rng, TAU, lerp } from '../../util.js';
 
@@ -24,10 +24,12 @@ LAND.moulin = { lod: [90, 260], flood: [0.4, 0.3, 0.2, 14], make(g) {
   g.mat(...BO2); g.bar([0, 7.4, 1], [0, 7.75, 4.35], 0.5); g.mat(METAL, 0x4a4844); g.at(0, 7.75, 4.3, 0, () => g.box(-0.42, -0.42, -0.15, 0.42, 0.42, 0.3));
   g.mat(...BO2); g.bar([-0.7, 2.2, -2.9], [-0.7, -2, -8.6], 0.2); g.bar([0.7, 2.2, -2.9], [0.7, -2, -8.6], 0.2); g.bar([0, 3, -2.8], [0, -1.6, -10.4], 0.32); if (L < 2) for (let i = 0; i < 16; i++) { const t = i / 16; g.box(-0.75, lerp(2.2, -2, t) - 0.05, lerp(-2.9, -8.6, t) - 0.16, 0.75, lerp(2.2, -2, t) + 0.03, lerp(-2.9, -8.6, t) + 0.16); }
 } };
+/** How fast the sails turn; a hidden find makes the wind blow. */
+export const SAILS = { k: 1 };
 /** The mill with its sails. m: base matrix (front +z), k: scale */
 export function mill(c, m, k) {
   c.land('moulin', m, k); const ps = parts(c, (b) => { for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, M = new THREE.Matrix4().makeRotationZ(a); b.m.copy(M); b.box('plain', 0, 0.2, 0, 0.26, 9.6, 0.2, 0x7a5e40); for (const x of [0.32, 1.05, 1.8]) b.box('plain', x, 1.6, 0.05, 0.07, 7.9, 0.07, 0x8c6e4c); for (let y = 1.6; y < 9.6; y += 0.62) b.box('plain', 0.92, y, 0.07, 1.85, 0.07, 0.07, 0x8c6e4c, 0, 1); b.box('two', 1.05, 1.7, 0.02, 1.5, 7.6, 0.02, 0xe8b9a0, 0); b.box('two', 1.05, 3.4, 0.035, 1.52, 0.5, 0.02, 0xb8402c); b.box('two', 1.05, 7.4, 0.035, 1.52, 0.5, 0.02, 0xb8402c); b.box('plain', -0.25, 1.6, 0.04, 0.3, 7.9, 0.04, 0x9a7c58); } b.m.identity(); b.cyl('plain', 0, 0, -0.1, 0.5, 0.42, 0.5, 0x5a4634, 12, 1, Math.PI / 2); });
-  const O = new THREE.Group(), S = new THREE.Group(); O.applyMatrix4(m.clone().multiply(new THREE.Matrix4().makeScale(k, k, k))); S.position.set(0, 7.75, 4.55); O.add(S); for (const [g, mt] of ps) { const q = new THREE.Mesh(g, mt); q.castShadow = q.receiveShadow = true; q.frustumCulled = false; S.add(q); } c.g.add(O); c.anims.push((t) => { S.rotation.z = -t * 0.42; });
+  const O = new THREE.Group(), S = new THREE.Group(); O.applyMatrix4(m.clone().multiply(new THREE.Matrix4().makeScale(k, k, k))); S.position.set(0, 7.75, 4.55); O.add(S); for (const [g, mt] of ps) { const q = new THREE.Mesh(g, mt); q.castShadow = q.receiveShadow = true; q.frustumCulled = false; S.add(q); } c.g.add(O); c.anims.push((t, dt) => { S.rotation.z -= dt * 0.42 * SAILS.k; });
 }
 
 // ---- Low village houses with shutters
@@ -36,18 +38,18 @@ const village = (o) => ({ w: o.w, h: o.h, tints: o.tints, make(g) {
   g.at(0, 0, z0, 0, () => {
     const hs = xs.map((x, i) => ({ x, y: i === o.door ? 0.05 : o.shop ? 0.35 : 0.85, w: i === o.door ? 1.15 : o.shop ? p - 0.8 : 1.15, h: i === o.door ? 2.45 : o.shop ? 2.2 : 1.55 })); g.mat(...WALL); g.wall(-X, X, 0, y, hs); g.mat(TUFF, 0xd8c8a8); if (L < 2) g.box(-X, 0, 0, X, 0.55, 0.06, 'B');
     const shut = (h, col) => { if (L > 1) return; for (const s of [-1, 1]) { const x = h.x + s * (h.w * 0.75 + 0.06); g.mat(PAINT, col); g.box(x - h.w * 0.23, h.y, 0.02, x + h.w * 0.23, h.y + h.h, 0.1, 'B'); if (!L) for (let q = 0; q < 9; q++) g.box(x - h.w * 0.19, h.y + 0.1 + q * (h.h - 0.2) / 9, 0.1, x + h.w * 0.19, h.y + 0.1 + (q + 0.6) * (h.h - 0.2) / 9, 0.125, 'B'); } };
-    hs.forEach((h, i) => { g.mat(...WALL); if (i === o.door) { if (!L) g.reveal(h, 0, 0.3); door(g, h.x, h.y, h.w, h.h, L ? 0.02 : -0.28, o.col); } else if (o.shop) { if (!L) g.reveal(h, 0, 0.35); glass(g, h.x, h.y, h.w, h.h, L ? 0.02 : -0.32, 7, 1, 0, SHOP); if (L < 2) { const a = h.x - h.w / 2 - 0.15, b = h.x + h.w / 2 + 0.15, t = 3.05, d = 1.3; g.mat(PAINT, o.col); g.poly([[a, t - 0.6, d], [b, t - 0.6, d], [b, t, 0.02], [a, t, 0.02]]); g.poly([[b, t - 0.6, d], [a, t - 0.6, d], [a, t, 0], [b, t, 0]]); g.poly([[a, t - 0.85, d], [b, t - 0.85, d], [b, t - 0.6, d], [a, t - 0.6, d]]); g.light(h.x, 2.3, 0.7, 1.4, 0xffc070, 0.5); } } else { win(g, h, { pat: 0, fr: 0, d: 0.2, sur: 0.12, trim: TRIM, sill: true }); shut(h, o.col); } });
+    hs.forEach((h, i) => { g.mat(...WALL); if (i === o.door) { if (!L) g.reveal(h, 0, 0.3); door(g, h.x, h.y, h.w, h.h, L ? 0.02 : -0.28, o.col); } else if (o.shop) { if (!L) g.reveal(h, 0, 0.35); glass(g, h.x, h.y, h.w, h.h, L ? 0.02 : -0.32, 7, 1, 0, SHOP); if (L < 2) { const a = h.x - h.w / 2 - 0.15, b = h.x + h.w / 2 + 0.15, t = 3.05, d = 1.3; g.mat(PAINT, o.col); g.poly([[a, t - 0.6, d], [b, t - 0.6, d], [b, t, 0.02], [a, t, 0.02]]); g.poly([[b, t - 0.6, d], [a, t - 0.6, d], [a, t, 0], [b, t, 0]]); g.poly([[a, t - 0.85, d], [b, t - 0.85, d], [b, t - 0.6, d], [a, t - 0.6, d]]); g.light(h.x, 2.3, 0.7, 1.4, 0xffc070, 0.5); } } else { win(g, h, { pat: 0, fr: 0, d: 0.2, sur: 0.12, trim: TRIM, sill: true }); shut(h, o.col); } }); if (o.shop) enseigne(g, p / 2, 3.12, 3.4, 0.2);
     for (let f = 0; f < o.floors; f++) { const l = xs.map((x) => ({ x, y: y + 0.6, w: 1.1, h: 1.65 })); g.mat(...WALL); g.wall(-X, X, y, y + 2.9, l); l.forEach((h, i) => { win(g, h, { pat: 0, fr: 0, d: 0.2, sur: 0.12, trim: TRIM, sill: true }); shut(h, o.col); if (L < 2 && (i + f) % 2 === 0) { g.mat(WOOD, 0x8a5a34, 3); g.box(h.x - 0.6, h.y - 0.05, 0.1, h.x + 0.6, h.y + 0.18, 0.4); if (!L) for (let q = 0; q < 7; q++) { g.mat(PAINT, [0xd8302a, 0xf0a0b0, 0x4a7a34][q % 3]); g.box(h.x - 0.55 + q * 0.16, h.y + 0.14, 0.14 + (q % 2) * 0.08, h.x - 0.41 + q * 0.16, h.y + 0.34 + (q % 3) * 0.05, 0.3 + (q % 2) * 0.08); } } }); if (L < 2) { g.mat(...TRIM); g.mould(LEDGE, -X, X, y - 0.1, 0, ''); } y += 2.9; }
     g.mat(...TRIM); if (L < 2) g.mould(BAND, -X, X, y - 0.25, 0, ''); const r = 2.7, R = o.slate ? [SLATE, 0x8c98a4, 2] : [CLAY, 0xe09a78, 2]; for (const s of [1, -1]) { const zc = -D / 2, e = 0.5, q = [[-X - 0.02, y - 0.2, zc + s * (D / 2 + e)], [X + 0.02, y - 0.2, zc + s * (D / 2 + e)], [X + 0.02, y + r, zc], [-X - 0.02, y + r, zc]]; g.mat(...R); g.poly(s > 0 ? q : [q[1], q[0], q[3], q[2]]); } g.mat(PAINT, 0x5a4a3c); if (L < 2) g.box(-X, y - 0.32, 0.3, X, y - 0.18, 0.55, 'D');
     g.mat(...WALL); for (const s of [1, -1]) { const q = [[s * X, 0, 0], [s * X, 0, -D], [s * X, y, -D], [s * X, y + r - 0.1, -D / 2], [s * X, y, 0]]; g.poly(s > 0 ? q : q.reverse()); } g.poly([[X, 0, -D], [-X, 0, -D], [-X, y, -D], [X, y, -D]]);
     for (const [x, zz] of [[X - 0.7, -D * 0.36]]) { g.mat(TUFF, 0xd8b8a0); g.box(x - 0.4, y + 0.6, zz - 0.6, x + 0.4, y + r + 1.1, zz + 0.6, 'D'); if (!L) { g.mat(CLAY, 0xd88860); for (const q of [-0.3, 0.3]) g.cyl(x, y + r + 1.1, zz + q, 0.15, 0.5, 8, 0.12); } }
   }); return y + 4;
 } });
-addHouse('butte', village({ w: 9, h: 9, n: 3, door: 1, floors: 2, col: 0x5f9aa8, tints: [0xf4e4c0, 0xf0d0a0, 0xf6ecd8] }));
-addHouse('butte2', village({ w: 7.6, h: 7, n: 2, door: 0, floors: 1, shop: true, col: 0xb8402c, tints: [0xf0dcc0, 0xe8c8a0, 0xf4e8d0] }));
-addHouse('butte3', village({ w: 10.4, h: 9, n: 4, door: 2, floors: 2, slate: true, col: 0x5a8a5a, tints: [0xf6eede, 0xe8d8b8, 0xdce4dc] }));
+addHouse('vigne', village({ w: 9, h: 9, n: 3, door: 1, floors: 2, col: 0x5f9aa8, tints: [0xf4e4c0, 0xf0d0a0, 0xf6ecd8] }));
+addHouse('vigne2', village({ w: 7.6, h: 7, n: 2, door: 0, floors: 1, shop: true, col: 0xb8402c, tints: [0xf0dcc0, 0xe8c8a0, 0xf4e8d0] }));
+addHouse('vigne3', village({ w: 10.4, h: 9, n: 4, door: 2, floors: 2, slate: true, col: 0x5a8a5a, tints: [0xf6eede, 0xe8d8b8, 0xdce4dc] }));
 addHouse('rosa', village({ w: 10, h: 7, n: 3, door: 1, floors: 1, shop: false, col: 0x3a9a68, tints: [0xf08a92, 0xf08a92] }));
-export const BUTTE = ['butte', 'butte2', 'butte3'];
+export const BUTTE = ['vigne', 'vigne2', 'vigne3'];
 
 /** Ivy on a wall: a: [x0, x1, y0, y1] of the picture, holes keep windows free */
 export function ivy(b, r, [x0, x1, y0, y1], z, n, cols, free = []) { const Z = new THREE.Vector3(0, 0, 1); for (let i = 0; i < n; i++) { const x = r.range(x0, x1), y = r.range(y0, y1), e = Math.min(1, (y1 - y) / (y1 - y0) + 0.12); if (r() > e || free.some(([a, c, d, f]) => x > a && x < c && y > d && y < f)) continue; const s = r.range(0.28, 0.46), v = new THREE.Vector3((r() - 0.5) * 0.8, 0.25 + r() * 0.4, 1).normalize(), g = new THREE.PlaneGeometry(2, 2).toNonIndexed().applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(), new THREE.Quaternion().setFromUnitVectors(Z, v).multiply(new THREE.Quaternion().setFromAxisAngle(Z, r() * TAU)), new THREE.Vector3(s, s, s))); b.geom('leaf', g, b.local(x, y, z + r() * 0.12), r.pick(cols), 0.7 + r() * 0.45); } }

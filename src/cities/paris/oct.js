@@ -14,9 +14,9 @@ const COATS = [0x7a2a3a, 0x3a5a8a, 0xe8dcc0, 0x8a6a3a, 0x4a6a4a, 0xc86a3a, 0x5a3
 export default {
   month: { id: 'oct', cal: [9], cards: [{ at: 0, date: '7 to 11 October', title: 'Grape harvest in Montmartre', text: 'Montmartre has a vineyard of its own. Each October the hill celebrates the harvest with a parade through its streets.', src: 'https://magazine.luxus-plus.com/en/in-montmartre-the-grape-harvest-brings-paris-to-life/' }] },
   env: ENV, road: { snow: 0, wet: 0, tint: 0xf4e4cc, cobble: true },
-  lay({ T, coins, boxes, pad, star, sight }) {
+  lay({ T, coins, boxes, pad, star, sight, spot }) {
     T.road(50, 0, 0, { w: 8 }); T.road(90, 24, 5, { w: 7.5 }); T.road(90, -32, 6); T.road(70, 0, 4); /* up between the vines, the mill ahead */ T.road(64, 34, 0); T.road(56, -10, -1, { w: 7 }); T.road(90, -34, -6); T.road(60, 18, -4); T.road(80, 0, -4, { w: 8 });
-    coins(30, -3, 3, 6, 8); boxes(150); coins(180, 4, -4, 7, 8); star(270, -3); pad(330, 0); coins(350, 3, -2, 5); boxes(450); coins(500, -3, 3, 6, 8); boxes(620); sight(130, 300, -1);
+    coins(30, -3, 3, 6, 8); boxes(150); coins(180, 4, -4, 7, 8); star(270, -3); pad(330, 0); coins(350, 3, -2, 5); boxes(450); coins(500, -3, 3, 6, 8); boxes(620); sight(130, 300, -1); spot('mill', 'moin', 190, 180);
   },
   build(c) {
     const r = c.r, L = c.len, V = new THREE.Vector3(), sm = (a, b, s) => { const t = clamp((s - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };

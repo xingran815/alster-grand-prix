@@ -16,7 +16,7 @@ export default {
   env: ENV, road: { snow: 0, wet: 0.04, tint: 0xf6e4d0 },
   lay({ T, coins, boxes, pad, star, sight, toys, here }) {
     T.road(130, 0, 0, { w: 8.5 }); T.road(110, 24, 0); T.road(110, -24, 0); T.road(650 - here(), 0, 0);
-    coins(40, -3, 3); boxes(124); sight(60, 230, -1); pad(182, 3); coins(236, 3, -3); toys('ball', 300, [-5, -1.5, 2, 5.5]); star(352, 3); boxes(392); pad(450, 0, 6); coins(476, 0, 0, 8, 9); toys('ball', 566, [-3, 0, 3]);
+    coins(40, -3, 3); boxes(124); sight(60, 230, -1); pad(182, 3); coins(236, 3, -3); toys('ball', 300, [-5, -1.5, 2, 5.5]); star(352, 3); boxes(392); pad(450, 0, 6); coins(476, 0, 0, 8, 9); toys('ball', 566, [-3, 0, 3]); pad(606, 0, 6);
   },
   build(c) {
     const r = c.r, L = c.len, PI = Math.PI, frame = (s, x, y, z, ry = 0) => c.mat(s, 0, 0, 0).clone().multiply(new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z)), b = c.b; near(c, 320);

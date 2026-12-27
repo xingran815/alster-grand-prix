@@ -4,6 +4,7 @@ import { F } from '../../track.js';
 import { watchers, tree, tricolours, boat, seine, candelabra } from './kit.js';
 import { gulls } from '../../kit.js';
 import { PARIS } from './houses.js';
+import './eiffel.js';
 import { metro, DECK } from './p2-bridge.js';
 import { under, divers } from './p2-river.js';
 import { eclipse } from './p2-eclipse.js';
@@ -18,13 +19,13 @@ export default {
     { at: 0, date: '7 and 8 August', title: 'High diving into the Seine', text: 'At the Pont de Bir-Hakeim, 23 athletes jumped from a tower 20 metres high into the river.', src: 'https://www.paris.fr/pages/plongeon-de-haut-vol-dans-la-seine-23-athletes-qui-donnent-le-vertige-35989' },
     { at: 600, date: '12 August', title: 'The sun becomes a crescent', text: 'At 8.17 in the evening the moon covered 92 percent of the sun above Paris.', src: 'https://www.paris.fr/pages/paris-a-l-heure-de-l-eclipse-nos-plus-belles-photos-36005' }] },
   env: ENV, lights: { deep: DEEP }, road: { snow: 0, wet: 0.12, cobble: true, tint: 0xffeccc },
-  lay({ T, coins, boxes, pad, star, sight, mark, here, toys }) {
+  lay({ T, coins, boxes, pad, star, sight, mark, here, toys, spot }) {
     const y0 = T.pos[1]; T.road(60, 0, 0, { w: 8.5 }); T.road(60, 14, 0); T.road(60, -14, 0);
     T.leap({ ramp: LIP - 180, deg: 21, vmin: 47, g: 12, w: 8.5, land: 90, flat: 40, fall: 0.15, dip: 3.5, drop: -DROP });
     T.flags = F.FLOOD; const q = here(), y = T.pos[1]; mark('sink', q); T.road(55, 0, -8.6); T.road(105, 26, 0); T.road(50, 0, 8.6); mark('float', here());
     T.level = y + 0.12; const s0 = T.len - here(), deep = T.p.flatMap((p, s) => (s >= s0 + q && p[1] < T.level - (s < s0 + q + 100 ? 2 : 1.3) ? [s] : [])); T.marks.dive = deep[0]; T.marks.rise = deep.at(-1);
     T.road(40, 0, 0); T.flags = 0; T.road(90, -26, y0 - T.pos[1]); mark('quay', here()); T.road(Math.max(60, 950 - here()), 0, 0);
-    const R = T.marks.quay - s0; coins(26, -3, 3, 7); boxes(120); pad(150, 0, 6); star(LIP + 46, 0, 4); pad(q - 44, 0, 6); coins(q + 62, -3, 3, 8, 7); boxes(q + 140); toys('ball', R - 60, [-3, 0, 3]); boxes(R + 24); coins(R + 60, 3, -3, 8, 9); pad(R + 130, 2); sight(20, q + 20);
+    const R = T.marks.quay - s0; coins(26, -3, 3, 7); boxes(120); pad(150, 0, 6); star(LIP + 46, 0, 4); pad(q - 44, 0, 6); coins(q + 62, -3, 3, 8, 7); boxes(q + 140); toys('ball', R - 60, [-3, 0, 3]); boxes(R + 24); coins(R + 60, 3, -3, 8, 9); pad(R + 130, 2); sight(20, q + 20); spot('catfish', 'moin', q + 34, 140);
   },
   build(c) {
     const r = c.r, L = c.len, g0 = c.T.gaps.find((q) => q.s0 > c.s0), lip = g0.s0 - c.s0, land = g0.s1 - c.s0, sink = c.mark('sink'), flo = c.mark('float'), quay = c.mark('quay'), Y = c.T.level, y0 = c.T.p[c.s0][1], B = sink + 42;
@@ -55,7 +56,7 @@ export default {
     divers(c, tops, Y);
     // ---- The bridge with its trains
     const bm = c.mat(B, 0, Y, 0, true).clone().scale(new THREE.Vector3(BR, BR, BR)); c.land('birhakeim', c.mat(B, 0, Y, 0, true).clone(), BR); metro(c, bm, BR); { const up = new THREE.Matrix4(); for (let i = 0; i < 150; i++) { const x = r.range(-118, 118); if (Math.abs(x) < 24) continue; c.crowd.add(bm.clone().multiply(up.makeRotationY(r.range(-0.4, 0.4)).setPosition(x, DECK, 9.6 - r() * 1.4)).scale(new THREE.Vector3(1 / BR, 1 / BR, 1 / BR)), r.pick(SUM), r.pick([0xf0ece0, 0x2f5a8a, 0xc8322a]), r() < 0.5 ? 1.2 : 0.3, -1, { summer: true }); } }
-    for (const x of [-70, -30, 0, 30, 70]) c.star(B, x, 12, 26);
+    for (const x of [-70, -30, 0, 30, 70]) c.star(B, x, 12, 26); { const g = c.land('eiffel', c.mat(B + 90, 205, y0 - 0.5, 0.5, true).clone(), 0.86); c.anims.push((t, dt, s) => { g.visible = s > 0 && s < sink; }); }
     boat(c, lip + 70, -84, -34, Y + 0.4, 1.6, 40); boat(c, lip + 30, 34, 84, Y + 0.4, 1.3, 34); gulls(c, 9, sink - 20, 0, 22);
     // ---- Out of the water: the quay on the other side, everybody looks at the sun through cardboard glasses
     c.at(quay + 1, 0, y0, 0, true).box('stone', 0, -14, 4, 420, 13.9, 1.4, 0xdcc8a4); c.deck(flo + 34, quay + 2); c.both('stone', flo + 34, quay + 2, [[0.1, 0], [0.12, 0.95], [0.6, 0.95], [0.62, -1.6]], 0xe8d6b4, { step: 3 });
