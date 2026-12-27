@@ -9,14 +9,14 @@ import { heartGates, skyBeams, NEON } from './lights.js';
 import './gate.js';
 
 const ENV = { night: 1, top: 0x040a24, mid: 0x13235c, hor: 0x573a66, fog: 0x2a2a50, dens: 0.0011, sun: [160, 30], sunC: 0x9fb0ff, sunI: 0.42, hemi: 0.42, hs: 0x5a70d0, hg: 0x8a5a50, exp: 1.06, cloud: 0.4, stars: 0.7, snow: 0, wind: 0.25, win: 2.5, bloom: 0.95 };
-const K = 1.6, SQ = 172, GATE = 372, STERN = 654; // scale of the gate; where the square begins; the gate; the road bends round the Victory Column
+const K = 1.6, SQ = 172, GATE = 372, STERN = 604; // scale of the gate; where the square begins; the gate; the road bends round the Victory Column
 const GOLD = [0xd89a30, 0xc8742a, 0xe4b848, 0xa88a34, 0xd86a28];
 
 export default {
   month: { id: 'oct', cal: [9], cards: [{ at: 0, date: '9 to 18 October', title: 'Festival of Lights', text: 'For ten nights, artists painted about 40 buildings with light. Some three million people came to look.', src: 'https://www.presseportal.de/pm/74846/6373870' }] },
   env: ENV, road: { snow: 0, wet: 0.9, cobble: true, reflect: 0.75, tint: 0xe8dcd0 },
   lay({ T, coins, boxes, pad, star, sight }) {
-    T.road(SQ, 0, 0, { w: 8 }); T.road(120, 0, 0, { w: 9 }); T.road(GATE - SQ - 120 - 22, 0, 0, { w: 5.1 }); T.road(44, 0, 0, { w: 5.1 }); T.road(90, 0, 0, { w: 8.5 }); T.road(170, 0, 0); T.road(100, 60, 0); T.road(110, -60, 0); /* round the Victory Column */
+    T.road(SQ, 0, 0, { w: 8 }); T.road(120, 0, 0, { w: 9 }); T.road(GATE - SQ - 120 - 22, 0, 0, { w: 5.1 }); T.road(44, 0, 0, { w: 5.1 }); T.road(90, 0, 0, { w: 8.5 }); T.road(120, 0, 0); T.road(100, 60, 0); T.road(110, -60, 0); /* round the Victory Column */
     coins(40, -4, 4, 8, 9); boxes(140); star(SQ + 70, 0); pad(GATE - 36, 0, 5); coins(GATE + 20, 0, 0, 6, 7); boxes(GATE + 100); sight(SQ - 30, GATE - 20);
   },
   build(c) {

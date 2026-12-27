@@ -21,8 +21,8 @@ export default {
   lay({ T, coins, boxes, pad, star, sight, mark, here }) {
     T.road(290, 0, 0, { w: 8.5, bank: 0 }); T.road(110, 24, 0, { w: 8.5, bank: 0 }); T.road(LIP - 64 - 400, 0, 0, { w: 9, bank: 0 });
     T.leap({ ramp: 64, deg: 40, vmin: 57, g: 9, w: 10, land: 124, flat: 54, fall: 0.32, dip: 6, glide: 0.58, side: 1 }); const e = here(); mark('wiese', e);
-    T.road(130, -62, 0, { w: 8.5, bank: 0 }); T.road(130, 60, 0, { w: 8.5, bank: 0 }); T.road(1500 - here(), -10, 0, { w: 8.5, bank: 0 });
-    coins(50, -5, 5, 8, 9); boxes(150); pad(236, 0, 6); coins(300, 4, 5, 6, 9); boxes(424); pad(LIP - 74, 0, 8); coins(LIP + 40, 0, 0, 7, 18); star(LIP + 250, 3); boxes(e - 24); coins(e + 34, -4, -5, 7, 9); pad(e + 128, 0, 6); coins(e + 170, 4, 5, 6, 9); boxes(e + 276); sight(20, 230); sight(LIP - 120, e - 40);
+    T.road(130, -62, 0, { w: 8.5, bank: 0 }); T.road(130, 60, 0, { w: 8.5, bank: 0 }); T.road(1390 - here(), -10, 0, { w: 8.5, bank: 0 });
+    coins(50, -5, 5, 8, 9); boxes(150); pad(236, 0, 6); coins(300, 4, 5, 6, 9); boxes(424); pad(LIP - 74, 0, 8); coins(LIP + 40, 0, 0, 7, 18); star(LIP + 250, 3); boxes(e - 24); coins(e + 34, -4, -5, 7, 9); pad(e + 128, 0, 6); coins(e + 170, 4, 5, 6, 9); boxes(e + 262); sight(20, 230); sight(LIP - 120, e - 40);
   },
   build(c) {
     const r = c.r, L = c.len, b = c.b, gap = c.T.gaps.find((q) => q.s0 >= c.s0 && q.s0 < c.sec.s1), lip = gap.s0 - c.s0, g1 = gap.s1 - c.s0, W = c.mark('wiese'), M4 = () => new THREE.Matrix4(), V = new THREE.Vector3(), G = (s, x, y = 0, ry = 0) => c.mat(s, x, y, ry, true).clone(), xyz = (m) => m.elements.slice(12, 15); c.fogCol = ENV.fog;

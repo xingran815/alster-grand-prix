@@ -1,6 +1,6 @@
 // Tools shared by the first half of Berlin's year: towers and walls from a footprint, trams and trains, people on their feet.
 import * as THREE from '../../../vendor/three.module.min.js';
-import { M, Q, buffers } from '../../gfx.js';
+import { M, Q, U, buffers } from '../../gfx.js';
 import { loft, parts } from '../../kit.js';
 import { CONC, GLAZE, METAL, WIN, STUCCO, glass, along } from './kit.js';
 import { TAU } from '../../util.js';
@@ -53,3 +53,15 @@ export function train(c, n, o, place) {
 export const SBAHN = { len: 17.6, w: 3, h: 3.9, up: 0.35, y0: 0.55, col: 0x5a5f64, low: 0x8e161c, mid: 0xdd9f2e, band: 0xdd9f2e, doors: [2, 5, 8], door: 0x8e161c, win: 0.35 };
 /** Traffic cone. */
 export function hat(b) { b.box('plain', 0, 0, 0, 0.42, 0.05, 0.42, 0x20242a); b.cyl('plain', 0, 0.05, 0, 0.16, 0.04, 0.62, 0xff5a14, 8); b.cyl('gloss', 0, 0.26, 0, 0.122, 0.092, 0.15, 0xf8f4ec, 8); }
+// The flat pictures on the tiers of a stadium wear winter clothes. For a warm evening this turns the coats into shirts: bare arms, no hem, bare knees for some, hair instead of most hats.
+export function summery(g) {
+  const me = g.children.find((o) => o.name === 'tiers'); if (!me) return; const m = me.material, first = m.onBeforeCompile;
+  m.onBeforeCompile = (s) => { first(s); s.fragmentShader = s.fragmentShader.replace('if(c.a<.4) discard;', 'if(c.a<.4) discard; c.rgb/=c.a;').replace('diffuseColor.rgb=al;', `vec2 pq=fract(vU*vec2(32.,16.)); float X=abs(pq.x-.5)*1.2, H=pq.y*2.4-.05, warm=fract(seed*13.7); vec3 bare=mix(vec3(.30,.17,.10),vec3(.80,.55,.40),warm)*(.75+.5*c.g), cloth=mix(vec3(.10,.15,.26),vec3(.42,.38,.30),step(.5,fract(seed*5.3)))*(.6+c.g);
+    float arm=smoothstep(.135,.165,X)*step(.62,H)*step(H,1.22)+smoothstep(.12,.15,X)*step(1.44,H); al=mix(al,bare,clamp(arm,0.,1.)); al=mix(al,cloth,cm*(1.-clamp(arm,0.,1.))*(1.-smoothstep(.84,.9,H))); if(fract(seed*29.)<.55) al=mix(al,bare,(1.-smoothstep(.46,.5,H))*step(.09,H));
+    al=mix(al,mix(vec3(.05,.03,.02),vec3(.42,.27,.12),step(.6,fract(seed*3.1))),hm*step(fract(seed*7.7),.62)); diffuseColor.rgb=al;`); }; m.customProgramCacheKey = () => 'personfarsummer';
+}
+/** Banks of mist that drift: soft clouds that always face the player and thin out close to them. list: [[matrix, width, height, strength]], one draw call. */
+export function mist(c, list, col) {
+  const g = new THREE.InstancedBufferGeometry(), P = new Float32Array(list.length * 3), K = new Float32Array(list.length * 4); list.forEach(([m, w, h, k], i) => { P.set(m.elements.slice(12, 15), i * 3); K.set([w, h, k, i * 2.4], i * 4); }); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('p', new THREE.InstancedBufferAttribute(P, 3)); g.setAttribute('k', new THREE.InstancedBufferAttribute(K, 4));
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: U.time, uN: U.noise, col: { value: new THREE.Color(col) } }, vertexShader: 'attribute vec3 p; attribute vec4 k; uniform float uT; varying vec2 v; varying float a,h; void main(){ v=position.xy+.5; h=k.w; vec4 e=viewMatrix*vec4(p+vec3(sin(uT*.07+k.w)*5.,0.,cos(uT*.06+k.w)*5.),1.); a=k.z*smoothstep(8.,34.,-e.z)*smoothstep(260.,140.,-e.z); e.xy+=position.xy*k.xy; gl_Position=projectionMatrix*e; }', fragmentShader: 'uniform sampler2D uN; uniform vec3 col; uniform float uT; varying vec2 v; varying float a,h; void main(){ vec2 q=v*2.-1.; float n=texture2D(uN,v*vec2(.42,.2)+vec2(h*.37+uT*.006,h*.11)).r*.65+texture2D(uN,v*vec2(1.1,.5)+vec2(h*.7-uT*.01,.3)).r*.35, f=1.-dot(q,q); gl_FragColor=vec4(col,a*smoothstep(0.,.75,f)*smoothstep(.25,.8,n+f*.25)); }' }), me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 7; me.name = 'light'; c.g.add(me); c.unmirrored.push(me); return me;
+}

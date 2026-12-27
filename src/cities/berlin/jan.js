@@ -2,7 +2,7 @@
 import * as THREE from '../../../vendor/three.module.min.js';
 import * as P from '../../props.js';
 import { stroll, COATS, HATS } from '../../kit.js';
-import { watchers } from './kit.js';
+import { watchers, gaslamp, mast } from './kit.js';
 import { LINDEN } from './houses.js';
 import { skyBeams } from './lights.js';
 import { coach, icicles, walkers, hat } from './b1-kit.js';
@@ -19,7 +19,7 @@ export default {
   lights: { kino: { night: 0.8, top: 0x0a1240, mid: 0x2b2c74, hor: 0xd8628a, fog: 0x4a3f74, dens: 0.0016, sun: [-70, 12], sunC: 0xff9ab0, sunI: 0.55, hemi: 0.62, hs: 0x7a86e0, hg: 0x7a5a6a, exp: 1.06, cloud: 0.35, stars: 0.5, snow: 0.3, wind: 0.1, win: 2.1, bloom: 0.95 } },
   road: { snow: 0.36, wet: 0.95, reflect: 0.7, tint: 0xd8e0ea, end: { snow: 0.1, wet: 0.6 } },
   lay({ T, coins, boxes, pad, star, sight, kicker, mark }) {
-    T.road(112, 0, 0, { w: 8.5 }); T.road(82, -34, 0); T.road(108, 0, 0); T.road(82, 34, 0); T.road(100, 0, 0, { w: 7.5 }); T.road(200, 0, 0); T.road(62, 22, 0); T.road(62, -22, 0); T.road(42, 0, 0);
+    T.road(112, 0, 0, { w: 8.5 }); T.road(82, -34, 0); T.road(108, 0, 0); T.road(82, 34, 0); T.road(100, 0, 0, { w: 7.5 }); T.road(200, 0, 0); T.road(62, 22, 0, { bank: 0 }); T.road(62, -22, 0, { bank: 0 });
     mark('platz', PLATZ); boxes(128); coins(66, -3, 3, 6, 7); coins(168, 4, 2, 5, 7); pad(222, -3); kicker(250, -3, 5, 12, 2.2); star(276, -3, 4.2); coins(300, -3, 3, 5, 8); boxes(PLATZ + 30); coins(PLATZ + 70, 0, 0, 7, 9); sight(PLATZ + 30, MID + 20); pad(MID - 28, 0, 5); coins(MID + 10, 3, -3, 6, 8); boxes(MID + 96);
   },
   build(c) { morning(c); platz(c); },
@@ -45,7 +45,7 @@ function morning(c) {
   // people who wait, look up, or walk like penguins
   const wool = { coats: COATS, hats: HATS, summer: false, phones: 0.12 }; watchers(c, 26, 120, -1, 11.4, 5.2, 120, 80, { ...wool, y: 0.22 }); watchers(c, 186, 250, -1, 11.4, 5, 90, 240, { ...wool, y: 0.22 }); watchers(c, 30, 330, 1, 1.9, 3.6, 150, 420, { ...wool, y: 0.16, amp: 0.3 }); stroll(c, 4, 340, 1, 3, 0.16, { coats: COATS }); walkers(c, 4, 340, -1, 13, 40, { coats: COATS, y: 0.22, w: 4 });
   for (let s = 14; s < E - 20; s += 17) for (const e of [-1, 1]) { const x = e < 0 ? X(s, 12) : c.hw(s) + 5.2; c.at(s, x, 0.2); P.bare(c.b, r.range(7.5, 9.5), r); for (let i = 0; i < 40; i++) { const a = r() * 6.28, q = Math.sqrt(r()) * 3; c.b.light(Math.cos(a) * q, 3.4 + r() * 5 - q * 0.6, Math.sin(a) * q, 0.12, 0xe8f4ff, 0.9, r()); } } // glazed twigs that glitter
-  c.lamps(20, E, 31, { side: 1 }); for (const s of [22, 58, 142, 210, 318]) { P.car(c.at(s, c.hw(s) + 2.2, 0.1, r.range(-0.05, 0.05)), r.pick([0x8a1f1c, 0x24406a, 0xd8d8d4, 0x2a5a4a]), 1.7); } for (const s of [90, 268]) { c.at(s, c.hw(s) + 4.4, 0.2); P.snowman(c.b, 1.2); }
+  c.lamps(20, E, 31, { side: 1, make: gaslamp(c, 0.8) }); for (const s of [22, 58, 142, 210, 318]) { P.car(c.at(s, c.hw(s) + 2.2, 0.1, r.range(-0.05, 0.05)), r.pick([0x8a1f1c, 0x24406a, 0xd8d8d4, 0x2a5a4a]), 1.7); } for (const s of [90, 268]) { c.at(s, c.hw(s) + 4.4, 0.2); P.snowman(c.b, 1.2); }
 }
 // ---- The evening on Potsdamer Platz
 function platz(c) {
@@ -64,7 +64,7 @@ function platz(c) {
     for (let s = MID - 60; s <= MID + 60; s += 12) { const x = e * (c.hw(s) + 0.9), b = c.at(s, x, 0.05); b.cyl('metal', 0, 0, 0, 0.22, 0.12, 0.2, 0xd8b050, 10); b.cyl('metal', 0, 0, 0, 0.05, 0.05, 1.1, 0xd8b050, 8); b.ball('metal', 0, 1.15, 0, 0.09, 0xf0d070); }
     for (let i = 0; i < 9; i++) { const a = 0.55 + i * 0.255, col = FACE[i % 5]; c.glow(MID + Math.cos(a) * (RF - 5), e * Math.sin(a) * (RF - 5), 7, col, 3, 13); } for (let s = MID - 40; s <= MID + 40; s += 20) c.glow(s, e * 9, 5, 0xffc890, 1.5, 9); for (let s = PLATZ + 10; s < MID - 60; s += 18) c.glow(s, e * 11, 5, 0xffb878, 1.5, 10);
     c.street(MID + 92, L - 6, e, 13, { kinds: LINDEN, xmas: false }); for (let s = MID + 84; s < L - 6; s += 15) { c.at(s, e * (c.hw(s) + 8), 0.06); P.bare(c.b, r.range(8, 10), r, { lights: 0xffd8a0 }); } for (let i = 0; i < 9; i++) { const a = 0.75 + i * 0.2, x = e * Math.sin(a) * 32, s = MID + Math.cos(a) * 32; c.at(s, x, 0.06); P.bare(c.b, 7.5, r, { lights: [0xffd0f0, 0xd0e0ff][i % 2] }); }
-    c.lamps(MID + 90, L - 4, 26, { side: e, off: 3 });
+    c.lamps(MID + 90, L - 4, 26, { side: e, off: 3, make: mast(c) });
   } flashes(c, F);
   // guests in evening dress on the carpet's edge, inside the barriers
   for (let i = 0; i < 26; i++) { const s = MID - 62 + i * 4.6, e = i % 2 ? 1 : -1, x = e * (c.hw(s) + 0.05 + r() * 0.15); void x; }
