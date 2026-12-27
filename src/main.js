@@ -18,15 +18,17 @@ const $ = (id) => document.getElementById(id), KEY = 'karting-city', H = new URL
 let town = H.get('city'); try { town ||= localStorage.getItem(`${KEY}-town`); } catch { /* storage is off */ } if (!known(town)) town = Object.keys(CITIES)[0];
 await travel(town).catch((e) => { console.error(e); return travel(Object.keys(CITIES)[0]); });
 const { MONTHS, DRIVERS } = C, HOME = C.id === Object.keys(CITIES)[0];
-let save = { v: 1, best: {}, stars: [], eggs: [], opts: { driver: 0, level: 'normal', sound: true } };
-try { // take over only what makes sense, so that a damaged save cannot block the game
-  const s = JSON.parse(localStorage.getItem(KEY)); if (s?.v === 1) {
-    for (const l in LEVELS) if (s.best?.[l] > 0) save.best[l] = +s.best[l]; if (Array.isArray(s.stars)) save.stars = [...new Set(s.stars)].filter((i) => Number.isInteger(i) && i >= 0 && i < 12); if (Array.isArray(s.eggs)) save.eggs = HOME ? C.FINDS.map((f) => f.id).filter((id) => s.eggs.includes(id)) : s.eggs.filter((id) => /^[a-z]{1,20}$/.test(id)).slice(0, 40);
-    if (s.opts) save.opts = { driver: s.opts.driver, level: s.opts.level, sound: s.opts.sound !== false };
-  } } catch { /* storage is off or damaged: start fresh */ }
-const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private window: nothing is kept */ } };
-const book = HOME ? save : { best: {}, stars: [], eggs: [] }; // the save holds the first city; what is reached in another one is not kept yet
-const keep = (id) => { if (!book.eggs.includes(id)) { book.eggs.push(id); store(); } };
+// The save holds the options and what was reached in the first city; every other city has a record of its own beside it, in the same form.
+const read = (key) => { try { const s = JSON.parse(localStorage.getItem(key)); return s?.v === 1 ? s : {}; } catch { return {}; } }; // storage is off or damaged: start fresh
+const write = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* private window: nothing is kept */ } };
+function reached(s, finds) { // take over only what makes sense, so that a damaged save cannot block the game
+  const b = { v: 1, best: {}, stars: [], eggs: [] }; for (const l in LEVELS) if (s.best?.[l] > 0) b.best[l] = +s.best[l];
+  if (Array.isArray(s.stars)) b.stars = [...new Set(s.stars)].filter((i) => Number.isInteger(i) && i >= 0 && i < 12); if (Array.isArray(s.eggs)) b.eggs = finds ? finds.map((f) => f.id).filter((id) => s.eggs.includes(id)) : s.eggs.filter((id) => /^[a-z]{1,20}$/.test(id)).slice(0, 40); return b;
+}
+const old = read(KEY), save = { ...reached(old, HOME && C.FINDS), opts: { driver: 0, level: 'normal', sound: true } }, store = () => write(KEY, save);
+if (old.opts) save.opts = { driver: old.opts.driver, level: old.opts.level, sound: old.opts.sound !== false };
+const book = HOME ? save : reached(read(`${KEY}-${C.id}`), C.FINDS), log = () => write(HOME ? KEY : `${KEY}-${C.id}`, book);
+const keep = (id) => { if (!book.eggs.includes(id)) { book.eggs.push(id); log(); } };
 // Steering and volume in percent. They lie beside the save, which stays as it is.
 const SET = { steer: [50, 150], music: [0, 100], sfx: [0, 100] }, tune = { steer: 100, music: 100, sfx: 100 };
 try { const s = JSON.parse(localStorage.getItem(`${KEY}-settings`)); for (const n in SET) if (Number.isFinite(s?.[n])) tune[n] = clamp(s[n], ...SET[n]); } catch { /* as above */ }
@@ -85,13 +87,13 @@ function title() {
 }
 function race(cruise = false) {
   check.clear(); how = { cruise }; const full = !month && !at; G.start({ month, at: full ? undefined : at ?? 14, driver: opts.driver, level: opts.level, cruise, seed: +H.get('seed') || (Math.random() * 1e6) | 0 }); if (full) G.race.clock = -6.6;
-  at = undefined; how.full = full; photo.best = 0; photo.due = null; hud.veteran = Object.keys(book.best).length > 0; hud.start(G); audio.month(G.sec); screen(full ? 'intro' : 'race'); wait = 0;
+  at = undefined; how.full = full; photo.best = 0; photo.due = null; hud.veteran = [save, book].some((b) => Object.keys(b.best).length); hud.start(G); audio.month(G.sec); screen(full ? 'intro' : 'race'); wait = 0;
   if (input.isTouch && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
 }
 function pause() { if (G?.screen !== 'race' && G?.screen !== 'intro') return; screen('pause'); audio.pause(true); $('resume').focus(); }
 function resume() { screen(G.race.state === 'grid' ? 'intro' : 'race'); audio.pause(false); last = 0; }
 function finish() {
-  const me = G.race.me, best = how.full && !how.cruise && !(book.best[opts.level] <= me.time); if (best) book.best[opts.level] = Math.round(me.time * 10) / 10; store();
+  const me = G.race.me, best = how.full && !how.cruise && !(book.best[opts.level] <= me.time); if (best) book.best[opts.level] = Math.round(me.time * 10) / 10; log();
   hud.results(G, best); hud.style(G, photo.best ? photo : null); G.cam.mode = 'orbit'; screen('results'); $('results').firstElementChild.scrollTop = 0; $('again').focus({ preventScroll: true }); if (check.on) report();
 }
 function report() { check.show(MONTHS.map((_, i) => short(i)), pic); sheet('check'); }
@@ -181,7 +183,7 @@ async function start() {
   const tips = TIPS(Q.phone), t0 = performance.now(), bar = (p) => { $('load').style.setProperty('--p', `${p}%`); if (!lost.now) $('load-text').textContent = tips[Math.floor((performance.now() - t0) / 3500) % tips.length]; return new Promise((r) => { if (!lost.now) setTimeout(r); }); }; // without its picture the load stops here
   const small = Q.phone; Q.level = H.has('q') ? pick(H.get('q'), 2) : (small ? 1 : 2) - (light ? 1 : 0); Q.crowd = [0.45, 0.75, 1][Q.level];
   Q.tiny ||= small && !!light; document.body.classList.toggle('low', innerHeight < 460); pic = new Picture($('view')); if (small) { pic.scale = pace.first = Q.level ? 0.75 : 1; Q.near = 0.9; } setAniso(small ? 4 : Q.level ? 8 : 2); pace.best = Q.level; initMaterials(); await Game.files((p) => bar(p * 45)); pic.init();
-  G = new Game(pic, C.buildCourse()); G.hooks.push((type, d) => { if (type === 'ev') { hud.event(d); if (d.type === 'egg') keep(d.name); if (d.type === 'memory' && d.id === 0 && !book.stars.includes(MONTHS[d.month].cal[0])) { book.stars.push(MONTHS[d.month].cal[0]); store(); } } if (G.screen === 'race') moment(type, d); if (G.screen !== 'title') audio.on(type, d); });
+  G = new Game(pic, C.buildCourse()); G.hooks.push((type, d) => { if (type === 'ev') { hud.event(d); if (d.type === 'egg') keep(d.name); if (d.type === 'memory' && d.id === 0 && !book.stars.includes(MONTHS[d.month].cal[0])) { book.stars.push(MONTHS[d.month].cal[0]); log(); } } if (G.screen === 'race') moment(type, d); if (G.screen !== 'title') audio.on(type, d); });
   hud = new Hud(); hud.found = new Set(book.eggs); try { const k = JSON.parse(localStorage.getItem(`${KEY}-items`)); if (Array.isArray(k)) hud.known = new Set(k.filter((n) => typeof n === 'string')); } catch { /* as with the settings */ } hud.learnt = (k) => { try { localStorage.setItem(`${KEY}-items`, JSON.stringify(k)); } catch { /* private window */ } }; menus(); words(); window.G = G; await G.load((p) => bar(45 + p * 55), () => { title(); screen('load'); }); G.render(); expose(); /* the first photo costs a phone a second: not in the race */
   const resize = () => { document.body.classList.toggle('low', innerHeight < 460); pic.resize(); if (G.screen === 'pause') G.render(); }; addEventListener('resize', resize); resize(); screen('title'); if (H.has('go')) race(H.has('cruise')); window.ready = 1; note('loading', ''); if (Q.phone) audio.early(); requestAnimationFrame(loop);
 }

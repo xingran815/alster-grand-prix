@@ -46,7 +46,9 @@ The browser keeps stars, best times in seconds and options in `localStorage`, un
 { "v": 1, "best": { "normal": 331.2 }, "stars": [0, 4], "opts": { "driver": 0, "level": "normal", "sound": true } }
 ```
 
-`stars` lists calendar months from 0 (January) to 11 (December). January and February share one stretch: its star is saved as 0, and an old 1 counts for it too.
+`stars` lists calendar months from 0 (January) to 11 (December). January and February share one stretch: its star is saved as 0, and an old 1 counts for it too. `eggs` lists the ids of the finds.
+
+Every other city has a record of its own beside it, `karting-city-<id>` (`karting-city-berlin`), in the same form without `opts`.
 
 ## Credits
 
