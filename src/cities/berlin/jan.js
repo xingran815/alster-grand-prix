@@ -22,7 +22,7 @@ export default {
     T.road(112, 0, 0, { w: 8.5 }); T.road(82, -34, 0); T.road(108, 0, 0); T.road(82, 34, 0); T.road(100, 0, 0, { w: 7.5 }); T.road(200, 0, 0); T.road(62, 22, 0, { bank: 0 }); T.road(62, -22, 0, { bank: 0 });
     mark('platz', PLATZ); boxes(128); coins(66, -3, 3, 6, 7); coins(168, 4, 2, 5, 7); pad(222, -3); kicker(250, -3, 5, 12, 2.2); star(276, -3, 4.2); coins(300, -3, 3, 5, 8); boxes(PLATZ + 30); coins(PLATZ + 70, 0, 0, 7, 9); sight(PLATZ + 30, MID + 20); pad(MID - 28, 0, 5); coins(MID + 10, 3, -3, 6, 8); boxes(MID + 96);
   },
-  build(c) { morning(c); platz(c); thrift(c, ['two', 'walk', 'lawn', 'snow', 'stone']); },
+  build(c) { morning(c); platz(c); thrift(c, ['two', 'walk', 'lawn', 'snow', 'stone', 'leaf']); },
 };
 // ---- The morning: trams that cannot move, ice on every wire, men with hammers on lifting trucks
 function morning(c) {
@@ -59,14 +59,12 @@ function platz(c) {
   for (const [i, s] of [PLATZ + 42, PLATZ + 92, PLATZ + 132].entries()) filmArch(c, s, 11.5 + i * 0.4, 2.4, [0.16, -0.12, 0.1][i], FACE.map((_, k) => FACE[(k + i * 2) % 5]));
   for (const e of [-1, 1]) { reel(c, PLATZ + 64, e * 17, 2.8, -e * 0.5); reel(c, PLATZ + 112, e * 14.5, 2.2, -e * 0.7, 0xc8d0d8); reel(c, MID + 58, e * 11.5, 1.9, -e * 0.6); }
   c.fence(PLATZ + 4, MID + 76); const F = []; for (const e of [-1, 1]) {
-    watchers(c, PLATZ + 2, MID - 72, e, 1.4, 5, 330, MID, { ...o, phones: 0.4 }); watchers(c, MID - 66, MID + 66, e, 1.4, 4.6, 380, MID, { ...o, phones: 0.45, amp: 1.2 }); watchers(c, MID - 30, MID + 30, e, 7, 20, 240, MID, { ...o, even: true, phones: 0.3 }); watchers(c, MID + 70, L - 8, e, 2, 5, 120, MID, { ...o, phones: 0.2 }); watchers(c, PLATZ - 4, PLATZ + 130, e, 7, 16, 150, MID, { ...o, even: true, phones: 0.3 }); stroll(c, PLATZ - 10, PLATZ + 60, e, 12, 0.7, { coats: o.coats, w: 24 }); walkers(c, MID + 70, L, e, 7, 12, { coats: COATS, y: 0.08 });
+    watchers(c, PLATZ + 2, MID - 72, e, 1.4, 5, 230, MID, { ...o, phones: 0.4 }); watchers(c, MID - 66, MID + 66, e, 1.4, 4.6, 250, MID, { ...o, phones: 0.45, amp: 1.2 }); watchers(c, MID - 30, MID + 30, e, 7, 20, 120, MID, { ...o, even: true, phones: 0.3 }); watchers(c, MID + 70, L - 8, e, 2, 5, 120, MID, { ...o, phones: 0.2 }); watchers(c, PLATZ - 4, PLATZ + 130, e, 7, 16, 110, MID, { ...o, even: true, phones: 0.3 }); stroll(c, PLATZ - 10, PLATZ + 60, e, 12, 0.7, { coats: o.coats, w: 24 }); walkers(c, MID + 70, L, e, 7, 12, { coats: COATS, y: 0.08 });
     for (let s = carpet; s < end - 4; s += 3.2) F.push([s + r() * 2, e * (c.hw(s) + 1.3 + r() * 2.5), 1.6 + r() * 0.5]);
     for (let s = MID - 60; s <= MID + 60; s += 12) { const x = e * (c.hw(s) + 0.9), b = c.at(s, x, 0.05); b.cyl('metal', 0, 0, 0, 0.22, 0.12, 0.2, 0xd8b050, 10); b.cyl('metal', 0, 0, 0, 0.05, 0.05, 1.1, 0xd8b050, 8); b.ball('metal', 0, 1.15, 0, 0.09, 0xf0d070); }
     for (let i = 0; i < 9; i++) { const a = 0.55 + i * 0.255, col = FACE[i % 5]; c.glow(MID + Math.cos(a) * (RF - 5), e * Math.sin(a) * (RF - 5), 7, col, 3, 13); } for (let s = MID - 40; s <= MID + 40; s += 20) c.glow(s, e * 9, 5, 0xffc890, 1.5, 9); for (let s = PLATZ + 10; s < MID - 60; s += 18) c.glow(s, e * 11, 5, 0xffb878, 1.5, 10);
     c.street(MID + 92, L - 6, e, 13, { kinds: LINDEN, xmas: false }); for (let s = MID + 84; s < L - 6; s += 15) { c.at(s, e * (c.hw(s) + 8), 0.06); P.bare(c.b, r.range(8, 10), r, { lights: 0xffd8a0 }); } for (let i = 0; i < 9; i++) { const a = 0.75 + i * 0.2, x = e * Math.sin(a) * 32, s = MID + Math.cos(a) * 32; c.at(s, x, 0.06); P.bare(c.b, 7.5, r, { lights: [0xffd0f0, 0xd0e0ff][i % 2] }); }
     c.lamps(MID + 90, L - 4, 26, { side: e, off: 3, make: mast(c) });
   } flashes(c, F);
-  // guests in evening dress on the carpet's edge, inside the barriers
-  for (let i = 0; i < 26; i++) { const s = MID - 62 + i * 4.6, e = i % 2 ? 1 : -1, x = e * (c.hw(s) + 0.05 + r() * 0.15); void x; }
-  const sky = skyBeams(c, [[MID - 74, -20, 10], [MID - 74, 20, 10], [MID + 74, -20, 10], [MID + 74, 20, 10], [PLATZ + 20, -40, 1], [PLATZ + 20, 40, 1]], [0xff5a90, 0x5a80ff, 0xffd080, 0xb060ff, 0xffd8a0, 0x80a8ff]); c.anims.push((t, dt, s) => { sky.visible = s > PLATZ - 150; });
+  const sky = skyBeams(c, [[MID - 74, -20, 10], [MID - 74, 20, 10], [MID + 74, -20, 10], [MID + 74, 20, 10], [PLATZ + 20, -40, 1], [PLATZ + 20, 40, 1]], [0xff5a90, 0x5a80ff, 0xffd080, 0xb060ff, 0xffd8a0, 0x80a8ff]); c.anims.push((t, dt, s) => { sky.visible = s > PLATZ - 150; c.mirrorBare = s > PLATZ - 10; c.mirrorOff = s > carpet + 6 && s < end - 6; }); c.mirrorAlone = true; // the wet road of the square shows the lights, not the people; the carpet shows nothing
 }

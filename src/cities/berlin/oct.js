@@ -20,7 +20,7 @@ export default {
     coins(40, -4, 4, 8, 9); boxes(140); star(SQ + 70, 0); pad(GATE - 36, 0, 5); coins(GATE + 20, 0, 0, 6, 7); boxes(GATE + 100); sight(SQ - 30, GATE - 20); spot('fox', 'moin', GATE + 24, 330);
   },
   build(c) {
-    const r = c.r, L = c.len, o = {}; c.mirrorBare = true; thrift(c); c.mirrorY = c.T.at(c.s0 + 10, o).p[1] - 0.02;
+    const r = c.r, L = c.len, o = {}; c.mirrorBare = c.mirrorAlone = true; thrift(c); c.mirrorY = c.T.at(c.s0 + 10, o).p[1] - 0.02;
     // ---- Ground: broad pavements, the paved square, the park
     c.kerb(0, SQ, 0, 30); c.both('walk', SQ - 1, GATE + 30, [[-0.2, -0.02], [0.1, 0.03], [14, 0.04], [30, 0.05], [90, 0.06]], 0xffffff); c.kerb(GATE + 28, L, 0, 9); c.both('lawn', GATE + 28, L, [[8.8, 0.18], [30, 0.3], [160, 0.6]], 0x8a9a50);
     // ---- Unter den Linden: rows of limes hung with lamps, houses behind them
