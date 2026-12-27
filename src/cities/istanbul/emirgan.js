@@ -4,6 +4,7 @@ import { M as PAINT, Q, U, buffers } from '../../gfx.js';
 import { tri } from '../../kit.js';
 import { crown } from '../../props.js';
 import { TAU } from '../../util.js';
+import { bush } from './far.js';
 import { stick } from './kit.js';
 
 const PI = Math.PI, C = new THREE.Color(), M4 = new THREE.Matrix4(), QT = new THREE.Quaternion(), V = new THREE.Vector3(), W = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), WHITE = 0xf6f2e8;
@@ -48,7 +49,7 @@ export function judas(b, r, h, low) {
 }
 
 // Umbrella pine for the ridge: a stem and a flat roof of dark cushions
-export function haze(b) { stick(b, 'plain', [0, 0, 0], [0.6, 13, 0.4], 0.4, 0x8a6250, 0.28, 5); for (let i = 0; i < 5; i++) { const a = i * 1.57, d = i ? 4.2 : 0; b.ball('plain', 0.6 + Math.cos(a) * d, 14.9 - (i ? 0.5 : -0.3), 0.4 + Math.sin(a) * d, 3.9, [0x3c5c34, 0x466a3a, 0x34522e][i % 3], 1, 0.34, 6); } }
+export function haze(b) { stick(b, 'plain', [0, 0, 0], [0.6, 13, 0.4], 0.4, 0x8a6250, 0.28, 5); for (let i = 0; i < 5; i++) { const a = i * 1.57, d = i ? 4.2 : 0; bush(b, 0.6 + Math.cos(a) * d, 14.9 - (i ? 0.5 : -0.3), 0.4 + Math.sin(a) * d, 3.9, [0x3c5c34, 0x466a3a, 0x34522e][i % 3], 1, 0.34); } }
 
 // ---- Houses of wood ------------------------------------------------------------------
 const hip = (b, w, d, y, h, col) => { const q = Math.max(0, w - d) / 2, X = w / 2, Z = d / 2, A = [-X, 0, Z], B = [X, 0, Z], D = [X, 0, -Z], E = [-X, 0, -Z], F = [-q, h, 0], G = [q, h, 0]; b.geom('plain', tri([A, B, G, A, G, F, B, D, G, D, E, F, D, F, G, E, A, F]), b.local(0, y, 0), col); };

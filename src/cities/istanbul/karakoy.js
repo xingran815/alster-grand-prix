@@ -1,9 +1,11 @@
 // The town below the hill of Galata, from the landing in August round to the harbour of September, and the land on the other side of the bay. Outlines as in halic.js.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { house } from '../../buildings.js';
-import { parts, scatter } from '../../kit.js';
+import { Q } from '../../gfx.js';
+import { scatter } from '../../kit.js';
 import { smooth } from '../../util.js';
 import { NORTH, hills, homes, inland, relief, sites } from './halic.js';
+import { parts } from './kit.js';
 import { GOODS, SIGNS } from './houses.js';
 import { roofTop } from './kule.js';
 import { nearest } from './nearest.js';
@@ -23,7 +25,7 @@ export function townHill(c, from, to) { const near = nearest(c, from, to), high 
 
 const TOPS = { karakoy: [14, 22.2, 12.2], apartman: [12, 22.7, 11.4] }; // houses with a flat roof: width, height, depth
 /** Roofs of tiles and water tanks on the flat houses from number n0 of the list on */
-export function tops(c, n0 = 0) { const l = []; for (const h of c.houses.list.slice(n0)) { const t = TOPS[h.kind]; if (t) l.push([h.m.clone().multiply(new THREE.Matrix4().makeScale(t[0], 1, t[2]).setPosition(0, t[1], 0)), c.r.pick([0xffffff, 0xf0d8c8, 0xd8c0b0])]); } scatter(c, parts(c, (b) => roofTop(b, 1)), l, false); }
+export function tops(c, n0 = 0) { const l = []; for (const h of c.houses.list.slice(n0)) { const t = TOPS[h.kind]; if (t) l.push([h.m.clone().multiply(new THREE.Matrix4().makeScale(t[0], 1, t[2]).setPosition(0, t[1], 0)), c.r.pick([0xffffff, 0xf0d8c8, 0xd8c0b0])]); } scatter(c, parts(c, (b) => roofTop(b, 1, Q.level ? 'glow' : 'plain')), l, false); }
 
 /** Pieces of the outline of a sea that leave out bends of the road which lean below its level. f0: the edge where the cut begins, list: [from, to, x]: metres of the road, metres to its right (number or function) */
 export const cut = (Fr, f0, list) => { const [X] = Fr.loc(list[0][0], 0); return [[X, f0], ...list.flatMap(([a, b, x]) => Array.from({ length: 12 }, (_, i) => { const s = a + (b - a) * i / 11; return Fr.loc(s, x(s)); })), [X + 0.01, f0]]; };

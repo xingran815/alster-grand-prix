@@ -2,10 +2,10 @@
 // nets that dry over the wall, and a tea garden on stilts.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { U, buffers } from '../../gfx.js';
-import { parasol, parts, scatter } from '../../kit.js';
+import { parasol, scatter } from '../../kit.js';
 import * as TX from '../../textures.js';
 import { TAU } from '../../util.js';
-import { stick } from './kit.js';
+import { parts, stick } from './kit.js';
 import { cat } from './istiklal.js';
 import { table } from './kule.js';
 

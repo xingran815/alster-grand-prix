@@ -2,10 +2,10 @@
 // round the horizon. Landmarks follow the conventions of src/buildings.js, front towards +z, which is the side of the sea.
 import * as THREE from '../../../vendor/three.module.min.js';
 import * as K from '../../buildings.js';
-import { Batch, U, buffers } from '../../gfx.js';
+import { Batch, Q, U, buffers } from '../../gfx.js';
 import { hull } from '../../ships.js';
 import { TAU, clamp, lerp, smooth } from '../../util.js';
-import { piece } from './far.js';
+import { PANE, bush, piece, walls } from './far.js';
 import { fleet, stick, vapur } from './kit.js';
 import { alem, dome } from './ortakoy.js';
 import { MARBLE, CROWN, n3 } from './palace.js';
@@ -76,17 +76,16 @@ const oldHill = (X, f) => { const e = inside(X, f); return e < 0 ? -8 : Math.min
 const WALLS = [0xe8dcc4, 0xd8c4a0, 0xf0e8d8, 0xc89a78, 0xd8b088, 0xc8705a, 0xe0d0b0, 0xd0a890], GREEN = [0x3a5a28, 0x486c30, 0x2f4c24, 0x55783a];
 // Small house with rows of windows and a roof of tiles, seen from far
 function home(b, w, d, h, col, r) {
-  b.box('plain', 0, -3, 0, w, h + 3, d, col, 0, 0.82); for (let k = 0; k < 4; k++) { const W = k % 2 ? d : w, D = k % 2 ? w : d, n = Math.floor((W - 1) / 2.3), s = Math.sin(k * PI / 2), q = Math.cos(k * PI / 2); for (let y = 1.2; y + 1.8 < h; y += 3.1) for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 2.3; b.geom('plain', PANE, b.local(q * x + s * (D / 2 + 0.06), y, q * (D / 2 + 0.06) - s * x, 0, k * PI / 2, 0, 1.2, 1.6, 1), 0x5c6470, 0.75); } }
+  const count = (W) => Math.floor((W - 1) / 2.3); if (!Q.level) walls(b, w, h, d, 3, [count(w), count(d), Math.ceil((h - 3) / 3.1)], col, 0.82, 0, 0); else { b.box('plain', 0, -3, 0, w, h + 3, d, col, 0, 0.82); for (let k = 0; k < 4; k++) { const W = k % 2 ? d : w, D = k % 2 ? w : d, n = count(W), s = Math.sin(k * PI / 2), q = Math.cos(k * PI / 2); for (let y = 1.2; y + 1.8 < h; y += 3.1) for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 2.3; b.geom('plain', PANE, b.local(q * x + s * (D / 2 + 0.06), y, q * (D / 2 + 0.06) - s * x, 0, k * PI / 2, 0, 1.2, 1.6, 1), 0x5c6470, 0.75); } } }
   if (r < 0.8) b.roof('plain', 0, h, 0, d + 1, 2.6, w + 0.8, r < 0.5 ? 0xb0603c : 0x9c5238, PI / 2); else b.box('plain', 0, h, 0, w + 0.4, 0.5, d + 0.4, 0xb8b0a4);
 }
-const PANE = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0).toNonIndexed();
 export function oldTown(c, Fr) {
   const r = c.r, B = new Batch(), b = () => B.at(Fr.F0), free = (X, f) => Math.hypot(X + 640, f - 488) > 66 && Math.hypot(X + 700, f - 368) > 86 && !(X > -640 && X < -566 && f > 520), put = (X, f, dy = 0, ry = 0) => B.at(Fr.at(X, f, oldHill(X, f) + dy, ry));
   { const st = 14, buf = b().buf('plain'), v = (X, f) => new THREE.Vector3(X, oldHill(X, f), -f).applyMatrix4(Fr.F0), n = new THREE.Vector3(), e = new THREE.Vector3(); for (let X = -1500; X < -510; X += st) for (let f = 20; f < 690; f += st) { const q = [v(X, f), v(X + st, f), v(X + st, f + st), v(X, f + st)]; if (q.every((p) => p.y < -3)) continue; const k = 0.8 + 0.4 * r(), park = X > -690 || r() < 0.25; for (const [i, j, l] of [[0, 1, 2], [0, 2, 3]]) { n.subVectors(q[j], q[i]).cross(e.subVectors(q[l], q[i])).normalize(); for (const p of [q[i], q[j], q[l]]) { buf.p.push(p.x, p.y, p.z); buf.n.push(n.x, n.y, n.z); buf.c.push(...(park ? [0.17 * k, 0.24 * k, 0.09 * k] : [0.42 * k, 0.37 * k, 0.29 * k])); buf.t.push(0, 0); } } } }
   // the wall along the sea with its towers, and the road in front of it
   for (let i = 1; i + 2 < OLD.length; i++) { const [ax, ay] = OLD[i], [bx, by] = OLD[i + 1], l = Math.hypot(bx - ax, by - ay), nx = -(by - ay) / l, ny = (bx - ax) / l, a = Math.atan2(by - ay, bx - ax); B.at(Fr.at((ax + bx) / 2, (ay + by) / 2, 0, a)).box('plain', 0, -7, 0, l + 1, 8.4, 3, 0xb8b0a0).box('plain', 0, 1.4, -5, l, 0.12, 8, 0x5a5c60); for (let u = 8; u < l; u += 16) { const k = (i * 7 + Math.round(u)) % 5, X = ax + (bx - ax) * u / l + nx * 14, f = ay + (by - ay) * u / l + ny * 14; if (k === 4) continue; B.at(Fr.at(X, f, 0, a)).box('plain', 0, 0, 0, 16.2, 8.5 - k * 0.7, 2.4, 0xb09c78); for (let q = -7; q < 8; q += 2.4) if (k < 3) B.box('plain', q, 8.4 - k * 0.7, 0, 1.2, 1, 2.4, 0xb09c78); if (Math.round(u / 16) % 3 === 0) B.box('plain', 0, 0, 1, 7, 13, 7, 0xbca884).box('plain', 0, 13, 1, 7.6, 0.8, 7.6, 0xa89470); } }
   for (let i = 0; i < 700; i++) { const X = -540 - 760 * r() ** 1.35, f = r.range(50, 650), e = inside(X, f); if (e < 22 || !free(X, f) || (X > -668 && f > 420)) continue; put(X, f, 0, r.pick([0, PI / 2]) + r.range(-0.2, 0.2)); home(B, r.range(8, 14), r.range(8, 11), r.range(6, 14), r.pick(WALLS), r()); }
-  for (let i = 0; i < 1050; i++) { const X = -540 - 560 * r() ** 1.7, f = r.range(60, 665), e = inside(X, f); if (e < 15 || Math.hypot(X + 640, f - 488) < 54 || Math.hypot(X + 700, f - 368) < 60 || X > -622 && X < -575 && f > 520 && f < 655 && r() < 0.8) continue; if (X < -680 && r() < 0.6) continue; const q = r.range(3, 6.5); if (r() < 0.14) put(X, f).cone('plain', 0, 0, 0, 1.5, q * 2.6, 0x2c4422, 6); else put(X, f).ball('plain', 0, q * 0.75, 0, q, r.pick(GREEN), 0.8 + r() * 0.4, 0.95, 6); }
+  for (let i = 0; i < 1050; i++) { const X = -540 - 560 * r() ** 1.7, f = r.range(60, 665), e = inside(X, f); if (e < 15 || Math.hypot(X + 640, f - 488) < 54 || Math.hypot(X + 700, f - 368) < 60 || X > -622 && X < -575 && f > 520 && f < 655 && r() < 0.8) continue; if (X < -680 && r() < 0.6) continue; const q = r.range(3, 6.5); if (r() < 0.14) put(X, f).cone('plain', 0, 0, 0, 1.5, q * 2.6, 0x2c4422, 6); else bush(put(X, f), 0, q * 0.75, 0, q, r.pick(GREEN), 0.8 + r() * 0.4, 0.95); }
   piece(c, B); const L = (name, X, f, y, tx, tf, k) => c.land(name, Fr.at(X, f, y, Math.atan2(tx - X, f - tf)).scale(new THREE.Vector3(k, k, k)));
   return [L('topkapi', -596, 588, 19, -150, 575, 0.8), L('ayasofya', -640, 488, 23, 100, 470, 1.22), L('sultanahmet', -700, 368, 23, 60, 430, 1.2), L('yeniCami', -770, 612, 3, -640, 760, 1.05), L('suleymaniye', -905, 520, 33, -640, 700, 1.15)];
 }

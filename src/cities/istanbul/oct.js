@@ -3,7 +3,7 @@ import * as THREE from '../../../vendor/three.module.min.js';
 import { F } from '../../track.js';
 import { Q } from '../../gfx.js';
 import { house, LAND } from '../../buildings.js';
-import { COATS, fireworks, parasol, parts, scatter, stroll } from '../../kit.js';
+import { COATS, fireworks, parasol, scatter, stroll } from '../../kit.js';
 import { TAU, clamp, lerp, smooth } from '../../util.js';
 import { GOODS, SIGNS } from './houses.js';
 import { cat, lantern, laundry } from './istiklal.js';
@@ -11,7 +11,6 @@ import { floodlit } from './light.js';
 import { lamp } from './land.js';
 import { nearest } from './nearest.js';
 import { ground, place, quiet, rest } from './yer.js';
-import { whole } from './far.js';
 import { NORTH, SOUTH, EAST, SEA, angler, hills, homes, inland, quays, relief, sites } from './halic.js';
 import { cloths } from './bayrak.js';
 import { brink, life, linden, ring } from './meydan.js';
@@ -59,7 +58,7 @@ export function build(c) {
   for (const h of [...rows, ...round.list]) { h.m.elements[13] += 0.15; c.b.at(h.m).box('stone', 0, -7, 0, house(h.kind).width, 7.3, 12.1, 0xb0a698); }
   // Behind the first row the hill is full of houses, up to the square and beyond it
   const clear = (x, z) => fromO(x, z) > 80 && !under(x, z, 21); for (let x = BOX[0] + 8; x < BOX[1] - 6; x += 17.5) for (let z = BOX[2] + 22; z < BOX[3] - 6; z += 17.5) { const X = x + r.range(-2, 2), Z = z + r.range(-2, 2), [d, side, , s, hw] = beside(X, Z), e = c.dir(Math.max(0, s)), p = pos(0, 0), f = c.dir(0); if ((X - p.x) * f.x + (Z - p.z) * f.z < 9 || d < hw + 23 || !clear(X, Z) || taken.some(([a, b]) => Math.hypot(a - X, b - Z) < 15.5)) continue; taken.push([X, Z]); c.houses.add(r.pick(['cumba', 'apartman', 'cumba', 'karakoy']), W(X, low(X, Z) - 0.5, Z, turned(s > S - 8 ? Math.atan2(O.x - X, O.z - Z) : Math.atan2(e.x, e.z) + (side > 0 ? PI / 2 : -PI / 2) + r.range(-0.08, 0.08))), { seed: r(), xmas: false }); }
-  { const ps = parts(c, (b) => roofTop(b, 1)), l = []; for (const h of c.houses.list) { const t = TOPS[h.kind]; if (t && V.setFromMatrixColumn(h.m, 2).length() > 0.5) l.push([h.m.clone().multiply(M.makeScale(t[0], 1, t[2]).setPosition(0, t[1], 0)), r.pick([0xffffff, 0xf0d8c8, 0xd8c0b0])]); } scatter(c, ps, l, false); }
+  { const ps = I.parts(c, (b) => roofTop(b, 1)), l = []; for (const h of c.houses.list) { const t = TOPS[h.kind]; if (t && V.setFromMatrixColumn(h.m, 2).length() > 0.5) l.push([h.m.clone().multiply(M.makeScale(t[0], 1, t[2]).setPosition(0, t[1], 0)), r.pick([0xffffff, 0xf0d8c8, 0xd8c0b0])]); } scatter(c, ps, l, false); }
   // Every third shop sells instruments, they hang before the window; the others have a sign
   const shops = [...rows, ...round.list].filter((h) => V.setFromMatrixColumn(h.m, 2).length() > 0.9); const hung = []; shops.forEach((h, i) => { const [shop, name] = GOODS[i % GOODS.length], music = i % 3 === 1; h.b[3] += shop - h.b[3] % 16; for (const [x, y, w] of BOARDS[h.kind] || []) { const m = h.m.clone().multiply(M.makeTranslation(x, 0, 6.5)); if (music) hung.push([m, w * 0.9]); else sign.put(name, c.b.at(m).local(0, y - 0.3, -0.14), w, 0.62); } if (i % 3 === 0) flags.push({ m: h.m.clone().multiply(M.makeTranslation(house(h.kind).width * 0.18, 9.4, 7.3 + (h.kind === 'cumba' ? 0.9 : 0.4))), w: 2.6 }); });
   for (let s = 9; s < S - 40; s += 13) { const y = 7.4 + r(), w0 = -out(s, 1, OFF + 0.3), w1 = out(s, 1, OFF + 0.3), k = Math.round(s / 13) % 4, b = c.at(s, 0, 0); if (k === 3) laundry(b, [w0, y, 0], [w1, y + 0.4, 3], r); else bunting(b, [w0, y + 0.6, 0], [w1, y + 0.8, 2], 0.9, 30); if (k === 1) { I.stick(b, 'plain', [w0, y + 2.6, 5], [w1, y + 2.6, 5], 0.02, 0x20222a, 0.02, 3); for (const x of [-4.2, 0.6]) flags.push({ m: at(s, x, y + 2.6).multiply(M.makeTranslation(0, 0, 5)), w: 3.6 }); } }
@@ -75,7 +74,7 @@ export function build(c) {
   // The painted stair on the outside of the first bend, with paintings on the walls beside it
   { const s = 146, m = at(s, out(s, -1, 3.4), 0.1, PI / 2); stair(c, m, 8, 20, art); }
   for (const sd of [-1, 1]) { const b = c.at(S, out(S, sd, 0.6), -0.2); b.box('stone', 0, 0, 0, 1.3, 1.7, 1.3, 0xc8b898).box('stone', 0, 1.7, 0, 1.6, 0.25, 1.6, 0xe0d4bc).ball('glow', 0, 2.2, 0, 0.28, 0xffe0b0, 1.6, 1, 10).light(0, 2.2, 0, 2.4, WARM, 0.9); } // posts where the ramp begins
-  cloths(c, flags, 0.3); art.done(); I.steam(c, smoke); whole(c, 'glow');
+  cloths(c, flags, 0.3); art.done(); I.steam(c, smoke);
   below(c, { S, lip, down, W, pos, hill, BOX, sign }); sign.done();
 }
 /* What lies under the leap and behind it: the harbour quarter, the Golden Horn with its low bridge, the old city with the mosques, the strait. The road comes back
@@ -93,7 +92,7 @@ function below(c, { S, lip, down, W, pos, hill, BOX, sign }) {
     // Houses down to the harbour, with real fronts where the kart flies low
     place(c, (s) => s < down + 60, () => { // once the kart is down all this lies behind it
       const mid = c.T.p[Math.floor(c.s0 + down)][0]; for (let z = -438; z > -548; z -= 26) for (let x = -2452; x < -1950; x += 16) { if (Math.abs(x - mid) < (z < -490 ? 24 : 9) || inBox(x, z - 8) || inland(NORTH, x, z) < 9) continue; const k = r.pick(z < -520 ? ['karakoy', 'karakoy', 'apartman'] : ['cumba', 'karakoy', 'apartman', 'cumba']); c.houses.add(k, W(x + r.range(-1, 1), hill(x, z) - 0.3, z, 0), { seed: r(), xmas: false }); } // their fronts look at those who come flying
-      { const ps = parts(c, (b) => roofTop(b, 1)), l = []; for (const h of c.houses.list) { const t = TOPS[h.kind]; if (t) l.push([h.m.clone().multiply(new THREE.Matrix4().makeScale(t[0], 1, t[2]).setPosition(0, t[1], 0)), r.pick([0xffffff, 0xf0d8c8, 0xd8c0b0])]); } scatter(c, ps, l, false); }
+      { const ps = I.parts(c, (b) => roofTop(b, 1)), l = []; for (const h of c.houses.list) { const t = TOPS[h.kind]; if (t) l.push([h.m.clone().multiply(new THREE.Matrix4().makeScale(t[0], 1, t[2]).setPosition(0, t[1], 0)), r.pick([0xffffff, 0xf0d8c8, 0xd8c0b0])]); } scatter(c, ps, l, false); }
       for (let z = -430; z > -545; z -= 26) for (let x = -2440; x < -1960; x += 13) if (!inBox(x, z)) { const y = hill(x, z + 13) + 4.6; const b = c.b.at(W(x, y, z + 13)); if (Q.level) b.ball('glow', 0, 0, 0, 0.22, 0xffd090, 1.6, 1, 6); b.light(0, 0, 0, 5, WARM, 0.9); c.lampList.push({ p: new THREE.Vector3(x, y, z + 13), color: new THREE.Color(WARM).multiplyScalar(2.2), r: 11 }); }
       homes(c, sites(c, [-2740, -1840, -560, 400], 21, (x, z) => (x > BOX[0] - 12 && x < BOX[1] + 12 && z > -560 && z < BOX[3] + 12 || inland(NORTH, x, z) < 14 ? null : north(x, z) - 0.5)), 0.3);
     });

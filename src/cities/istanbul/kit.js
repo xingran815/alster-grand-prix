@@ -1,6 +1,8 @@
 // Things that belong to Istanbul and can stand in several stretches: ferries, fish boats, the tram, carts, umbrellas, light writing between minarets.
 import * as THREE from '../../../vendor/three.module.min.js';
-import { U, Batch, buffers } from '../../gfx.js';
+import { Q, U, Batch, buffers } from '../../gfx.js';
+import { parts as pieces } from '../../kit.js';
+import { cone } from '../../lean.js';
 import * as TX from '../../textures.js';
 import { TAU, lerp } from '../../util.js';
 import { hull } from '../../ships.js';
@@ -9,16 +11,33 @@ const PI = Math.PI, BRASS = 0xd8a840, V = new THREE.Vector3(), W = new THREE.Vec
 const RING = new THREE.TorusGeometry(1, 0.34, 4, 8).toNonIndexed(), WHEEL = new THREE.TorusGeometry(1, 0.12, 4, 18).toNonIndexed(), BULB = new THREE.OctahedronGeometry(1, 0), RODS = {}, rodGeo = (n, q) => (RODS[n + '_' + q] ??= new THREE.CylinderGeometry(q, 1, 1, n, 1, true).toNonIndexed());
 // Rod between two local points, r1: thickness at its far end
 export const stick = (b, mat, A, B, r, col, r1 = r, n = 5, k = 1) => { V.set(B[0] - A[0], B[1] - A[1], B[2] - A[2]); const l = V.length(); QT.setFromUnitVectors(Y, V.divideScalar(l)); MX.compose(W.set((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2), QT, V.set(r, l, r)); return b.geom(mat, rodGeo(n, +(r1 / r).toFixed(2)), b.local(0, 0, 0).multiply(MX), col, k); };
+// On a weak device round things as small as a hand or a head are made of fewer faces, for a few pixels do not show more, and shiny things share the plain paint: every paint is a drawing of its own.
+const BEAD = [new THREE.OctahedronGeometry(1, 0), new THREE.IcosahedronGeometry(1, 0)], HOOP = {}; for (const g of BEAD) g.setAttribute('normal', g.attributes.position);
+export function frugal(b) {
+  if (Q.level) return b; const { buf, ball, cyl, cone, torus } = Batch.prototype, few = (r, seg) => Math.min(seg, r < 0.09 ? 5 : r < 0.16 ? 6 : r < 0.4 ? 8 : r < 1.2 ? 14 : 99);
+  b.buf = (mat) => buf.call(b, mat === 'gloss' || mat === 'metal' ? 'plain' : mat);
+  b.ball = (mat, x, y, z, r, col, k = 1, sy = 1, seg = 12) => (r < 0.22 ? b.geom(mat, BEAD[r < 0.08 ? 0 : 1], b.local(x, y, z, 0, 0, 0, r * 1.05, r * sy * 1.05, r * 1.05), col, k) : ball.call(b, mat, x, y, z, r, col, k, sy, r < 0.5 ? Math.min(seg, 7) : seg));
+  b.cyl = (mat, x, y, z, r0, r1, h, col, seg = 12, ...o) => cyl.call(b, mat, x, y, z, r0, r1, h, col, few(Math.max(r0, r1), seg), ...o); b.cone = (mat, x, y, z, r, h, col, seg = 10, k) => cone.call(b, mat, x, y, z, r, h, col, few(r, seg), k);
+  b.torus = (mat, x, y, z, r, t, col, k = 1, ry = 0, rx = 0, seg = 32) => {
+    if (t >= 0.2) return torus.call(b, mat, x, y, z, r, t, col, k, ry, rx, seg); const n = Math.min(seg, r < 0.5 ? 9 : r < 1.2 ? 16 : 99);
+    return b.geom(mat, HOOP[(t / r).toFixed(2) + '_' + n] ??= new THREE.TorusGeometry(1, t / r, 4, n).toNonIndexed(), b.local(x, y, z, rx, ry, 0, r, r, r), col, k);
+  }; return b;
+}
+/** Adds one list of a batch to another. */
+export function pour(from, to) { for (const l in from) for (const v of from[l]) to[l].push(v); }
+/** The parts of a thing for scatter(), made of few faces on a weak device. */
+export const parts = (c, fn) => pieces(c, (b) => fn(frugal(b)));
 // Many copies of one thing that move on their own. Returns set(i, matrix). into: paints that may join another one, which saves draw calls.
 export function fleet(c, n, fn, into = {}, mirrored = true) {
-  const B = new Batch(), g = new THREE.Group(), all = []; let dots; B.at(new THREE.Matrix4().setPosition(75, 0, 75)); fn(B); for (const k in into) if (B.b[k]) { const to = B.buf(into[k]), o = B.b[k]; for (const l in o) for (let i = 0; i < o[l].length; i++) to[l].push(o[l].a[i]); delete B.b[k]; }
+  const B = frugal(new Batch()), g = new THREE.Group(), all = [], at = Array.from({ length: n }, () => new THREE.Matrix4()); let dots, R = 0; B.at(new THREE.Matrix4().setPosition(75, 0, 75)); fn(B); for (const k in into) if (B.b[k]) { const to = B.buf(into[k]), o = B.b[k]; if (to === o) continue; pour(o, to); delete B.b[k]; }
   B.build(g); // in the middle of a square of the batch, so that it stays in one piece
   for (const m of g.children) {
-    m.geometry.translate(-75, 0, -75); const add = (o) => { o.frustumCulled = false; o.name = 'fleet'; c.g.add(o); if (!mirrored) c.unmirrored.push(o); return o; };
+    m.geometry.translate(-75, 0, -75); m.geometry.boundingSphere = null; const add = (o) => { o.frustumCulled = false; o.name = 'fleet'; c.g.add(o); if (!mirrored) c.unmirrored.push(o); return o; };
     if (m.isPoints) { const q = {}; for (const k in m.geometry.attributes) { const a = m.geometry.attributes[k].array; q[k] = new Float32Array(a.length * n); for (let i = 0; i < n; i++) q[k].set(a, i * a.length); } dots = { p: m.geometry.attributes.position.array, o: add(new THREE.Points(buffers(q), m.material)) }; } // lamps of all copies in one cloud
-    else { const I = add(new THREE.InstancedMesh(m.geometry, m.material, n)); I.receiveShadow = true; all.push(I); }
+    else { const I = add(new THREE.InstancedMesh(m.geometry, m.material, n)); I.receiveShadow = true; all.push(I); const s = I.geometry.boundingSphere ?? (I.geometry.computeBoundingSphere(), I.geometry.boundingSphere); R = Math.max(R, s.center.length() + s.radius); }
   }
-  const set = (i, m) => { for (const I of all) { I.setMatrixAt(i, m); I.instanceMatrix.needsUpdate = true; } if (dots) { const A = dots.o.geometry.attributes.position, l = dots.p.length / 3; for (let q = 0; q < l; q++) { V.fromArray(dots.p, q * 3).applyMatrix4(m); A.setXYZ(i * l + q, V.x, V.y, V.z); } A.needsUpdate = true; } }; set.show = (on) => { for (const o of all) o.visible = on; if (dots) dots.o.visible = on; }; return set;
+  c.fields.push({ lod: (cam) => { if (!all[0]?.visible) return; const v = cone(cam, 0); let k = 0; for (const m of at) { const [x, y, z] = [m.elements[12], m.elements[13], m.elements[14]], r = R * m.getMaxScaleOnAxis(); if (v.holds(x, y, z, r) || (Q.level && v.holds(x, -4.4 - y, z, r))) { for (const I of all) I.setMatrixAt(k, m); k++; } } for (const I of all) { I.count = k; I.instanceMatrix.needsUpdate = true; } } }); // only those in view, or in the mirror of the sea
+  const set = (i, m) => { at[i].copy(m); if (dots) { const A = dots.o.geometry.attributes.position, l = dots.p.length / 3; for (let q = 0; q < l; q++) { V.fromArray(dots.p, q * 3).applyMatrix4(m); A.setXYZ(i * l + q, V.x, V.y, V.z); } A.needsUpdate = true; } }; set.show = (on) => { for (const o of all) o.visible = on; if (dots) dots.o.visible = on; }; return set;
 }
 
 // ---- Light writing -------------------------------------------------------------

@@ -3,20 +3,20 @@ import * as THREE from '../../../vendor/three.module.min.js';
 import { lift } from '../../roofs.js';
 import { F } from '../../track.js';
 import { Q } from '../../gfx.js';
-import { gulls, parasol, parts, scatter } from '../../kit.js';
+import { gulls, parasol, scatter } from '../../kit.js';
 import { frame, lamp, milky, sea, walkers } from './land.js';
-import { whole } from './far.js';
+import { whole, within } from './far.js';
 import { angler, homes, quays, relief, NORTH, hills, inland, sites } from './halic.js';
 import { AUG, TOWN, across, cut, front, marketBend, tops, town, townHill, world } from './karakoy.js';
 import { TWINE, balikci, crate, dressed, gull, heap, oilskin, seiner, shoal, skiff, taka } from './tekne.js';
-import { boards, fishBoat, fleet, steam } from './kit.js';
+import { boards, fishBoat, fleet, parts, steam } from './kit.js';
 import { cat } from './istiklal.js';
 import { drying, fener, mole, teaGarden } from './mendirek.js';
 import { bunting, table } from './kule.js';
 import { nearest } from './nearest.js';
 import { oldTown, horizon } from './bogaz.js';
 import { planes } from './planes.js';
-import { fold, ground, thrift } from './yer.js';
+import { fold, ground } from './yer.js';
 
 const { BRIDGE } = F, PI = Math.PI, SEA = -2.2;
 
@@ -32,7 +32,7 @@ export function lay(L) {
 const OIL = [0xf0b414, 0xe8641c], SHIRTS = [0xf0ece0, 0x3a5a7a, 0x2a3a4a, 0xa84a3a, 0xf0b414], CLOTHES = [0xe8e0d0, 0x3a5a7a, 0xa84a3a, 0x7a8a5a, 0xd8a050, 0x4a4a58, 0xc8c0b0, 0x8a3a4a], SEAMEN = [16, 18, 10, 8]; // dungarees of the fishermen, their shirts, the bodies that wear them
 
 export function build(c) {
-  const r = c.r, L = c.len, Fr = frame(c), M = new THREE.Matrix4(), flat = (...q) => c.mat(...q).clone(), out = (s, sd, d) => sd * (c.hw(s) + d), group = () => c.g.add(new THREE.Group()).children.at(-1), aside = (g, fn) => { const n = c.g.children.length; fn(); for (const o of c.g.children.slice(n)) g.add(o); }, E = c.mat(L, 0).elements.slice(12), dE = c.dir(L - 1), S = c.mat(0, 0).elements.slice(12), dS = c.dir(0), past = (x, z) => (x - E[0]) * dE.x + (z - E[2]) * dE.z, into = (x, z) => (x - S[0]) * dS.x + (z - S[2]) * dS.z; // metres beyond the end, metres behind the start
+  const r = c.r, L = c.len, Fr = frame(c), M = new THREE.Matrix4(), flat = (...q) => c.mat(...q).clone(), out = (s, sd, d) => sd * (c.hw(s) + d), group = () => c.g.add(new THREE.Group()).children.at(-1), aside = (g, fn) => within(c, g, fn), E = c.mat(L, 0).elements.slice(12), dE = c.dir(L - 1), S = c.mat(0, 0).elements.slice(12), dS = c.dir(0), past = (x, z) => (x - E[0]) * dE.x + (z - E[2]) * dE.z, into = (x, z) => (x - S[0]) * dS.x + (z - S[2]) * dS.z; // metres beyond the end, metres behind the start
   const A = 163, B = 548, TEA = [466, 502]; // the breakwater, and the tea garden on it
 
   // ---- Water, the breakwater, the quay of the town ------------------------------------------------
@@ -67,7 +67,7 @@ export function build(c) {
   shoal(c, haul); const stacks = [[], []], put = (s, x, n, ry = 0) => { for (let i = 0; i < n; i++) stacks[i === n - 1 ? 0 : 1].push([flat(s, x, 0.14 + i * 0.27, ry + r.range(-0.06, 0.06)), r.pick([0x2a6ab0, 0xe86a20, 0xf0f0ea, 0x2a6ab0])]); };
   for (let s = 5; s < A - 4; s += 2.1) { if (r() < 0.5) continue; const x = r.range(5.4, 7.2); for (const d of [0, 0.56]) put(s, out(s, -1, x + d), r.int(1, 4), PI / 2); } for (let s = A + 8; s < 340; s += 9.5) for (let d = 0; d < 3; d++) put(s + d * 0.56, out(s, -1, 2.7), r.int(1, 5), 0); for (let s = 600; s < L - 8; s += 13) put(s, out(s, 1, 5), r.int(2, 5), 0);
   for (const e of c.course.ents) if (e.type === 'kicker' && e.s >= c.s0 && e.s < c.s0 + L) for (let d = 1.2; d < e.l; d += 0.84) for (const x of [-1, 1]) put(e.s - c.s0 + d, e.x + x * (e.w / 2 + 0.28), Math.floor((lift(e, d / e.l) - 0.05) / 0.27), PI / 2); // crates hide the sides of the ramps
-  { const [near, low, shut] = [[0], [1], [1, 1]].map((k) => parts(c, (b) => crate(b, ...k))); scatter(c, near, stacks[0], false, 24, low); scatter(c, shut, stacks[1], false); }
+  { const [near, low, shut] = [[0], [1], [1, 1]].map((k) => parts(c, (b) => crate(b, ...k))); scatter(c, near, stacks[0], false, 24, low); if (Q.level) scatter(c, shut, stacks[1], false); else for (const [m, col] of stacks[1]) crate(c.b.at(m), 1, 1, col); }
   for (let s = 12, k = 0; s < A - 8; s += 15.5, k++) { const m = flat(s, out(s, -1, 10.6), 0.08, r() * 6); heap(c.b.at(m), 0, 0, 0, r.range(2.2, 3), r.range(1, 1.5), r.range(1.8, 2.4), TWINE[k % 4], 26); for (const [x, z, a] of [[-3, 0.4, PI / 2], [0.6, 3, PI], [2.9, -0.8, -PI / 2]]) if (r() < 0.85) { const p = nearBy(m, x, z, a); men(p, 'sit'); c.b.at(p).box('plain', 0, 0, -0.05, 0.5, 0.34, 0.4, 0x6a4a2c); } }
   for (const [s, x] of [[556, 4.5], [570, 5], [584, 4.6], [598, 5.2]]) { const m = flat(s, out(s, -1, x + 1.6), 0.1, r() * 6); heap(c.b.at(m), 0, 0, 0, 2.2, 1.1, 1.8, r.pick(TWINE), 20); men(nearBy(m, 0.4, 2.6, PI), 'sit'); }
 
@@ -86,5 +86,5 @@ export function build(c) {
   if (Q.level) gulls(c, 16, 420, 24, 9); gulls(c, 24, 90, -34, 9); gulls(c, 18, 260, -38, 10);
   for (const s of [470, 488, 506]) { const m = along(s, 6.6), e = m.elements; smoke.push([e[12], 1.6, e[14], 1.5, 0.35]); } steam(c, smoke);
   c.lamps(14, A, 26, { off: 1, make: (b) => lamp(b) }); c.lamps(A + 14, B, 34, { off: 2.7, side: -1, make: (b) => lamp(b, 5.4) }); c.lamps(B + 10, L - 4, 28, { off: 1, make: (b) => lamp(b) }); for (let s = 20; s < A; s += 14.8) c.glow(s, out(s, 1, 7), 3, 0xffc878, 1.5, 7);
-  for (let s = 16; s < 130; s += 17) trees.push([flat(s, out(s, 1, 13.4), -0.1, r() * 6), r.range(8, 10), 0xe0c890]); for (let s = 612; s < L - 10; s += 20) trees.push([flat(s, out(s, 1, 6.6), -0.1, r() * 6), r.range(8, 10), 0xe0c890]); planes(c, trees); whole(c, 'glow'); fold(c, { metal: 'gloss' }); if (Q.level) whole(c, 'gloss'); else { thrift(c); whole(c, 'plain'); }
+  for (let s = 16; s < 130; s += 17) trees.push([flat(s, out(s, 1, 13.4), -0.1, r() * 6), r.range(8, 10), 0xe0c890]); for (let s = 612; s < L - 10; s += 20) trees.push([flat(s, out(s, 1, 6.6), -0.1, r() * 6), r.range(8, 10), 0xe0c890]); planes(c, trees); fold(c, { metal: 'gloss' }); if (Q.level) whole(c, 'gloss');
 }

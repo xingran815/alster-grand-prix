@@ -1,11 +1,11 @@
 // Autumn and distance: trees in gold and rust, the glass towers of the business quarter behind the hills.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { Batch } from '../../gfx.js';
-import { parts, scatter, thin } from '../../kit.js';
+import { scatter, thin } from '../../kit.js';
 import { crown } from '../../props.js';
 import { TAU, rng } from '../../util.js';
 import { piece } from './far.js';
-import { stick } from './kit.js';
+import { parts, stick } from './kit.js';
 
 const V = new THREE.Vector3(), H = 10, LEAVES = [[0xd87a24, 0xe89a30, 0xc05820, 0xe0b040], [0xe8b438, 0xd89428, 0xf0c850, 0xb8802a]];
 const tree = (b, k) => { const r = rng(31 + k); b.cyl('plain', 0, -0.4, 0, 0.3, 0.2, 4.6, 0x5a4a3a, 8); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + r(), q = r.range(1.4, 2.2); stick(b, 'plain', [0, 3.2 + i * 0.25, 0], [Math.cos(a) * q, r.range(5.6, 7), Math.sin(a) * q], 0.12, 0x5a4a3a, 0.05, 5); } crown(b, H, r, 0.68, 0.32, LEAVES[k], 130); };

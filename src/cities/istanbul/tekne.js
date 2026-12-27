@@ -59,9 +59,10 @@ const fish = (b, x, y, z, l, ry, roll, far, paint = 'gloss') => b.geom(paint, BO
 export const shoal = (c, list) => scatter(c, [[BONITO[0], M.gloss]], list.map((m) => [m, 0xffffff]), false, 16, [[BONITO[1], M.gloss]]);
 const SPRAT = new THREE.OctahedronGeometry(1).scale(0.5, 0.1, 0.12);
 const ICE = (() => { const g = new THREE.PlaneGeometry(1, 1, 7, 5).rotateX(-PI / 2).toNonIndexed(), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, 0.05 * H(Math.round(p.getX(i) * 70) * 3.1 + Math.round(p.getZ(i) * 50) * 7.7)); g.computeVertexNormals(); return g; })();
-/** Crate of 0.8 x 0.5 m full of bonito on ice; empty: one that stands below others, where nobody looks in */
-export function crate(b, far, empty) {
-  b.box('plain', 0, 0, 0, 0.8, 0.05, 0.5, 0xffffff); for (const s of [-1, 1]) { b.box('plain', s * 0.385, 0, 0, 0.03, 0.26, 0.5, 0xffffff); b.box('plain', 0, 0, s * 0.235, 0.8, 0.26, 0.03, 0xffffff, 0, 0.92); if (!far) b.box('plain', s * 0.403, 0.15, 0, 0.01, 0.05, 0.16, 0x202428); } if (empty) return; b.geom('plain', ICE, b.local(0, 0.17, 0, 0, 0, 0, 0.76, 1, 0.44), 0xe8f4fa);
+/** Crate of 0.8 x 0.5 m full of bonito on ice; far: closed, with ice and fish on its lid; shut: one that stands below others, where nobody looks in */
+export function crate(b, far, shut, col = 0xffffff) {
+  if (far) { b.box('plain', 0, 0, 0, 0.8, 0.26, 0.496, col).box('plain', 0, 0, 0, 0.796, 0.26, 0.5, col, 0, 0.92); if (shut) return; b.box('plain', 0, 0.2, 0, 0.74, 0.065, 0.44, 0xe8f4fa); }
+  else {   b.box('plain', 0, 0, 0, 0.8, 0.05, 0.5, 0xffffff); for (const s of [-1, 1]) { b.box('plain', s * 0.385, 0, 0, 0.03, 0.26, 0.5, 0xffffff); b.box('plain', 0, 0, s * 0.235, 0.8, 0.26, 0.03, 0xffffff, 0, 0.92); b.box('plain', s * 0.403, 0.15, 0, 0.01, 0.05, 0.16, 0x202428); } b.geom('plain', ICE, b.local(0, 0.17, 0, 0, 0, 0, 0.76, 1, 0.44), 0xe8f4fa); }
   for (let i = 0; i < (far ? 3 : 6); i++) fish(b, (H(i) - 0.5) * 0.1, 0.235 + (i % 2) * 0.03, -0.16 + i * (far ? 0.15 : 0.062), 0.68, i % 3 === 1 ? PI : 0.12 * (H(i + 4) - 0.5), 0.8, far, 'plain');
 }
 /** The fishmonger: trays of red paint in steps, fish laid out like fans on ice, lemons and rocket between them, naked bulbs under a striped roof. The front is +z. The fish go on the list for shoal(). */

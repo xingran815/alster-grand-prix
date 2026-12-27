@@ -4,7 +4,7 @@ import { F } from '../../track.js';
 import { Q } from '../../gfx.js';
 import { SUM, gulls, parasol } from '../../kit.js';
 import { clamp, lerp, smooth } from '../../util.js';
-import { shore, whole } from './far.js';
+import { shore, whole, within } from './far.js';
 import { bench, frame, lamp, milky, quay, rise, sea, walkers } from './land.js';
 import { nearest } from './nearest.js';
 import { planes } from './planes.js';
@@ -17,7 +17,7 @@ import { angler, inland, quays } from './halic.js';
 import { skiff } from './tekne.js';
 import { corn, ices } from './stalls.js';
 import { EARTH, GALATA, PARK, TOWN, across, cut, front, marketBend, town, townHill, world } from './karakoy.js';
-import { fold, ground, thrift } from './yer.js';
+import { fold, ground } from './yer.js';
 import { horizon, oldTown, traffic } from './bogaz.js';
 
 const { BRIDGE } = F, PI = Math.PI, SEA = -2.2;
@@ -40,7 +40,7 @@ export function build(c) {
   const r = c.r, L = c.len, Fr = frame(c), { F0, loc } = Fr, G = c.T.gaps.find((g) => g.s0 > c.s0 && g.s0 < c.s0 + L), lip = G.s0 - c.s0, land = G.s1 - c.s0, Q0 = land + 72, P = new THREE.Vector3(), crowd = { coats: SHOW, y: 0.16, summer: true }, spots = (a, b, d) => Array.from({ length: Math.ceil((b - a) / d) + 1 }, (_, i) => Math.min(b, a + i * d));
 
   // ---- Water ---------------------------------------------------------------------------------
-  const far = c.g.add(new THREE.Group()).children.at(-1), aside = (fn, g = far) => { const n = c.g.children.length; fn(); for (const o of c.g.children.slice(n)) g.add(o); }; far.name = 'far'; // what is only for the great view and has no business in July
+  const far = c.g.add(new THREE.Group()).children.at(-1), aside = (fn, g = far) => within(c, g, fn); far.name = 'far'; // what is only for the great view and has no business in July
   milky(sea(c, Fr, SEA, [[-2600, 0], ...marketBend(c, Fr, 0, L), ...cut(Fr, 0, [[1212, 1154, () => 2], [1154, 1268, (s) => -(c.hw(s) + EDGE)], [1268, 1212, () => 2]]), [2000, 0], [2000, 2600], [-2600, 2600]], 0x2a98a0, {}), [0.012, 0.10, 0.19], [0.02, 0.20, 0.30], [[0.02, 0.17, 0.24], [0.07, 0.36, 0.40], F0]); c.waterMesh = c.mirrorY = null;
 
   // ---- Asia: the promenade, and a hill that carries the road up to the ramp ----------------------
@@ -99,5 +99,5 @@ export function build(c) {
   const cl = []; for (let s = UP + 6; s < lip - 3; s += 9) for (const e of [-1, 1]) cl.push({ m: flat(s, e * (c.hw(s) + 0.45)), len: 4.6, w: 2.5 }); for (let s = 130; s < UP; s += 24) cl.push({ m: flat(s, c.hw(s) + 5.4), len: 8, w: 3.6 }); for (let s = land + 122; s < L; s += 26) cl.push({ m: flat(s, -(c.hw(s) + 5)), len: 8, w: 3.6 }); { const [X, f] = loc(330, 64); cl.push({ m: Fr.at(X, f, high(X, f) - 0.5), len: 34, w: 15 }); }
   for (const s of [30, 62, 94, 168, 214, 1180, 1222, 1264, 1306]) { const w = c.hw(s) + 1.4, y = 8; for (const e of [-1, 1]) c.at(s, e * w, 0).cyl('plain', 0, 0, 0, 0.11, 0.07, y + 0.3, 0xe8ecee, 8); const b = c.at(s, 0, 0); for (let i = 0; i < 8; i++) { const h = (k) => y - 0.9 * (1 - (k / 4 - 1) ** 2); stick(b, 'plain', [(i / 4 - 1) * w, h(i), 0], [((i + 1) / 4 - 1) * w, h(i + 1), 0], 0.02, 0xf0f0f0, 0.02, 3); if (i < 7) cl.push({ m: flat(s, ((i + 1) / 4 - 1) * w - 0.75, h(i + 1) - 0.02), w: 1.5 }); } } cloths(c, cl);
   c.lamps(22, 100, 30, { off: 1, make: (b) => lamp(b) }); c.lamps(land + 134, L - 4, 32, { off: 1, make: (b) => lamp(b) }); arrows(c, 296, 400, 1); arrows(c, land + 186, land + 262, 1);
-  gulls(c, 12, 40, -50, 14); if (Q.level) gulls(c, 14, land + 60, -40, 14); c.star(230, -60, 6, 70); c.star(330, 40, 6, 60); c.star(lip, 0, 10, 40); fold(c, { metal: 'gloss' }); if (Q.level) whole(c, 'gloss'); else { thrift(c); whole(c, 'plain'); }
+  gulls(c, 12, 40, -50, 14); if (Q.level) gulls(c, 14, land + 60, -40, 14); c.star(230, -60, 6, 70); c.star(330, 40, 6, 60); c.star(lip, 0, 10, 40); fold(c, { metal: 'gloss' }); if (Q.level) whole(c, 'gloss');
 }

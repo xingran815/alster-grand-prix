@@ -5,7 +5,7 @@ import { Q } from '../../gfx.js';
 import { gulls, parasol, stroll } from '../../kit.js';
 import { TAU, rng } from '../../util.js';
 import { GOODS, SIGNS } from './houses.js';
-import { shore, whole } from './far.js';
+import { shore } from './far.js';
 import { WALL, SPRING, BAY, bays, courses, cupola, many, ribs, shafts, vault } from './bazaar.js';
 import { WARES, load, roaster, sheet } from './tahtakale.js';
 import { table } from './kule.js';
@@ -55,7 +55,7 @@ export function build(c) {
     for (let i = 0; i < 10; i++) { const s = 5 + (i >> 1) * 7.4, d = i % 2 ? 9.2 : 5.4, m = at(s + (i % 2) * 2.6, out(s, -1, d), -0.05, i); if (i % 3 < 2) parasol(c.b.at(m), 0, 0, [0xc8402a, 0x2f7f8c][i % 3]); table(c.b.at(m), r); for (let k = 0; k < 3; k++) if (r() < 0.8) { const g = k * 2.1 + r() * 0.4; man(m.clone().multiply(new THREE.Matrix4().makeRotationY(g + PI).setPosition(Math.sin(g) * 0.78, -0.02, Math.cos(g) * 0.78)), { calm: 'sit', loud: 'sit', low: true }); } }
     { const b = c.b.at(wall(43, -1, 5, -0.05)); I.cart(b, 0); sign.put('FIRIN', b.local(0, 0.72, 0.52), 1.7, 0.36); man(wall(43, -1, 6, -0.05), { kind: 'talk' }, 0xf0ece4); for (const s of [12, 34, 56]) I.fishBoat(c.at(s, out(s, -1, 24.6), SEA + 0.1, r.range(-0.06, 0.06))); }
     c.people(0, A - 14, 1, 1.4, 12, 1.0, { coats: COATS, hats: HATS, amp: 0.1, turn: 0.5, y: -0.05, mix: ['bag', 'talk', 'idle', 'bag'] }); c.people(0, A - 8, -1, 1.4, 9, 0.6, { coats: COATS, hats: HATS, amp: 0.1, turn: 0.5, y: -0.05, mix: ['bag', 'talk', 'idle'] }); for (const sd of [-1, 1]) stroll(c, 4, A - 8, sd, 2, 0.12, { w: 5, y: -0.05, coats: COATS, hats: HATS });
-    fold(c, { metal: 'gloss' }); whole(c, 'glow');
+    fold(c, { metal: 'gloss' });
   });
 
   // From February one only sees the light in the gate; what lies round the corner waits until the corner is near

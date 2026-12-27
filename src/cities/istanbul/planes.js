@@ -2,9 +2,10 @@
 // avenues and on the squares by the water in several stretches.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { buffers } from '../../gfx.js';
-import { parts, scatter, thin } from '../../kit.js';
+import { scatter, thin } from '../../kit.js';
 import { crown } from '../../props.js';
 import { rng, lerp, clamp, TAU } from '../../util.js';
+import { parts } from './kit.js';
 
 const BARK = [0x7a6c50, 0x8f8462, 0xa09670, 0xb6ab84, 0xcac09a, 0xddd4b4].map((c) => new THREE.Color(c)), V = new THREE.Vector3(), H = 16;
 // Tube through points [x, y, z, radius] with bark that peels: every corner takes the tone of the patch it lies in, so that the edges run into each other
