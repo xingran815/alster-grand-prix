@@ -1,6 +1,6 @@
 // July: the night of the 13th. Over the Pont d'Iéna, up into the air, through the Eiffel Tower and out onto the Champ-de-Mars.
 import * as THREE from '../../../vendor/three.module.min.js';
-import { drones, heart, round, arena, balloon, dancers, dove, shells, fans, sparkle, jets, carpet } from './sky.js';
+import { drones, heart, round, arena, balloon, dancers, dove, shells, fans, show, jets, carpet } from './sky.js';
 import { seine, tricolours, bunting, candelabra, watchers, boat, tree } from './kit.js';
 import { PARIS } from './houses.js';
 
@@ -41,7 +41,7 @@ export default {
     for (let s = TOWER + 84; s < L - 10; s += 22) { const w = c.hw(s) + 1.5, b = c.at(s, 0, 0); for (const q of [-w, w]) { b.cyl('metal', q, 0, 0, 0.09, 0.07, 7.6, 0x2a3a34, 8); b.ball('metal', q, 7.7, 0, 0.16, 0xc8a048); } bunting(b, -w, w, 7.5, 0.9); c.glow(s, 0, 6, 0xffcf90, 1.1, 8); for (const e of [-1, 1]) candelabra(c, s + 11, e * (w + 5.5), 0.15, { h: 5 }); }
     tricolours(c, Array.from({ length: 34 }, (_, i) => ({ s: TOWER + 90 + (i >> 1) * 21 + r() * 6, x: (i % 2 ? 1 : -1) * (12 + r() * 7) })).filter((q) => q.s < L - 8));
     // ---- The tower and the sky
-    c.land('eiffel', at, K); for (const e of [-1, 1]) for (const d of [-43, 43]) for (const k of [-10, 10]) c.glow(TOWER + d + k, e * 43 - k, 6, 0xffa040, 3, 15); c.glow(TOWER, 0, 20, 0xffa850, 2.4, 34); sparkle(c, at, K, 4); carpet(c, TOWER); c.landmarks = c.landmarks.slice(-1); c.anims.push((t, dt, s) => { c.mirrorOff = s < 60 || s > LIP - 20; if (!c.dim) { c.dim = c.g.children.filter((o) => /^(leaf|metal|walk)$/.test(o.name)); c.unmirrored.push(...c.dim); } }); fans(c, at, K, (s) => s > 40);
+    c.land('eiffel', at, K); for (const e of [-1, 1]) for (const d of [-43, 43]) for (const k of [-10, 10]) c.glow(TOWER + d + k, e * 43 - k, 6, 0x30c8c0, 3, 15); c.glow(TOWER, 0, 20, 0x50b0d8, 2, 34); show(c, at, K, 4); carpet(c, TOWER); c.landmarks = c.landmarks.slice(-1); c.anims.push((t, dt, s) => { c.mirrorOff = s < 60 || s > LIP - 20; if (!c.dim) { c.dim = c.g.children.filter((o) => /^(leaf|metal|walk)$/.test(o.name)); c.unmirrored.push(...c.dim); } }); fans(c, at, K, (s) => s > 40);
     const up = (s, x, y, ry = 0) => c.mat(s, x, y, ry, true).clone();
     drones(c, up(TOWER, 0, 0), [heart(74, 158), round(92, 96, 12, 66), arena(74, 176, 74)], [112, 258], { spin: 0.3, size: 3.4, from: 4 });
     drones(c, c.mat(F + 290, 0, 0, 0, true).clone(), [balloon(58, 150), dancers(200, 134), dove(190, 118), heart(62, 112)], [TOWER + 60, TOWER + 190, F + 50], { from: LIP - 10, size: 3.4 });

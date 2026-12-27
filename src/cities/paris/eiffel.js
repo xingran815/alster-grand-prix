@@ -11,6 +11,9 @@ const along = (T) => (y) => { let i = 0; while (i + 2 < T.length && y > T[i + 1]
 /** Half the width of the tower at a height, and half the gap between its pillars. */
 export const outer = along([[0, 62.5], [57.6, 33.2], [115.7, 18.6], [140, 14.2], [165, 11], [196, 8.3], [230, 6.1], [276, 4.4]]), gap = along([[0, 37.5], [57.6, 18], [115.7, 8.4], [140, 4.9], [165, 2.4], [188, 0.4]]);
 export const TOP = 324;
+/** The night lighting is a design of our own, not the real golden one, which is protected: sea green at the feet, violet, coral at the top, and a pale ribbon that winds its way up. */
+export const HUE = 'vec3 hue(float h){ float u=clamp(h/280.,0.,1.); return u<.42?mix(vec3(0.,.52,.50),vec3(.24,.07,1.),smoothstep(0.,.42,u)):mix(vec3(.24,.07,1.),vec3(1.,.10,.20),smoothstep(.42,.95,u)); }';
+const tint = (y) => y < 40 ? 0x28c8c0 : y < 80 ? 0x4c8cf0 : y < 135 ? 0x8a64ff : y < 200 ? 0xd05ad0 : 0xff6a78;
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, mid = (a, b, t = 0.5) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 // Flat strip from a to b, w wide, facing n. kind: see above; the shader learns the width from the alpha of the colour, in twentieths of a metre.
@@ -56,7 +59,7 @@ function gallery(g, y, R, o) { // floor, frieze, arcade and railing, seen from b
     quad(g, [[v, y - o.h, v], [-v, y - o.h, v], [-v, y + 1.2, v], [v, y + 1.2, v]], [[0, 0], [2 * v, 0], [2 * v, 1], [0, 1]], FRIEZE, IRON, 80);
     const q = o.house; quad(g, [[-q, y, q], [q, y, q], [q * 0.96, y + o.a + 1.8, q * 0.96], [-q * 0.96, y + o.a + 1.8, q * 0.96]], [[0, 0], [2 * q, 0], [2 * q, 1], [0, 1]], LAMP, 0xffc070, 70); quad(g, [[-R - 0.3, y + o.a, R + 0.4], [R + 0.3, y + o.a, R + 0.4], [q * 0.9, y + o.a + 2, q * 0.9], [-q * 0.9, y + o.a + 2, q * 0.9]], null, SOLID, 0x7a6448);
     if (!L) for (let x = -R; x <= R + 0.1; x += 3.2) { g.mat(SOLID, 0xd0a878, 0, 20); g.poly([[x - 0.16, y - o.h, R - 0.5], [x + 0.16, y - o.h, R - 0.5], [x + 0.16, y - 0.2, R + 0.95], [x - 0.16, y - 0.2, R + 0.95]]); g.poly([[x + 0.16, y - o.h, R - 0.5], [x + 0.16, y - o.h, R - 0.9], [x + 0.16, y - 0.2, R], [x + 0.16, y - 0.2, R + 0.95]]); g.poly([[x - 0.16, y - o.h, R - 0.9], [x - 0.16, y - o.h, R - 0.5], [x - 0.16, y - 0.2, R + 0.95], [x - 0.16, y - 0.2, R]]); }
-    for (let x = -R + 2; x < R; x += L ? 8 : 4) g.light(x, y - o.h + 0.6, R - 0.2, 1.6, 0xffb050, 0.55);
+    for (let x = -R + 2; x < R; x += L ? 8 : 4) g.light(x, y - o.h + 0.6, R - 0.2, 1.6, 0xffd8c0, 0.55);
   });
 }
 // The lace arch between two pillars; it leans with them. The iron above it hangs in fine rods.
@@ -67,7 +70,7 @@ function lace(g) {
       for (const d of L > 1 ? [0] : [0, 1.7]) quad(g, [P(R, a, d), P(R, b, d), P(R + W, b, d), P(R + W, a, d)], [[a * R, 0], [b * R, 0], [b * R, 1], [a * R, 1]], RINGS, IRON, 82);
       girder(g, P(R, a, 0.8), P(R, b, 0.8), nn, 0.7, 2.2, SOLID, 0xd8b080); girder(g, P(R + W, a, 0.8), P(R + W, b, 0.8), nn, 0.6, 2.1, SOLID, IRON);
       const t0 = P(R + W, a), t1 = P(R + W, b); if (t0[1] < 45 && t1[1] < 45 && t0[1] > 19 && t1[1] > 19) quad(g, [t0, t1, [t1[0], 45.6, outer(45.6) + 0.4], [t0[0], 45.6, outer(45.6) + 0.4]], [[t0[0], t0[1]], [t1[0], t1[1]], [t1[0], 45.6], [t0[0], 45.6]], MESH, IRON, 44);
-      if (!L && i % 2) g.light(...P(R - 0.5, a, 0.8), 1.1, 0xffb050, 0.5); }
+      if (!L && i % 2) g.light(...P(R - 0.5, a, 0.8), 1.1, 0x9ff0e8, 0.5); }
     const y0 = 45.6, y1 = 51.6, m = 8, X = gap(48) + 1; for (const back of L > 1 ? [0] : [0, 2]) { const z0 = outer(y0) + 0.3 - back, z1 = outer(y1) + 0.3 - back, k = (i) => lerp(-X, X, i / m); for (let i = 0; i < m; i++) panel(g, [k(i), y0, z0], [k(i + 1), y0, z0], [k(i), y1, z1], [k(i + 1), y1, z1], [0, 0.3, 1], 0.7, { fine: !L && !back }); for (let i = 0; i <= m; i++) girder(g, [k(i), y0, z0], [k(i), y1, z1], [0, 0, 1], 0.55, 0.5, SOLID); girder(g, [-X, y0, z0], [X, y0, z0], [0, 0, 1], 1, 0.8, SOLID, 0xd0a878); }
     const v0 = 106, v1 = 111.4, Y = gap(108) + 0.6; for (let i = 0; i < 4; i++) { const k = (j) => lerp(-Y, Y, j / 4); panel(g, [k(i), v0, outer(v0)], [k(i + 1), v0, outer(v0)], [k(i), v1, outer(v1)], [k(i + 1), v1, outer(v1)], [0, 0.2, 1], 0.5, { fine: false }); } girder(g, [-Y, v0, outer(v0)], [Y, v0, outer(v0)], [0, 0, 1], 0.7, 0.6, SOLID);
   });
@@ -80,7 +83,7 @@ function spire(g) { // above the second floor the pillars grow together
   if (L < 2) for (const [x, z] of [[-1.6, -1.6], [1.6, -1.6], [1.6, 1.6], [-1.6, 1.6]]) girder(g, [x, 121, z], [x, 272, z], [Math.sign(x), 0, 0], 0.5, 0.5, SOLID, DARK); gallery(g, 197, 9.4, { h: 1.2, a: 1.6, void: 3, house: 5 });
   gallery(g, 274, 8.2, { h: 3.4, a: 2.8, void: 1, house: 6.4 }); g.mat(SOLID, IRON); g.lathe(0, 279, 0, [[6.6, 0], [6.6, 0.6], [5, 1], [4.6, 4.6], [5, 5], [3.4, 6.2], [2.7, 9.4], [2.9, 9.8], [2.2, 11.6], [0.8, 13], [0.7, 15]], L ? 8 : 16, L > 0); g.mat(LAMP, 0xffd890, 0, 90); g.lathe(0, 280.4, 0, [[4.75, 0], [4.7, 3]], 12); g.lathe(0, 285.6, 0, [[2.85, 0], [2.8, 2.6]], 12);
   g.mat(SOLID, 0xe8dcc8); g.lathe(0, 293, 0, [[0.9, 0], [0.8, 9], [0.5, 9.2], [0.45, 19], [0.22, 19.2], [0.12, 31]], 8); if (!L) for (let k = 0; k < 16; k++) { const a = k * 2.4, h = 294 + k * 1.1; g.mat(SOLID, 0xd8ccb8); g.bar([0, h, 0], [Math.cos(a) * 1.7, h, Math.sin(a) * 1.7], 0.12); }
-  g.light(0, 324.6, 0, 9, 0xff3020, 1.3, 0.3); g.light(0, 287, 0, 26, 0xfff0c8, 0.9);
+  g.light(0, 324.6, 0, 9, 0xff3020, 1.3, 0.3); g.light(0, 287, 0, 26, 0xffb0a8, 0.9);
 }
 
 LAND.eiffel = {
@@ -94,18 +97,18 @@ LAND.eiffel = {
     }
     lace(g); gallery(g, 57.6, 35.4, { h: 5.6, a: 3.6, void: 13, house: 27 }); gallery(g, 115.7, 20.4, { h: 4, a: 3, void: 4.5, house: 14 }); spire(g);
     // The projectors stand inside the iron, one ring above the other
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const y of [8, 20, 32, 44, 66, 80, 94, 106]) { const q = (outer(y) + gap(y)) / 2; g.light(sx * q, y, sz * q, 6.5, 0xffa040, 0.5); } for (let y = 126; y < 270; y += 9) g.light(0, y, 0, 5.5, 0xffa040, 0.5);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const y of [8, 20, 32, 44, 66, 80, 94, 106]) { const q = (outer(y) + gap(y)) / 2; g.light(sx * q, y, sz * q, 6.5, tint(y), 0.5); } for (let y = 126; y < 270; y += 9) g.light(0, y, 0, 5.5, tint(y), 0.5);
   },
 };
 
-// Iron: the gaps of the lattice, brown paint by day, by night the gold of the lamps that stand inside the tower and shine upwards.
+// Iron: the gaps of the lattice, brown paint by day, by night the colours of the lamps that stand inside the tower and shine upwards.
 LAND.eiffel.mat = (() => {
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.55, metalness: 0.25 }); m.alphaToCoverage = true;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uNight: U.night, uNoise: U.noise, uTime: U.time });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aM,aC; flat varying float vKi; flat varying vec4 vK; varying vec2 vU; varying vec3 vLP,vLN;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vKi=aM.x; vK=aC; vU=uv; vLP=position; vLN=normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      flat varying float vKi; flat varying vec4 vK; varying vec2 vU; varying vec3 vLP,vLN; uniform float uNight,uTime; uniform sampler2D uNoise;
+      flat varying float vKi; flat varying vec4 vK; varying vec2 vU; varying vec3 vLP,vLN; uniform float uNight,uTime; uniform sampler2D uNoise; ${HUE}
       // how much of a line of half width w at distance d covers the pixel of size p
       float ln(float d,float w,float p){ return clamp((w-abs(d))/p+.5,0.,1.); }
       float tri(float x){ return abs(fract(x)-.5); }`)
@@ -126,7 +129,7 @@ LAND.eiffel.mat = (() => {
       { vec3 N=normalize(vLN)*(gl_FrontFacing?1.:-1.), p=vLP; float h=p.y; vec2 ax=vec2(0.); if(h<118.){ float o=h<57.6?mix(62.5,33.2,h/57.6):mix(33.2,18.6,(h-57.6)/58.1), g=h<57.6?mix(37.5,18.,h/57.6):mix(18.,8.4,(h-57.6)/58.1); if(max(abs(p.x),abs(p.z))>g+.5&&min(abs(p.x),abs(p.z))>g-3.) ax=sign(p.xz)*(o+g)*.5; }
         vec2 in2=ax-p.xz; float dl=length(in2)+.01; float in1=dot(N.xz,in2/dl); float ring=h<52.?fract((h-4.)/11.75):h<112.?fract((h-60.)/13.):fract((h-121.)/9.); float up=exp(-ring*1.5);
         float dist=length(vViewPosition), k=.10+.66*max(in1,0.)+.34*max(-N.y,0.)+.07*(1.-abs(in1)); k*=.42+1.05*up; k*=mix(.86,1.75,smoothstep(120.,520.,dist)); k*=mix(1.18,.86,smoothstep(0.,200.,h))*mix(1.,1.35,smoothstep(255.,275.,h)); k*=.86+.28*gr;
-        vec3 gold=mix(vec3(1.,.43,.085),vec3(1.,.63,.23),clamp(k*1.1-.25,0.,1.)); if(ki==2) totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.66,.34)*uNight*(.5+.35*gr); else if(ki==3){ vec2 w=vec2(fract(q.x/1.9),fract(vU.y*2.)); float fr=step(.06,w.x)*step(.05,w.y); totalEmissiveRadiance+=base*uNight*(.35+1.1*fr)*(.6+.8*texture2D(uNoise,floor(vec2(q.x/1.9,vU.y*2.))*.13).r); } else totalEmissiveRadiance+=gold*(uNight*k*rel*1.12*(.45+.55*dot(base,vec3(.8,1.2,.9)))+glow*uNight*.9); }`);
+        float rib=pow(.5+.5*sin(h*.05-2.*atan(p.z,p.x)-uTime*.8),7.); vec3 lit=mix(hue(h)*1.1,vec3(.62,.84,1.),rib*.5)*(1.+rib*.9); if(ki==2) totalEmissiveRadiance+=diffuseColor.rgb*vec3(.16,.85,.80)*uNight*(.5+.35*gr); else if(ki==3){ vec2 w=vec2(fract(q.x/1.9),fract(vU.y*2.)); float fr=step(.06,w.x)*step(.05,w.y); totalEmissiveRadiance+=base*uNight*(.35+1.1*fr)*(.6+.8*texture2D(uNoise,floor(vec2(q.x/1.9,vU.y*2.))*.13).r); } else totalEmissiveRadiance+=lit*(uNight*k*rel*1.12*(.45+.55*dot(base,vec3(.8,1.2,.9)))+glow*uNight*.9); diffuseColor.rgb*=1.-.72*uNight; }`);
   }; m.customProgramCacheKey = () => 'eiffel'; return m;
 })();
 

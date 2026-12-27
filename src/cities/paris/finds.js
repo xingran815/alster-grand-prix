@@ -50,8 +50,8 @@ export const GAGS = {
     const u = q.t / q.life; this.pose(q.g, me.s + 8 + Math.max(0, u - 0.8) * 60, me.x * 0.6 + Math.sin(q.t * 1.7) * 1.6, 2.3 + Math.sin(q.t * 2.3) * 0.5); q.g.rotateY(Math.sin(q.t * 2.1) * 0.9 + (q.t < 1.2 ? (1.2 - q.t) * 9 : 0)); q.g.rotateZ(Math.sin(q.t * 1.7) * 0.25);
     if (Math.random() < 0.35) this.parts.add(V.copy(q.g.position).add(W.set((Math.random() - 0.5) * 2, (Math.random() - 0.5), 0)), W.set(0, 0.5, 0), 0.8, 0xffe080, 2, 0.3, 0.02, -1, 1);
   } },
-  sparkle: { build: () => new THREE.Group(), life: 7, run(q, me, dt) { // gold falls from the tower, and every now and then a big star flashes up in it
-    if ((q.n = (q.n || 0) + dt * 60) > 1) { const n = Math.floor(q.n); q.n -= n; const f = this.T.at(me.s, {}); for (let i = 0; i < n; i++) { const a = 4 + Math.random() * 40, x = (Math.random() - 0.5) * 26, b = Math.random() < 0.2; V.set(f.p[0] + f.t[0] * a + f.r[0] * x, f.p[1] + 2 + Math.random() * 13, f.p[2] + f.t[2] * a + f.r[2] * x); this.parts.add(V, W.set(0, -0.8, 0), b ? 0.5 : 1.8, [0xfff2c0, 0xffd060, 0xffffff][i % 3], 2, b ? 1.5 : 0.42, 0.04, -0.6, 0.6); } }
+  sparkle: { build: () => new THREE.Group(), life: 7, run(q, me, dt) { // coloured light falls from the tower, and every now and then a big star flashes up in it
+    if ((q.n = (q.n || 0) + dt * 60) > 1) { const n = Math.floor(q.n); q.n -= n; const f = this.T.at(me.s, {}); for (let i = 0; i < n; i++) { const a = 4 + Math.random() * 40, x = (Math.random() - 0.5) * 26, b = Math.random() < 0.2; V.set(f.p[0] + f.t[0] * a + f.r[0] * x, f.p[1] + 2 + Math.random() * 13, f.p[2] + f.t[2] * a + f.r[2] * x); this.parts.add(V, W.set(0, -0.8, 0), b ? 0.5 : 1.8, [0xbff6f0, 0xff8a90, 0xb09aff, 0xffffff][i % 4], 2, b ? 1.5 : 0.42, 0.04, -0.6, 0.6); } }
   } },
 };
 
@@ -60,14 +60,14 @@ export const FINDS = [
   { id: 'gargoyle', name: 'Stone with wings', hint: 'Somebody up on the cathedral likes good manners. Call out when you drive along the river.', text: 'Gargoyles have a job: their open mouths throw the rain far away from the walls below.', src: 'https://frenchmoments.eu/gargoyles-and-chimeras/' },
   { id: 'rat', name: 'The neighbour downstairs', hint: 'Even upside down under the ground, a greeting costs nothing.', text: 'Nearly 300 kilometres of old quarry tunnels run below the streets of Paris. This neighbour needs no map.', src: 'https://www.sortiraparis.com/en/what-to-visit-in-paris/history-heritage/articles/251018-under-paris-a-team-surveys-300-kilometres-of-tunnels-to-avert-collapses' },
   { id: 'melody', name: 'Play it yourself', hint: 'The road along the canal has eight keys. Play them all.', text: 'Every 21 June all of France makes music in the streets, for free. Anyone may join in. It began in 1982.', src: 'https://www.culture.gouv.fr/en/evenements-nationaux/fete-de-la-musique' },
-  { id: 'sparkle', name: 'Five minutes of gold', hint: 'Who races under the iron tower misses the best. Take your time.', text: 'After dark, 20,000 small lamps make the Eiffel Tower glitter for five minutes at the start of every hour.', src: 'https://www.toureiffel.paris/en/the-monument/lights' },
+  { id: 'sparkle', name: 'A little taller', hint: 'Who races under the iron tower misses the best. Take your time.', text: 'Iron grows in the warmth. On a hot day the Eiffel Tower stands a few millimetres taller.', src: 'https://www.toureiffel.paris/en/news/history-and-culture/why-does-eiffel-tower-change-size' },
   { id: 'catfish', name: 'Whiskers', hint: 'Fish are polite too. Greet them where they live.', text: 'In the 1970s only three kinds of fish were left in the Seine in Paris. Today there are about thirty.', src: 'https://www.paris.fr/pages/plongee-dans-la-biodiversite-de-la-seine-29148' },
   { id: 'mill', name: 'Fresh wind', hint: 'The old mill on the hill has fallen half asleep. Wake it up.', text: 'About thirty windmills once turned on the hill of Montmartre. Two are still there.', src: 'https://frenchmoments.eu/windmills-of-montmartre-paris/' },
   { id: 'ticket', name: 'The golden ticket', hint: 'Someone in the station still remembers cardboard. Say hello.', text: 'The first line of the Paris metro opened on 19 July 1900, at one in the afternoon.', src: 'https://www.ratp.fr/en/decouvrir/patrimoine/histoire-metro-parisien' },
   { id: 'everyone', name: 'Salut to all', hint: 'Seven rivals, one word.', text: 'Salut means hello, and it means goodbye. In a race both can happen within a second.' },
 ];
 
-export const MOMENTS = { gargoyle: [8, 1.2, 'The cathedral sends its regards'], rat: [7, 0.9, 'The neighbour downstairs'], melody: [6, 0.4, 'The canal plays along'], sparkle: [7, 1.4, 'Gold over the tower'], catfish: [8, 1.6, 'Whiskers in the river'], mill: [6, 1.6, 'The miller sent the cat'], ticket: [8, 1.4, 'Valid for one more ride'], dive: [4, 1.6, 'Under water in the Seine'] };
+export const MOMENTS = { gargoyle: [8, 1.2, 'The cathedral sends its regards'], rat: [7, 0.9, 'The neighbour downstairs'], melody: [6, 0.4, 'The canal plays along'], sparkle: [7, 1.4, 'The tower in new colours'], catfish: [8, 1.6, 'Whiskers in the river'], mill: [6, 1.6, 'The miller sent the cat'], ticket: [8, 1.4, 'Valid for one more ride'], dive: [4, 1.6, 'Under water in the Seine'] };
 
 export const BOARD = {
   s: 34, head: ['Départs', 'Montmartre'], late: ['Motif : le pilote', 'finit son café'],
