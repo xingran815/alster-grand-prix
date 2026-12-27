@@ -1,6 +1,46 @@
-// Placeholder until the stretch is built.
+// March: cherry blossom in the gardens below the Eiffel Tower, then the great spring fair, where the road becomes a roller coaster.
+import * as THREE from '../../../vendor/three.module.min.js';
+import { wheel } from '../../props.js';
+import { carousel, amble } from '../../kit.js';
+import { watchers, candelabra } from './kit.js';
+import { row, BIG, near } from './p1-kit.js';
+import { CANDY, PINK, YOUNG, bloom, chairs, pirate, drop, coaster, balloons, booth, loopTrack, gate, petals } from './p1-fair.js';
+import './eiffel.js';
+
+const ENV = { top: 0x4a92da, mid: 0xaed6f4, hor: 0xfbeef0, fog: 0xe6eef6, dens: 0.0011, sun: [46, 40], sunC: 0xfff2dc, sunI: 3.7, hemi: 1.0, hs: 0xc4dcff, hg: 0xd8ccc0, exp: 0.93, cloud: 0.42, snow: 0, wind: 0.15, win: 0.25, bloom: 0.5 };
+const FAIR = 330, R = 17, SHIFT = 22, LIGHT = [0x5a86c0, 0xe0b8a0, 0xf0dcb0, 0xc85a4a, 0x6a9a7a, 0xf4f0e6, 0xd88aa8, 0x3a4a6a, 0xe8a03a, 0x8ab0d0];
+const src = 'https://www.paris.fr/pages/a-la-foire-du-trone-de-paris-des-frissons-garantis-en-video-34266';
+
 export default {
-  month: { id: 'mar', cal: [2], cards: [] }, env: { top: 0x2f79cf, mid: 0x8fc0ec, hor: 0xe4eef6, fog: 0xd3e3f2, dens: 0.0017, sun: [55, 38], sunC: 0xfff0d6, sunI: 3.5, hemi: 0.95, hs: 0xb8d6ff, hg: 0xc8c0b0, exp: 0.92, cloud: 0.3, win: 0.3, bloom: 0.45 }, road: { snow: 0 },
-  lay({ T, boxes, star, mark, here }) { T.road(1000, 0, 0, { w: 8.5 }); boxes(200); star(300);  },
-  build(c) { c.both('plain', 0, c.len, [[-0.3, -0.02], [60, 0.1]], 0xb8ac98); },
+  month: { id: 'mar', cal: [2], cards: [
+    { at: 0, date: '24 March', title: 'Cherry blossom ahead of time', text: 'The cherry trees of the Trocadéro, across the river from the Eiffel Tower, came into bloom about ten days early.', src: 'https://www.sortiraparis.com/en/what-to-visit-in-paris/walks/articles/342961-the-cherry-trees-of-the-trocadero-are-blooming-early-this-spring-of-2026' },
+    { at: FAIR - 10, date: '27 March', title: 'The great spring fair', text: 'The Foire du Trône opened with some 250 rides and stands, from old carousels to steep coasters.', src }] },
+  env: ENV, road: { snow: 0, wet: 0.05, tint: 0xf4e8dc },
+  lay({ T, coins, boxes, pad, star, sight, mark, here, toys }) {
+    T.road(130, 0, 0, { w: 8.5 }); T.road(100, 32, 0); T.road(100, -32, 0); T.road(120, 0, 0, { w: 7.6 }); mark('loopA', here()); T.loop(R, SHIFT, 1); mark('loopB', here()); const b = here(); T.road(90, 0, 0, { w: 8.2 }); T.road(110, -26, 0); T.road(120, 26, 0); T.road(1000 - here(), 0, 0, { w: 8.5 });
+    coins(60, -3, 3); boxes(150); sight(40, 200, -1); coins(236, 3, -3); toys('ball', 312, [-4, 0, 4]); boxes(352); pad(416, 0, 6); coins(456, 0, 0, 10, 9); star(b - 52, 0); pad(b + 20, 0, 5); boxes(b + 70); sight(b + 30, b + 170, 1); coins(b + 130, -3, 3, 7, 7); boxes(b + 300); pad(b + 350, 2);
+  },
+  build(c) {
+    const r = c.r, L = c.len, A = c.mark('loopA'), B = c.mark('loopB'), frame = (s, x, y, z, ry = 0) => c.mat(s, 0, 0, 0).clone().multiply(new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z)); near(c, 330);
+    // ---- The gardens: lawns under cherry trees, pink with petals, the tower behind them
+    c.kerb(0, FAIR + 4, 0, 5.4); c.both('lawn', 0, FAIR + 8, [[5.3, 0.14], [9, 0.24], [26, 0.3], [300, 0.5]], 0xa4cc68, { clamp: true, step: 3 }); for (let i = 0; i < 520; i++) { const s = r.range(0, FAIR), x = (r() < 0.5 ? -1 : 1) * (c.hw(s) + 0.4 + r() * r() * 14); c.at(s, x, x * x > (c.hw(s) + 5.3) ** 2 ? 0.27 : 0.16, r() * 6).cyl('plain', 0, 0, 0, r.range(0.25, 0.8), 0.2, 0.012, r.pick(PINK), 6); }
+    for (const e of [-1, 1]) { for (let s = 6; s < FAIR - 14; s += 12.5) { c.at(s + r.range(-1, 1), e * (c.hw(s) + 7.6 + r()), 0.2); bloom(c.b, r.range(7, 9), r, 210); } for (let i = 0; i < 26; i++) { const s = r.range(0, FAIR - 6), x = e * (c.hw(s) + r.range(18, 54)); c.at(s, x, 0.3); bloom(c.b, r.range(7, 11), r, 130, r() < 0.6 ? PINK : YOUNG); } for (let s = 12; s < FAIR - 10; s += 25) candelabra(c, s, e * (c.hw(s) + 4.4), 0.14, { h: 4.6 }); watchers(c, 6, FAIR - 6, e, 1.3, 3, 170, 260, { summer: false, coats: LIGHT, phones: 0.3 }); amble(c, 6, FAIR - 4, e, 2.6, 30, 0.16); }
+    for (let i = 0; i < 64; i++) { const s = r.range(4, FAIR - 10), e = r() < 0.5 ? -1 : 1, x = e * (c.hw(s) + r.range(10, 30)), b = c.at(s, x, 0.27, r() * 6); b.box('plain', 0, 0, 0, 2.2, 0.03, 1.8, r.pick([0xe8322e, 0x5a8ac8, 0xf8e8c8, 0x58a878, 0xf0b040])); b.box('plain', 0.6, 0.03, 0.4, 0.5, 0.3, 0.34, 0xa87440); const m = b.m.clone(); for (let k = 0; k < 2 + (i % 2); k++) c.crowd.add(m.clone().multiply(new THREE.Matrix4().makeRotationY(r() * 6).setPosition(-1.5 + k * 1.4, 0, 1.2 - (k % 2) * 2.3)), r.pick(LIGHT), r.pick(CANDY), r() < 0.5 ? 0.9 : 0.1, -1, { kind: r.pick(['talk', 'idle', 'mug']) }); }
+    petals(c, 0, FAIR - 4, 1500, PINK, { w: 11 }); { const g = c.land('eiffel', frame(129, -98, 0, -232, 0.5), 0.86); c.anims.push((t, dt, s) => { g.visible = s < FAIR + 40; }); } c.star(230, -30, 6, 40); { const b = c.b; for (let i = 0; i < 40; i++) { const a = r() * 6.28, q = r.range(66, 120), m = frame(129, -98 + Math.cos(a) * q, 0.3, -232 + Math.sin(a) * q); b.at(m); if (m.elements[12]) bloom(b, r.range(8, 12), r, 90, r() < 0.4 ? PINK : YOUNG); } }
+    // ---- The fair: broad ground, booths on both sides, rides behind them
+    for (const [a, b] of [[FAIR, A], [B, L]]) { c.both('walk', a, b, [[-0.1, 0.01], [0.2, 0.06], [30, 0.08], [70, 0.1]], 0xf4dcc0, { step: 3 }); c.both('lawn', a, b, [[69, 0.1], [300, 0.5]], 0x9cc460, { step: 6 }); } c.b.at(frame(A, 11, 0, -R)); c.b.box('walk', 0, -0.96, 0, 170, 1, 2 * R + 0.4, 0xf4dcc0); for (const e of [-1, 1]) c.b.box('lawn', e * 190, -0.9, 0, 210, 1, 2 * R + 0.4, 0x9cc460);
+    for (let i = 0; i < 10; i++) { const e = i % 2, b = c.b.at(frame(A, e ? 64 : -38, 0.05, 10 - i * 5, e ? -Math.PI / 2 : Math.PI / 2)); booth(b, i, r, 7); } for (const [x, z] of [[-30, 12], [-28, -44], [54, 14], [58, -48]]) { c.b.at(frame(A, x, 0.05, z)); bloom(c.b, 10, r, 170, YOUNG, 0x6a5a48); balloons(c.b.at(frame(A, x + 5, 0.05, z)), 0, 1, 0, 26, 1.6); }
+    for (let i = 0; i < 150; i++) { const e = i % 2, x = e ? 46 + r() * 16 : -(14 + r() * 16); c.crowd.add(frame(A, x, 0.06, -r() * 34, e ? -Math.PI / 2 + r.range(-0.6, 0.6) : Math.PI / 2 + r.range(-0.6, 0.6)), r.pick(LIGHT), r.pick(CANDY), 1.2); }
+    gate(c, FAIR + 6); c.fence(FAIR + 12, A - 30); c.fence(B + 30, L - 4);
+    loopTrack(c, A, B, R, SHIFT); const off = (s) => (s > A - 26 && s < B + 14); let n = 0; for (const e of [-1, 1]) for (let s = FAIR + 18; s < L - 6; s += 8.4) { if (off(s)) continue; const x = e * (c.hw(s) + 11.5); n++; if (n % 6 === 5) { const b = c.at(s, x, 0.08); balloons(b, 0, 0.9, 0, 22, 1.25); c.crowd.add(c.mat(s, x, 0.08, -e * Math.PI / 2).clone(), r.pick(CANDY), 0xf4f0e8, 0.1); continue; } booth(c.at(s, x, 0.08, -e * Math.PI / 2), n, r, 6.4); c.glow(s, x - e * 2, 2, 0xffd8a0, 0.5, 5); }
+    for (const e of [-1, 1]) for (const [a, b] of [[FAIR + 14, A - 28], [B + 16, L]]) { const k = (b - a) / 100; watchers(c, a, b, e, 1.3, 3.2, 64 * k, a + 160, { hats: CANDY, phones: 0.2 }); watchers(c, a, b, e, 1.3, 3.2, 56 * k, a + 160, { summer: false, coats: LIGHT, hats: CANDY, phones: 0.2 }); amble(c, a, b, e, 5.4, 40 * k, 0.1); amble(c, a, b, e, 7, 26 * k, 0.1); watchers(c, a, b, e, 15, 26, 46 * k, a + 100, { summer: false, coats: LIGHT, hats: CANDY, even: true, phones: 0.1 }); for (let s = a; s < b; s += 14) { const q = c.at(s, e * (c.hw(s) + 4.8 + r() * 2), 0.1); balloons(q, 0.3, 1.3, 0, 3, 0.9); } }
+    chairs(c, 392, 32, 0.08, 16); carousel(c, 366, -26); carousel(c, 940, 30); pirate(c, B + 70, -27, 0.9, 0.08); drop(c, B + 250, 32, 48); chairs(c, B + 330, -31, 0.08, 14);
+    { const g = new THREE.Group(); g.applyMatrix4(frame(B, 40, 31.5, -176, -0.25)); c.g.add(g); const f = wheel(g, 27); g.traverse((o) => { o.castShadow = o.castShadow && !o.isInstancedMesh; o.userData.cell = false; }); c.anims.push((t, dt, s) => { g.visible = s > FAIR - 60; if (g.visible) f(t); }); c.stars.push({ s: B + 180, p: g.position.clone(), r: 32 }); }
+    c.star(392, 32, 12, 16); c.star(B + 70, -27, 8, 14); c.star(B + 250, 32, 24, 26); c.star(B + 330, -31, 10, 16);
+    coaster(c, B + 210, frame(B + 90, -34, 0.1, 6, 0), [[0, 3, -10], [-6, 5, -60], [-20, 24, -104], [-46, 30, -112], [-66, 20, -84], [-60, 7, -46], [-40, 16, -20], [-22, 21, 6], [-34, 9, 34], [-66, 13, 22], [-82, 25, -14], [-70, 14, -60], [-46, 6, -86], [-26, 9, -60], [-22, 6, -10], [-10, 4, 14]], 0x2a8ad8, 0xfff4e0, { v: 17, trains: 2 });
+    coaster(c, 400, frame(A, -30, 0.1, 40, 0), [[0, 3, 0], [-4, 14, -30], [-22, 22, -56], [-50, 18, -50], [-58, 6, -20], [-40, 12, 6], [-26, 5, 24], [-8, 3, 22]], 0x38b48a, 0xfff4e0, { v: 14 });
+    // ---- Garlands over the road, trees and houses round the ground
+    for (const [a, b] of [[FAIR + 24, A - 30], [B + 40, L - 6]]) for (let s = a; s < b; s += 24) { const w = c.hw(s) + 1.6, q = c.at(s, 0, 0); for (const e of [-1, 1]) { for (let k = 0; k < 8; k++) q.cyl('gloss', e * w, k, 0, 0.13, 0.13, 1.01, k % 2 ? CANDY[(s / 24 | 0) % 7] : 0xfff4e0, 8); q.ball('gloss', e * w, 8.2, 0, 0.32, 0xf8c22a, 1, 1, 9); } for (let i = 0; i <= 18; i++) { const t = i / 18, y = 7.9 - 4 * t * (1 - t) * 1.4; q.ball('gloss', -w + 2 * w * t, y, 0, 0.19, CANDY[i % 7], 1, 1, 8); if (i % 2) q.light(-w + 2 * w * t, y - 0.24, 0, 0.5, 0xfff0c0, 1.2, t); } }
+    for (const e of [-1, 1]) { for (let i = 0; i < 40; i++) { const s = r.range(FAIR + 10, L), x = e * r.range(72, 110); if (s > A - 20 && s < B + 20) continue; c.at(s, x, 0.1); bloom(c.b, r.range(11, 16), r, 90, i % 5 ? YOUNG : PINK, 0x6a5a48); } } for (const [s, x, ry, k] of [[FAIR + 40, 122, -Math.PI / 2, 14], [B + 420, -140, Math.PI / 2, 16]]) row(c, s, x, 0, ry, BIG, k);
+  },
 };
