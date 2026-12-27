@@ -8,6 +8,8 @@ import * as I from './kit.js';
 
 const V = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3();
 
+/** The mirror lies on the wet road, ahead metres before the kart. lift(s): so much higher */
+export function mirror(c, ahead, lift) { const o = {}; c.mirrorY = c.T.p[c.s0][1]; c.anims.push((t, dt, s) => { if (s > -200 && s < c.len + 60) c.mirrorY = c.T.at(c.s0 + clamp(s + ahead, 0, c.len - 1), o).p[1] + (lift ? lift(s) : 0); }); }
 /** How many metres a spot (x, z in the world) lies beyond the border to a neighbour: less than 0 is ours. first, last: no neighbour there */
 export function borders(c) {
   const L = c.len, first = !c.i, last = !c.T.sections[c.i + 1], end = (s) => { const e = c.mat(s, 0).elements, d = c.dir(Math.min(s, L - 1)); return { x: e[12], z: e[14], dx: d.x, dz: d.z }; }, P = end(0), E = end(L);

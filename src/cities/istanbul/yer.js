@@ -12,9 +12,9 @@ import { frugal, pour } from './kit.js';
 export function fold(c, into) { for (const k in into) if (c.b.b[k]) { pour(c.b.b[k], c.b.buf(into[k])); delete c.b.b[k]; } }
 /** The end of every stretch and place. What glows throws no shadow and is cut into long pieces of the road instead of squares. On a weak device so are the plain things, and what glows, has two sides or is made of stone is one drawing. */
 function thrift(c) { whole(c, 'glow', Q.level && !c.on ? Math.ceil(c.len / 300) : 1); if (!Q.level) { for (const k of ['two', 'stone', 'walk']) whole(c, k); whole(c, 'plain', Math.ceil(c.len / 260)); } together(c); }
-/** In the dark small things throw no shadow, and the wet road mirrors neither them nor houses far away. */
+/** In the dark small things throw no shadow, and the wet road mirrors neither them nor houses far away, nor what has one of the names in dull. */
 const SMALL = new Set(['two', 'gloss', 'metal', 'scatter', 'steam', 'boards']);
-export function quiet(c) { let first = true; c.anims.push(() => { if (!first) return; first = false; c.g.traverse((o) => { if (SMALL.has(o.name)) o.castShadow = false; else if (!o.isInstancedMesh || !/^house_.*2$/.test(o.name)) return; c.unmirrored.push(o); }); }); }
+export function quiet(c, ...dull) { let first = true; c.anims.push(() => { if (!first) return; first = false; c.g.traverse((o) => { if (SMALL.has(o.name)) o.castShadow = false; else if (!dull.includes(o.name) && (!o.isInstancedMesh || !/^house_.*2$/.test(o.name))) return; c.unmirrored.push(o); }); }); }
 
 // The lamps of the batch, the houses and the things of a place, all in one cloud in g
 function lamps(g, homes) { const l = [...g.children, ...homes.children].filter((o) => o.name === 'lights'), all = (k) => l.flatMap((o) => [...o.geometry.attributes[k].array]); if (l.length > 1) { const p = points(all('position'), all('color'), all('aux')); for (const o of l) o.removeFromParent(); g.add(p); } }

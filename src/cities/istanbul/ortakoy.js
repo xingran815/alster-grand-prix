@@ -2,8 +2,9 @@
 import * as K from '../../buildings.js';
 import { TAU, lerp } from '../../util.js';
 import { MARBLE, CORINTH, CARTOUCHE, SHELL, SWAG, SCROLL, FESTOON, CROWN, n3, column, urn, arch, relief, band } from './palace.js';
+import { glass, win } from './glazing.js';
 
-const { LAND, STUCCO, ASHLAR, COPPER, CONC, METAL, GOLD, ARAB, GUILL, LEDGE, win, glass, pairs } = K, PI = Math.PI;
+const { LAND, STUCCO, ASHLAR, COPPER, CONC, METAL, GOLD, ARAB, GUILL, LEDGE, pairs } = K, PI = Math.PI;
 const ROSY = [STUCCO, 0xf6e2d0], LEAD = [COPPER, 0xffd0e0], quarter = (g, fn) => { for (let k = 0; k < 4; k++) g.at(0, 0, 0, k * PI / 2, () => fn(k)); }, crown = (k, q = k) => CROWN.map(([a, b]) => [a * k, b * q]);
 export const alem = (g, x, y, z, h) => { g.mat(...GOLD); g.lathe(x, y, z, [[0.24, 0], [0.1, 0.12], [0.26, 0.34], [0.08, 0.55], [0.17, 0.7], [0.03, 0.9], [0.02, 1.3]].map(([a, b]) => [a * h, b * h]), n3(g, 9, 6, 4)); if (g.lod > 1) return; for (let i = 0; i < 9; i++) { const a = -PI * 1.28 + i / 9 * PI * 1.56, b = a + PI * 1.56 / 9, r = h * 0.26, p = (e) => [x + Math.cos(e) * r, y + h * 1.55 + Math.sin(e) * r, z]; g.bar(p(a), p(b), h * 0.06, 3); } };
 // Lead dome with raised seams

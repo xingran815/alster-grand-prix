@@ -5,6 +5,7 @@ import { Q } from '../../gfx.js';
 import { house, LAND } from '../../buildings.js';
 import { COATS, fireworks, parasol, scatter, stroll } from '../../kit.js';
 import { TAU, clamp, lerp, smooth } from '../../util.js';
+import { shops } from './dukkan.js';
 import { GOODS, SIGNS } from './houses.js';
 import { cat, lantern, laundry } from './istiklal.js';
 import { floodlit } from './light.js';
@@ -33,7 +34,7 @@ export function lay(L) {
 }
 
 export function build(c) {
-  quiet(c); const r = c.r, L = c.len, S = c.mark('sarmal'), G = c.T.gaps.find((g) => g.s0 > c.s0 && g.s0 < c.s0 + L), lip = G.s0 - c.s0, down = G.s1 - c.s0, V = new THREE.Vector3(), M = new THREE.Matrix4(), sign = I.boards(c), flags = [], art = murals(c), smoke = [];
+  c.ahead = 800; /* the way to the bridge belongs to the great view of the leap */ quiet(c); const r = c.r, L = c.len, S = c.mark('sarmal'), G = c.T.gaps.find((g) => g.s0 > c.s0 && g.s0 < c.s0 + L), lip = G.s0 - c.s0, down = G.s1 - c.s0, V = new THREE.Vector3(), M = new THREE.Matrix4(), sign = shops(c), flags = [], art = murals(c), smoke = [];
   const at = (s, x, y = 0, ry = 0) => c.mat(s, x, y, ry).clone(), out = (s, sd, d) => sd * (c.hw(s) + d), W = (x, y, z, ry = 0) => new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z), pos = (s, x) => new THREE.Vector3().setFromMatrixPosition(c.mat(s, x));
   const O = pos(S, 0).addScaledVector(new THREE.Vector3().setFromMatrixColumn(c.mat(S, 0), 0), 34.6), beside = nearest(c, -160, S + 6), fromO = (x, z) => Math.hypot(x - O.x, z - O.z);
 
@@ -60,7 +61,7 @@ export function build(c) {
   const clear = (x, z) => fromO(x, z) > 80 && !under(x, z, 21); for (let x = BOX[0] + 8; x < BOX[1] - 6; x += 17.5) for (let z = BOX[2] + 22; z < BOX[3] - 6; z += 17.5) { const X = x + r.range(-2, 2), Z = z + r.range(-2, 2), [d, side, , s, hw] = beside(X, Z), e = c.dir(Math.max(0, s)), p = pos(0, 0), f = c.dir(0); if ((X - p.x) * f.x + (Z - p.z) * f.z < 9 || d < hw + 23 || !clear(X, Z) || taken.some(([a, b]) => Math.hypot(a - X, b - Z) < 15.5)) continue; taken.push([X, Z]); c.houses.add(r.pick(['cumba', 'apartman', 'cumba', 'karakoy']), W(X, low(X, Z) - 0.5, Z, turned(s > S - 8 ? Math.atan2(O.x - X, O.z - Z) : Math.atan2(e.x, e.z) + (side > 0 ? PI / 2 : -PI / 2) + r.range(-0.08, 0.08))), { seed: r(), xmas: false }); }
   { const ps = I.parts(c, (b) => roofTop(b, 1)), l = []; for (const h of c.houses.list) { const t = TOPS[h.kind]; if (t && V.setFromMatrixColumn(h.m, 2).length() > 0.5) l.push([h.m.clone().multiply(M.makeScale(t[0], 1, t[2]).setPosition(0, t[1], 0)), r.pick([0xffffff, 0xf0d8c8, 0xd8c0b0])]); } scatter(c, ps, l, false); }
   // Every third shop sells instruments, they hang before the window; the others have a sign
-  const shops = [...rows, ...round.list].filter((h) => V.setFromMatrixColumn(h.m, 2).length() > 0.9); const hung = []; shops.forEach((h, i) => { const [shop, name] = GOODS[i % GOODS.length], music = i % 3 === 1; h.b[3] += shop - h.b[3] % 16; for (const [x, y, w] of BOARDS[h.kind] || []) { const m = h.m.clone().multiply(M.makeTranslation(x, 0, 6.5)); if (music) hung.push([m, w * 0.9]); else sign.put(name, c.b.at(m).local(0, y - 0.3, -0.14), w, 0.62); } if (i % 3 === 0) flags.push({ m: h.m.clone().multiply(M.makeTranslation(house(h.kind).width * 0.18, 9.4, 7.3 + (h.kind === 'cumba' ? 0.9 : 0.4))), w: 2.6 }); });
+  const fronts = [...rows, ...round.list].filter((h) => V.setFromMatrixColumn(h.m, 2).length() > 0.9); const hung = []; fronts.forEach((h, i) => { const [shop, name] = GOODS[i % GOODS.length], music = i % 3 === 1; h.b[3] += shop - h.b[3] % 16; for (const [x, y, w] of BOARDS[h.kind] || []) { if (music) hung.push([h.m.clone().multiply(M.makeTranslation(x, 0, 6.5)), w * 0.9]); else sign.shop(name, h.m, [x, y, w], 0.62); } if (i % 3 === 0) flags.push({ m: h.m.clone().multiply(M.makeTranslation(house(h.kind).width * 0.18, 9.4, 7.3 + (h.kind === 'cumba' ? 0.9 : 0.4))), w: 2.6 }); });
   for (let s = 9; s < S - 40; s += 13) { const y = 7.4 + r(), w0 = -out(s, 1, OFF + 0.3), w1 = out(s, 1, OFF + 0.3), k = Math.round(s / 13) % 4, b = c.at(s, 0, 0); if (k === 3) laundry(b, [w0, y, 0], [w1, y + 0.4, 3], r); else bunting(b, [w0, y + 0.6, 0], [w1, y + 0.8, 2], 0.9, 30); if (k === 1) { I.stick(b, 'plain', [w0, y + 2.6, 5], [w1, y + 2.6, 5], 0.02, 0x20222a, 0.02, 3); for (const x of [-4.2, 0.6]) flags.push({ m: at(s, x, y + 2.6).multiply(M.makeTranslation(0, 0, 5)), w: 3.6 }); } }
   for (let s = 8; s < S - 6; s += 17) for (const sd of [-1, 1]) { const q = s + (sd > 0 ? 8 : 0); if (q > S - 8) continue; lantern(c.at(q, out(q, sd, 0.9), 0.13)); c.glow(q, out(q, sd, 0.2), 4, WARM, 1.5, 9); }
   // What is small in the lanes goes once the kart is up on the tower
@@ -73,14 +74,14 @@ export function build(c) {
 
   // The painted stair on the outside of the first bend, with paintings on the walls beside it
   { const s = 146, m = at(s, out(s, -1, 3.4), 0.1, PI / 2); stair(c, m, 8, 20, art); }
-  for (const sd of [-1, 1]) { const b = c.at(S, out(S, sd, 0.6), -0.2); b.box('stone', 0, 0, 0, 1.3, 1.7, 1.3, 0xc8b898).box('stone', 0, 1.7, 0, 1.6, 0.25, 1.6, 0xe0d4bc).ball('glow', 0, 2.2, 0, 0.28, 0xffe0b0, 1.6, 1, 10).light(0, 2.2, 0, 2.4, WARM, 0.9); } // posts where the ramp begins
+  for (const sd of [-1, 1]) { const b = c.at(S, out(S, sd, 2.6), -0.2); b.box('stone', 0, 0, 0, 1.3, 1.7, 1.3, 0xc8b898).box('stone', 0, 1.7, 0, 1.6, 0.25, 1.6, 0xe0d4bc).ball('glow', 0, 2.2, 0, 0.28, 0xffe0b0, 1.6, 1, 10).light(0, 2.2, 0, 2.4, WARM, 0.9); } // posts where the ramp begins
   cloths(c, flags, 0.3); art.done(); I.steam(c, smoke);
   below(c, { S, lip, down, W, pos, hill, BOX, sign }); sign.done();
 }
 /* What lies under the leap and behind it: the harbour quarter, the Golden Horn with its low bridge, the old city with the mosques, the strait. The road comes back
    here to where September ends, so all of it waits until that harbour is out of sight. */
 function below(c, { S, lip, down, W, pos, hill, BOX, sign }) {
-  const r = c.r, L = c.len, V = new THREE.Vector3(), E = pos(L, 0), dE = c.dir(L - 1), out = (s, sd, d) => sd * (c.hw(s) + d), at = (s, x, y = 0, ry = 0) => c.mat(s, x, y, ry).clone(), CITY = 150, BEND = [-2218, -2128, -798, -726], far = L - 400, quay = L - 165; // quay: from here on the water is behind the kart
+  const r = c.r, L = c.len, E = pos(L, 0), dE = c.dir(L - 1), out = (s, sd, d) => sd * (c.hw(s) + d), at = (s, x, y = 0, ry = 0) => c.mat(s, x, y, ry).clone(), CITY = 150, BEND = [-2218, -2128, -798, -726], quay = L - 165; // quay: from here on the water is behind the kart
   const over = (x, z) => (x - E.x) * dE.x + (z - E.z) * dE.z, inBox = (x, z) => x > BOX[0] && x < BOX[1] && z < BOX[3] && (x - c.T.p[c.s0][0]) * c.dir(0).x + (z - c.T.p[c.s0][2]) * c.dir(0).z > 0, land = nearest(c, down + 150, L + 40), south = relief(SOUTH, hills.south, land), north = (x, z) => hill(x, z);
   const world = place(c, (s) => s > CITY && s < L + 25, () => {
     // Water: it goes on past both ends of the stretch, the next one brings its own only later
@@ -120,12 +121,11 @@ function below(c, { S, lip, down, W, pos, hill, BOX, sign }) {
     { const WAY = [[-2420, -668, -2250, -690, 4], [-1960, -650, -2150, -610, 3.5], [-1700, -500, -1880, -700, 4], [-1650, -900, -1690, -300, 5], [-2600, -640, -2330, -612, 3]], f = I.fleet(c, WAY.length, I.vapur, { gloss: 'plain', glass: 'plain' }), M = new THREE.Matrix4(); c.anims.push((t, dt, s) => { const now = s < quay; f.show(now); if (now && world.visible) WAY.forEach(([x0, z0, x1, z1, v], i) => { const l = Math.hypot(x1 - x0, z1 - z0), q = (t * v / l + i * 0.37) % 2, u = q < 1 ? smooth(q) : 1 - smooth(q - 1), dir = q < 1 ? 1 : -1; f(i, M.makeRotationY(Math.atan2(-(x1 - x0) * dir, -(z1 - z0) * dir)).setPosition(lerp(x0, x1, u), SEA + 0.15 + Math.sin(t + i) * 0.1, lerp(z0, z1, u))); }); }); }
     fireworks(c, L - 60, 60, 105, (s) => s > lip - 190); fireworks(c, S + 60, -330, 95, (s) => s > S - 60);
   });
-  // Until the next stretch is there: its hills in outline, the other bank
+  // The other bank, until the kart is nearly in the next stretch
   const beyond = place(c, (s) => s > CITY && s < L - 50, () => { homes(c, sites(c, [-1530, -1330, -1500, 500], 24, (x, z) => (inland(EAST, x, z) < 10 ? null : relief(EAST, hills.east)(x, z) - 0.5)), 0.4); ground(c, [-1580, -1100, -1600, 700], 40, relief(EAST, hills.east), 'plain', GRASS, [false, false]); });
-  const next = place(c, (s) => s > CITY && s < far, () => { const free = relief(SOUTH, hills.south); ground(c, [-2110, -1770, -1500, -700], 14, (x, z) => (over(x, z) < 0 ? null : free(x, z)), 'walk', STONE, [false, false]); homes(c, sites(c, [-2090, -1800, -1300, -770], 22, (x, z) => (over(x, z) < 8 || inland(SOUTH, x, z) < 12 ? null : free(x, z) - 0.5)), 0.4); });
-  beyond.name = 'beyond'; next.name = 'next'; rest(c, world);
+  beyond.name = 'beyond'; rest(c, world);
   // The road itself: September only sees the piece up to the ramp
-  let all; c.anims.push((t, dt, s) => { const u = c.road.userData; all ||= { parts: u.parts, n: u.n }; const cut = s < CITY ? all.parts.findIndex((q) => q.s > c.s0 + lip) : -1; u.parts = cut > 0 ? all.parts.slice(0, cut) : all.parts; u.n = cut > 0 ? all.parts[cut].at : all.n; });
+  let all, ramp; c.anims.push((t, dt, s) => { const u = c.road.userData; if (!all) { all = { parts: u.parts, n: u.n }; const cut = u.parts.findIndex((q) => q.s > c.s0 + lip); ramp = cut > 0 ? { parts: u.parts.slice(0, cut), n: u.parts[cut].at } : all; } const now = s < CITY ? ramp : all; u.parts = now.parts; u.n = now.n; });
 }
 // Wide stair up between two walls; every riser carries a stripe of one long picture, and a cat looks down from each wall
 function stair(c, m, w, n, art) {

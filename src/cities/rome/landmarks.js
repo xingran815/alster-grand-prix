@@ -4,7 +4,7 @@ import * as K from '../../buildings.js';
 import { TAU, clamp, lerp, smooth } from '../../util.js';
 import { CORE, CORINTH, PALE, TRAV, arcade, archivolt, beam, column, hash, n3, noise, old, orn, ragged, verts, weather } from './masonry.js';
 
-const { LAND, STUCCO, ASHLAR, TUFF, CLAY, COPPER, METAL, ORN, PAINT, CONC, OLD, RAIL, LEDGE, BAND, win } = K;
+const { LAND, STUCCO, ASHLAR, TUFF, CLAY, COPPER, METAL, ORN, PAINT, CONC, RAIL, LEDGE, BAND, win } = K;
 const PI = Math.PI, BRICKS = [TUFF, 0xe6a884], SHELL = orn(514, 1282, 508, 508), LAUREL = orn(0, 641.5, 2048, 125);
 const grid = (g, x0, y0, x1, y1, n, m) => { for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) g.rect(lerp(x0, x1, i / n), lerp(y0, y1, j / m), lerp(x0, x1, (i + 1) / n), lerp(y0, y1, (j + 1) / m), 0); };
 
@@ -24,10 +24,10 @@ LAND.colosseum = { lod: [215, 390], flood: [1, 0.7, 0.4, 40], make: (g) => {
   const vault = (w, y, d0, d1) => { const v = verts(g); g.poly([[-w / 2, y, -d1], [w / 2, y, -d1], [w / 2, y, -d0], [-w / 2, y, -d0]]); g.poly([[-w / 2, y + 0.6, -d0], [w / 2, y + 0.6, -d0], [w / 2, y + 0.6, -d1], [-w / 2, y + 0.6, -d1]]); dim.push([v, v + 4, 0.34]); };
   // The tall outer ring
   for (let i = OUT[0]; i < OUT[1]; i++) {
-    bay(g, i, 0, (w) => { TIER.forEach(([y0, y1, a, h], k) => { const o = { y: a, w: 4.25, h }, v = verts(g); g.mat(...TRAV); const r = arcade(g, w + 0.02, y0, y1, o, D, seg); dim.push([r, verts(g), 0.62]);
+    bay(g, i, 0, (w) => { TIER.forEach(([y0, y1, a, h], k) => { const o = { y: a, w: 4.25, h }; g.mat(...TRAV); const r = arcade(g, w + 0.02, y0, y1, o, D, seg); dim.push([r, verts(g), 0.62]);
       g.mat(...PALE); g.mould(L ? ENT1 : ENT, -w / 2 - 0.05, w / 2 + 0.05, y1, 0, ''); if (L < 2) { archivolt(g, o, 0.14, 0.6, seg); for (const s of [-1, 1]) g.box(s > 0 ? 2.12 : -2.85, a + h - 2.45, -0.3, s > 0 ? 2.85 : -2.12, a + h - 2.1, 0.22, 'B'); } if (k && L < 2) g.mould(LEDGE, -w / 2, w / 2, a - 0.25, 0, '');
       if (k && !L) { g.mat(PAINT, 0x8a8070); g.box(-2.1, a + 1.0, -0.5, 2.1, a + 1.06, -0.44, ''); } pocks(w, y0 + 0.4, y1 - 2.2, o, 34, i * 7 + k); rain(w, y1 - 2.08, 6.5, 9, i * 7 + k, o); if (k < 2) { g.mat(...CORE); vault(w, y1 - 1.2, D, IN); } });
-      g.mat(...TRAV); const v = verts(g); if (i % 2 || L > 1) grid(g, -w / 2, TIER[2][1], w / 2, HIGH - 1.4, L ? 1 : 3, n3(g, 7, 4, 2)); else { const l = g.lod; g.lod = 0; const o = { x: 0, y: 38.1, w: 1.7, h: 2.4 }; for (const [a, b] of [[TIER[2][1], 38], [41, HIGH - 1.4]]) grid(g, -w / 2, a, w / 2, b, 3, 3); g.wall(-w / 2, w / 2, 38, 41, [o], 0); g.reveal(o, 0, D); g.lod = l; } g.at(0, 0, -D, PI, () => grid(g, -w / 2, TIER[2][1], w / 2, HIGH, L ? 1 : 3, n3(g, 6, 4, 2))); g.poly([[-w / 2, HIGH, 0.5], [w / 2, HIGH, 0.5], [w / 2, HIGH, -D], [-w / 2, HIGH, -D]]);
+      g.mat(...TRAV); if (i % 2 || L > 1) grid(g, -w / 2, TIER[2][1], w / 2, HIGH - 1.4, L ? 1 : 3, n3(g, 7, 4, 2)); else { const l = g.lod; g.lod = 0; const o = { x: 0, y: 38.1, w: 1.7, h: 2.4 }; for (const [a, b] of [[TIER[2][1], 38], [41, HIGH - 1.4]]) grid(g, -w / 2, a, w / 2, b, 3, 3); g.wall(-w / 2, w / 2, 38, 41, [o], 0); g.reveal(o, 0, D); g.lod = l; } g.at(0, 0, -D, PI, () => grid(g, -w / 2, TIER[2][1], w / 2, HIGH, L ? 1 : 3, n3(g, 6, 4, 2))); g.poly([[-w / 2, HIGH, 0.5], [w / 2, HIGH, 0.5], [w / 2, HIGH, -D], [-w / 2, HIGH, -D]]);
       g.mat(...PALE); g.mould([[0, -1.6], [0.2, -1.5], [0.28, -0.95], [0.8, -0.6], [0.95, -0.15], [0.5, 0], [0, 0]], -w / 2 - 0.05, w / 2 + 0.05, HIGH, 0, ''); if (L < 2) { g.mould(LEDGE, -w / 2, w / 2, 35.6, 0, ''); for (let k = 0; k < 3; k++) { const x = (k - 1) * w / 3.6; g.box(x - 0.28, 42.4, 0, x + 0.28, 43.3, 0.75, 'B'); if (!L) g.box(x - 0.2, 45.6, 0, x + 0.2, 46.9, 0.42, 'B'); } } pocks(w, 35, 46, null, 30, i * 7 + 3); rain(w, HIGH - 1.62, 9, 12, i * 7 + 3); rain(w, 35.5, 1.6, 6, i * 7 + 4); });
   }
   const post = (i, d, f) => { const [x, z, ry] = spot(i, d); g.at(x, 0, z, ry, f); };

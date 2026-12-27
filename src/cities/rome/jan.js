@@ -4,8 +4,8 @@ import { Q } from '../../gfx.js';
 import { towers } from '../../focus.js';
 import { gulls, stroll } from '../../kit.js';
 import { F } from '../../track.js';
-import { clamp, lerp, smooth } from '../../util.js';
-import { grove, paved } from './land.js';
+import { lerp, smooth } from '../../util.js';
+import { grove, mirror, paved } from './land.js';
 import { Plan, TOWN, curve, inside } from './terra.js';
 import { FABRICIO, drift, river } from './tiber.js';
 import { pinefall } from './pinefall.js';
@@ -36,7 +36,7 @@ export function build(c) {
   // Both banks at the same steps up the river: near X, f, far X, f, water, top of the near wall
   const bank = [], FAR = [[-86, -60], [-86, 0], [-86, 60], [-86, 110], [-86, 170], [-76, 232], [-50, 290], [-24, 335], [-4, 375], [16, 440], [21, 465], [25, 488], [26, 510], [16, 545]]; [-60, 0, 60, 110, 160, 200, 240, 280, 320, 360, 400, 440, 480, 530].forEach((s, i) => bank.push([...P.where(s, -c.hw(s) - KERB - 0.3), ...FAR[i], level(s), 0])); for (const q of [[163, 560, 8, 542], [156, 590, -5, 530], [135, 614, -30, 512], [95, 620, -60, 490], [20, 588, -100, 455], [-60, 532, -140, 425], [-180, 448, -230, 360], [-420, 280, -470, 192]]) bank.push([...q, level(600), 0]);
   const B = curve(bank, 8), near = B.map((q) => [q[0], q[1], q[4]]), far = B.map((q) => [q[2], q[3], q[4]]), bed = [...near, ...far.slice().reverse()]; river(P, near, far, { color: 0x5c4630 }); drift(c, P, near.map(([X, f, y], i) => [lerp(X, far[i][0], 0.06), lerp(f, far[i][1], 0.06), y]), far, lv ? 46 : 22, 3.6);
-  c.mirrorY = 0; { const o = {}; c.anims.push((t, dt, s) => { if (s > -200 && s < L + 60) c.mirrorY = c.T.at(c.s0 + clamp(s + 10, 0, L - 1), o).p[1] + (s > 380 && s < 540 ? 0.04 : 0); }); } // the mirror lies where the wet road is; the river is too rough to show the difference
+  mirror(c, 10, (s) => (s > 380 && s < 540 ? 0.04 : 0)); // the mirror lies where the wet road is; the river is too rough to show the difference
   river(P, ...[-1, 1].map((sd) => Array.from({ length: 48 }, (_, i) => { const s = 398 + i * 3.4; return [...P.where(s, sd * (c.hw(s) + KERB + (sd < 0 ? 0.6 : 0))), -4.95]; })), { color: 0x6a543c, thin: [6, 24, 116, 136], foam: 0.3, speed: 1.1, reflect: 0.9, wave: 0.7 }); // what has come over the kerb
   // ---- Ground and walls ----------------------------------------------------------
   const over = (q) => (q.x > 0 ? U(q.s) : 0), hill = (X, f) => 34 * smooth((-X - 175 - 0.1 * f) / 150) * (0.8 + 0.2 * Math.sin(f * 0.013)), wet = (X, f) => inside(bed, X, f) || [[9, 0], [-9, 0], [0, 9], [0, -9]].some(([x, y]) => inside(bed, X + x, f + y));
@@ -61,13 +61,13 @@ export function build(c) {
   c.towers = [...towers({ landmarks: temples }), ...[[60, 0, 80], [FALL, 6, 60], [500, -45, 90], [700, 0, 90]].map(([s, x, q]) => ({ p: new THREE.Vector3().setFromMatrixPosition(c.mat(s, x)), r: q }))]; // sharp from afar
   pinefall(c, FALL, 3.4, 5.4, 15, 3, [FALL + 19, 26]);
   // Houses: behind the temples, on the high street above the wall, in the streets at the end, and across the river
-  const high = (X, f) => { const q = P.near(X, f); return over(q) + hill(X, f); }, along = (a, b, x, n) => { for (let i = 0; i < n; i++) { const p = P.where(lerp(a, b, i / n), x), q = P.where(lerp(a, b, (i + 1) / n), x); if (x > 0) P.row(...p, ...q, TOWN, high); else P.row(...q, ...p, TOWN, high); } };
+  const high = (X, f) => { const q = P.near(X, f); return over(q) + hill(X, f); }, along = (a, b, x, n) => P.along(a, b, x, n, high);
   along(-60, 250, 74, 2); along(250, 330, 58, 2); along(326, 538, 31, 4); along(-60, 330, 104, 3); along(330, 545, 62, 3); along(545, 640, 82, 1); along(330, 640, 100, 3); along(-60, 330, 140, 3); c.street(630, L - 6, 1, 5.4, { kinds: TOWN, xmas: false }); c.street(674, L - 6, -1, 5.4, { kinds: TOWN, xmas: false }); along(640, L - 8, 48, 2);
   { const n = B.length, st = 8; for (const [d, i0] of [[25, 0], [52, 0], [84, 0]]) for (let i = i0; i + st < n; i += st) P.row(...out(B[i + st], i + st, d), ...out(B[i], i, d), TOWN, high, 0.2); }
   P.shops(sign); sign.done();
   // Plane trees without leaves lean over the water, on both banks
   const plane = (m, k, lean) => c.prop('linden' + r.int(0, 1), m.clone().multiply(new THREE.Matrix4().makeRotationZ(lean)).multiply(new THREE.Matrix4().makeRotationY(r() * 6)).scale(V.set(k, k * 1.08, k)), { snow: false });
-  for (let s = -34; s < 318; s += 15) { plane(c.mat(s + r() * 2, -c.hw(s) - 1.5, 0.1), r.range(1.35, 1.6), r.range(0.1, 0.2)); if (Math.abs(s - FALL - 6) > 34 && (s < 40 || s > 176)) plane(c.mat(s + 6 + r() * 2, c.hw(s) + 3.2, 0.1), r.range(1.25, 1.5), r.range(0.02, 0.1)); } for (let s = 338; s < 540; s += 13) plane(c.mat(s + r() * 3, c.hw(s) + 8.4, U(s), 0, true), r.range(1.15, 1.4), r.range(0.03, 0.12)); for (let s = 616; s < 668; s += 12) plane(c.mat(s, -c.hw(s) - 3.4, 0.1), 1.3, 0.1);
+  for (let s = -34; s < 318; s += 15) { plane(c.mat(s + r() * 2, -c.hw(s) - 1.95, 0.1), r.range(1.35, 1.6), r.range(0.13, 0.23)); if (Math.abs(s - FALL - 6) > 34 && (s < 40 || s > 176)) plane(c.mat(s + 6 + r() * 2, c.hw(s) + 4.4, 0.1), r.range(1.25, 1.5), r.range(0.02, 0.1)); } for (let s = 338; s < 540; s += 13) plane(c.mat(s + r() * 3, c.hw(s) + 8.4, U(s), 0, true), r.range(1.15, 1.4), r.range(0.03, 0.12)); for (let s = 616; s < 668; s += 12) plane(c.mat(s, -c.hw(s) - 3.4, 0.1), 1.3, 0.1);
   for (let i = 2; i < B.length - 4; i += lv ? 2 : 4) { const [X, f] = out(B[i], i, 3.6), a = B[i], b = B[i + 1]; plane(P.at(X, f, 0.2, -Math.atan2(b[2] - a[2], b[3] - a[3])), r.range(1.3, 1.6), -r.range(0.05, 0.16)); } for (const [x, s] of [[13, -40], [10, -58], [2, -72], [-12, -48], [14, 58], [6, 70], [-10, 56]]) plane(isle(x, s, 2.5, 0), r.range(1, 1.3), 0.05);
   const G = grove(c), pine = (m, k) => G.add('pine', m, k); for (const [s, x] of [[22, 24], [34, 40], [48, 30], [62, 52], [118, 26], [128, 46], [142, 25], [196, 30], [206, 46], [222, 26], [240, 38]]) pine(c.mat(s, x, -0.1, r() * 6), r.range(0.82, 1.08)); for (let i = 0; i < 60; i++) { const X = r.range(-470, -185), f = r.range(-40, 560), y = hill(X, f); if (y > 3 && P.over(X, f) < -8 && !wet(X, f)) pine(P.at(X, f, y - 0.2, r() * 6), r.range(0.8, 1.25)); } for (let s = 18; s < 236; s += 7) G.add('oleander', c.mat(s, c.hw(s) + 16.4 + r(), -0.1, r() * 6), r.range(0.6, 0.85)); G.done();
   // Lamps, benches, broken branches on the road's edge, puddles of leaves

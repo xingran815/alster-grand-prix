@@ -34,7 +34,7 @@ export function teach(name, base, n, fn) {
 
 // ---- Paint --------------------------------------------------------------------------
 // One paint for a whole costume. aK: 0 cloth, 1 lacquer, 2 metal, 3 cloth or legs that swing with the steps. Colours above one take the colour of the copy (paint them with TINT).
-export const TINT = 2, STEP = { value: 0 }; // STEP: the step in which all march, 0 to 2 pi
+export const TINT = 2; const STEP = { value: 0 }; // STEP: the step in which all march, 0 to 2 pi
 let mat; const paint = () => {
   if (mat) return mat; mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }); mat.customProgramCacheKey = () => 'troop';
   mat.onBeforeCompile = (s) => { s.uniforms.uStep = STEP; s.vertexShader = patch(s.vertexShader, [['#include <common>', '#include <common>\nattribute float aK; varying float vK; uniform float uStep;'], ['#include <color_vertex>', 'vK=aK; vColor=color.r>1.02||color.g>1.02||color.b>1.02?(color.rgb*.5)*instanceColor:color.rgb;'], ['#include <begin_vertex>', 'vec3 transformed=position; if(aK>2.5){ float h=clamp((.95-position.y)/.9,0.,1.); transformed.z+=cos(uStep)*h*.3*position.x/(abs(position.x)+.07); transformed.y+=.05*h*max(0.,-sin(uStep)*sign(position.x)); }']]);
@@ -42,7 +42,7 @@ let mat; const paint = () => {
   return mat; };
 const KIND = { plain: 0, gloss: 1, metal: 2, two: 3 };
 // Several paints of a shape joined to one geometry
-export function whole(fn) { const l = shape(fn), at = { position: [], normal: [], color: [], aK: [] }, ix = []; for (const [g, , name] of l) { const n = g.attributes.position.count, C = g.attributes.color, o = at.aK.length; for (const i of g.index.array) ix.push(o + i); for (const k of ['position', 'normal']) { const a = g.attributes[k]; for (let i = 0; i < n; i++) at[k].push(a.getX(i), a.getY(i), a.getZ(i)); } for (let i = 0; i < n; i++) { at.color.push(C.getX(i), C.getY(i), C.getZ(i)); at.aK.push(KIND[name] ?? 0); } } const g = buffers({ position: at.position, normal: at.normal, color: at.color }, ix); g.setAttribute('aK', new THREE.Float32BufferAttribute(at.aK, 1)); g.computeBoundingSphere(); return g; }
+function whole(fn) { const l = shape(fn), at = { position: [], normal: [], color: [], aK: [] }, ix = []; for (const [g, , name] of l) { const n = g.attributes.position.count, C = g.attributes.color, o = at.aK.length; for (const i of g.index.array) ix.push(o + i); for (const k of ['position', 'normal']) { const a = g.attributes[k]; for (let i = 0; i < n; i++) at[k].push(a.getX(i), a.getY(i), a.getZ(i)); } for (let i = 0; i < n; i++) { at.color.push(C.getX(i), C.getY(i), C.getZ(i)); at.aK.push(KIND[name] ?? 0); } } const g = buffers({ position: at.position, normal: at.normal, color: at.color }, ix); g.setAttribute('aK', new THREE.Float32BufferAttribute(at.aK, 1)); g.computeBoundingSphere(); return g; }
 
 // ---- The column ------------------------------------------------------------------------
 const REACH = [[11, 170], [17, 280], [28, 400]], M = new THREE.Matrix4(), FW = new THREE.Vector3(); // for each quality: metres up to which figures are real bodies, and up to which they are drawn at all

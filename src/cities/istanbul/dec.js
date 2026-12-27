@@ -6,6 +6,7 @@ import { fir } from '../../props.js';
 import { F } from '../../track.js';
 import { TAU, clamp, damp, lerp, smooth } from '../../util.js';
 import { SEA, homes, sites } from './halic.js';
+import { shops } from './dukkan.js';
 import { GOODS, SIGNS } from './houses.js';
 import { footbridge } from './duvar.js';
 import { ferryHouse } from './iskele.js';
@@ -44,12 +45,12 @@ export function build(c) {
   // ---- The shopping streets --------------------------------------------------------------------------
   const own = quarter(c, 0), road = nearest(c, -30, S + 10), end = [...c.mat(S, 0).elements], dS = c.dir(S).clone(), past = (x, z) => (x - end[12]) * dS.x + (z - end[14]) * dS.z, level = (s) => Math.max(TOP[0], c.mat(clamp(s, 0, S), 0).elements[13]);
   const city = place(c, (s) => s < MOUTH + 8, () => {
-    const b = c.b, END = S - 72, sign = I.boards(c), low = (x, z) => { const [D, , Y, s, hw] = road(x, z); return D < hw + 1 ? Math.min(level(s), Y) - 0.9 : D < hw + 13 ? Math.min(level(s), Math.max(Y, level(s) - 4)) - 0.12 : level(s) - 0.08; };
+    const b = c.b, END = S - 72, sign = shops(c), low = (x, z) => { const [D, , Y, s, hw] = road(x, z); return D < hw + 1 ? Math.min(level(s), Y) - 0.9 : D < hw + 13 ? Math.min(level(s), Math.max(Y, level(s) - 4)) - 0.12 : level(s) - 0.08; };
     ground(c, [-1560, -860, -1420, -760], 7, (x, z) => { const [D, , , s, hw] = road(x, z); return !own(x, z) || past(x, z) > 12 || (s > END - 16 && D < hw + 5) ? null : low(x, z); }, 'walk', [0.62, 0.6, 0.6], [true, false]);
     for (const sd of [-1, 1]) sheet(c, 'walk', END - 24, MOUTH, (s, hw, y) => [[sd * (hw + 1.6), level(s) + 0.02], [sd * (hw + 17), level(s) + 0.02]], 0xa8a4a4, 0); sheet(c, 'walk', MOUTH - 0.5, S + 12, (s, hw) => [[-hw - 17, TOP[0] + 0.02], [hw + 17, TOP[0] + 0.02]], 0xa8a4a4, 0);
     c.kerb(0, END, 0, 7); const KINDS = ['apartman', 'pera', 'karakoy', 'apartman', 'pasaj'], BOARD = { ...SIGNS, pera: [[-3.15, 4.15, 3.4], [3.15, 4.15, 3.4]] }; c.street(3, 330, -1, 5.6, { kinds: KINDS, xmas: false, jit: 0.15 }); c.street(3, 330, 1, 5.6, { kinds: KINDS, xmas: false, jit: 0.15 });
     for (const sd of [-1, 1]) for (let s = 338, i = sd > 0 ? 2 : 0; s < MOUTH + 6; i++) { const kind = KINDS[i % 5], w = K.house(kind).width; c.houses.add(kind, c.mat(s + w / 2, out(s + w / 2, sd, 19.4), level(s + w / 2) + 0.06, sd > 0 ? -PI / 2 : PI / 2, true).clone(), { width: w, seed: r(), xmas: false }); s += w + 0.1; } // along the way down they stand further back, on the level of the street
-    const row = [...c.houses.list]; row.forEach((h, i) => { b.at(h.m).box('stone', 0, -9, 0, K.house(h.kind).width, 9.1, 12.4, 0xa89c90); const [shop, name] = GOODS[(i * 3 + 1) % GOODS.length]; h.b[3] += shop - h.b[3] % 16; for (const [x, y, w] of BOARD[h.kind] || []) sign.put(name, b.at(h.m.clone().multiply(M.makeTranslation(x, 0, 6.5))).local(0, y - 0.3, -0.14), w, 0.62); if (i % 2) pots(b.at(h.m.clone().multiply(M.makeTranslation(0, 0.1, 7.9))), r); });
+    const row = [...c.houses.list]; row.forEach((h, i) => { b.at(h.m).box('stone', 0, -9, 0, K.house(h.kind).width, 9.1, 12.4, 0xa89c90); const [shop, name] = GOODS[(i * 3 + 1) % GOODS.length]; h.b[3] += shop - h.b[3] % 16; for (const q of BOARD[h.kind] || []) sign.shop(name, h.m, q, 0.62); if (i % 2) pots(b.at(h.m.clone().multiply(M.makeTranslation(0, 0.1, 7.9))), r); });
     homes(c, sites(c, [-1540, -880, -1400, -780], 20, (x, z) => { const [D, , , s, hw] = road(x, z); return !own(x, z) || !own(x - 14, z) || !own(x, z + 14) || past(x, z) > -6 || D < hw + 34 ? null : level(s) - 0.4; }), 0.7, true);
     // Light over the road, trees and firs with lamps, snow in the gutter
     for (let s = 16, i = 0; s < END; s += 22, i++) curtain(c.at(s, 0, 0), r, c.hw(s) + 5.4, 11.4, i % 3); for (let s = 12, i = 0; s < END - 4; s += 13, i++) for (const sd of [-1, 1]) if ((i + (sd > 0 ? 1 : 0)) % 2) wound(c.at(s, out(s, sd, 2.1), 0.14), r, r.range(6.5, 8.5)); else lampAt(s, out(s, sd, 1.1));
@@ -94,7 +95,7 @@ export function build(c) {
 
     // Everybody has come: people behind barriers, trees with lamps, chestnuts, light over the road
     const A0 = R + 92; c.fence(A0, L - 30, -1); c.fence(A0, L - 30, 1); for (let s = A0; s < L - 34; s += r.range(0.45, 0.95) / Q.crowd) for (const sd of [-1, 1]) if (r() < 0.86) who(face(s, out(s, sd, r.range(1, sd > 0 ? 3.6 : 4.4)), 0.15), cheer()); for (let i = 0; i < 90 * Q.crowd; i++) { const t = r() * TAU, d = r.range(20, 30); const m = site.clone().multiply(M.makeRotationY(r() * TAU).setPosition(Math.cos(t) * d, 0.1, 20 + Math.abs(Math.sin(t)) * 9)); if (Math.abs(flat(m.elements[12], m.elements[14])) > 15) who(m, cheer()); }
-    for (let s = R + 86, i = 0; s < L; s += 21, i++) wound(c.at(s, out(s, -1, 6.6), 0.14), r, r.range(6.5, 8)); for (const s of [G - 60, G - 12, G + 150]) curtain(c.at(s, 0, 0), r, c.hw(s) + 3.4, 11, s === G - 12 ? 1 : 0); inflatable(c, G + 50, 'VARIŞ', 0xf4f0e8, 0xc8141e); tree(c, b.at(at(G + 24, -17.5, 0.1)), r, 13); tree(c, b.at(at(L + 26, 0, 0)), r, 17);
+    for (let s = R + 86, i = 0; s < L; s += 21, i++) wound(c.at(s, out(s, -1, 6.6), 0.14), r, r.range(6.5, 8)); for (const s of [G - 60, G - 12, G + 150]) curtain(c.at(s, 0, 0), r, c.hw(s) + 3.4, 11, s === G - 12 ? 1 : 0); inflatable(Object.assign(Object.create(c), { hw: (s) => c.hw(s) + 1.7 }), G + 50, 'VARIŞ', 0xf4f0e8, 0xc8141e); /* its feet stand further out than usual, not before the eyes of those who drive along the edge */ tree(c, b.at(at(G + 24, -17.5, 0.1)), r, 13); tree(c, b.at(at(L + 26, 0, 0)), r, 17);
     for (const [s, sd] of [[G - 44, -1], [G + 86, 1]]) { const m = face(s, out(s, sd, 5.4)), t = b.at(m); I.cart(t, 1); smoke.push([m.elements[12], m.elements[13] + 1.5, m.elements[14], 1.1, 0.6]); }
     fireworks(c, R + 180, 150, 66, (s) => s > OUT - 90 && s < R + 80); fireworks(c, G + 150, 95, 80, (s) => s > R + 60); fireworks(c, G + 210, -150, 105, (s) => s > R + 60); fireworks(c, G + 290, 40, 90, (s) => s > G - 60);
   });

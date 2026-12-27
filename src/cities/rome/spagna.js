@@ -9,7 +9,7 @@ import { DARK, TILES, TRAV, column, disc, n3, old, weather } from './masonry.js'
 import { basin, jet, obelisco } from './navona.js';
 import * as I from './kit.js';
 
-const { LAND, STUCCO, TUFF, WOOD, GOLD, METAL, ORN, RAIL, CLOCK_W, clockFace, ridge, win } = K, PI = Math.PI;
+const { LAND, STUCCO, WOOD, GOLD, METAL, ORN, RAIL, CLOCK_W, clockFace, ridge, win } = K, PI = Math.PI;
 const WALL = [STUCCO, 0xf4e6d2], WHITE = [STUCCO, 0xfff4e6];
 
 // Trinità dei Monti: a broad front between two bell towers with small domes, a stair on both sides up to the door. Front to +z, middle at 0

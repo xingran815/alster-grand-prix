@@ -3,8 +3,9 @@
 import * as K from '../../buildings.js';
 import { lerp } from '../../util.js';
 import { stick } from './kit.js';
+import { glass, win } from './glazing.js';
 
-const { addHouse, STUCCO, ASHLAR, BRICK, PAINT, CLAY, SHOP, WALL, IRON, METAL, LEDGE, CORN, win, glass, balcony, pairs } = K;
+const { addHouse, STUCCO, ASHLAR, BRICK, PAINT, CLAY, SHOP, WALL, IRON, METAL, LEDGE, CORN, balcony, pairs } = K;
 const PI = Math.PI, Z = 6.1, T = [STUCCO, 0xf0e6d0];
 const body = (g, X, H, m) => { for (const s of [1, -1]) g.at(s * X, 0, 0, s * PI / 2, () => { g.mat(...m); g.wall(-Z, Z, 0, H); }); g.at(0, 0, -Z, PI, () => { g.mat(...m); g.wall(-X, X, 0, H); }); };
 const shop = (g, x, w, h, col) => { glass(g, x, 0.4, w, h - 0.4, g.lod ? 0.04 : -0.5, 7, 3, 0, SHOP); if (g.lod > 1) return; g.mat(PAINT, col); g.box(x - w / 2, h - 0.05, -0.5, x + w / 2, h + 0.75, 0.12, 'B'); g.mat(METAL, 0x9aa0a4); for (let k = 0; k < 4; k++) g.box(x - w / 2, h - 0.35 + k * 0.08, -0.2, x + w / 2, h - 0.3 + k * 0.08, -0.1, 'BLR'); g.light(x, h - 0.4, 0.3, 2.2, 0xffd8a0, 0.35, -1); };

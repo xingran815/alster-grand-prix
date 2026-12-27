@@ -5,6 +5,7 @@ import { towers } from '../../focus.js';
 import { F } from '../../track.js';
 import { clamp, lerp, smooth } from '../../util.js';
 import { arrows, umbrellas } from './circo.js';
+import { mirror } from './land.js';
 import { Plan, TOWN, curve, inside } from './terra.js';
 import { lampioni } from './lampioni.js';
 import { river } from './tiber.js';
@@ -20,12 +21,13 @@ export const road = { snow: 0, wet: 0.8, reflect: 0.5, lines: 0, cobble: true };
 export function lay(L) {
   const { T, add, pad, boxes, coins, star, sight, spot } = L;
   T.flags = F.WET; T.road(120, 0, 2, { w: 8 }); T.road(110, -58, 4); T.road(150, 0, 0); T.road(110, 66, -3); T.road(90, 0, -3); T.road(80, -30, 0); T.flags = 0;
-  coins(70, -4, 4, 8); boxes(150); coins(250, 3, -5, 8, 8); star(330, -5.4); coins(420, 4, -2, 7, 8); add('camera', 300, 0); boxes(560); pad(490, 0, 5); pad(610, 0, 5); sight(170, 430); spot('starlings', 'moin', 90, 480);
+  coins(70, -4, 4, 8); boxes(150); coins(250, 3, -5, 8, 8); star(330, -5.4); coins(420, 4, -2, 7, 8); pad(270, 0, 5); add('camera', 300, 0); boxes(560); pad(490, 0, 5); pad(610, 0, 5); sight(170, 430); spot('starlings', 'moin', 90, 480);
 }
 
 // Heights: the river, the streets on its other side. KERB: from the road to the parapet above the water
 const LEVEL = 4.4, OVER = 11, KERB = 2.6, TRAVE = 0xb8ac98, WALLS = 0xc8b49c, MOSS = 0x5c5a40;
 export function build(c) {
+  c.ahead = 230;
   I.modest(c, 'gloss', 'metal', 'walk', 'ground');
   const P = new Plan(c), r = c.r, lv = Q.level ?? 2, L = c.len, sign = I.boards(c), V = new THREE.Vector3(), beside = (s, d) => P.where(s, -c.hw(s) - KERB - d);
   // ---- The river: it comes from the left, turns along the road and runs off into the evening ---------------
@@ -33,7 +35,7 @@ export function build(c) {
   const B = [[-900, 100], [-640, 102], [-450, 101], [-300, 98], [-190, 97], [-140, 97], [-116, 100], [-104, 106], [-99, 112], [-97, 117], [-97, 121], [-98, 126], [-100, 131], [-104, 136], ...[240, 270, 300, 330, 360, 384].map((s) => beside(s, 78)), [-278, 238], [-322, 262], [-368, 279], [-416, 290], [-464, 292], [-526, 285], [-640, 256], [-900, 160]];
   const lines = curve(A.map((q, i) => [...q, ...B[i]]), 8), near = lines.map((q) => [q[0], q[1], LEVEL]), far = lines.map((q) => [q[2], q[3], LEVEL]), bed = [...near, ...far.slice().reverse()], pen = far;
   river(P, near, far, { color: 0x4c4a48, foam: 0.12, speed: 1.2, wave: 0.8, reflect: 0.9 });
-  c.mirrorY = c.T.p[c.s0][1]; c.mirrorBare = true; { const o = {}; c.anims.push((t, dt, s) => { if (s > -200 && s < L + 60) c.mirrorY = c.T.at(c.s0 + clamp(s + 10, 0, L - 1), o).p[1]; }); } // the mirror lies where the wet road is
+  mirror(c, 10); c.mirrorBare = true;
   // ---- Ground ---------------------------------------------------------------------------------
   const wet = (X, f) => inside(bed, X, f), soft = (X, f) => wet(X, f) || [[9, 0], [-9, 0], [0, 9], [0, -9]].some(([x, y]) => wet(X + x, f + y)), level = (q) => (q.d < 34 ? c.mat(q.s, q.x).elements[13] : q.y), land = (X, f, q) => (inside(pen, X, f) ? OVER : lerp(6, lerp(level(q), 9, smooth((q.d - 60) / 120)), smooth(-P.over(X, f) / 70))), high = (X, f) => land(X, f, P.near(X, f));
   P.ground((X, f, q) => (soft(X, f) ? -4 : Math.abs(q.x) < q.hw + 12 ? Math.min(q.y, land(X, f, q)) - 1.2 : land(X, f, q) - 0.1), () => 0x8c8276, { st: 8 });

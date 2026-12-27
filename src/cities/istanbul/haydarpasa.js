@@ -3,8 +3,9 @@
    Same kit and conventions as src/buildings.js: the front looks towards +z. 80 m wide, 52 m high. */
 import * as K from '../../buildings.js';
 import { CARTOUCHE, FESTOON, SCROLL, SWAG, arch, band, column, n3, relief, urn } from './palace.js';
+import { glass, win } from './glazing.js';
 
-const { LAND, ASHLAR, SLATE, GLOW, GOLD, WOOD, METAL, RAIL, CLOCK_W, GUILL, BAND, LEDGE, CORN, ORN, win, glass, pairs } = K, PI = Math.PI;
+const { LAND, ASHLAR, SLATE, GLOW, GOLD, WOOD, METAL, RAIL, CLOCK_W, GUILL, BAND, LEDGE, CORN, ORN, pairs } = K, PI = Math.PI;
 const WALL = [ASHLAR, 0xf0dcbc], TRIM = [ASHLAR, 0xfff0d4], FOOT = [ASHLAR, 0xd8c4a4], ROOF = [SLATE, 0x9aa4b4];
 const Y = [2, 9.8, 17.2, 24.2, 29.2], X = 35, F = 9, D = 17, BACK = -46, STEP = 4.05; // heights of the floors; half the width; plane of the front, depth of the main house, end of the wings, distance of the windows
 
@@ -30,7 +31,7 @@ function roof(g, x0, x1, z0, z1, y, h, hip, along) {
 }
 // Round corner tower with windows all the way round and a pointed hat; open: the angles [from, to] that are free of the house
 function tower(g, x, z, R, from, to) {
-  const L = g.lod, n = 8, d = PI / 4; g.mat(...FOOT); g.lathe(x, -1, z, [[R + 0.5, 0], [R + 0.5, 3], [R + 0.15, 3.3], [R + 0.15, Y[1] + 0.4]], n3(g, 40, 24, 12)); g.mat(...WALL); g.lathe(x, 0, z, [[R, Y[1] - 0.6], [R, 33.4]], n3(g, 40, 24, 12)); g.mat(...TRIM);
+  const L = g.lod, n = 8; g.mat(...FOOT); g.lathe(x, -1, z, [[R + 0.5, 0], [R + 0.5, 3], [R + 0.15, 3.3], [R + 0.15, Y[1] + 0.4]], n3(g, 40, 24, 12)); g.mat(...WALL); g.lathe(x, 0, z, [[R, Y[1] - 0.6], [R, 33.4]], n3(g, 40, 24, 12)); g.mat(...TRIM);
   for (const [y, o, h] of [[Y[1] - 0.6, 0.8, 1], [Y[2] - 0.15, 0.3, 0.5], [Y[3] - 0.1, 0.25, 0.35], [Y[4], 0.4, 0.6], [33.2, 1.2, 1.2]]) g.lathe(x, y, z, [[R, 0], [R + o * 0.4, h * 0.2], [R + o * 0.5, h * 0.55], [R + o, h * 0.75], [R + o, h], [R - 0.2, h * 1.05]], n3(g, 40, 24, 12));
   for (let k = 0; k < n; k++) { const a = from + (to - from) * k / (n - 1); g.at(x + Math.sin(a) * (R - 0.12), 0, z + Math.cos(a) * (R - 0.12), a, () => { for (const [y, w, h, r] of [[Y[0] + 0.7, 1.7, 4.8, 1], [Y[1] + 1.3, 1.5, 4], [Y[2] + 1.1, 1.5, 4.2, 1], [Y[3] + 1.1, 1.4, 2.6], [Y[4] + 0.9, 1.5, 2.7, 1]]) { glass(g, 0, y, w, h, 0.16, 1, 2, k % 3 ? 1 : 3); if (L > 1) continue; g.mat(...TRIM); g.box(-w / 2 - 0.22, y - 0.2, 0, w / 2 + 0.22, y, 0.4, 'B'); for (const e of [-1, 1]) g.box(e * (w / 2 + 0.11) - 0.11, y, 0, e * (w / 2 + 0.11) + 0.11, y + h, 0.3, 'BD'); g.box(-w / 2 - 0.3, y + h, 0, w / 2 + 0.3, y + h + 0.4, 0.42, 'B'); if (r && !L) g.poly([[-w / 2 - 0.3, y + h + 0.4, 0.34], [w / 2 + 0.3, y + h + 0.4, 0.34], [0, y + h + 1.05, 0.34]]); } }); }
   g.mat(...ROOF); g.lathe(x, 34.3, z, [[R + 1.1, 0], [R * 0.86, 2.4], [R * 0.62, 6.4], [R * 0.3, 12.4], [0.16, 17.4]], n3(g, 24, 16, 8)); g.mat(...GOLD); g.lathe(x, 51.4, z, [[0.1, 0], [0.42, 0.5], [0.1, 1], [0.24, 1.4], [0.04, 1.8], [0.03, 4.2]], n3(g, 10, 7, 5)); if (L < 2) for (let k = 0; k < 4; k++) { const a = from + (to - from) * (k + 0.5) / 4; g.at(x, 0, z, a, () => dormer(g, 0, 36.4, R * 0.86, 1.4, 1.7, 2)); }

@@ -6,11 +6,12 @@ import { Batch, Q, U, buffers } from '../../gfx.js';
 import { hull } from '../../ships.js';
 import { TAU, clamp, lerp, smooth } from '../../util.js';
 import { PANE, bush, piece, walls } from './far.js';
-import { fleet, stick, vapur } from './kit.js';
+import { fleet, hullDeck, stick, vapur } from './kit.js';
 import { alem, dome } from './ortakoy.js';
 import { MARBLE, CROWN, n3 } from './palace.js';
+import { glass, win } from './glazing.js';
 
-const { LAND, STUCCO, ASHLAR, COPPER, win, glass, pairs } = K, PI = Math.PI, LEAD = [COPPER, 0xb09a9c], crown = (k) => CROWN.map(([a, b]) => [a * k, b * k]), four = (g, fn) => { for (let k = 0; k < 4; k++) g.at(0, 0, 0, k * PI / 2, () => fn(k)); };
+const { LAND, STUCCO, ASHLAR, COPPER, pairs } = K, PI = Math.PI, LEAD = [COPPER, 0xb09a9c], crown = (k) => CROWN.map(([a, b]) => [a * k, b * k]), four = (g, fn) => { for (let k = 0; k < 4; k++) g.at(0, 0, 0, k * PI / 2, () => fn(k)); };
 
 // ---- Parts of a great mosque, for eyes that are 200 m away and more ---------------------------------
 // Drum with n windows between small buttresses, and the dome on it; a0..a1: part of the circle for a half dome
@@ -71,7 +72,9 @@ LAND.topkapi = { from: 1, lod: [200, 620], flood: [0.55, 0.42, 0.3, 24], make: (
 // ---- The old city --------------------------------------------------------------------------------
 // Outline [X, f] in the frame of the stretch, the land on the left of the way it runs
 const OLD = [[-2300, 30], [-1500, 40], [-900, 60], [-690, 110], [-580, 200], [-540, 330], [-528, 470], [-530, 590], [-556, 650], [-610, 668], [-740, 648], [-900, 622], [-1200, 590], [-2300, 540]];
-const inside = (X, f) => { let b = 1e9, k = 1; for (let i = 0; i + 1 < OLD.length; i++) { const [ax, ay] = OLD[i], ux = OLD[i + 1][0] - ax, uy = OLD[i + 1][1] - ay, t = clamp(((X - ax) * ux + (f - ay) * uy) / (ux * ux + uy * uy)), px = X - ax - ux * t, py = f - ay - uy * t, d = Math.hypot(px, py); if (d < b) { b = d; k = ux * py - uy * px < 0 ? -1 : 1; } } return b * k; };
+/** Metres inland, to the right of the way a shore P runs */
+export const off = (P, X, f) => { let b = 1e9, k = 1; for (let i = 0; i + 1 < P.length; i++) { const [ax, ay] = P[i], ux = P[i + 1][0] - ax, uy = P[i + 1][1] - ay, t = clamp(((X - ax) * ux + (f - ay) * uy) / (ux * ux + uy * uy)), px = X - ax - ux * t, py = f - ay - uy * t, d = Math.hypot(px, py); if (d < b) { b = d; k = ux * py - uy * px < 0 ? 1 : -1; } } return b * k; };
+const inside = (X, f) => -off(OLD, X, f);
 const oldHill = (X, f) => { const e = inside(X, f); return e < 0 ? -8 : Math.min(1, e / 8) * 2 + 24 * smooth((e - 12) / 70) + 14 * smooth((-760 - X) / 260) * smooth(e / 160); };
 const WALLS = [0xe8dcc4, 0xd8c4a0, 0xf0e8d8, 0xc89a78, 0xd8b088, 0xc8705a, 0xe0d0b0, 0xd0a890], GREEN = [0x3a5a28, 0x486c30, 0x2f4c24, 0x55783a];
 // Small house with rows of windows and a roof of tiles, seen from far
@@ -89,16 +92,16 @@ export function oldTown(c, Fr) {
   piece(c, B); const L = (name, X, f, y, tx, tf, k) => c.land(name, Fr.at(X, f, y, Math.atan2(tx - X, f - tf)).scale(new THREE.Vector3(k, k, k)));
   return [L('topkapi', -596, 588, 19, -150, 575, 0.8), L('ayasofya', -640, 488, 23, 100, 470, 1.22), L('sultanahmet', -700, 368, 23, 60, 430, 1.2), L('yeniCami', -770, 612, 3, -640, 760, 1.05), L('suleymaniye', -905, 520, 33, -640, 700, 1.15)];
 }
-// Pale hills all round, so that the water ends somewhere. mid: [X, f] of the ring, from..to: degrees to the right of ahead
+// Pale hills all round, so that the water ends somewhere. mid: [X, f] of the ring, from..to: degrees to the right of ahead; it runs out flat at both ends
 export function horizon(c, Fr, [X0, f0], R, from, to) {
-  const p = [], col = [], ix = [], n = 150, C = new THREE.Color(), low = new THREE.Color(0xb4ccd8), top = new THREE.Color(0x8aa8b8); for (let i = 0; i <= n; i++) { const a = lerp(from, to, i / n) * PI / 180, h = 78 + 46 * Math.sin(a * 5.3 + 1) + 22 * Math.sin(a * 13.1) + 9 * Math.sin(a * 37), V = (y) => new THREE.Vector3(X0 + Math.sin(a) * R, y, -(f0 + Math.cos(a) * R)).applyMatrix4(Fr.F0); for (const y of [-3, h * 0.5, h]) { p.push(...V(y)); C.lerpColors(low, top, y < 0 ? 0 : y / 150); col.push(C.r, C.g, C.b); } if (i) { const k = i * 3; for (const j of [0, 1]) ix.push(k - 3 + j, k + j, k + 1 + j, k - 3 + j, k + 1 + j, k - 2 + j); } }
+  const p = [], col = [], ix = [], n = 150, C = new THREE.Color(), low = new THREE.Color(0xb4ccd8), top = new THREE.Color(0x8aa8b8); for (let i = 0; i <= n; i++) { const a = lerp(from, to, i / n) * PI / 180, h = (78 + 46 * Math.sin(a * 5.3 + 1) + 22 * Math.sin(a * 13.1) + 9 * Math.sin(a * 37)) * smooth(Math.min(i, n - i) / 12), V = (y) => new THREE.Vector3(X0 + Math.sin(a) * R, y, -(f0 + Math.cos(a) * R)).applyMatrix4(Fr.F0); for (const y of [-3, h * 0.5, h]) { p.push(...V(y)); C.lerpColors(low, top, y < 0 ? 0 : y / 150); col.push(C.r, C.g, C.b); } if (i) { const k = i * 3; for (const j of [0, 1]) ix.push(k - 3 + j, k + j, k + 1 + j, k - 3 + j, k + 1 + j, k - 2 + j); } }
   const m = new THREE.Mesh(buffers({ position: p, color: col }, ix), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.name = 'horizon'; m.frustumCulled = false; c.g.add(m); return m;
 }
 
 // ---- On the water ----------------------------------------------------------------------------------
 // Tanker of 150 m on its way to the Black Sea: red deck with pipes, a white house at the stern
 function tanker(b) {
-  const L = 150, B = 24; hull(b, L, B, 9, 0x24303c, 0x8a2a20, 0.3); b.box('plain', 0, 7.4, -6, B * 0.94, 0.3, L * 0.72, 0x9a3a28); for (const x of [-1.6, 0, 1.6]) b.box('plain', x, 8.4, -10, 0.5, 0.5, 92, 0xc8ccc8); for (let i = 0; i < 9; i++) { b.box('plain', 0, 7.6, -52 + i * 11, 17, 0.9, 0.6, 0xb8bcb8); for (const x of [-6.5, 6.5]) b.cyl('plain', x, 7.6, -47 + i * 11, 1.3, 1.3, 1.3, 0xb04a30, 10); } b.cyl('plain', 0, 7.6, -8, 0.7, 0.5, 10, 0xe8e8e0, 8); for (const s of [-1, 1]) stick(b, 'plain', [0, 16, -8], [s * 9, 12, -8], 0.25, 0xe8e8e0, 0.2, 5);
+  const L = 150, B = 24, F = hull(b, L, B, 9, 0x24303c, 0x8a2a20, 0.3); hullDeck(b, F, 0.14, 0.9, 0.82, -0.4, 0.15, 0x9a3a28); for (const x of [-1.6, 0, 1.6]) b.box('plain', x, 8.4, -10, 0.5, 0.5, 92, 0xc8ccc8); for (let i = 0; i < 8; i++) { b.box('plain', 0, 7.6, -41 + i * 11, i ? 17 : 14, 0.9, 0.6, 0xb8bcb8); for (const x of [-6.5, 6.5]) b.cyl('plain', x, 7.6, -36 + i * 11, 1.3, 1.3, 1.3, 0xb04a30, 10); } b.cyl('plain', 0, 7.6, -8, 0.7, 0.5, 10, 0xe8e8e0, 8); for (const s of [-1, 1]) stick(b, 'plain', [0, 16, -8], [s * 9, 12, -8], 0.25, 0xe8e8e0, 0.2, 5);
   b.box('plain', 0, 7, 52, 20, 13, 14, 0xf2f0ea); for (let y = 9; y < 19; y += 3) b.box('plain', 0, y, 44.9, 17, 1.1, 0.1, 0x3a4650); b.box('plain', 0, 20, 49, 24, 3, 7, 0xf2f0ea); b.box('plain', 0, 21, 45.4, 23, 1.3, 0.1, 0x2a3640); b.box('plain', 0, 14, 63, 7, 13, 6, 0x24303c); b.box('plain', 0, 22, 63, 7.1, 2.4, 6.1, 0xe07a20); b.cyl('plain', 0, 23, 49, 0.3, 0.2, 7, 0xe8e8e0, 6);
 }
 const tri = (a, b, d) => { const g = buffers({ position: [...a, ...b, ...d] }); g.computeVertexNormals(); return g; };

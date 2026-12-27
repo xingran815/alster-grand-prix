@@ -4,8 +4,8 @@ import { Q, buffers } from '../../gfx.js';
 import { towers } from '../../focus.js';
 import { gulls } from '../../kit.js';
 import { F } from '../../track.js';
-import { clamp, lerp, smooth } from '../../util.js';
-import { grove } from './land.js';
+import { lerp, smooth } from '../../util.js';
+import { grove, mirror } from './land.js';
 import { Plan, TOWN } from './terra.js';
 import { arrows, ducks, lakeMaterial, pedalo, tape, umbrellas } from './circo.js';
 import { bocca } from './finds.js';
@@ -27,7 +27,7 @@ export function lay(L) {
 // The field lies along a line of its own: u metres along it, away from the start, v metres to the right, where the Palatine is
 const OX = 28, OF = 200, SN = Math.sin(24 * PI / 180), CS = Math.cos(24 * PI / 180);
 export function build(c) {
-  veil(c, [[40, -190]]); // the river lies too low to look so far
+  veil(c, [[40, -300]]); // the river lies too low to look so far
   const P = new Plan(c), r = c.r, lv = Q.level ?? 2, L = c.len, lago = c.mark('lago'), riva = c.mark('riva'), sign = I.boards(c), V = new THREE.Vector3();
   const xy = (u, v) => [OX + u * SN + v * CS, OF + u * CS - v * SN], uv = (X, f) => [(X - OX) * SN + (f - OF) * CS, (X - OX) * CS - (f - OF) * SN], put = (u, v, y, turn = 0) => P.at(...xy(u, v), y, turn - 24 * PI / 180); // turn: 0 looks back to the start, PI / 2 to the Palatine
   // ---- The hollow ------------------------------------------------------------------
@@ -40,7 +40,7 @@ export function build(c) {
   { const p = [], n = [], a = [], ix = [], st = 6, id = new Map(), U0 = -124, V0 = -76, spot = (i, j) => { const k = i * 1000 + j; if (id.has(k)) return id.get(k); const [X, f] = xy(U0 + i * st, V0 + j * st), q = P.near(X, f), on = q.d < q.hw + 0.4; p.push(X, q.y - (on ? 0.4 : 0.03), -f); n.push(0, 1, 0); a.push(1, 0); id.set(k, p.length / 3 - 1); return p.length / 3 - 1; }; for (let i = 0; i < 53; i++) for (let j = 0; j < 25; j++) if (lake(U0 + (i + 0.5) * st, V0 + (j + 0.5) * st) * dry(P.near(...xy(U0 + (i + 0.5) * st, V0 + (j + 0.5) * st))) > 0.02) { const q = [spot(i, j), spot(i, j + 1), spot(i + 1, j + 1), spot(i + 1, j)]; ix.push(q[0], q[1], q[2], q[0], q[2], q[3]); }
     const g = buffers({ position: p, normal: n, aux: a }, ix); g.applyMatrix4(P.F); const m = new THREE.Mesh(g, lakeMaterial({ color: 0x4e5040, reflect: 1, wave: 0.28 })); m.receiveShadow = true; m.name = 'water'; c.g.add(m); c.waterMesh = m; }
   { const p = [], n = [], a = [], ix = [], a0 = lago - 14, a1 = riva + 16; for (let s = a0, i = 0; s <= a1; s += 2, i++) { const k = smooth((s - a0) / 16) * smooth((a1 - s) / 18); for (const x of [-1, 0, 1]) { const e = c.mat(s, x * (c.hw(s) + 0.6), 0.035).elements; p.push(e[12], e[13], e[14]); n.push(0, 1, 0); a.push(k * (x ? 1 : 0.72), 0); } if (i) for (const j of [0, 1]) { const q = i * 3 + j; ix.push(q - 3, q - 2, q + 1, q - 3, q + 1, q); } } const m = new THREE.Mesh(buffers({ position: p, normal: n, aux: a }, ix), lakeMaterial({ color: 0x4a4634, reflect: 0.9, wave: 0.4, thin: true })); m.name = 'film'; m.renderOrder = 1; c.g.add(m); c.unmirrored.push(m); }
-  c.mirrorY = c.T.p[c.s0][1]; { const o = {}; c.anims.push((t, dt, s) => { if (s > -200 && s < L + 60) c.mirrorY = c.T.at(c.s0 + clamp(s + 14, 0, L - 1), o).p[1]; }); }
+  mirror(c, 14);
   // ---- The course: clods of turf, tape, arrows round the bend -------------------------------
   c.both('lawn', 60, L - 46, [[-0.05, -0.02], [0.5, 0.1], [1.1, 0.06], [2.4, -0.6]], 0x6a6a40, { step: 2 }); c.both('walk', 0, 62, [[0.02, 0.0], [0.05, 0.15], [5.2, 0.16], [5.6, -0.4]], 0xb8ae9e, { step: 3 }); c.both('walk', L - 48, L, [[0.02, 0.0], [0.05, 0.15], [5.2, 0.16], [5.6, -0.4]], 0xb8ae9e, { step: 3 }); for (const [a, b, sd] of [[64, 318, 1], [70, 306, -1], [400, L - 50, -1], [406, L - 50, 1]]) tape(c, a, b, sd); tape(c, 306, 400, -1); arrows(c, 318, 408, 1, 1.6, -1, 8.2); // the bend goes round to the left
   // ---- What stands round it --------------------------------------------------------------
@@ -61,5 +61,5 @@ export function build(c) {
   // Two in a paddle boat, one more tied to the spina, ducks and gulls on the new lake
   { const s = c.mark('bocca'); c.obj(bocca(), s, c.hw(s) + 1.9, 0.14, -0.34); } // the marble mask by the church, see finds.js
   const level = (u, v) => P.near(...xy(u, v)).y - 0.03; for (const [u, v, t, col] of [[34, 22, 2.5, 0xe8442a], [112, 4, 0.7, 0xf0b820], [-10, -21, -0.6, 0x2a8ac0]]) { const m = put(u, v, level(u, v), t).clone(); pedalo(c.b.at(m), col); if (col !== 0x2a8ac0) for (const x of [-0.42, 0.42]) c.crowd.add(m.clone().multiply(new THREE.Matrix4().makeRotationY(PI).setPosition(x, 0.14, 0.42)), r.pick(COAT), r.pick(COAT), 0, -1, { calm: 'sit', loud: 'sit', low: true }); }
-  ducks(c, [[-40, 22, 7], [8, 20, 6], [66, 22, 7], [124, 26, 6], [104, -24, 7], [40, -20, 6], [-34, -21, 6], [30, 52, 4], [20, -53, 4]].map(([u, v, q]) => { const e = put(u, v, level(u, v)).elements; return [e[12], e[13], e[14], q]; }), lv ? 6 : 3); for (let i = 0; i < 22; i++) { const u = r.range(-70, 120), v = r.pick([-1, 1]) * r.range(17, 24); c.prop('gull', put(u, v, level(u, v) - 0.05, r() * 6)); } gulls(c, 10, 200, -30, 14); gulls(c, 8, 420, 20, 17);
+  ducks(c, [[-40, 19, 5], [8, 19, 6], [66, 19, 5], [116, 16, 4], [102, -5, 3], [18, -18, 4], [-34, -21, 6], [30, 54, 4], [20, -53, 4]].map(([u, v, q]) => { const e = put(u, v, level(u, v)).elements; return [e[12], e[13], e[14], q]; }), lv ? 6 : 3); for (let i = 0; i < 22; i++) { const u = r.range(-70, 120), v = r.pick([-1, 1]) * r.range(17, 24); c.prop('gull', put(u, v, level(u, v) - 0.05, r() * 6)); } gulls(c, 10, 200, -30, 14); gulls(c, 8, 420, 20, 17);
 }

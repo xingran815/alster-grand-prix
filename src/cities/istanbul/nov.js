@@ -28,7 +28,7 @@ export function lay(L) {
 const COATS = [0x2a3550, 0x7a2a2a, 0x3a5a4a, 0xa8742a, 0x24262a, 0x5a3a6a, 0xc8c0b0, 0x2a6a7a, 0xc84a2a], HAIR = [0x20140e, 0x3a2418, 0x14100e, 0x5a3a20, 0x8a6a40], BALLOONS = [0xe03a30, 0xf4c430, 0x2a86d0, 0x2aa05c, 0xf6f4ee, 0xf07a28];
 const GRASS = [0.42, 0.42, 0.2], DAY = -50; // from this metre on the shores belong to this stretch; before it the night of the last one lies over them
 export function build(c) {
-  const r = c.r, L = c.len, A = c.mark('kopru0'), B = c.mark('kopru1'), lv = Q.level ?? 2, out = (s, sd, d) => sd * (c.hw(s) + d), at = (s, x, y = 0, ry = 0) => c.mat(s, x, y, ry).clone(), END = L - 58;
+  c.ahead = 560; /* the city behind the bridge is there before the hill shows it */ const r = c.r, L = c.len, A = c.mark('kopru0'), B = c.mark('kopru1'), lv = Q.level ?? 2, out = (s, sd, d) => sd * (c.hw(s) + d), at = (s, x, y = 0, ry = 0) => c.mat(s, x, y, ry).clone(), END = L - 58;
   const e0 = [...c.mat(L, 0).elements], end = { x: e0[12], z: e0[14] }, dir = c.dir(L - 1).clone(), inside = quarter(c, L); // inside: the ground of the next stretch
   const up = nearest(c, -80, 222), down = nearest(c, B + 42, L + 60), under = (near, land) => (x, z) => { const y = land(x, z), [D, X, Y, , hw] = near(x, z); return X > 0 && D < hw + LANE + 1.5 ? Math.min(y, Y - 0.8) : y; }, first = under(up, relief(SOUTH, hills.south, up, 74)), second = under(down, relief(EAST, hills.east, down, 60)), foot = (x, z) => (x < -1680 ? first(x, z) : second(x, z));
 
@@ -42,7 +42,7 @@ export function build(c) {
   place(c, (s) => s < DAY, () => homes(c, spots, 0.42)); const day = place(c, (s) => s >= DAY, () => {
     // ---- The other shore, the way the strait runs, towers of glass far behind ----------------------------
     const NEAR = [-1580, -1300, -1120, -700], mine = (x, z) => x < NEAR[1] && z > NEAR[2] && z < NEAR[3]; ground(c, [-1580, -1240, -2200, 640], 20, (x, z) => (mine(x, z) || inside(x, z) ? null : second(x, z)), 'lawn', tint, [false, false]); ground(c, NEAR, 5, second, 'lawn', tint, [false, true]); ground(c, [-1240, -640, -2200, 880], 40, (x, z) => (inside(x, z) ? null : relief(EAST, hills.east)(x, z)), 'lawn', tint, [false, false]); quays(c, EAST, 1, 8, false);
-    homes(c, [...spots, ...sites(c, [-1530, -1180, -2100, 560], 23, (x, z) => (!away(down, x, z, 44) || inside(x, z) || inland(EAST, x, z) < 26 || Math.hypot(x + 1510, z + 962) < 46 ? null : second(x, z) - 0.6))], 0); high(c, [-1060, -640, -1700, 200], 26, (x, z) => 30);
+    homes(c, [...spots, ...sites(c, [-1530, -1180, -2100, 560], 23, (x, z) => (!away(down, x, z, 44) || inside(x, z) || inland(EAST, x, z) < 26 || Math.hypot(x + 1510, z + 962) < 46 ? null : second(x, z) - 0.6))], 0); place(c, (s) => s >= DAY && s < L + 25, () => high(c, [-1060, -640, -1700, 200], 26, (x, z) => 30)); // they are gone before the street of the next stretch points at them
     for (let z = -1700; z < 420; z += 13) { const x = shoreX(z); if (Math.abs(z + 890) > 46 && Math.abs(z + 962) > 40 && r() < 0.86) c.houses.add(r.pick(['cumba', 'cumba', 'apartman']), new THREE.Matrix4().makeRotationY(-PI / 2).setPosition(x + 15, 0.1, z), { seed: r(), xmas: false }); }
     c.land('ortakoy', new THREE.Matrix4().makeRotationY(-PI / 2 + 0.35).setPosition(-1512, 0.3, -962), 1.15);
     ground(c, [-2500, -1790, -580, 500], 48, relief(NORTH, hills.north), 'lawn', tint, [false, false]);

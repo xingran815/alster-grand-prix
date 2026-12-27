@@ -10,7 +10,7 @@ import { cupola } from './cupole.js';
 import { DARK, TRAV, column, disc, n3, noise, old, weather } from './masonry.js';
 import * as I from './kit.js';
 
-const { LAND, STUCCO, TUFF, PAINT, WOOD, GOLD, METAL, ORN, RAIL, CLOCK_W, clockFace, win } = K, PI = Math.PI, V = new THREE.Vector3();
+const { LAND, STUCCO, TUFF, WOOD, GOLD, METAL, ORN, RAIL, CLOCK_W, clockFace, win } = K, PI = Math.PI, V = new THREE.Vector3();
 const MARBLE = 0xf2eadc, WHITE = [STUCCO, 0xfff6ea], WALL = [STUCCO, 0xf6e8d2], GRANITE = [STUCCO, 0xd8a48c];
 
 // ---- Obelisks and figures ----------------------------------------------------------------

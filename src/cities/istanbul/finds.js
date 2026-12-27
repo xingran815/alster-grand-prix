@@ -8,7 +8,7 @@ import { TAU, clamp, lerp, smooth } from '../../util.js';
 import { stick } from './kit.js';
 import { dolphin } from './strait.js';
 
-const PI = Math.PI, BALL = new THREE.SphereGeometry(1, 14, 10).toNonIndexed(), SEED = new THREE.SphereGeometry(1, 6, 4).toNonIndexed(), V = new THREE.Vector3(), W = new THREE.Vector3(), MX = new THREE.Matrix4(), QT = new THREE.Quaternion(), ONE = new THREE.Vector3(1, 1, 1);
+const PI = Math.PI, BALL = new THREE.SphereGeometry(1, 14, 10).toNonIndexed(), SEED = new THREE.SphereGeometry(1, 6, 4).toNonIndexed(), V = new THREE.Vector3(), W = new THREE.Vector3(), MX = new THREE.Matrix4(), QT = new THREE.Quaternion();
 const solid = (fn, shadow = true) => { const g = new THREE.Group(), B = new Batch(); fn(B); B.build(g, shadow); return g; }, group = (...q) => new THREE.Group().add(...q), oval = (B, x, y, z, a, h, l, col, rx = 0, rz = 0, mat = 'plain') => B.geom(mat, BALL, B.local(x, y, z, rx, 0, rz, a, h, l), col);
 // Equal parts that each move by themselves are drawn as one: list = groups that hold the same meshes, root = what they all belong to. Call it last, so that they have moved before their places are read.
 const join = (root, list) => { for (const q of list[0].children.filter((o) => o.isMesh)) { const k = list[0].children.indexOf(q), I = new THREE.InstancedMesh(q.geometry, q.material, list.length); I.castShadow = q.castShadow; I.receiveShadow = q.receiveShadow; I.frustumCulled = false; I.updateMatrixWorld = () => { list.forEach((o, i) => I.setMatrixAt(i, o.matrixWorld)); I.instanceMatrix.needsUpdate = true; }; for (const o of list) o.children[k].visible = false; root.add(I); } return root; };

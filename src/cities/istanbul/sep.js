@@ -9,7 +9,8 @@ import { whole, within } from './far.js';
 import { angler, homes, quays, relief, NORTH, hills, inland, sites } from './halic.js';
 import { AUG, TOWN, across, cut, front, marketBend, tops, town, townHill, world } from './karakoy.js';
 import { TWINE, balikci, crate, dressed, gull, heap, oilskin, seiner, shoal, skiff, taka } from './tekne.js';
-import { boards, fishBoat, fleet, parts, steam } from './kit.js';
+import { fishBoat, fleet, parts, steam } from './kit.js';
+import { shops } from './dukkan.js';
 import { cat } from './istiklal.js';
 import { drying, fener, mole, teaGarden } from './mendirek.js';
 import { bunting, table } from './kule.js';
@@ -32,17 +33,17 @@ export function lay(L) {
 const OIL = [0xf0b414, 0xe8641c], SHIRTS = [0xf0ece0, 0x3a5a7a, 0x2a3a4a, 0xa84a3a, 0xf0b414], CLOTHES = [0xe8e0d0, 0x3a5a7a, 0xa84a3a, 0x7a8a5a, 0xd8a050, 0x4a4a58, 0xc8c0b0, 0x8a3a4a], SEAMEN = [16, 18, 10, 8]; // dungarees of the fishermen, their shirts, the bodies that wear them
 
 export function build(c) {
-  const r = c.r, L = c.len, Fr = frame(c), M = new THREE.Matrix4(), flat = (...q) => c.mat(...q).clone(), out = (s, sd, d) => sd * (c.hw(s) + d), group = () => c.g.add(new THREE.Group()).children.at(-1), aside = (g, fn) => within(c, g, fn), E = c.mat(L, 0).elements.slice(12), dE = c.dir(L - 1), S = c.mat(0, 0).elements.slice(12), dS = c.dir(0), past = (x, z) => (x - E[0]) * dE.x + (z - E[2]) * dE.z, into = (x, z) => (x - S[0]) * dS.x + (z - S[2]) * dS.z; // metres beyond the end, metres behind the start
+  c.ahead = 185; const r = c.r, L = c.len, Fr = frame(c), M = new THREE.Matrix4(), flat = (...q) => c.mat(...q).clone(), out = (s, sd, d) => sd * (c.hw(s) + d), group = () => c.g.add(new THREE.Group()).children.at(-1), aside = (g, fn) => within(c, g, fn), E = c.mat(L, 0).elements.slice(12), dE = c.dir(L - 1), S = c.mat(0, 0).elements.slice(12), dS = c.dir(0), past = (x, z) => (x - E[0]) * dE.x + (z - E[2]) * dE.z, into = (x, z) => (x - S[0]) * dS.x + (z - S[2]) * dS.z; // metres beyond the end, metres behind the start
   const A = 163, B = 548, TEA = [466, 502]; // the breakwater, and the tea garden on it
 
   // ---- Water, the breakwater, the quay of the town ------------------------------------------------
   const LOW = [356, 444]; // here the inner side of the bend lies below the sea
-  milky(sea(c, Fr, SEA, [[-2600, -300], ...marketBend(c, Fr, -300, 0), ...cut(Fr, -300, [[400, LOW[0], () => 2], [...LOW, (s) => out(s, -1, 3.6)], [LOW[1], 400, () => 2]]), [2200, -300], [2200, 2600], [-2600, 2600]], 0x2a98a0, {}), [0.012, 0.10, 0.19], [0.02, 0.20, 0.30]); c.waterMesh = c.mirrorY = null; const ahead = group(); aside(ahead, () => mole(c, A, B, SEA, LOW, TEA)); // ahead: what lies round the bend and is not seen from the last month
+  const water = sea(c, Fr, SEA, [[-2600, -300], ...marketBend(c, Fr, -300, 0), ...cut(Fr, -300, [[400, LOW[0], () => 2], [...LOW, (s) => out(s, -1, 3.6)], [LOW[1], 400, () => 2]]), [2200, -300], [2200, 2600], [-2600, 2600]], 0x2a98a0, {}); milky(water, [0.012, 0.10, 0.19], [0.02, 0.20, 0.30]); c.waterMesh = c.mirrorY = null; c.anims.push((t, dt, s) => { water.visible = s > -200; }); /* before that the one of August does for both */ const ahead = group(); aside(ahead, () => mole(c, A, B, SEA, LOW, TEA)); // ahead: what lies round the bend and is not seen from the last month
   quays(c, TOWN, 12, 15); quays(c, TOWN, 16, 19);
   c.kerb(0, A, 0, 5); c.strip('walk', 0, A + 1, -1, [[4.9, 0.16], [9, 0.1], [14, 0]], 0xc8bca8, { step: 3 }); c.strip('walk', 0, A + 1, 1, [[4.9, 0.17], [12, 0.05], [24, -0.1]], 0xc8bca8, { step: 3 }); { const s = c.mark('mendirek') + 62; fener(c.b.at(flat(s, out(s, 1, 10.5), 0, -PI / 2))); c.star(s, 18, 6, 60); }
 
   // ---- The town behind the fish market ----------------------------------------------------------------
-  const sign = boards(c), trees = [], hill = townHill(c, -340, A); front(c, sign, 3, 118, 19, ['cumba', 'karakoy', 'cumba', 'apartman'], ['BALIK LOKANTASI', 'MEZE', 'ÇAY OCAĞI', 'BALIK LOKANTASI', 'TURŞUCU']); town(c, hill, [-2560, -1990, -1010, -730], { ok: (x, z, m) => into(x, z) > -m, look: [-2300, -900], full: (x, z) => hill.near(x, z)[0] < 74, trees, ends: [true, false] });
+  const sign = shops(c), trees = [], hill = townHill(c, -340, A); front(c, sign, 3, 118, 19, ['cumba', 'karakoy', 'cumba', 'apartman'], ['BALIK LOKANTASI', 'MEZE', 'ÇAY OCAĞI', 'BALIK LOKANTASI', 'TURŞUCU']); town(c, hill, [-2560, -1990, -1010, -730], { ok: (x, z, m) => into(x, z) > -m, look: [-2300, -900], full: (x, z) => hill.near(x, z)[0] < 74, trees, ends: [true, false] });
 
   // ---- The other end: a place where boats are pulled ashore, and the first houses of the quarter of the tower ---------
   const beside = nearest(c, B - 20, L + 110), north = relief(NORTH, hills.north, beside, 70), OURS = [-2400, -1990, -596, -400], mine = (x, z, m) => x > OURS[0] + m && x < OURS[1] - m && z < OURS[3] && past(x, z) < -m, OCT = (x, z, m) => x > -2420 + m && x < -1960 - m && z > -430 && z < 130 - m && past(x, z) > m;
@@ -52,7 +53,7 @@ export function build(c) {
 
   // ---- What lies across the water. Each neighbour draws its own part of it as long as it is there ----------
   const opposite = group(), stand = group(); aside(opposite, () => { oldTown(c, { F0: AUG, at: (X, f, y = 0, ry = 0) => AUG.clone().multiply(new THREE.Matrix4().makeRotationY(ry).setPosition(X, y, -f)) }); }); across(c, (x, z, m) => mine(x, z, m) || OCT(x, z, m), 0.3); aside(stand, () => { across(c, (x, z, m) => !OCT(x, z, -m), 0.3); c.land('galata', M.makeRotationY(2.4).setPosition(-2199, 15.6, -84)); });
-  aside(ahead, () => { horizon(c, Fr, [60, 200], 1900, -80, 120); c.land('camii', new THREE.Matrix4().makeRotationY(-2.2).scale(new THREE.Vector3(1.5, 1.5, 1.5)).setPosition(...((p) => [p[0], 13, p[1]])(world([-1110, 1330])))); }); c.anims.push((t, dt, s) => { opposite.visible = s >= 150; ahead.visible = s > -20; stand.visible = s < L - 400; });
+  aside(ahead, () => { horizon(c, Fr, [60, 200], 1900, -80, 120); c.land('camii', new THREE.Matrix4().makeRotationY(-2.2).scale(new THREE.Vector3(1.5, 1.5, 1.5)).setPosition(...((p) => [p[0], 13, p[1]])(world([-1110, 1330])))); }); c.anims.push((t, dt, s) => { opposite.visible = s >= 150; ahead.visible = s > -20; stand.visible = s < L - c.ahead; });
 
   // ---- The fleet -------------------------------------------------------------------------------------------
   const berth = (s, off, len, y = SEA) => { const m = flat(s, out(s, -1, off + len / 2), 0, PI / 2 + r.range(-0.03, 0.03)); m.elements[13] = y; return m; }, along = (s, off, flip) => { const m = flat(s, out(s, -1, off), 0, (flip ? PI : 0) + r.range(-0.02, 0.02)); m.elements[13] = SEA; return m; };

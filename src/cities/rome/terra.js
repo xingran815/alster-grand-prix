@@ -1,7 +1,7 @@
 // The lie of the land for a stretch: a map with straight axes, ground on it, walls and banks along lines, rows of houses.
 // X is metres right of the first metres of the stretch, f metres along them; s and x count along the road, as everywhere.
 import * as THREE from '../../../vendor/three.module.min.js';
-import { clamp } from '../../util.js';
+import { clamp, lerp } from '../../util.js';
 import { borders, ground } from './land.js';
 import { SIGNS } from './houses.js';
 
@@ -37,6 +37,8 @@ export class Plan {
   row(X0, f0, X1, f1, kinds, y = 0, gap = 0.12, past = -8) {
     const { c } = this, r = c.r, dx = X1 - X0, df = f1 - f0, l = Math.hypot(dx, df), ry = Math.atan2(-df / l, -dx / l); let d = 0, last = ''; while (d < l - 5) { let k; do k = r.pick(kinds); while (k === last && k === 'palazzo'); last = k; const w = WIDE[k] * r.range(0.94, 1.08), X = X0 + dx * (d + w / 2) / l, f = f0 + df * (d + w / 2) / l; if (this.over(X, f) < past && this.near(X, f).d > this.near(X, f).hw + 9) c.houses.add(k, this.at(X, f, (y.call ? y(X, f) : y) - 0.25, ry), { width: w, seed: r(), xmas: false }); d += w + (r() < gap ? r.range(3, 6) : 0); }
   }
+  // The same along the way between two metres of it, x beside it, in n straight parts, the fronts towards the way
+  along(a, b, x, n, y) { for (let i = 0; i < n; i++) { const p = this.where(lerp(a, b, i / n), x), q = this.where(lerp(a, b, (i + 1) / n), x); if (x > 0) this.row(...p, ...q, TOWN, y); else this.row(...q, ...p, TOWN, y); } }
   // Shop windows and signs for the houses of the stretch, so that the same shop never stands near itself. sign: boards() of kit.js; high: houses above this height stand on a hill and have none; feast: also toys and clothes, whose windows show Christmas trees
   shops(sign, high = 6, feast = false) {
     const kinds = Object.keys(GOODS).map(Number).filter((k) => feast || !GOODS[k].feast), told = [], far = (key, p, i) => told.reduce((d, q) => (q[i] === key ? Math.min(d, Math.hypot(q[0] - p.x, q[1] - p.z)) : d), 1e3), best = (list, p, i, n) => list.reduce((a, k, j) => { const d = far(k, p, i) + (j * 7 + n * 5) % 11 * 1.5; return d > a[1] ? [k, d] : a; }, [list[0], -1])[0]; let n = 0;

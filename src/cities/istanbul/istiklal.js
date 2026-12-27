@@ -3,8 +3,9 @@
 import * as K from '../../buildings.js';
 import { TAU, lerp } from '../../util.js';
 import { stick } from './kit.js';
+import { glass, win } from './glazing.js';
 
-const { addHouse, LAND, STUCCO, ASHLAR, BRICK, PAINT, SLATE, COPPER, GLOW, ORN, IRON, SHOP, WALL, RAIL, CORN, BAND, LEDGE, GOLD, win, glass, cornice, balcony, door, pairs } = K;
+const { addHouse, LAND, STUCCO, ASHLAR, BRICK, PAINT, SLATE, COPPER, GLOW, ORN, IRON, SHOP, WALL, RAIL, CORN, BAND, LEDGE, GOLD, cornice, balcony, door, pairs } = K;
 const PI = Math.PI, Z = 6.1, T = [STUCCO, 0xf4ecdc], DARK = [PAINT, 0x5a4430], BRASS = 0xd8a840;
 const room = (g) => [4, 1, 4, 3, 4, 4, 1, 4][((g.nRoom = (g.nRoom || 0) + 1) * 7919 % 103) % 8]; // warm rooms, offices, dark ones
 
@@ -18,7 +19,7 @@ function shop(g, x, w, h, col) {
 addHouse('pera', { w: 11, h: 25, tints: [0xb8a684, 0x9f8c7a, 0x8f958c, 0xb49a72, 0xa87c62, 0xbcb2a0, 0x8a8478], make: (g) => {
   const L = g.lod, X = 5.5, W = [ASHLAR, 0xffffff, WALL], y0 = 5.4, F = 3.7, n = 4, H = y0 + n * F, out = 1.1, bw = 2.35;
   g.at(0, 0, Z, 0, () => {
-    const s = [-3.15, 3.15].map((x) => ({ x, y: 0.1, w: 3.7, h: 4.5, arch: 'seg' })), d = { x: 0, y: 0.1, w: 1.5, h: 4.1, arch: 'round' }; g.mat(...W); g.wall(-X, X, 0, y0, [...s, d]); for (const h of s) { g.mat(...W); g.reveal(h, 0, 0.45); shop(g, h.x, h.w, 3.5, 0x26352f); } g.mat(...W); g.reveal(d, 0, 0.5); door(g, 0, 0.1, 1.5, 4, L ? 0.02 : -0.46, 0x4a2a1a);
+    const s = [-3.15, 3.15].map((x) => ({ x, y: 0.1, w: 3.7, h: 4.5, arch: 'seg' })), d = { x: 0, y: 0.1, w: 1.5, h: 4.1, arch: 'round' }; g.mat(...W); g.wall(-X, X, 0, y0, [...s, d]); for (const h of s) { g.mat(...W); g.reveal(h, 0, 0.45); shop(g, h.x, h.w, 3.5, 0x26352f); } g.mat(...W); g.reveal(d, 0, 0.5); door(g, 0, 0.1, 1.5, 4, L ? 0.15 * L : -0.46, 0x4a2a1a);
     if (L < 2) { g.mat(...T); for (const x of [-X + 0.35, -1.05, 1.05, X - 0.35]) { g.box(x - 0.25, 0, 0, x + 0.25, 4.5, 0.16, 'BD'); g.box(x - 0.33, 4.5, 0, x + 0.33, 4.8, 0.24, 'B'); } g.mould(BAND, -X, X, y0 - 0.42, 0, ''); }
     for (let f = 0; f < n; f++) { const y = y0 + f * F, arch = f === n - 1 ? 'round' : f ? null : 'seg';
       for (const q of [-1, 1]) { const x = q * (X + bw) / 2, h = { x, y: y + 0.55, w: 1.2, h: 2.55, arch }, a = q < 0 ? -X : bw, b = q < 0 ? -bw : X; g.mat(...W); g.wall(a, b, y, y + F, [h]); g.mat(...W); win(g, h, { sur: 0.17, trim: T, hood: ['flat', 'tri', 'flat', 'key'][f], frz: 0.12, pat: 0, kind: room(g), fr: 2, sill: false }); if (L < 2) { balcony(g, x, y + 0.5, 2.3, { d: 0.75, rail: (f + (q > 0)) % 3, trim: T, box: false }); g.mat(...T); g.mould(LEDGE, a, b, y - 0.02, 0, ''); } }

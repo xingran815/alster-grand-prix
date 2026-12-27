@@ -9,8 +9,9 @@ import { shore } from './far.js';
 import { frame, hem, level, milky, quay, sea, rise, slope, trail, lamp, bench, walkers, MILK } from './land.js';
 import { strait, UNDER } from './strait.js';
 import { pier, raft, ferryHouse, buoy } from './iskele.js';
+import { shops } from './dukkan.js';
 import { SIGNS, GOODS } from './houses.js';
-import { boards, cart, fleet, stick, vapur } from './kit.js';
+import { cart, fleet, stick, vapur } from './kit.js';
 import './ortakoy.js';
 
 const { FLOOD, BRIDGE } = F, PI = Math.PI, SEA = -2.2;
@@ -22,7 +23,7 @@ export const road = { snow: 0, wet: 0, lines: 0 };
 export const traits = { dry: true };
 
 export function lay(L) {
-  const { T, add, pad, boxes, coins, star, spot, sight, mark, here } = L;
+  const { T, pad, boxes, coins, star, spot, sight, mark, here } = L;
   T.road(130, 0, 0, { w: 8.5 }); T.road(80, -42, 0); T.road(60, 0, 0); mark('iskele', here()); T.flags = BRIDGE; T.leap({ ramp: 36, deg: 21, vmin: 46, g: 13, land: 90, flat: 40, fall: 0.15, dip: 3.5, drop: -2.32 });
   T.flags = FLOOD; const q = here(), y = T.pos[1]; mark('sink', q); T.road(60, 14, -10); T.road(110, 64, -2); T.road(100, -58, 0); T.road(70, 0, 12); mark('float', here()); T.level = y + 0.12;
   { const deep = T.p.flatMap((p, s) => (s >= L.base + q && p[1] < T.level - (s < L.base + q + 100 ? 2 : 1.3) ? [s] : [])); T.marks.dive = deep[0]; T.marks.rise = deep.at(-1); }
@@ -43,9 +44,9 @@ export function build(c) {
   c.land('ortakoy', Fr.at(58, 126)); c.land('kopru', Fr.at(77, 553, SEA, Math.atan2(447, -175) - PI)); c.star(66, 52, 10, 20);
 
   // ---- The quay: shops and cafés to the left, the water to the right ---------------------------
-  const sign = boards(c); { let i = 0; for (const [u, v, sd] of [[6, 208, -1], [892, L - 4, 1]]) for (let s = u; s < v;) { const kind = r.pick(['karakoy', 'cumba', 'cumba', 'apartman']), w = { karakoy: 14, cumba: 9, apartman: 12 }[kind] + 0.4; const m = c.mat(s + w / 2, sd * (c.hw(s) + 18), -0.05, -sd * PI / 2).clone(), [shop, name] = GOODS[i++ % GOODS.length]; c.houses.add(kind, m, { seed: r(), xmas: false }); const h = c.houses.list.at(-1); h.b[3] += shop - h.b[3] % 16; for (const [x, y, l] of SIGNS[kind] || []) sign.put(name, c.b.at(h.m).local(x, y - 0.3, 6.36), l, 0.72); s += w; } }
+  const sign = shops(c); { let i = 0; for (const [u, v, sd] of [[6, 208, -1], [892, L - 4, 1]]) for (let s = u; s < v;) { const kind = r.pick(['karakoy', 'cumba', 'cumba', 'apartman']), w = { karakoy: 14, cumba: 9, apartman: 12 }[kind] + 0.4; const m = c.mat(s + w / 2, sd * (c.hw(s) + 18), -0.05, -sd * PI / 2).clone(), [shop, name] = GOODS[i++ % GOODS.length]; c.houses.add(kind, m, { seed: r(), xmas: false }); const h = c.houses.list.at(-1); h.b[3] += shop - h.b[3] % 16; for (const q of SIGNS[kind] || []) sign.shop(name, h.m, q, 0.72); s += w; } }
   const homes = (up, s, x, sd) => c.houses.add(r.pick(['apartman', 'karakoy', 'cumba']), c.mat(s, sd * x, Math.max(0, up(...loc(s, sd * x)) - 0.6) - 1.6, -sd * PI / 2 + r.range(-0.1, 0.1)), { seed: r(), xmas: false }); for (const x of [62, 86, 112, 140]) { for (let s = r() * 6; s < 196; s += 15) homes(left, s, x + r() * 6, -1); for (let s = 886; s < L - 6; s += 13.5) homes(right, s, x - 8 + r() * 6, 1); }
-  const trees = [], tree = (s, x, h) => trees.push([c.mat(s, x, -0.2, r() * 6).clone(), h, 0xc4c8bc]); for (let s = 8; s < 200; s += 11) tree(s, -(c.hw(s) + 3.4), r.range(13, 17)); for (let s = 890; s < L - 4; s += 12) tree(s, c.hw(s) + 3.6, r.range(12, 16)); for (let i = 0; i < 46; i++) { const s = r.range(884, L), x = r.range(40, 170); trees.push([c.mat(s, x, Math.max(0, right(...loc(s, x)) - 0.8), r() * 6).clone(), r.range(9, 15), 0xb8c4a8]); } for (let i = 0; i < 34; i++) { const s = r.range(0, 200), x = -r.range(46, 130); trees.push([c.mat(s, x, Math.max(0, left(...loc(s, x)) - 0.8), r() * 6).clone(), r.range(9, 14), 0xb8c4a8]); } planes(c, trees);
+  const trees = [], tree = (s, x, h) => trees.push([c.mat(s, x, -0.2, r() * 6).clone(), h, 0xc4c8bc]); for (let s = 8; s < 200; s += 11) tree(s, -(c.hw(s) + 5.6), r.range(13, 17)); for (let s = 890; s < L - 4; s += 12) tree(s, c.hw(s) + 5.4, r.range(12, 16)); for (let i = 0; i < 46; i++) { const s = r.range(884, L), x = r.range(40, 170); trees.push([c.mat(s, x, Math.max(0, right(...loc(s, x)) - 0.8), r() * 6).clone(), r.range(9, 15), 0xb8c4a8]); } for (let i = 0; i < 34; i++) { const s = r.range(0, 200), x = -r.range(46, 130); trees.push([c.mat(s, x, Math.max(0, left(...loc(s, x)) - 0.8), r() * 6).clone(), r.range(9, 14), 0xb8c4a8]); } planes(c, trees);
   const make = (b) => lamp(b); c.lamps(14, P0 - 8, 26, { off: 1.0, make, side: 1 }); c.lamps(14, 200, 28, { off: 1.0, make, side: -1 });
   for (let s = 16; s < 204; s += 5.2) { const x = -(c.hw(s) + 8.6 + r.range(-0.5, 0.5)); if (r() < 0.2) continue; const b = c.at(s, x, 0.12); parasol(b, 0, 0, [0xd8442c, 0x1f8f9a, 0xe8a828][Math.floor(s / 24) % 3]); for (let k = 0; k < 3; k++) { const a = k * 2.1 + s; if (r() < 0.8) c.crowd.add(c.mat(s + Math.sin(a) * 1.1, x + Math.cos(a) * 1.1, 0.1, Math.atan2(-Math.cos(a), Math.sin(a)) + PI), r.pick(SUM), r.pick(SUM), 0, -1, { calm: 'sit', loud: 'sit', summer: true, low: true }); } }
   // by the water: benches, people who take pictures, simit carts, rods over the rail

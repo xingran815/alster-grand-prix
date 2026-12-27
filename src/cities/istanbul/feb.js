@@ -4,6 +4,7 @@ import * as THREE from '../../../vendor/three.module.min.js';
 import { Q, buffers } from '../../gfx.js';
 import { gulls } from '../../kit.js';
 import { TAU, clamp, lerp, smooth } from '../../util.js';
+import { shops } from './dukkan.js';
 import { SIGNS, GOODS } from './houses.js';
 import { YENI, SULEY } from './landmarks.js';
 import { LAND } from '../../buildings.js';
@@ -30,11 +31,11 @@ export function lay({ T, add, pad, boxes, coins, star, sight, mark, here }) {
 }
 
 export function build(c) {
-  const d0 = c.mark('deck0'), d1 = c.mark('deck1'), fin = c.mark('shore'), L = c.len, LB = d1 - d0, r = c.r, F = c.mat(d1, 0, 0, 0, true).clone(), top = c.T.p[Math.floor(c.s0 + d0 + 50)][1];
+  c.ahead = 300; const d0 = c.mark('deck0'), d1 = c.mark('deck1'), fin = c.mark('shore'), L = c.len, LB = d1 - d0, r = c.r, F = c.mat(d1, 0, 0, 0, true).clone(), top = c.T.p[Math.floor(c.s0 + d0 + 50)][1];
   const M = new THREE.Matrix4(), R = new THREE.Matrix4(), place = (X, f, y = 0, ry = 0) => M.multiplyMatrices(F, R.makeRotationY(ry).setPosition(X, y, -f)), at = (...a) => place(...a).clone(), on = (...a) => c.b.at(place(...a)); // place: always the same matrix, for what moves
-  const sign = I.boards(c), smoke = [], wet = [], puff = (m, size, k, d = 0) => { const e = m.elements; smoke.push([e[12] + 2 * d, e[13], e[14] + d, size, k]); }, shine = (m, col, k, r) => c.lampList.push({ p: new THREE.Vector3().setFromMatrixPosition(m), color: new THREE.Color(col).multiplyScalar(k), r });
+  const sign = shops(c), smoke = [], wet = [], puff = (m, size, k, d = 0) => { const e = m.elements; smoke.push([e[12] + 2 * d, e[13], e[14] + d, size, k]); }, shine = (m, col, k, r) => c.lampList.push({ p: new THREE.Vector3().setFromMatrixPosition(m), color: new THREE.Color(col).multiplyScalar(k), r });
   const inv = F.clone().invert(), P0 = new THREE.Vector3(), mirror = (m, x, y, z, gy, col, k, w) => { P0.set(x, y, z).applyMatrix4(m); wet.push([P0.x, P0.y, P0.z, gy, col, k, w]); }, where = (s, x) => { const e = c.mat(s, x, 0).elements; P0.set(e[12], e[13], e[14]).applyMatrix4(inv); return [P0.x, -P0.z]; };
-  c.mirrorBare = true; { const m = c.water(SEA, 0x0a1a30, { reflect: 1.5 }).material; m.envMapIntensity = 0.06; /* it has the real town to mirror */ let first = true; c.anims.push(() => { if (!first) return; first = false; c.road.material.envMapIntensity = 0.11; for (const o of c.g.children) if (o.name === 'walk') c.unmirrored.push(o); }); quiet(c); }
+  c.mirrorBare = true; { const m = c.water(SEA, 0x0a1a30, { reflect: 1.5 }).material; m.envMapIntensity = 0.06; /* it has the real town to mirror */ let first = true; c.anims.push(() => { if (!first) return; first = false; c.road.material.envMapIntensity = 0.11; for (const o of c.g.children) if (o.name === 'walk') c.unmirrored.push(o); }); quiet(c, 'crowd', 'plain'); }
 
   // ---- Ground ----------------------------------------------------------------
   const HILL = new THREE.MeshStandardMaterial({ color: 0x8c8478, roughness: 0.95 }), hill = (x0, x1, f0, f1, h, st) => { const p = [], v = (X, f) => [X, h(X, f), -f]; for (let X = x0; X < x1; X += st) for (let f = f0; f < f1; f += st) for (const q of [v(X, f), v(X + st, f), v(X + st, f + st), v(X, f), v(X + st, f + st), v(X, f + st)]) p.push(...q); const g = buffers({ position: p }); g.computeVertexNormals(); g.applyMatrix4(F); const m = new THREE.Mesh(g, HILL); m.receiveShadow = true; m.name = 'hill'; c.g.add(m); c.unmirrored.push(m); };
@@ -105,12 +106,12 @@ export function build(c) {
   write(YM, k, YENI, ['Ramazan biz', 'olmaktır'], -21.3, 21.3, 46.4, 5.1, 4.6, 0.95); write(SM, S, SULEY, ['Ramazan', 'Kur\'an Ayıdır'], -29.9, 29.9, 66, 6.9, 5.6, 1.25);
 
   // ---- Houses ------------------------------------------------------------------------------
-  c.street(2, d0 - 34, 1, 13.5, { kinds: ['karakoy', 'apartman', 'karakoy', 'cumba'], xmas: false }); c.street(fin - 14, c.T.sections[c.i + 1] ? L - 4 : L + 20, 1, 15, { kinds: ['karakoy', 'cumba', 'apartman', 'cumba'], xmas: false });
+  c.street(2, d0 - 34, 1, 13.5, { kinds: ['karakoy', 'cumba', 'cumba'], xmas: false }); c.street(fin - 14, c.T.sections[c.i + 1] ? L - 4 : L + 20, 1, 15, { kinds: ['karakoy', 'cumba', 'apartman', 'cumba'], xmas: false });
   const free = (X, f, q) => q.every(([x, y, d]) => Math.hypot(X - x, f - y) > d), slope = (x0, x1, f0, f1, df, h, ry, kinds, not) => { let j = 0; for (let f = f0; ry ? f > f1 : f < f1; f += ry ? -df : df, j++) for (let X = x0 + (j % 2) * 6; X < x1;) { const kind = r.pick(kinds), w = { karakoy: 14, cumba: 9, apartman: 12 }[kind]; X += w / 2; const q = f + r.range(-3, 3); if (free(X, q, not)) c.houses.add(kind, at(X, q, h(X, q) - 1.2, ry + r.range(-0.14, 0.14)), { width: w, seed: r(), xmas: false }); X += w / 2 + r.range(0.2, 3.5); } };
   slope(38, 340, 84, 330, 25, southHill, 0, ['cumba', 'cumba', 'apartman', 'cumba', 'karakoy'], [[176, 236, 74], [-62, 176, 72], [6, 108, 24]]); slope(-250, 20, 205, 330, 26, southHill, 0, ['cumba', 'apartman', 'cumba'], [[-62, 176, 66]]);
   slope(-250, 330, -424, -560, 24, northHill, PI, ['apartman', 'karakoy', 'cumba', 'cumba'], []); for (let i = 0; i < 17; i++) { const a = i / 17 * TAU, q = i % 2 ? 40 : 29, X = TOWER[0] + Math.sin(a) * q, f = TOWER[1] - Math.cos(a) * q * 0.9; if (f < edge - 14) c.houses.add(['cumba', 'cumba', 'apartman'][i % 3], at(X, f, rise(X, f) - 1.6, a), { seed: r(), xmas: false }); }
   // Signs over the shops along the road
-  { let i = 0; const q = new THREE.Vector3(); for (const h of c.houses.list) { const [shop, name] = GOODS[i++ % GOODS.length]; h.b[3] += shop - h.b[3] % 16; q.copy(h.p).applyMatrix4(inv); if (Math.hypot(...h.m.elements.slice(8, 11)) < 0.5 || (h.p.y > 0.6 && -q.z > -420)) continue; for (const [x, y, w] of SIGNS[h.kind] || []) { sign.put(name, c.b.at(h.m).local(x, y - 0.3, 6.36), w, 0.72); mirror(h.m, x, 2.4, 6.4, h.p.y, 0xffa860, 0.34, 1.7); } } }
+  { let i = 0; const q = new THREE.Vector3(); for (const h of c.houses.list) { const [shop, name] = GOODS[i++ % GOODS.length]; h.b[3] += shop - h.b[3] % 16; q.copy(h.p).applyMatrix4(inv); if (Math.hypot(...h.m.elements.slice(8, 11)) < 0.5 || (h.p.y > 0.6 && -q.z > -420)) continue; for (const [x, y, w] of SIGNS[h.kind] || []) { sign.shop(name, h.m, [x, y, w], 0.72); mirror(h.m, x, 2.4, 6.4, h.p.y, 0xffa860, 0.34, 1.7); } } }
 
   // ---- The quay of Eminönü: boats with fish and bread, low stools, stands -----------------
   const boats = I.fleet(c, 3, I.fishBoat, { plain: 'hull' }), bx = [38, 58, 78]; c.anims.push((t, dt, s) => { const near = s > d0 + 120 && s < L; boats.show(near); if (near) for (let i = 0; i < 3; i++) boats(i, place(bx[i], 2.6, SEA + 0.25 + Math.sin(t * 1.1 + i * 2) * 0.16, PI / 2).multiply(R.makeRotationZ(Math.sin(t * 1.3 + i * 1.7) * 0.055)).multiply(R.makeRotationX(Math.sin(t * 0.9 + i) * 0.02))); });

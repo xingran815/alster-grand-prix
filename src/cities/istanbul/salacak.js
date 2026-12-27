@@ -7,8 +7,9 @@ import { TAU, smooth } from '../../util.js';
 import { MARBLE, CROWN, n3, arch } from './palace.js';
 import { piece } from './far.js';
 import { fleet, parts, stick } from './kit.js';
+import { glass, win } from './glazing.js';
 
-const { LAND, STUCCO, ASHLAR, COPPER, CLAY, GOLD, WOOD, ORN, RAIL, win, glass, pairs } = K, PI = Math.PI, SEA = -2.2;
+const { LAND, STUCCO, ASHLAR, COPPER, CLAY, GOLD, WOOD, ORN, RAIL, pairs } = K, PI = Math.PI, SEA = -2.2;
 const STONE = [ASHLAR, 0xe8dcc2], LIME = [STUCCO, 0xf8f0de], LEAD = [COPPER, 0xffd0e0], crown = (k, q = k) => CROWN.map(([a, b]) => [a * k, b * q]), four = (g, fn) => { for (let k = 0; k < 4; k++) g.at(0, 0, 0, k * PI / 2, () => fn(k)); };
 
 /* The Maiden's Tower: a low fort of stone on a rock, out of it a square white tower with a wooden gallery, a lead dome and a long spire. The front (+z) looks at Asia; y = 0 is the sea. 38 m */
@@ -39,7 +40,7 @@ export function oldCity(c, M) {
 const DOME = new THREE.SphereGeometry(1, 20, 8, 0, TAU, 0, PI / 2).toNonIndexed();
 
 // ---- The steps ---------------------------------------------------------------------
-export const EDGE = 13.4, EDGES = [[6, 0.15], [8, -0.3], [10, -0.75], [12, -1.2]]; // where each step ends: metres from the road, height. The last one goes down to the water.
+export const EDGE = 13.4; const EDGES = [[6, 0.15], [8, -0.3], [10, -0.75], [12, -1.2]]; // where each step ends: metres from the road, height. The last one goes down to the water.
 const CLOTH = [0xc8322a, 0x1f7f8a, 0xe8a020, 0x7a2a5a, 0x2a5a9a, 0xe0d4b8, 0x3a7a4a], STRAW = [0xe8d4a0, 0xf4ecd8, 0xd8b878, 0xc8443a, 0x2a4a7a];
 export function steps(c, a, b) {
   const r = c.r, P = [[5, 0.17]]; for (const [x, y] of EDGES) P.push([x, y], [x, y - 0.45]); P.push([EDGE, -1.65], [EDGE, -7]); c.strip('stone', a, b, -1, P, 0xb0a48c, { step: 3 }); for (const [x, y] of EDGES) c.strip('plain', a, b, -1, [[x - 0.34, y + 0.012], [x + 0.03, y + 0.012], [x + 0.03, y - 0.09]], 0xc8bca4, { step: 3 });
@@ -71,7 +72,7 @@ const BALL = new THREE.SphereGeometry(1, 12, 9).toNonIndexed();
 
 // ---- Wisteria: a trellis over the pavement, bunches that hang from it, and more on the old houses ------------
 export function wisteria(c, a, b, walls) {
-  const r = c.r, list = [], hang = (m, k) => list.push([m.scale(S3.set(k, k * r.range(0.9, 1.4), k)).clone(), r.pick([0xffffff, 0xe8e0ff, 0xffe8fa])]); for (let s = a; s <= b; s += 4) { const w = c.hw(s), y = 3.3; for (const x of [0.9, 4.4]) c.at(s, w + x, 0.1).box('plain', 0, 0, 0, 0.16, y, 0.16, 0xe8e0d0); c.at(s, w + 2.65, y + 0.1).box('plain', 0, 0, 0, 4.6, 0.14, 0.14, 0xe8e0d0); if (s < b - 2) { for (const x of [0.9, 2.65, 4.4]) c.at(s + 2, w + x, y + 0.24).box('plain', 0, 0, 0, 0.12, 0.12, 4.1, 0xe8e0d0); for (let i = 0; i < 20; i++) c.at(s + r() * 4, w + r.range(0.5, 4.9), y + 0.45).ball('plain', 0, 0, 0, r.range(0.25, 0.5), r.pick([0x5a7a34, 0x6c8c3e, 0x4c6a2c]), 1, 0.7, 7); for (let i = 0; i < 34; i++) hang(c.mat(s + r() * 4, w + r.range(0.6, 4.9), y + 0.25, r() * 6), r.range(0.5, 0.9)); } }
+  const r = c.r, list = [], hang = (m, k) => list.push([m.scale(S3.set(k, k * r.range(0.9, 1.4), k)).clone(), r.pick([0xffffff, 0xe8e0ff, 0xffe8fa])]); for (let s = a; s <= b; s += 4) { const w = c.hw(s), y = 3.3; for (const x of [2, 5.5]) c.at(s, w + x, 0.1).box('plain', 0, 0, 0, 0.16, y, 0.16, 0xe8e0d0); c.at(s, w + 3.75, y + 0.1).box('plain', 0, 0, 0, 4.6, 0.14, 0.14, 0xe8e0d0); if (s < b - 2) { for (const x of [2, 3.75, 5.5]) c.at(s + 2, w + x, y + 0.24).box('plain', 0, 0, 0, 0.12, 0.12, 4.1, 0xe8e0d0); for (let i = 0; i < 20; i++) c.at(s + r() * 4, w + r.range(1.7, 6), y + 0.45).ball('plain', 0, 0, 0, r.range(0.25, 0.5), r.pick([0x5a7a34, 0x6c8c3e, 0x4c6a2c]), 1, 0.7, 7); for (let i = 0; i < 34; i++) hang(c.mat(s + r() * 4, w + r.range(1.8, 6), y + 0.25, r() * 6), r.range(0.5, 0.9)); } }
   for (const m of walls) { c.b.at(m); const n = 9, h = (i) => 5.2 + Math.sin(i * 0.8) * 0.5; for (let i = 0; i < n; i++) { const x = -4 + i; c.b.ball('plain', x, h(i), 6.6, r.range(0.35, 0.6), r.pick([0x5a7a34, 0x6c8c3e]), 1, 0.7, 7); for (let k = 0; k < 3; k++) hang(c.b.local(x + r.range(-0.4, 0.4), h(i) - 0.1, 6.75 + r() * 0.2, 0, r() * 6, 0), r.range(0.5, 0.85)); } stick(c.b, 'plain', [-4.2, 0, 6.5], [-4, 5.1, 6.55], 0.09, 0x6a5440, 0.06, 5); }
   scatter(c, parts(c, (q) => { for (let i = 0; i < 4; i++) { const t = i / 3, R = 0.19 * (1 - t) + 0.05; q.ball('plain', Math.sin(i * 2.4) * R * 0.3, -t * 0.72, Math.cos(i * 2.4) * R * 0.3, R, [0x8a6ad0, 0xb498e8, 0x9c7cdc, 0x7a5ac4][i], 1, 1.25, 5); } }), list, false);
 }

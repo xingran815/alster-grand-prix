@@ -7,6 +7,7 @@ import { lift } from '../../roofs.js';
 import { LAND } from '../../buildings.js';
 import { TAU, lerp, smooth } from '../../util.js';
 import { floodlit } from './light.js';
+import { shops } from './dukkan.js';
 import { GOODS, SIGNS } from './houses.js';
 import { lantern, nostalji, sledge, cat, laundry } from './istiklal.js';
 import { nearest } from './nearest.js';
@@ -29,7 +30,7 @@ export function lay(L) {
 }
 
 export function build(c) {
-  quiet(c); const r = c.r, L = c.len, yo = c.mark('yokus'), V = new THREE.Vector3(), M = new THREE.Matrix4(), R = new THREE.Matrix4(), sign = I.boards(c), smoke = [];
+  c.ahead = 180; quiet(c); const r = c.r, L = c.len, yo = c.mark('yokus'), V = new THREE.Vector3(), M = new THREE.Matrix4(), R = new THREE.Matrix4(), sign = shops(c), smoke = [];
   const at = (s, x, y = 0, ry = 0) => c.mat(s, x, y, ry).clone(), face = (s, x, y = 0.14) => at(s, x, y, x > 0 ? -PI / 2 : PI / 2), out = (s, sd, d) => sd * (c.hw(s) + d);
 
   // ---- Ground ----------------------------------------------------------------
@@ -111,6 +112,6 @@ export function build(c) {
       if (i % 4 === 2) for (let x = -1.5; x < 1.55; x += 0.1) { const z = Math.abs(x) * 0.9 - 0.6; b.box('glow', x, y + 0.015 - z * Math.tan(a), z, 0.11, 0.02, 0.5, 0xff7a20, 0, 1.1, a); } } }
 
   // Signs, steam, what stays sharp
-  { let i = 0; for (const h of c.houses.list) { const [shop, name] = GOODS[i++ % GOODS.length]; h.b[3] += shop - h.b[3] % 16; if (Math.hypot(...h.m.elements.slice(8, 11)) > 0.5 && h.p.y > 3) for (const [x, y, w] of BOARDS[h.kind]) sign.put(name, c.b.at(h.m).local(x, y - 0.3, 6.36), w, 0.62); } }
+  { let i = 0; for (const h of c.houses.list) { const [shop, name] = GOODS[i++ % GOODS.length]; h.b[3] += shop - h.b[3] % 16; if (Math.hypot(...h.m.elements.slice(8, 11)) > 0.5 && h.p.y > 3) for (const q of BOARDS[h.kind]) sign.shop(name, h.m, q, 0.62); } }
   sign.done(); I.steam(c, smoke); c.star(110, 10, 12, 130); c.star(260, 0, 10, 120); c.star(400, 0, 10, 100); c.star(520, 6, 0, 30);
 }

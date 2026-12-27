@@ -2,8 +2,9 @@
 // there is room. Same kit and conventions as src/buildings.js; fronts look towards +z.
 import * as K from '../../buildings.js';
 import { TAU } from '../../util.js';
+import { glass, win } from './glazing.js';
 
-const { LAND, STUCCO, ASHLAR, COPPER, ORN, GLOW, GOLD, IRON, RAIL, ARAB, ROSE, CLOCK_W, GUILL, BAND, LEDGE, CORN, win, glass, pairs, arcPts } = K, PI = Math.PI;
+const { LAND, STUCCO, ASHLAR, COPPER, ORN, GLOW, GOLD, IRON, RAIL, ARAB, ROSE, CLOCK_W, GUILL, BAND, LEDGE, CORN, pairs, arcPts } = K, PI = Math.PI;
 export const MARBLE = [STUCCO, 0xfdf8ec];
 const SHADE = [STUCCO, 0xeadfc8], PLASTER = [STUCCO, 0xf3dfb8], LEAD = [COPPER, 0xffd0e0];
 export const n3 = (g, a, b, c) => [a, b, c][g.lod];

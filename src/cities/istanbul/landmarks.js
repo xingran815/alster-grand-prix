@@ -2,8 +2,9 @@
 // A mosque looks towards +z with its courtyard, the prayer hall stands around the origin. The proportions follow the buildings, small ornament is simplified.
 import * as K from '../../buildings.js';
 import { TAU, clamp, lerp } from '../../util.js';
+import { glass, win } from './glazing.js';
 
-const { LAND, ASHLAR, TUFF, COPPER, ORN, GLOW, WOOD, RAIL, ARAB, GOLD, BAND, LEDGE, CORN, win, glass, pairs } = K;
+const { LAND, ASHLAR, TUFF, COPPER, ORN, GLOW, WOOD, RAIL, ARAB, GOLD, BAND, LEDGE, CORN, pairs } = K;
 const PI = Math.PI, STONE = [ASHLAR, 0xe9dcc4], PALE = [ASHLAR, 0xf6ecd8], MARBLE = [K.STUCCO, 0xf2eee4];
 const LEAD = [COPPER, 0xffd0e0]; // the seamed sheets of the copper roof; light.js turns them to grey lead
 const n3 = (g, a, b, c) => [a, b, c][g.lod];

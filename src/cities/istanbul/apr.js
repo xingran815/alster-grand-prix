@@ -31,7 +31,7 @@ export function lay(L) {
 const COAST = [[900, -40], [800, -300], [705, -385], [668, -460], [612, -560], [540, -618], [470, -676], [520, -760], [580, -841]], ACROSS = [[1290, 120, 60], [1190, -300, 74], [1085, -560, 60], [985, -790, 66], [900, -985, 80], [770, -1180, 70], [560, -1390, 62], [300, -1600, 60]];
 
 export function build(c) {
-  const r = c.r, L = c.len, V = new THREE.Vector3(), M = new THREE.Matrix4(), out = (s, sd, d) => sd * (c.hw(s) + d);
+  c.ahead = 500; /* the stadium is there before the bend shows it */ const r = c.r, L = c.len, V = new THREE.Vector3(), M = new THREE.Matrix4(), out = (s, sd, d) => sd * (c.hw(s) + d);
 
   // ---- Ground: up the hill on the left, down to the water on the right -------------------
   const near = nearest(c, -160, L + 40), coast = (x, z) => { let b = 1e9, side = 1; for (let i = 0; i + 1 < COAST.length; i++) { const [ax, az] = COAST[i], [bx, bz] = COAST[i + 1], ux = bx - ax, uz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz))), px = x - ax - ux * t, pz = z - az - uz * t, d = Math.hypot(px, pz); if (d < b) { b = d; side = ux * pz - uz * px < 0 ? 1 : -1; } } return b * side; };

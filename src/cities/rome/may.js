@@ -27,6 +27,7 @@ export function lay({ T, add, pad, boxes, coins, star, sight, mark, here, base }
 }
 
 export function build(c) {
+  c.ahead = 200; // the wall behind the terraces hides June
   const L = c.len, r = c.r, lv = Q.level ?? 2, V = new THREE.Vector3(), q = c.mark('corso'), end = q + 250, edge = borders(c), near = nearest(c), TER = c.mat(q - 24, 128, 0, -PI / 2).clone(), TERI = TER.clone().invert(), Y0 = c.T.p[c.s0][1], hw = (s) => c.hw(s), W = (WAY[0] + WAY[1]) / 2, sign = I.boards(c);
   ground(c, edge, { mat: 'walk', far: 500, fine: 90, st: 10, tint: () => 0xd8cab4, H: (x, z) => { const [d, , y] = near(x, z); V.set(x, 0, z).applyMatrix4(TERI); return lerp(y, Y0, smooth((d - 17) / 12)) - (d < 22 ? 0.45 : 0.12) + 23 * smooth((-14 - V.z) / 8) * smooth((60 - Math.abs(V.x)) / 14) * smooth((V.z + 150) / 60); } }); // behind the terraces the hill with its garden
   I.cover(c, edge.first ? -30 : 0, L, (s) => -hw(s), hw, I.dust(0), 24);

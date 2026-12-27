@@ -5,7 +5,7 @@ import { towers } from '../../focus.js';
 import { confetti, fireworks, stroll } from '../../kit.js';
 import { clamp, lerp, smooth } from '../../util.js';
 import { arrows } from './circo.js';
-import { grove, lane, paved } from './land.js';
+import { grove, lane, mirror, paved } from './land.js';
 import { lampioni } from './lampioni.js';
 import { conca, fiumi, giostra, jets, mercato } from './navona.js';
 import { albero, esedra, flaminio, selciato } from './popolo.js';
@@ -35,7 +35,7 @@ export function build(c) {
   I.modest(c, 'gloss', 'metal', 'walk', 'ground');
   const P = new Plan(c), r = c.r, lv = Q.level ?? 2, L = c.len, sign = I.boards(c), V = new THREE.Vector3(), nav = c.mark('navona'), top = c.mark('gradini'), foot = c.mark('spagna'), sq = c.mark('popolo'), fin = sq + 60, F = fin + 84, EDGE = top + 28, BEND = [nav + 418, top - 64],  mid = nav + 110;
   const height = (s) => c.T.p[Math.floor(c.s0 + clamp(s, 0, L - 1))][1], level = (s) => { const d = s - EDGE; if (d <= 0) return FLIGHTS[0][1]; const i = FLIGHTS.findIndex((q) => q[0] >= d); if (i < 0) return 6.1; const [a, b] = [FLIGHTS[i - 1], FLIGHTS[i]]; return lerp(a[1], b[1], (d - a[0]) / (b[0] - a[0])); }, wide = (s) => 15 + 7 * smooth((s - EDGE) / 34) - 5 * smooth((s - EDGE - 40) / 28) + 12 * smooth((s - EDGE - 76) / 60);
-  c.mirrorY = c.T.p[c.s0][1]; c.mirrorBare = true; { const o = {}; c.anims.push((t, dt, s) => { if (s > -200) { c.mirrorY = c.T.at(c.s0 + clamp(s + 10, 0, L - 1), o).p[1]; c.mirrorOff = s > top - 6 && s < foot; } }); } // the mirror lies where the road is; not in the air
+  mirror(c, 10); c.mirrorBare = true; c.anims.push((t, dt, s) => { c.mirrorOff = s > top - 6 && s < foot; }); // not in the air
   // ---- Ground: flat, the hill of Trinità dei Monti with the steps down, the Pincio behind the last square
   const colle = (X, f, q) => (q.s > foot + 60 ? 24 * smooth((-q.x - 112) / 14) : 0), land = (X, f, q) => { if (q.s > BEND[0] - 6 && q.s < BEND[1] + 6 && q.x < -q.hw - 3 && q.x > -44) return q.y + 2.8; const near = q.d < 34 ? c.mat(q.s, q.x).elements[13] : q.y, y = q.s > EDGE && q.s < foot + 4 ? level(q.s) : q.s > top - 10 && q.s <= EDGE ? FLIGHTS[0][1] + 0.2 : near; return lerp(6, lerp(y, 7, smooth((q.d - 80) / 140)), smooth((-P.over(X, f) - 2) / 40)) + colle(X, f, q); }, high = (X, f) => land(X, f, P.near(X, f));
   P.ground((X, f, q) => { const y = land(X, f, q); if (q.s > BEND[0] - 14 && q.s < BEND[1] + 14 && q.x < 0 && q.x > -q.hw - 16) return Math.min(q.y, c.mat(q.s, q.x).elements[13]) - 2.5; return q.s > EDGE - 4 && q.s < foot && Math.abs(q.x) < wide(q.s) + 2 ? y - 4 : q.s > top - 20 && q.s <= EDGE && Math.abs(q.x) < 34 ? 26.4 :  Math.abs(q.x) < q.hw + 14 ? Math.min(y, q.y) - 1.2 : y - 0.12; }, (X, f, q, y) => (colle(X, f, q) > 2 || (q.s > BEND[0] - 6 && q.s < BEND[1] + 6 && q.x < -q.hw - 12) ? 0xb0c088 : 0x8a8074), { st: 9 });

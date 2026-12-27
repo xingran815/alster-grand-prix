@@ -4,10 +4,10 @@ import * as THREE from '../../../vendor/three.module.min.js';
 import { buffers } from '../../gfx.js';
 import * as TX from '../../textures.js';
 import { PENNANT } from '../../kit.js';
-import { flanks } from './houses.js';
+import { flanks, hood, storey } from './houses.js';
 import { dice, stick } from './kit.js';
 
-const { addHouse, STUCCO, ASHLAR, PAINT, CLAY, ORN, WALL, RAIL, BAND, LEDGE, CORN, WOOD, METAL, win, glass, cornice, balcony, door, pairs, SHOP } = K, PI = Math.PI, Z = 6.1, T = [STUCCO, 0xf6ead2];
+const { addHouse, STUCCO, ASHLAR, CLAY, ORN, WALL, BAND, LEDGE, CORN, WOOD, METAL, win, glass, cornice, balcony, door, pairs, SHOP } = K, PI = Math.PI, Z = 6.1, T = [STUCCO, 0xf6ead2];
 const BALL = new THREE.SphereGeometry(1, 8, 6).toNonIndexed();
 export const PINKS = [0xf27ab4, 0xf9b4d4, 0xe8549c, 0xffffff, 0xf48cc0];
 
@@ -20,10 +20,10 @@ addHouse('corso', { w: 21, h: 23, tints: [0xe8d4b0, 0xe0b088, 0xecdcc0, 0xd8a488
   const L = g.lod, X = 10.5, W = [STUCCO, 0xffffff, WALL], S = [ASHLAR, 0xf4e6cc], y0 = 6.4; let y = y0;
   g.at(0, 0, Z, 0, () => {
     const gate = { x: 0, y: 0.1, w: 3.4, h: 5, arch: 'round' }, lo = [-8.2, -4.7, 4.7, 8.2].map((x) => ({ x, y: 0.1, w: 2.7, h: 3.5 })), mez = [-8.2, -4.7, 4.7, 8.2].map((x) => ({ x, y: 4.35, w: 1.5, h: 1.2 })); g.mat(...S); g.wall(-X, X, 0, y0, [gate, ...lo, ...mez]); for (const h of [gate, ...lo]) { g.mat(...S); g.reveal(h, 0, 0.5); } door(g, 0, 0.1, 3.4, 5, L ? 0.02 : -0.45, 0x3a3428);
-    for (const h of lo) { glass(g, h.x, 0.5, h.w, 3.1, L ? 0.03 : -0.3, 7, 3, 0, SHOP); if (L < 2) win(g, h, { bare: 1, sur: 0.28, surD: 0.1, hood: 'flat', frz: 0, trim: T, sill: false }); } for (const h of mez) { g.mat(...S); win(g, h, { d: 0.2, sur: 0.14, fr: 2, trim: T, kind: 3 }); }
+    g.nid = 40; for (const h of lo) { glass(g, h.x, 0.5, h.w, 3.1, L ? 0.03 : -0.3, 7, 3, 0, SHOP); if (L < 2) win(g, h, { bare: 1, sur: 0.28, surD: 0.1, hood: 'flat', frz: 0, trim: T, sill: false }); } for (const h of mez) { g.mat(...S); win(g, h, { d: 0.2, sur: 0.14, fr: 2, trim: T, kind: 3 }); }
     if (L < 2) { win(g, gate, { bare: 1, sur: 0.4, surD: 0.16, hood: 'key', trim: T, sill: false }); g.mat(...T); for (const s of [-1, 1]) { g.box(s * 2.55 - 0.42, 0, 0, s * 2.55 + 0.42, 0.7, 0.9, 'B'); g.lathe(s * 2.55, 0.7, 0.45, [[0.34, 0], [0.34, 0.1], [0.28, 0.16], [0.24, 4.5], [0.34, 4.7], [0.36, 4.85]], 14); g.box(s * 2.55 - 0.42, 5.5, 0, s * 2.55 + 0.42, 5.75, 0.9, 'B'); } g.mould(BAND, -X, X, y0 - 0.14, 0, ''); balcony(g, 0, y0 + 0.12, 7.2, { d: 1.25, rail: 4, trim: T, box: false }); }
-    const xs = pairs(7, 2.86); for (let f = 0; f < 3; f++) { const F = [5.7, 4.6, 3.7][f], hs = xs.map((x) => ({ x, y: y + (f ? 1 : x === 0 ? 0.15 : 1.15), w: 1.3, h: [3, 2.3, 1.5][f] + (f || x ? 0 : 1) })); g.mat(...W); g.wall(-X, X, y, y + F, hs); hs.forEach((h, i) => { g.mat(...W); win(g, h, { d: 0.28, sur: 0.22, pat: 0, kind: room(g), fr: 2, trim: T, cons: !f, hood: f === 0 ? (i % 2 ? 'seg' : 'tri') : f === 1 ? 'flat' : undefined, frz: f ? 0.1 : 0.16 }); }); if (L < 2 && f) { g.mat(...T); g.mould(LEDGE, -X, X, y, 0, ''); } y += F; }
-    if (L < 2) { g.mat(...T); for (const s of [-1, 1]) for (let q = 0.1, k = 0; q < y - 0.8; q += 0.66, k++) { const w = k % 2 ? 0.6 : 0.95; g.box(s > 0 ? X - w : -X, q, 0, s > 0 ? X : -X + w, q + 0.58, 0.08, 'B'); } } cornice(g, -X, X, y, { trim: T, step: 1.3 }); });
+    const xs = pairs(7, 2.86); for (let f = 0; f < 3; f++) { const F = [5.7, 4.6, 3.7][f], hs = xs.map((x) => ({ x, y: y + (f ? 1 : x === 0 ? 0.15 : 1.15), w: 1.3, h: [3, 2.3, 1.5][f] + (f || x ? 0 : 1) })); g.nid = 60 * f + 11; g.mat(...W); storey(g, X, y, F, hs); hs.forEach((h, i) => { const top = f === 0 ? (i % 2 ? 'seg' : 'tri') : f === 1 ? 'flat' : undefined, frz = f ? 0.1 : 0.16; hood(g, h, top, 0.22, frz); g.mat(...W); win(g, h, { z: L ? 0.03 : 0, d: 0.28, sur: 0.22, pat: 0, kind: room(g), fr: 2, trim: T, cons: !f, hood: L ? undefined : top, frz }); }); if (L < 2 && f) { g.mat(...T); g.mould(LEDGE, -X, X, y, 0, ''); } y += F; }
+    if (L < 2) { g.mat(...T); for (const s of [-1, 1]) for (let q = 0.1, k = 0; q < y - 0.8; q += 0.66, k++) { const w = k % 2 ? 0.6 : 0.95; g.box(s > 0 ? X - w : -X, q, 0, s > 0 ? X : -X + w, q + 0.58, 0.08, 'B'); } } else { g.mat(...T); for (const s of [-1, 1]) g.rect(s > 0 ? X - 0.78 : -X, 0, s > 0 ? X : 0.78 - X, y - 0.8, 0.05); for (const q of [y0, y0 + 5.7, y0 + 10.3]) g.rect(-X, q - 0.08, X, q + 0.15, 0.06); } cornice(g, -X, X, y, { trim: T, step: 1.3 }); });
   hull(g, 21, y + 0.6); return y; } });
 
 // Church front of pale stone in two orders, scrolls beside the upper one, a gable on top. No house: it stands alone in a row

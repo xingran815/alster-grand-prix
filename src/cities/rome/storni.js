@@ -4,7 +4,7 @@ import * as K from '../../buildings.js';
 import { Q, U } from '../../gfx.js';
 import { Field } from '../../lean.js';
 import { crown } from '../../props.js';
-import { TAU, lerp } from '../../util.js';
+import { TAU, lerp, smooth } from '../../util.js';
 import { TRAV, n3, old, weather } from './masonry.js';
 import { vault } from './tiber.js';
 import * as I from './kit.js';
@@ -13,7 +13,7 @@ const { LAND, TUFF, ASHLAR, PAINT } = K, PI = Math.PI, V = new THREE.Vector3();
 
 // ---- Starlings -----------------------------------------------------------------------
 // Each bird streams along a ribbon that bends, twists, draws itself in and folds over; where a fold is seen from the side, the birds stand close and the flock turns dark.
-const BIRDS = `attribute vec4 at,seed; attribute float wild; uniform float uT,uPx; uniform vec3 uHaze; varying vec3 vC; varying float vA; varying vec2 vR;
+const BIRDS = `attribute vec4 at,seed; attribute float wild; uniform float uT,uPx,uIn; uniform vec3 uHaze; varying vec3 vC; varying float vA; varying vec2 vR;
   vec3 turn(vec3 p,float a){ float c=cos(a), s=sin(a); return vec3(p.x,c*p.y-s*p.z,s*p.y+c*p.z); }
   vec3 fly(float T){ float ph=at.w*1.7+at.x*.13, S=at.w, t=T*.42+ph; float u=fract(seed.x+T*.021)*2.-1.; float a=seed.y*6.2832, r=sqrt(seed.z); vec2 d=vec2(cos(a),sin(a))*r;
     float neck=(.2+.8*abs(sin(u*2.2+t*.55)))*sqrt(max(0.,1.-u*u*u*u)); vec3 p=vec3(u,d.y*.15*neck,d.x*.56*neck);
@@ -22,14 +22,14 @@ const BIRDS = `attribute vec4 at,seed; attribute float wild; uniform float uT,uP
     float y=t*.11; p.xz=mat2(cos(y),-sin(y),sin(y),cos(y))*p.xz; p+=vec3(.42*sin(t*.23),.10*sin(t*.41),.36*cos(t*.19));
     p+=(seed.w-.5)*wild*vec3(sin(seed.y*90.+T*.8),cos(seed.x*70.+T*.7),sin(seed.z*80.+T*.6)); return at.xyz+p*S*vec3(1.,.62,1.); }
   void main(){ vec3 p=fly(uT); vec4 e=modelViewMatrix*vec4(p,1.), f=modelViewMatrix*vec4(fly(uT+.12),1.); gl_Position=projectionMatrix*e; float s=.95*uPx/max(1.,-e.z); gl_PointSize=clamp(s,2.2,26.);
-    vec2 v=f.xy/-f.z-e.xy/-e.z; vR=length(v)>1e-6?normalize(v):vec2(1.,0.); vA=min(1.,.62+s*.12); vC=mix(vec3(.010,.006,.014),uHaze,1.-exp(-max(0.,-e.z-60.)*.0007)); float w=.5+.5*sin(uT*(9.+seed.w*5.)+seed.x*60.); vR*=.55+.45*w; }`;
+    vec2 v=f.xy/-f.z-e.xy/-e.z; vR=length(v)>1e-6?normalize(v):vec2(1.,0.); vA=min(1.,.62+s*.12)*uIn; vC=mix(vec3(.010,.006,.014),uHaze,1.-exp(-max(0.,-e.z-60.)*.0007)); float w=.5+.5*sin(uT*(9.+seed.w*5.)+seed.x*60.); vR*=.55+.45*w; }`;
 export const BIRD = `varying vec3 vC; varying float vA; varying vec2 vR; void main(){ vec2 q=(gl_PointCoord-.5)*2.; q.y=-q.y; float l=length(vR); vec2 d=vR/l; vec2 b=vec2(dot(q,d),dot(q,vec2(-d.y,d.x))/l); // b.x: along the flight, b.y: along the wings
   float wing=smoothstep(.30,.12,abs(b.x+.34*abs(b.y)-.12))*smoothstep(1.,.72,abs(b.y)), body=smoothstep(.2,.1,abs(b.y))*smoothstep(.62,.42,abs(b.x)); float a=max(wing,body)*vA; if(a<.03) discard; gl_FragColor=vec4(vC,a); }`;
 /** Flocks of starlings. flocks: [x, y, z in the world, size in metres, birds, how many of them stray (0 to 1)]; haze: colour of the far sky */
 export function storni(c, flocks, haze) {
   const at = [], seed = [], wild = [], r = c.r; for (const [x, y, z, size, n, w] of flocks) for (let i = Math.round(n * [0.35, 0.8, 1][Q.level ?? 2]); i > 0; i--) { at.push(x, y, z, size); seed.push(r(), r(), r(), r()); wild.push(r() < w ? 1.1 : 0.1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(wild.length * 3), 3)); g.setAttribute('at', new THREE.Float32BufferAttribute(at, 4)); g.setAttribute('seed', new THREE.Float32BufferAttribute(seed, 4)); g.setAttribute('wild', new THREE.Float32BufferAttribute(wild, 1));
-  const p = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: U.time, uPx: U.px, uHaze: { value: new THREE.Color(haze) } }, vertexShader: BIRDS, fragmentShader: BIRD })); p.frustumCulled = false; p.renderOrder = 3; p.name = 'storni'; c.g.add(p); c.anims.push((t, dt, s) => { p.visible = s < c.len + 60; }); return p;
+  const uIn = { value: 0 }, p = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uIn, uT: U.time, uPx: U.px, uHaze: { value: new THREE.Color(haze) } }, vertexShader: BIRDS, fragmentShader: BIRD })); p.frustumCulled = false; p.renderOrder = 3; p.name = 'storni'; c.g.add(p); c.anims.push((t, dt, s) => { p.visible = s < c.len + 60; uIn.value = smooth((s + 262) / 70); }); return p; // they come out of the haze
 }
 
 // ---- Plane trees ------------------------------------------------------------------------
