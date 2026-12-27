@@ -3,6 +3,7 @@ import * as THREE from '../../../vendor/three.module.min.js';
 import { M as PAINTS, buffers } from '../../gfx.js';
 import { COATS, HATS, parasol, stroll } from '../../kit.js';
 import { snowman, bare, car } from '../../props.js';
+import { lift } from '../../roofs.js';
 import { LAND } from '../../buildings.js';
 import { TAU, lerp, smooth } from '../../util.js';
 import { floodlit } from './light.js';
@@ -10,6 +11,7 @@ import { GOODS, SIGNS } from './houses.js';
 import { lantern, nostalji, sledge, cat, laundry } from './istiklal.js';
 import { nearest } from './nearest.js';
 import * as I from './kit.js';
+import { quiet } from './yer.js';
 
 const PI = Math.PI, RAILS = 2.7, LEFT = 6.9, RIGHT = 4.3, WARM = 0xffb878; // RAILS: middle of the tram track beside the lane, LEFT, RIGHT: where the fronts of the street begin
 const BOARDS = { ...SIGNS, pera: [[-3.15, 4.15, 3.4], [3.15, 4.15, 3.4]], pasaj: [[-5.15, 3.95, 3.2], [5.15, 3.95, 3.2]] };
@@ -21,13 +23,13 @@ export const road = { snow: 0.75, wet: 0.2, cobble: true, end: { snow: 0.1, wet:
 
 export function lay(L) {
   const { T, add, pad, boxes, coins, kicker, toys, star, sight, mark, here } = L;
-  T.pos[1] = 40;
+  T.pos = [-5.58, 40, -79.805]; // so that all stretches from the third on keep the places in the world for which they were built
   T.road(110, 0, 0, { w: 9 }); T.road(80, -44, -1, { w: 7.5 }); T.road(150, 0, -4); T.road(70, 26, -2); T.road(80, 0, -4); mark('yokus', here()); T.road(80, -50, -13, { w: 7 }); T.road(70, 68, -10); T.road(60, 0, -5); T.road(50, -14, -1, { w: 8 }); // the last part runs in front of the houses above the quay, which belong to the next stretch
   const q = T.marks.yokus - L.base; toys('snowman', 60, [-6, 6]); coins(90, -4, 4, 6); boxes(190); coins(250, 4, 4, 9, 8); kicker(352, -3.4, 5, 13, 2.6, 'snow'); star(374, -3.4, 4.4); boxes(q - 50); pad(q - 14, 0, 5); coins(q + 60, -3, 3, 7, 8); pad(q + 140, 0, 5); sight(0, 110); sight(230, 440, 1); add('cue', 300, 0, { what: 'snow', strength: 0.5, side: 1, off: 1.4 }); add('cue', 20, 0, { what: 'snow', strength: 0.5, side: -1, off: 1.4 });
 }
 
 export function build(c) {
-  const r = c.r, L = c.len, yo = c.mark('yokus'), V = new THREE.Vector3(), M = new THREE.Matrix4(), R = new THREE.Matrix4(), sign = I.boards(c), smoke = [];
+  quiet(c); const r = c.r, L = c.len, yo = c.mark('yokus'), V = new THREE.Vector3(), M = new THREE.Matrix4(), R = new THREE.Matrix4(), sign = I.boards(c), smoke = [];
   const at = (s, x, y = 0, ry = 0) => c.mat(s, x, y, ry).clone(), face = (s, x, y = 0.14) => at(s, x, y, x > 0 ? -PI / 2 : PI / 2), out = (s, sd, d) => sd * (c.hw(s) + d);
 
   // ---- Ground ----------------------------------------------------------------
@@ -102,6 +104,11 @@ export function build(c) {
     c.anims.push((t, dt, s) => { const on = s > 330 && s < 640; for (const f of set) f.show(on); if (on) set.forEach((f, k) => { for (let i = 0; i < 2; i++) { const q = (t * 0.075 + (k + i * 4) * 0.139) % 1, u = q < 0.36 ? smooth(q / 0.36) : 1 - smooth((q - 0.36) / 0.64), w = yo + 8 + (k + i * 4) * 2.2 + u * 46, x = c.hw(w) + 1.35 + ((k + i) % 3) * 0.62; A.setFromMatrixPosition(c.mat(w - 0.6, x, 0.1)); B.setFromMatrixPosition(c.mat(w + 0.6, x, 0.1)); A.sub(B).normalize(); X.set(A.z, 0, -A.x).normalize(); U.crossVectors(A, X); f(i, M.makeBasis(X, U, A).setPosition(B)); } }); }); }
   // Cats: on the steps of a doorway, beside a wooden house somebody has built for them
   const FUR = [0xc87a34, 0x2a2624, 0xe8e0d0, 0x8a8078, 0xb89a70]; for (const [s, x, n] of [[159, out(159, 1, 3), 4], [470, out(470, 1, 3.2), 3], [518, -out(518, 1, 2.6), 5], [606, -out(606, 1, 2.6), 4]]) { const y = 0.2, m = at(s, x, y, x > 0 ? -PI / 2 : PI / 2), b = c.b.at(m); b.box('plain', 0, 0, -0.5, 1.3, 0.62, 0.7, 0xa8703c); b.roof('plain', 0, 0.62, -0.5, 1.5, 0.3, 0.9, 0xb03a2a); b.box('snow', 0, 0.9, -0.5, 0.5, 0.08, 0.9, 0xffffff); b.cyl('plain', 0, 0.08, -0.14, 0.2, 0.2, 0.02, 0x140e0a, 12, 1, PI / 2); b.cyl('metal', 0.8, 0, 0.3, 0.13, 0.1, 0.07, 0xc8ccd0, 10); for (let i = 0; i < n; i++) cat(c.b.at(m.clone().multiply(R.makeRotationY(r.range(-0.7, 0.7)).setPosition(-0.9 + i * 0.52, 0, 0.2 + r() * 0.5))), FUR[(i + Math.floor(s)) % 5], i === 1); }
+
+  // The ramp of snow: cut blocks, a painted edge, arrows and the tracks of those who jumped before
+  for (const e of c.course.ents) if (e.type === 'kicker' && e.s >= c.s0 && e.s < c.s0 + L) { const s = e.s - c.s0, n = 13, l = e.l / n, bed = (t) => { const y0 = lift(e, t), y1 = lift(e, t + 1 / n); return [(y0 + y1) / 2 + 0.02, Math.atan2(y1 - y0, l)]; };
+    for (let i = 0; i < n; i++) { const [y, a] = bed(i / n), b = c.at(s + (i + 0.5) * l, e.x, 0), len = l / Math.cos(a) + 0.03; for (const k of [-1, 1]) { b.box('plain', k * (e.w / 2 - 0.16), y, 0, 0.34, 0.03, len, i % 2 ? 0xd8322a : 0xf4f4f0, 0, 1, a); for (const x of [0.75, 1.55]) b.box('plain', k * x, y, 0, 0.24, 0.012, len, 0x7f90ac, 0, 1, a); for (let q = 0.45; q < y - 0.1; q += 0.45) b.box('plain', k * (e.w / 2 - 0.05), q, 0, 0.03, 0.04, l, 0x93a6c4); b.box('plain', k * (e.w / 2 - 0.05), i % 2 ? 0 : 0.45, 0, 0.03, Math.max(0.05, Math.min(0.45, y - (i % 2 ? 0 : 0.45))), 0.04, 0x93a6c4); }
+      if (i % 4 === 2) for (let x = -1.5; x < 1.55; x += 0.1) { const z = Math.abs(x) * 0.9 - 0.6; b.box('glow', x, y + 0.015 - z * Math.tan(a), z, 0.11, 0.02, 0.5, 0xff7a20, 0, 1.1, a); } } }
 
   // Signs, steam, what stays sharp
   { let i = 0; for (const h of c.houses.list) { const [shop, name] = GOODS[i++ % GOODS.length]; h.b[3] += shop - h.b[3] % 16; if (Math.hypot(...h.m.elements.slice(8, 11)) > 0.5 && h.p.y > 3) for (const [x, y, w] of BOARDS[h.kind]) sign.put(name, c.b.at(h.m).local(x, y - 0.3, 6.36), w, 0.62); } }

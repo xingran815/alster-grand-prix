@@ -1,12 +1,11 @@
 // Masonry for landmark files: walls with arches, columns, broken edges, roofs, and how stone ages. For the geometry kit of src/buildings.js.
-// landmarks.js holds the first version of most of these for itself; it could take them from here.
 import * as K from '../../buildings.js';
 import { TAU, clamp, lerp, smooth } from '../../util.js';
 
 const { STUCCO, ASHLAR, TUFF, CLAY, ORN, PAINT } = K, PI = Math.PI;
 export const TRAV = [ASHLAR, 0xf6eadb], PALE = [STUCCO, 0xfff4e6], BRICKS = [TUFF, 0xdcb090], CORE = [TUFF, 0xe0c4a4], TILES = [CLAY, 0xffd8b4], DARK = [PAINT, 0x2e2620];
 export const n3 = (g, a, b, c) => [a, b, c][g.lod];
-const hash = (a, b = 0) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+export const hash = (a, b = 0) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 export const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = smooth(x - i), v = smooth(y - j); return lerp(lerp(hash(i, j), hash(i + 1, j), u), lerp(hash(i, j + 1), hash(i + 1, j + 1), u), v); };
 // Multiplies the colour of each face by fn(x, y, z, ny) at its middle: the shader shows one colour for each triangle, so all corners of a face get the same
 export function weather(g, fn, w = 0.25) {
@@ -34,7 +33,9 @@ export function column(g, x, y, z, r, h, kind, o = {}) {
   if (kind && !g.lod) { const m = g.m; g.m = ORN; for (let k = o.half ? -1 : 0; k < (o.half ? 2 : 4); k++) { const q = kind === 2 ? 1.28 : 1.3; g.at(x, y + s, z, k * PI / 2, () => g.poly([[-r * 1.3, 0, r * 0.98], [r * 1.3, 0, r * 0.98], [r * q, c - r * 0.25, r * 1.42], [-r * q, c - r * 0.25, r * 1.42]], uvs(kind === 2 ? CORINTH : IONIC))); } g.m = m; }
   g.box(x - r * 1.42, y + h - r * 0.28, z - (o.half ? 0 : r * 1.42), x + r * 1.42, y + h, z + r * 1.42, o.half ? 'B' : '');
 }
-const orn = (x, y, w, h) => [x / 2048, 1 - (y + h) / 2048, (x + w) / 2048, 1 - y / 2048], CORINTH = orn(1, 1793, 254, 254), IONIC = orn(257, 1793, 254, 254), uvs = (r) => [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]];
+// Piece of the picture of ornaments, in its pixels
+export const orn = (x, y, w, h) => [x / 2048, 1 - (y + h) / 2048, (x + w) / 2048, 1 - y / 2048], CORINTH = orn(1, 1793, 254, 254);
+const IONIC = orn(257, 1793, 254, 254), uvs = (r) => [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]];
 export const beam = (g, x0, x1, y, h, z0, z1) => { g.box(x0, y, z0, x1, y + h * 0.72, z1); if (g.lod < 2) { g.box(x0 - 0.12, y + h * 0.34, z0 - 0.12, x1 + 0.12, y + h * 0.4, z1 + 0.12); } g.box(x0 - h * 0.2, y + h * 0.72, z0 - h * 0.2, x1 + h * 0.2, y + h, z1 + h * 0.2); };
 export const ragged = (g, x0, x1, y0, h, z0, z1, s = 1, st = 1.2) => { const n = Math.max(2, Math.round((x1 - x0) / st / (g.lod + 1))), Y = (i) => y0 + h * (0.45 + 0.55 * noise(i / n * (x1 - x0) * 0.42 + s * 17.3, s)); for (let i = 0; i < n; i++) { const a = lerp(x0, x1, i / n), b = lerp(x0, x1, (i + 1) / n), p = Y(i), q = Y(i + 1); g.poly([[a, y0, z1], [b, y0, z1], [b, q, z1], [a, p, z1]]); g.poly([[b, y0, z0], [a, y0, z0], [a, p, z0], [b, q, z0]]); g.poly([[a, p, z1], [b, q, z1], [b, q, z0], [a, p, z0]]); } g.poly([[x0, y0, z0], [x0, y0, z1], [x0, Y(0), z1], [x0, Y(0), z0]]); g.poly([[x1, y0, z1], [x1, y0, z0], [x1, Y(n), z0], [x1, Y(n), z1]]); };
 export const old = (k = 0.4) => (x, y, z, ny) => clamp(1.03 - k * 0.6 * smooth((noise((x + z) * 0.4, y * 0.22) - 0.4) * 2) - 0.07 * noise((x - z) * 1.3, y * 0.9) - (ny < -0.5 ? 0.3 : 0), 0.45, 1.08);

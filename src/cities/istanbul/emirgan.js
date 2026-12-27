@@ -1,6 +1,6 @@
 // The park above the Bosphorus in spring: rivers of tulips, judas trees in bloom, wooden pavilions, villas by the water, swans, tea on a blanket.
 import * as THREE from '../../../vendor/three.module.min.js';
-import { Batch, M as PAINT, Q, U, buffers } from '../../gfx.js';
+import { M as PAINT, Q, U, buffers } from '../../gfx.js';
 import { tri } from '../../kit.js';
 import { crown } from '../../props.js';
 import { TAU } from '../../util.js';
@@ -36,8 +36,8 @@ export function rivers(c, list, high) {
       for (let i = 0; i + 1 < rows.length; i++) for (let q = 0; q < 3; q++) { const [a, b, d, e] = [rows[i][q], rows[i][q + 1], rows[i + 1][q + 1], rows[i + 1][q]]; A.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).cross(B.set(e[0] - a[0], e[1] - a[1], e[2] - a[2])).normalize(); const f = A.y > 0; if (!f) A.negate(); for (const v of f ? [a, b, d, a, d, e] : [a, d, b, a, e, d]) { p.push(...v); n.push(A.x, A.y, A.z); col.push(C.r, C.g, C.b); } }
       const step = 0.5, area = R.near ? 0.27 : 0.46; if (!R.far) for (let s = R.a + 1; s < R.b - 1; s += step) { const t = thin(s), l = R.wide(s) / k * t; for (let q = 0; q < l * step / area - r(); q++) { const [x, y, z] = spot(s + r() * step, 0.5 + ((j + 0.04 + r() * 0.92) / k - 0.5) * t); cells[Math.min(cells.length - 1, Math.floor(s / LEN))].push([x, y, z, R.cols[j], R.near]); } } } }
   const me = new THREE.Mesh(buffers({ position: p, normal: n, color: col }), bed()); me.receiveShadow = true; me.name = 'tulip beds'; c.g.add(me);
-  const [F, G] = bunch(8, 0.62, false), [L] = bunch(Q.level ? 6 : 4, 0.66, true), show = []; cells.forEach((l, i) => { if (!l.length) return; const make = (g, l, tint) => { const o = new THREE.InstancedMesh(g, PAINT.two, l.length); l.forEach(([x, y, z, k], j) => { const s = r.range(0.9, 1.25); o.setMatrixAt(j, M4.compose(V.set(x, y + 0.02, z), QT.setFromAxisAngle(UP, r() * TAU), W.set(s, s * r.range(0.85, 1.15), s))); o.setColorAt(j, tint ? C.set(k).multiplyScalar(r.range(0.82, 1.15)) : C.set(0xffffff)); }); o.computeBoundingSphere(); o.receiveShadow = true; o.name = 'tulips'; o.visible = false; c.g.add(o); return o; }; const close = l.filter((q) => q[4]); show.push([i * LEN, close.length && Q.level ? [make(F, close, true), make(G, close)] : [], [make(L, l, true)]]); });
-  c.anims.push((t, dt, s) => { for (const [a, hi, lo] of show) { const on = hi.length && a < s + 17 && a + LEN > s - 5, some = a < s + (Q.level ? 62 : 30) && a + LEN > s - 10; for (const o of hi) o.visible = on; for (const o of lo) o.visible = some; } });
+  const [F, G] = bunch(8, 0.62, false), [L] = bunch(Q.level ? 6 : 4, 0.66, true), show = []; cells.forEach((l, i) => { if (!l.length) return; const make = (g, l, tint) => { const o = new THREE.InstancedMesh(g, PAINT.two, l.length); l.forEach(([x, y, z, k], j) => { const s = r.range(0.9, 1.25); o.setMatrixAt(j, M4.compose(V.set(x, y + 0.02, z), QT.setFromAxisAngle(UP, r() * TAU), W.set(s, s * r.range(0.85, 1.15), s))); o.setColorAt(j, tint ? C.set(k).multiplyScalar(r.range(0.82, 1.15)) : C.set(0xffffff)); }); o.computeBoundingSphere(); o.receiveShadow = true; o.name = 'tulips'; o.visible = false; c.g.add(o); return o; }; const close = Q.level ? l.filter((q) => q[4]) : [], rest = l.filter((q) => !close.includes(q)); show.push([i * LEN, close.length ? [make(F, close, true), make(G, close)] : [], make(L, [...rest, ...close], true), rest.length, l.length]); });
+  c.anims.push((t, dt, s) => { for (const [a, hi, lo, rest, all] of show) { const on = hi.length && a < s + 10 && a + LEN > s - 4; for (const o of hi) o.visible = on; lo.count = on ? rest : all; lo.visible = lo.count > 0 && a < s + (Q.level ? 58 : 30) && a + LEN > s - 10; } }); // simple flowers where the full ones do not stand, further off the paint of the beds is enough
 }
 
 // ---- Trees ------------------------------------------------------------------------
@@ -48,7 +48,7 @@ export function judas(b, r, h, low) {
 }
 
 // Umbrella pine for the ridge: a stem and a flat roof of dark cushions
-export function haze(b) { stick(b, 'plain', [0, 0, 0], [0.6, 13, 0.4], 0.4, 0x8a6250, 0.28, 5); for (let i = 0; i < 7; i++) { const a = i * 1.05, d = i ? 4.4 : 0; b.ball('plain', 0.6 + Math.cos(a) * d, 14.9 - (i ? 0.5 : -0.3), 0.4 + Math.sin(a) * d, 3.5, [0x3c5c34, 0x466a3a, 0x34522e][i % 3], 1, 0.36, 7); } }
+export function haze(b) { stick(b, 'plain', [0, 0, 0], [0.6, 13, 0.4], 0.4, 0x8a6250, 0.28, 5); for (let i = 0; i < 5; i++) { const a = i * 1.57, d = i ? 4.2 : 0; b.ball('plain', 0.6 + Math.cos(a) * d, 14.9 - (i ? 0.5 : -0.3), 0.4 + Math.sin(a) * d, 3.9, [0x3c5c34, 0x466a3a, 0x34522e][i % 3], 1, 0.34, 6); } }
 
 // ---- Houses of wood ------------------------------------------------------------------
 const hip = (b, w, d, y, h, col) => { const q = Math.max(0, w - d) / 2, X = w / 2, Z = d / 2, A = [-X, 0, Z], B = [X, 0, Z], D = [X, 0, -Z], E = [-X, 0, -Z], F = [-q, h, 0], G = [q, h, 0]; b.geom('plain', tri([A, B, G, A, G, F, B, D, G, D, E, F, D, F, G, E, A, F]), b.local(0, y, 0), col); };
@@ -72,9 +72,6 @@ export function yali(b, w, wall, roof, low) {
   const d = 11; b.box('plain', 0, -4, 0.4, w + 1, 4.6, d + 1.6, 0xc8c0b0); b.box('plain', 0, 0.6, 0, w, 8.2, d, wall); for (const y of [0.6, 4.6, 8.6]) b.box('plain', 0, y, 0, w + 0.3, 0.24, d + 0.3, WHITE); const n = Math.round(w / 2.1); rows(b, n, w - 0.8, [1.4, 5.3], 2.4, 0, 0, low, 0, d); if (!low) rows(b, n, w - 0.8, [1.4, 5.3], 2.4, 0, 0, low, PI, d); if (!low) for (const s of [1, -1]) rows(b, 4, d - 1, [1.4, 5.3], 2.3, 0, 0, low, s * PI / 2, w);
   b.box('plain', 0, 4.7, d / 2 + 0.7, w * 0.36, 4.1, 1.8, wall); for (let i = 0; i < 4; i++) win(b, (i - 1.5) * w * 0.085, 5.3, d / 2 + 1.62, 0.85, 2.4, 0, low); for (const s of [-1, 1]) b.box('plain', s * w * 0.17, 3.7, d / 2 + 0.7, 0.24, 1.1, 1.4, WHITE, 0, 1, 0.5); b.box('plain', 0, 8.8, 0.2, w + 2, 0.2, d + 2.4, WHITE); hip(b, w + 2.2, d + 2.6, 9, 2.8, roof); b.box('plain', w * 0.24, 9, -1, 0.7, 3, 0.7, 0xb08a74);
 }
-
-/** Things far apart in one piece for each paint: from up here all of it is in view anyway */
-export function whole(c, fn) { const B = new Batch(), cut = (l) => l.a.slice(0, l.length); fn(B); for (const k in B.b) { const G = B.b[k], m = new THREE.Mesh(buffers({ position: cut(G.p), normal: cut(G.n), color: cut(G.c) }), PAINT[k]); m.name = 'shore'; c.g.add(m); } }
 
 // ---- By the pond and on the grass ----------------------------------------------------
 export function swan(b) {

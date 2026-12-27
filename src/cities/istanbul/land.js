@@ -1,7 +1,8 @@
 // Ground, quays and street furniture for the stretches by the Bosphorus.
 import * as THREE from '../../../vendor/three.module.min.js';
-import { Q } from '../../gfx.js';
+import { Batch, Q } from '../../gfx.js';
 import { smooth } from '../../util.js';
+import { piece } from './far.js';
 import { stick } from './kit.js';
 
 const PI = Math.PI, V = new THREE.Vector3(), IRON = 0x24332f, BRASS = 0xc09a48;
@@ -34,8 +35,9 @@ export function quay(c, Fr, pts, rail = [], top = 0) {
 }
 // Rising ground beside the road as a grid: high(X, f) in the frame, col as [r, g, b]. keep(X, f): leaves out what belongs to a neighbour
 export function rise(c, Fr, [x0, x1, f0, f1], st, high, col, keep = () => true, paint = 'lawn') {
-  const buf = Fr.on().buf(paint), nx = Math.ceil((x1 - x0) / st), nf = Math.ceil((f1 - f0) / st), H = Array.from({ length: (nx + 1) * (nf + 1) }, (_, k) => high(x0 + (k % (nx + 1)) * st, f0 + Math.floor(k / (nx + 1)) * st) - 0.6), y = (i, j) => H[j * (nx + 1) + i], N = new THREE.Vector3();
+  const B = new Batch(), buf = B.buf(paint), nx = Math.ceil((x1 - x0) / st), nf = Math.ceil((f1 - f0) / st), H = Array.from({ length: (nx + 1) * (nf + 1) }, (_, k) => high(x0 + (k % (nx + 1)) * st, f0 + Math.floor(k / (nx + 1)) * st) - 0.6), y = (i, j) => H[j * (nx + 1) + i], N = new THREE.Vector3();
   for (let i = 0; i < nx; i++) for (let j = 0; j < nf; j++) { const q = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]; if (q.every(([a, b]) => y(a, b) < -0.4) || !keep(x0 + (i + 0.5) * st, f0 + (j + 0.5) * st)) continue; N.set(y(i, j) - y(i + 1, j), st, y(i, j + 1) - y(i, j)).normalize().transformDirection(Fr.F0); for (const k of [0, 1, 2, 0, 2, 3]) { const [a, b] = q[k]; V.set(x0 + a * st, y(a, b), -(f0 + b * st)).applyMatrix4(Fr.F0); buf.p.push(V.x, V.y, V.z); buf.n.push(N.x, N.y, N.z); buf.c.push(...col); buf.t.push(0, 0); } }
+  piece(c, B);
 }
 // Slope to one side of the road. from: metres from the road to its foot, wide: metres up to the full height
 export function slope(Fr, spots, side, from, wide, tall) {
@@ -51,5 +53,3 @@ export function lamp(b, h = 6.4) {
 // People in light clothes who walk to and fro beside the road
 export function walkers(c, a, b, side, off, per, w, coats) { const r = c.r; for (let i = Math.round((b - a) * per * Q.crowd); i > 0; i--) { const s = r.range(a, b); c.crowd.add(c.mat(s, side * (c.hw(s) + off + r() * w), 0.15, r() < 0.5 ? 0 : PI), r.pick(coats), r.pick(coats), 0, -1, { kind: 'walk', travel: 13, summer: true }); } }
 export function bench(b) { b.box('plain', 0, 0.42, 0, 1.9, 0.07, 0.5, 0x8a5a34).box('plain', 0, 0.55, -0.26, 1.9, 0.45, 0.05, 0x8a5a34); for (const x of [-0.8, 0.8]) b.box('plain', x, 0, 0, 0.08, 0.45, 0.45, 0x2a3034); }
-// On a weak device shiny things share the plain paint: every paint is a drawing of its own in each square
-export function thrift(c) { if (!Q.level) for (const k of ['gloss', 'metal']) if (c.b.b[k]) { const o = c.b.b[k], to = c.b.buf('plain'); for (const l in o) for (const v of o[l]) to[l].push(v); delete c.b.b[k]; } }

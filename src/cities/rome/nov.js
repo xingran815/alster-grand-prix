@@ -6,15 +6,16 @@ import { F } from '../../track.js';
 import { clamp, lerp, smooth } from '../../util.js';
 import { arrows, umbrellas } from './circo.js';
 import { Plan, TOWN, curve, inside } from './terra.js';
-import { lampioni } from './lumi.js';
+import { lampioni } from './lampioni.js';
 import { river } from './tiber.js';
 import { foglie, platani, storni } from './storni.js';
 import './vaticano.js';
+import { paving } from './paving.js';
 import * as I from './kit.js';
 
 const PI = Math.PI;
 
-export const env = { night: 0.6, top: 0x26367c, mid: 0xa8709c, hor: 0xffa860, fog: 0xb47c70, dens: 0.0016, sun: [-68, 5], sunC: 0xff9450, sunI: 1.15, hemi: 0.85, hs: 0x9494dc, hg: 0xa07060, exp: 1.05, cloud: 0.3, snow: 0, wind: 0.1, win: 1.7, bloom: 0.85 }; // the sun goes down over the river, where the straight along it leads
+export const env = { night: 0.5, top: 0x26367c, mid: 0xa8709c, hor: 0xffa860, fog: 0xb47c70, dens: 0.0016, sun: [-68, 5], sunC: 0xff9450, sunI: 1.15, hemi: 0.85, hs: 0x9494dc, hg: 0xa07060, exp: 1.05, cloud: 0.3, snow: 0, wind: 0.1, win: 1.7, bloom: 0.85 }; // the sun goes down over the river, where the straight along it leads
 export const road = { snow: 0, wet: 0.8, reflect: 0.5, lines: 0, cobble: true };
 
 export function lay(L) {
@@ -26,6 +27,7 @@ export function lay(L) {
 // Heights: the river, the streets on its other side. KERB: from the road to the parapet above the water
 const LEVEL = 4.4, OVER = 11, KERB = 2.6, TRAVE = 0xb8ac98, WALLS = 0xc8b49c, MOSS = 0x5c5a40;
 export function build(c) {
+  paving(c); I.modest(c, 'gloss', 'metal', 'walk', 'ground');
   const P = new Plan(c), r = c.r, lv = Q.level ?? 2, L = c.len, sign = I.boards(c), V = new THREE.Vector3(), beside = (s, d) => P.where(s, -c.hw(s) - KERB - d);
   // ---- The river: it comes from the left, turns along the road and runs off into the evening ---------------
   const A = [[-900, 40], [-640, 40], [-450, 40], [-300, 40], [-180, 40], [-100, 40], [-52, 43], [-26, 53], ...[84, 110, 135, 160, 185, 210, 240, 270, 300, 330, 360, 384].map((s) => beside(s, 0)), [-232, 306], [-278, 333], [-328, 355], [-380, 369], [-440, 373], [-520, 365], [-640, 335], [-900, 235]];
@@ -50,7 +52,7 @@ export function build(c) {
   // ---- Bridge, houses, trees -------------------------------------------------------------------
   const cross = (X0, f0, X1, f1) => P.at((X0 + X1) / 2, (f0 + f1) / 2, 11.9, Math.atan2(-(f1 - f0), -(X1 - X0)) + PI), ponte = c.land('sisto', cross(-278, 333, -322, 262));
   const dome = (X, f, k, ry, name = 'chiesa') => c.land(name, P.at(X, f, high(X, f) - 0.2, ry), k), pietro = dome(-560, 372, 0.62, 1.28, 'sanpietro'), great = [ponte, pietro, dome(-205, 176, 1.05, 0.6), dome(-420, 222, 1.35, 0.9), dome(-452, 430, 1.1, 1), dome(-128, 420, 1, 0.4), dome(-330, 460, 0.9, 0.8)];
-  c.towers = towers({ landmarks: great.slice(0, 5) }); // sharp from afar
+  c.unmirrored.push(...great.slice(3).map((g) => g.parent)); c.towers = towers({ landmarks: great.slice(0, 5) }); // sharp from afar
   const free = (X, f, d) => great.every((g) => { const e = g.parent.matrix.elements; V.set(e[12], 0, e[14]).applyMatrix4(P.inv); return Math.hypot(V.x - X, -V.z - f) > (g === pietro ? 62 : d); }), row = (X0, f0, X1, f1, gap = 0.14) => { const n = Math.max(1, Math.round(Math.hypot(X1 - X0, f1 - f0) / 34)); for (let i = 0; i < n; i++) { const a = [lerp(X0, X1, i / n), lerp(f0, f1, i / n)], b = [lerp(X0, X1, (i + 1) / n), lerp(f0, f1, (i + 1) / n)]; if (free((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 26)) P.row(...a, ...b, TOWN, high, gap); } };
   const along = (a, b, x) => { for (let s = a; s < b; s += 32) { const e = Math.min(b, s + 32), p = P.where(s, x), q = P.where(e, x); if (x > 0) row(...p, ...q); else row(...q, ...p); } };
   c.street(3, 122, 1, 6.4, { kinds: TOWN, xmas: false }); c.street(128, L - 5, 1, 6.4, { kinds: TOWN, xmas: false }); c.street(458, L - 5, -1, 6.4, { kinds: TOWN, xmas: false });
@@ -64,7 +66,7 @@ export function build(c) {
   platani(c, trees); foglie(c, 0, L, lv > 1 ? 5200 : lv ? 3600 : 1300);
   // Lamps that have just come on
   const lamps = [], lamp = (m) => lamps.push(m);
-  for (let s = 16; s < L; s += 30) { lamp(c.mat(s, -c.hw(s) - 1.5, 0.15).clone()); lamp(c.mat(s + 13, c.hw(s) + 1.5, 0.15).clone()); } far.forEach((q, i) => { if (i % 4 === 1 && inside(pen, ...off(far, i, 2))) lamp(P.at(...off(far, i, 2), OVER, Math.atan2(norm(far, i)[1], norm(far, i)[0]))); }); lampioni(c, lamps, 0.9);
+  for (let s = 16; s < L; s += 30) { lamp(c.mat(s, -c.hw(s) - 1.5, 0.15).clone()); lamp(c.mat(s + 13, c.hw(s) + 1.5, 0.15).clone()); } far.forEach((q, i) => { if (i % 4 === 1 && inside(pen, ...off(far, i, 2))) lamp(P.at(...off(far, i, 2), OVER, Math.atan2(norm(far, i)[1], norm(far, i)[0]))); }); lampioni(c, lamps, { k: 0.9, r: 11 });
   arrows(c, 128, 222, 1, 1.2, -1, 9); arrows(c, 396, 470, -1, 1.2, 1, 9);
   // ---- Everybody under umbrellas, though it does not rain ----------------------------------------------
   const COAT = [0x2a3448, 0x5a2a30, 0x3a4a3c, 0x8a6a42, 0x222428, 0xa8782a, 0x2a5a78, 0x9a4a30], held = [], man = (m, o, dry = 0.12) => { const k = r.range(0.92, 1.08), q = m.clone().scale(V.set(k, k, k)); if (r() > dry) { held.push(q); o = { calm: 'mug', loud: 'mug' }; } c.crowd.add(q, r.pick(COAT), r.pick([0x2a2c30, 0xb8322a, 0xe0d8c8, 0x3a5a7a]), 0, -1, o); };

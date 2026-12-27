@@ -3,6 +3,7 @@ import * as THREE from '../../../vendor/three.module.min.js';
 import { Q, U, buffers, sign } from '../../gfx.js';
 import * as TX from '../../textures.js';
 import { TAU, lerp, smooth } from '../../util.js';
+import { walls } from './duvar.js';
 import { stick } from './kit.js';
 import { dolphin, fish } from './strait.js';
 
@@ -42,7 +43,7 @@ export function tup(c, S, top) {
     const up = (s, y) => Math.max(y0, y) + 0.95, lid = (y) => Math.min(y0 - 1, y + 7.6); for (const sd of [-1, 1]) { sheet(c, 'stone', a, b, (s, hw, y) => [[sd * wide(hw), y - 4], [sd * wide(hw), up(s, y)]], PALE); sheet(c, 'plain', a, b, (s, hw, y) => [[sd * wide(hw), up(s, y)], [sd * (wide(hw) + 0.5), up(s, y)]], 0xe0dcd2, 0); sheet(c, 'plain', a, b, (s, hw, y) => [[sd * (wide(hw) + 0.5), up(s, y)], [sd * (wide(hw) + 0.5), up(s, y) - 1.2]], 0xd0ccc2, -1); sheet(c, 'plain', h0, h1, (s, hw, y) => [[sd * wide(hw), y - 0.4], [sd * wide(hw), lid(y)]], 0xb8bcc0); }
     sheet(c, 'plain', h0, h1, (s, hw, y) => [[-wide(hw), lid(y)], [wide(hw), lid(y)]], 0x9a9ea4); c.both('plain', a, b, [[0, -0.02], [0.02, 0.18], [1.4, 0.2]], 0x6a6e72, { step: 2 }); c.both('plain', h0, h1, [[0, -0.02], [0.02, 0.18], [1.4, 0.2]], 0x4a4e54, { step: 2 });
     for (let s = h0 + 1.5; s < h1; s += 4) { const y = c.mat(s, 0).elements[13], w = wide(c.hw(s)), h = lid(y) - y; c.at(s, 0, 0).box('glow', 0, h - 0.08, 0, w * 2, 0.08, 0.3, 0xd8f0ff, 0, 2.4); for (const e of [-1, 1]) c.b.box('glow', e * (w - 0.05), 0.4, 0, 0.08, h - 0.5, 0.3, 0xd8f0ff, 0, 1.7); c.glow(s, 0, 3, 0xc8e8ff, 1.4, 11); }
-    for (let s = a + 4; s < b; s += 7) { const y = c.mat(s, 0).elements[13]; if (y < y0 - 1.6) for (const e of [-1, 1]) { c.at(s, e * (wide(c.hw(s)) - 0.05), 1).box('glow', 0, 0, 0, 0.08, 0.16, 2.2, 0xffd8a0, 0, 2.2); c.glow(s, e * c.hw(s), 1.4, 0xffc890, 1.1, 7); } }
+    walls(c, a, b, y0, h1 > b ? 0.2 : 0.7);
   }
   for (const [s, k, t, y0] of [[S.mouth, 1, 'KADIKÖY', top[0]], [S.out, -1, 'NİŞANTAŞI', top[1]]]) { const y = c.mat(s, 0).elements[13], w = wide(c.hw(s)), low = Math.min(y0 - 1 - y, 7.5), ry = k > 0 ? 0 : PI, b = c.at(s, 0, 0, ry); b.box('stone', 0, low, 0, w * 2 + 6, y0 + 2.2 - y - low, 1.4, PALE); b.box('glow', 0, low - 0.1, 0.5, w * 2, 0.1, 0.4, 0xbfe8ff, 0, 3); for (const e of [-1, 1]) b.box('stone', e * (w + 1.5), -1, 0, 3, y0 + 1.2 - y, 1.4, PALE); const m = sign(TX.textTexture(t, { w: 1024, h: 192, bg: '#0c5a3c', fg: '#ffffff', border: '#ffffff', font: '700 {s}px Arial, sans-serif' }), 8, 1.5, { two: false, glow: 0.8 }); c.obj(m, s, 0, y0 + 0.75 - y, ry); m.translateZ(0.78); }
 }

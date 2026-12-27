@@ -6,7 +6,7 @@ import { lift } from '../../roofs.js';
 import { stadium } from './stadium.js';
 import { planes } from './planes.js';
 import { shore } from './far.js';
-import { frame, level, quay, sea, rise, slope, trail, lamp, bench, walkers, thrift } from './land.js';
+import { frame, level, quay, sea, rise, slope, trail, lamp, bench, walkers } from './land.js';
 import { WALL } from './palace.js';
 import { corn, grill } from './stalls.js';
 import { cart, steam } from './kit.js';
@@ -47,7 +47,7 @@ export function build(c) {
   for (const [s, sd, k] of [[16, 1, 0], [30, 1, 1], [44, -1, 0], [58, 1, 1], [72, 1, 2], [84, -1, 1], [92, 1, 0], [112, 1, 1], [128, -1, 0], [Z + 20, -1, 0], [Z + 100, -1, 2]]) seller(s, sd, 5.2, k === 1 ? grill : k ? (b) => cart(b, 0) : corn, k === 1 ? 1.7 : k ? 0 : 1.1); steam(c, smoke);
   const crowd = { coats: COATS, hats: HATS, y: 0.15, summer: true }, guests = []; for (const sd of [-1, 1]) { walkers(c, 4, a - 34, sd, 1.4, 0.4, 2.6, COATS); c.people(4, a - 34, sd, 1.3, 3, 0.75, { ...crowd, amp: 1.5 }); } c.people(4, 120, 1, 8, 26, 2.2, { ...crowd, amp: 1.2, turn: 0.4 }); c.people(4, a - 40, -1, 6, 5, 0.5, { ...crowd, turn: 0.5, mix: ['talk', 'idle'] });
   for (let s = 10; s < a - 36; s += 4.2) { const sd = r() < 0.5 ? -1 : 1; guests.push([s, sd * (c.hw(s) + r.range(1.6, 5)), r() < 0.35 ? r.range(4, 6) : 0]); } for (let i = 0; i < 14; i++) guests.push([r.range(20, 120), r.range(18, 34), r.range(5, 7.5)]); for (let s = b1 + 34; s < Z + 20; s += 5) guests.push([s, r.pick([-1, 1]) * (c.hw(s) + r.range(1.6, 3)), r() < 0.4 ? r.range(4, 6) : 0]);
-  { const n = c.g.children.length; stadium(c, guests); const own = c.g.children.slice(n); c.anims.push((t, dt, s) => { for (const o of own) o.visible = s < b1 + 140; c.reach = s < b1 - 40 ? s > a + 40 ? 210 : 420 : Infinity; }); }
+  { const n = c.g.children.length; stadium(c, guests); const own = c.g.children.slice(n); const INNER = ['tiers', 'scarves', 'cards', 'net', 'pitch', 'streamers', 'band']; c.anims.push((t, dt, s) => { for (const o of own) o.visible = s < b1 + 140 && (s > a - 150 || !INNER.includes(o.name)); /* the walls hide what is inside */ for (const o of c.landmarks) o.visible = s > b1 - 70; /* the palace lies behind it */ c.reach = s < b1 - 40 ? s > a + 40 ? 210 : 420 : Infinity; }); }
 
   { const e = c.course.ents.find((q) => q.skin === 'club' && q.s > c.s0), n = 10, l = e.l / n; for (let i = 0; i < n; i++) { const y0 = lift(e, i / n), y1 = lift(e, (i + 1) / n), q = Math.atan2(y1 - y0, l); c.at(e.s - c.s0 + (i + 0.5) * l, e.x, 0).box('gloss', 0, (y0 + y1) / 2, 0, e.w + 0.06, 0.06, l / Math.cos(q) + 0.07, [TQ, 0xf4f2ea, AM, 0xf4f2ea][i % 4], 0, 1, q).box('plain', 0, -0.2, 0, e.w + 0.04, (y0 + y1) / 2 + 0.14, l + 0.02, 0x10283a); } } // the ramp in the colours of this ground
 
@@ -58,5 +58,5 @@ export function build(c) {
   c.people(Z - 10, L - 6, 1, 1.4, 5, 0.7, { coats: COATS, hats: HATS, y: 0.15, turn: 0.4, amp: 0.8, summer: true }); c.people(Z - 10, L - 6, -1, 1.4, 4, 0.5, { coats: COATS, hats: HATS, y: 0.15, amp: 0.9, summer: true }); walkers(c, Z, L - 8, 1, 4.6, 0.25, 2, COATS);
   for (let s = Z + 101; s < L - 14; s += 4.4) { bench(c.at(s, c.hw(s) + 30, 0.05, PI / 2)); if (r() < 0.7) c.crowd.add(c.mat(s, c.hw(s) + 30, 0.02, PI / 2), r.pick(COATS), r.pick(HATS), 0, -1, { calm: 'sit', loud: 'sit', low: true }); } // benches by the water
   shore(c, F0, [[900, -260, 40], [820, 100, 60], [760, 420, 75], [640, 760, 60], [560, 1100, 70]], 1, { n: 260, lit: 0.8, tint: [0.10, 0.13, 0.12], k: 0.7 });
-  c.star(GATE, c.hw(GATE) + 14, 8, 24).star(TOWER, c.hw(TOWER) + 17, 12, 14); thrift(c);
+  c.star(GATE, c.hw(GATE) + 14, 8, 24).star(TOWER, c.hw(TOWER) + 17, 12, 14);
 }

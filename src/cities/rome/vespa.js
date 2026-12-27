@@ -120,5 +120,5 @@ export class Parade {
     this.T.needsUpdate = true; K.at.set(1e9, 0, 0); K.lod(cam);
   }
 }
-const REACH = [[14, 26, 190], [19, 38, 300], [30, 60, 420]]; // per quality: metres up to which a scooter is drawn in full, in the simple shape and at all
+const REACH = [[14, 26, 190], [16, 31, 260], [30, 60, 420]]; // per quality: metres up to which a scooter is drawn in full, in the simple shape and at all
 const NEARER = (a, b) => a.d - b.d || 0, FW = new THREE.Vector3(), V3 = new THREE.Vector3(), M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4(), M3 = new THREE.Matrix4(), WHITE = new THREE.Color(1, 1, 1), MINT = new THREE.Color(0x8fd8bc);

@@ -1,7 +1,7 @@
 // The mouth of the Golden Horn and the strait beside it: shores, hills, cheap houses for the distance, the low bridge of the anglers. The night leap flies over
 // it, the marathon climbs along it. World coordinates throughout.
 import * as THREE from '../../../vendor/three.module.min.js';
-import { Batch, M as PAINT, buffers } from '../../gfx.js';
+import { Batch } from '../../gfx.js';
 import { clamp, lerp, smooth } from '../../util.js';
 import { piece } from './far.js';
 import { stick } from './kit.js';
@@ -34,7 +34,7 @@ const WALLS = [0xe8dcc4, 0xd8c4a0, 0xf0e8d8, 0xc89a78, 0xd8b088, 0xb8a890, 0xc87
 export function homes(c, spots, lit, round) {
   const r = c.r, B = new Batch(), M = new THREE.Matrix4(); for (const [x, y, z, ry] of spots) { const w = r.range(8, 14), d = r.range(8, 11), h = r.range(7, 17), b = B.at(M.makeRotationY(ry).setPosition(x, y, z)), k = lit ? 0.7 : 1; b.box('plain', 0, -5, 0, w, h + 5, d, r.pick(WALLS), 0, k); if (r() < 0.8) b.geom('plain', HIP, b.local(0, h, 0, 0, 0, 0, w + 0.8, r.range(2, 3), d + 0.8), r.pick([0xb0603c, 0x9c5234, 0xc07048]), k); else b.box('plain', 0, h, 0, w * 0.4, 2, d * 0.4, 0xa09a90, 0, k);
     for (let f = 1.4; f < h - 2; f += 3.2) for (const s of [-1, 1]) if (lit) { for (let q = -w / 2 + 1.6; q < w / 2 - 1; q += 2.6) if (r() < lit) b.geom('glow', PANE, b.local(q, f, s * (d / 2 + 0.05), 0, s < 0 ? PI : 0, 0, 1.1, 1.6, 1), r() < 0.75 ? 0xffb060 : 0xffe0b8, 0.75); if (round) for (let q = -d / 2 + 1.4; q < d / 2 - 1; q += 2.6) if (r() < lit) b.geom('glow', PANE, b.local(s * (w / 2 + 0.05), f, q, 0, s * PI / 2, 0, 1.1, 1.6, 1), r() < 0.75 ? 0xffb060 : 0xffe0b8, 0.75); } else for (const e of [-1, 0, 1]) b.geom('plain', PANE, b.local(e * w * 0.3, f, s * (d / 2 + 0.05), 0, s < 0 ? PI : 0, 0, w * 0.17, 1.6, 1), 0x4a5058); }
-  if (B.b.glow) { const G = B.b.glow, cut = (l) => l.a.slice(0, l.length), m = new THREE.Mesh(buffers({ position: cut(G.p), color: cut(G.c) }), PAINT.glow); m.name = 'afar'; c.g.add(m); } piece(c, B);
+  piece(c, B);
 }
 // Roof with four slopes over a square of 1, 1 high
 export const HIP = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1, true).rotateY(PI / 4).translate(0, 0.5, 0).toNonIndexed();

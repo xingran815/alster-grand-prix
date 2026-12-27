@@ -19,5 +19,8 @@ const tree = (b, seed, far) => {
   b.geom('plain', limb(up, r, far ? 6 : 12, far ? 1 : 4), mx, 0xffffff); const top = up.at(-1); for (let k = 0; k < 5; k++) { const a = k * 1.257 + r(), l = r.range(4, 6), L = []; for (let i = 0; i <= 4; i++) { const t = i / 4; L.push([top[0] + Math.cos(a) * l * t ** 1.3 * 0.75, top[1] - 0.4 + l * t, top[2] + Math.sin(a) * l * t ** 1.3 * 0.75, lerp(0.3, 0.09, t)]); } b.geom('plain', limb(L, rng(k), far ? 4 : 7, far ? 1 : 2), mx, 0xffffff); }
   crown(b, H, r, 0.69, 0.42, [0x5c8a34, 0x6c9a3e, 0x4c7a2e, 0x7da648], 200);
 };
-// list: [matrix, height in metres, light on the leaves]; stands on y = 0 of the matrix
-export function planes(c, list) { const ps = parts(c, (b) => tree(b, 71)), low = parts(c, (b) => tree(b, 71, 1)); scatter(c, ps, list.map(([m, h, col = 0xffffff]) => [m.clone().scale(V.setScalar(h / H)), new THREE.Color(col)]), true, 42, ps.map((q, i) => (q[1] === low[i][1] && i ? thin(q) : low[i]))); }
+// list: [matrix, height in metres, light on the leaves]; stands on y = 0 of the matrix. While the stretch is still far ahead only the trees at its beginning are there.
+export function planes(c, list) {
+  const ps = parts(c, (b) => tree(b, 71)), low = parts(c, (b) => tree(b, 71, 1)); scatter(c, ps, list.map(([m, h, col = 0xffffff]) => [m.clone().scale(V.setScalar(h / H)), new THREE.Color(col)]), true, 42, ps.map((q, i) => (q[1] === low[i][1] && i ? thin(q) : low[i])));
+  const f = c.fields.at(-1), all = f.items, e = c.mat(0, 0).elements, first = all.filter((q) => Math.hypot(q.x - e[12], q.z - e[14]) < 170); c.anims.push((t, dt, s) => { const l = s < -170 ? first : all; if (f.items !== l) { f.items = l; f.view = null; } });
+}

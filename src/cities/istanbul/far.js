@@ -4,8 +4,10 @@ import { Batch, M as PAINT, buffers, points } from '../../gfx.js';
 import { smooth } from '../../util.js';
 
 const PI = Math.PI;
-// Everything painted plain in B as one thing: what stands far away is in view all at once, and squares would cost a call each
-export function piece(c, B) { const G = B.b.plain, cut = (l) => l.a.slice(0, l.length), me = new THREE.Mesh(buffers({ position: cut(G.p), normal: cut(G.n), color: cut(G.c) }), PAINT.plain); me.name = 'afar'; c.g.add(me); if (B.pts.p.length) c.g.add(points(B.pts.p, B.pts.c, B.pts.a)); }
+// Everything in B as one thing for each paint: what stands far away is in view all at once, and squares would cost a call each
+export function piece(c, B) { for (const k in B.b) { const G = B.b[k], cut = (l) => l.a.slice(0, l.length), me = new THREE.Mesh(buffers({ position: cut(G.p), normal: cut(G.n), color: cut(G.c) }), PAINT[k]); me.name = 'afar'; c.g.add(me); } if (B.pts.p.length) c.g.add(points(B.pts.p, B.pts.c, B.pts.a)); }
+/** The same for one paint of the stretch itself, for light things that lie in many squares. */
+export function whole(c, paint) { if (!c.b.b[paint]) return; const B = new Batch(); B.b[paint] = c.b.b[paint]; delete c.b.b[paint]; piece(c, B); }
 // pts: [X, F, height] along the water in the frame M (X right, F ahead); the hills rise away from the side on which the viewer stands, `side` -1 or 1.
 // o: n houses, lit share of windows with light, deep metres up to the ridge, tint of the slope, wood [colours]
 export function shore(c, M, pts, side, o = {}) {

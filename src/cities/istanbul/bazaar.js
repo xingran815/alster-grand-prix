@@ -6,6 +6,7 @@ import { scatter } from '../../kit.js';
 import { TAU, rng } from '../../util.js';
 import { shape } from '../rome/kit.js';
 import { stick } from './kit.js';
+import { place } from './yer.js';
 
 const PI = Math.PI, RED = 0x96543e, PALE = 0xdccaa4, CREAM = 0xe6d6b4, WOOD = 0x5a3822, BRASS = 0xd8a840, V = new THREE.Vector3();
 export const WALL = 3.6, SPRING = 9, BAY = 6.5; const RISE = 5.4; // WALL: from the edge of the lane to the piers, SPRING: where the vault begins, RISE: its height above that, BAY: from pier to pier
@@ -61,9 +62,9 @@ const KINDS = [
 ];
 
 // Stalls and arches along both sides from a to b. Returns the places: [matrix of the wall, kind, side, s]
-export function bays(c, a, b, skip = () => false) {
-  const P = [], A = [], by = KINDS.map(() => []); let n = 0; for (const sd of [-1, 1]) for (let s = a; s < b - 1;) { const k = c.T.k[Math.floor(c.s0 + s + BAY / 2)] * sd, l = BAY / Math.max(0.5, 1 - k * (c.hw(s) + WALL)), at = Math.min(s + l / 2, b), m = c.mat(at, sd * (c.hw(at) + WALL), 0, -sd * PI / 2).clone(); A.push([m.clone().scale(V.set(1.015, 1, 1)), 0xffffff]); if (!skip(at, sd)) { const t = [0, 1, 4, 2, 0, 3, 5, 1, 2, 4, 0, 3][(n * 5 + (sd > 0 ? 7 : 0)) % 12]; by[t].push([m, 0xffffff]); P.push([m, t, sd, at]); } n++; s += l; }
-  many(c, bay, A, false, 34); by.forEach((l, k) => many(c, (q, low) => KINDS[k](q, low, rng(k * 77 + 5)), l, false, 24)); return P;
+export function bays(c, a, b, skip = () => false, turn = b) {
+  const P = [], legs = [0, 1].map(() => [[], ...KINDS.map(() => [])]); let n = 0; for (const sd of [-1, 1]) for (let s = a; s < b - 1;) { const k = c.T.k[Math.floor(c.s0 + s + BAY / 2)] * sd, l = BAY / Math.max(0.5, 1 - k * (c.hw(s) + WALL)), at = Math.min(s + l / 2, b), m = c.mat(at, sd * (c.hw(at) + WALL), 0, -sd * PI / 2).clone(), leg = legs[at < turn ? 0 : 1]; leg[0].push([m.clone().scale(V.set(1.015, 1, 1)), 0xffffff]); if (!skip(at, sd)) { const t = [0, 1, 4, 2, 0, 3, 5, 1, 2, 4, 0, 3][(n * 5 + (sd > 0 ? 7 : 0)) % 12]; leg[t + 1].push([m, 0xffffff]); P.push([m, t, sd, at]); } n++; s += l; }
+  legs.forEach(([walls, ...by], i) => place(c, (s) => (i ? s > turn - 75 : s < turn + 45), () => { many(c, bay, walls, false, 34); by.forEach((l, k) => many(c, (q, low) => KINDS[k](q, low, rng(k * 77 + 5)), l, false, 24)); })); return P;
 }
 // Vault over the lane between a and b, a band of brick at its foot, ribs in red and pale
 const profile = (hw, n = 9) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n * PI / 2; return [(hw + WALL) * Math.cos(t) - hw, SPRING + RISE * Math.sin(t) ** 0.94]; });

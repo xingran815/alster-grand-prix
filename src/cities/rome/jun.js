@@ -1,14 +1,17 @@
 // A summer morning: a parade of classic scooters rolls down the avenue to the Colosseum and round its foot.
 // Distances are shorter than in the city, and the monuments stand a little closer together. X is metres right of the first straight, f metres along it.
 import * as THREE from '../../../vendor/three.module.min.js';
-import { Q, M as PAINTS, buffers, roadMaterial } from '../../gfx.js';
+import { Q, M as PAINTS, buffers } from '../../gfx.js';
 import { Field } from '../../lean.js';
 import { confetti, parasol, SUM } from '../../kit.js';
 import { towers } from '../../focus.js';
 import { lerp, smooth } from '../../util.js';
 import { OVAL } from './landmarks.js';
-import { SIGNS } from './houses.js';
+import { paved } from './land.js';
+import { Plan } from './terra.js';
 import { COUNTRIES, RIDERS, Parade } from './vespa.js';
+import { paving } from './paving.js';
+import { veil } from './apart.js';
 import * as I from './kit.js';
 
 const PI = Math.PI, HW = 7, LANE = 9.4, PIT = -5.6, WALL = 27, CX = -34, CF = 446; // HW: half the width of the race lane, LANE: width of the parade's way beside it, PIT: depth of the excavations, WALL: where they begin, CX, CF: middle of the Colosseum
@@ -25,6 +28,7 @@ export function lay({ T, pad, boxes, coins, star, sight, mark, here }) {
 }
 
 export function build(c) {
+  paving(c);
   const L = c.len, fin = c.mark('arrivo'), r = c.r, F = c.mat(0, 0).clone(), inv = F.clone().invert(), V = new THREE.Vector3(), lv = Q.level ?? 2;
   const at = (X, f, y = 0, ry = 0) => F.clone().multiply(new THREE.Matrix4().makeRotationY(ry).setPosition(X, y, -f)), on = (...a) => c.b.at(at(...a)), where = (s, x) => { const e = c.mat(s, x).elements; V.set(e[12], e[13], e[14]).applyMatrix4(inv); return [V.x, -V.z]; };
   // Where no other stretch joins on, the avenue goes on for some metres behind the start and the end. over: metres that a spot lies beyond the border to a neighbour
@@ -37,10 +41,9 @@ export function build(c) {
     for (let i = 0; i + 1 < xs.length; i++) for (let f = -190; f < 960; f += st) { const q = [[xs[i], f], [xs[i + 1], f], [xs[i + 1], f + st], [xs[i], f + st]].map(([X, g]) => [X, H(X, g) - 0.14, -g]); if (q.every((v) => over(v[0], -v[2]) >= 0)) continue; const X = (xs[i] + xs[i + 1]) / 2, ex = oval(X, f + st / 2), low = H(X, f + st / 2) < -2; A.set(q[1][0] - q[0][0], q[1][1] - q[0][1], q[1][2] - q[0][2]); B.set(q[3][0] - q[0][0], q[3][1] - q[0][1], q[3][2] - q[0][2]); A.cross(B).normalize(); for (const v of q) { if (!first) v[2] = Math.min(v[2], 0); const d = last ? 0 : Math.max(past(v[0], -v[2]), 0); v[0] -= d * (E1[0] - E0[0]); v[2] += d * (E1[1] - E0[1]); } /* cut off at the border */ C.set(ex < 1.75 || f > 520 || f < 0 ? 0xdcd2c0 : low ? 0xd2bc80 : 0xb4ae74).multiplyScalar(low ? 0.9 + r() * 0.25 : 1.05); for (const k of [0, 1, 2, 0, 2, 3]) { p.push(...q[k]); n.push(A.x, A.y, A.z); col.push(C.r, C.g, C.b); } }
     const g = buffers({ position: p, normal: n, color: col }); g.applyMatrix4(F); const m = new THREE.Mesh(g, PAINTS.lawn); m.receiveShadow = true; m.name = 'ground'; c.g.add(m); }
   // The way of the parade in asphalt, the square round the Colosseum in cobbles
-  const paved = (list, o) => { const p = [], n = [], rd = [], uv = [], ix = []; for (const q of list) { const k = p.length / 3; for (const [x, y, z, u, v] of q) { p.push(x, y, z); n.push(0, 1, 0); rd.push(u, v, 0); uv.push(u / 4, v / 4); } ix.push(k, k + 1, k + 2, k, k + 2, k + 3); } const m = new THREE.Mesh(buffers({ position: p, normal: n, rd, uv }, ix), roadMaterial({ snow: 0, wet: 0, lines: 0, ...o })); m.receiveShadow = true; m.name = 'paving'; c.g.add(m); };
-  const lane = (sd) => { const l = []; for (let s = behind(30), n = ahead(30); s < n; s += 3) { const k = (q, d) => { const x = sd * (c.hw(q) + d), e = c.mat(q, x, 0.005).elements; return [e[12], e[13], e[14], x, q + c.s0]; }, a = k(s, -0.1), b = k(s, LANE), t = Math.min(s + 3, n), d = k(t, LANE), e = k(t, -0.1); l.push(sd > 0 ? [a, b, d, e] : [b, a, e, d]); } return l; }; paved([...lane(-1), ...lane(1)], { tint: DUSTY, ends: [c.s0, c.s0 + L] });
-  { const l = [], st = 8; for (let X = -190; X < 150; X += st) for (let f = 292; f < 660; f += st) { const e = oval(X + st / 2, f + st / 2); if (e > 1.95 || e < 0.5) continue; l.push([[X, f], [X + st, f], [X + st, f + st], [X, f + st]].map(([x, g]) => { V.set(x, -0.02, -g).applyMatrix4(F); return [V.x, V.y, V.z, x, g]; })); } paved(l, { cobble: true, tint: new THREE.Color(1.5, 1.42, 1.32) }); }
-  if (first) paved(Array.from({ length: 14 }, (_, i) => [[-1, -3 * i - 3], [1, -3 * i - 3], [1, -3 * i], [-1, -3 * i]].map(([x, s]) => { const e = c.mat(s, x * HW, 0).elements; return [e[12], e[13], e[14], x * HW, s + c.s0]; })), { tint: DUSTY }); // the road goes on behind the start
+  const lane = (sd) => { const l = []; for (let s = behind(30), n = ahead(30); s < n; s += 3) { const k = (q, d) => { const x = sd * (c.hw(q) + d), e = c.mat(q, x, 0.005).elements; return [e[12], e[13], e[14], x, q + c.s0]; }, a = k(s, -0.1), b = k(s, LANE), t = Math.min(s + 3, n), d = k(t, LANE), e = k(t, -0.1); l.push(sd > 0 ? [a, b, d, e] : [b, a, e, d]); } return l; }; paved(c, [...lane(-1), ...lane(1)], { tint: DUSTY, ends: [c.s0, c.s0 + L] });
+  { const l = [], st = 8; for (let X = -190; X < 150; X += st) for (let f = 292; f < 660; f += st) { const e = oval(X + st / 2, f + st / 2); if (e > 1.95 || e < 0.5) continue; l.push([[X, f], [X + st, f], [X + st, f + st], [X, f + st]].map(([x, g]) => { V.set(x, -0.02, -g).applyMatrix4(F); return [V.x, V.y, V.z, x, g]; })); } paved(c, l, { cobble: true, tint: new THREE.Color(1.5, 1.42, 1.32) }); }
+  if (first) paved(c, Array.from({ length: 14 }, (_, i) => [[-1, -3 * i - 3], [1, -3 * i - 3], [1, -3 * i], [-1, -3 * i]].map(([x, s]) => { const e = c.mat(s, x * HW, 0).elements; return [e[12], e[13], e[14], x * HW, s + c.s0]; })), { tint: DUSTY }); // the road goes on behind the start
   I.cover(c, behind(40), ahead(28), (s) => -c.hw(s), (s) => c.hw(s), I.dust(1), 28); for (const sd of [-1, 1]) I.cover(c, behind(30), ahead(28), (s) => (sd > 0 ? c.hw(s) : -c.hw(s) - LANE), (s) => (sd > 0 ? c.hw(s) + LANE : -c.hw(s)), I.dust(0), 23);
   // Kerbs, pavements, walls above the excavations
   const off = LANE, walk = (a, b, sd, w) => { c.strip('plain', a, b, sd, [[off, -0.02], [off + 0.02, 0.15], [off + 0.34, 0.16]], TRAVE, { step: 3 }); c.strip('walk', a, b, sd, [[off + 0.34, 0.16], [off + 4, 0.17], [w, 0.17]], 0xf4ece0, { step: 3, k: 1.2 }); };
@@ -51,6 +54,7 @@ export function build(c) {
   // ---- Monuments --------------------------------------------------------------
   // The marble monument looks down the avenue from behind the start; the arch stands beyond the Colosseum, beside the last straight
   const great = [c.land('colosseum', at(CX, CF)), c.land('costantino', c.mat(fin + 34, 43, 0, -PI / 2 + 0.42))]; if (first) great.push(c.land('vittoriano', at(6, -98, 0, PI), 0.8));
+  veil(c, [[70, -104], [400, 110], [560, 190]], great); // from the Corso the white monument hides the avenue, from its start one does not see beyond the great square
   c.land('massenzio', at(78, 226, PIT, -PI / 2)); c.land('castori', at(45, 96, PIT, -PI / 2 + 0.3)); c.land('saturno', at(64, 58, PIT, -PI / 2 + 0.45)); c.land('traiano', at(-50, 62, PIT + 1, PI / 2)); c.land('mercati', at(-92, 134, PIT + 1, PI / 2)); c.land('chiesa', at(-62, 18, 0, PI / 2 + 0.2)); c.land('chiesa', at(-96, 36, 0, PI / 2));
   // Sharp: the great ones from afar, the whole avenue with its ruins, the square, the last straight and what closes it
   { const ball = (m, p) => ({ p: new THREE.Vector3().setFromMatrixPosition(m), r: p }); c.towers = [...towers({ landmarks: great }), ball(at(0, 108), 172), ball(c.mat(440, -40), 105), ball(c.mat(fin + 70, 0), 130), ball(c.mat(ahead(55), 0), 95)]; }
@@ -63,7 +67,7 @@ export function build(c) {
     row(-140, 296, -140, 176); row(-168, 330, -168, 96); row(-200, 350, -200, 60); row(-134, 92, -134, -70); // the slope on the left
     c.street(372, end, -1, LANE + 9, { kinds: OLD, y: 0, xmas: false }); for (let a = -0.5; a < 0.62; a += 0.085) add(CX - OVAL[0] * 2.5 * Math.cos(a), CF + OVAL[1] * 2.5 * Math.sin(a), Math.atan2(Math.cos(a) / OVAL[0], Math.sin(a) / OVAL[1]), 16, 'palazzo'); // along the far side of the square, and what looks over it
     c.street(fin + 92, end, 1, LANE + 8.4, { kinds: OLD, y: 0, xmas: false }); for (const d of [40, 74]) row(...where(L + d, 120), ...where(L + d, -130)); row(...where(fin + 220, -48), ...where(fin - 40, -62)); row(62, -40, 62, 24); row(-132, -52, -58, -52); row(-132, -86, -58, -86); row(70, -52, 134, -52); row(70, -86, 134, -86);
-    { let i = 0; const goods = [[1, 'CAFFÈ'], [0, 'FORNO'], [5, 'TRATTORIA'], [2, 'LIBRERIA'], [4, 'FIORAIO'], [0, 'PIZZA AL TAGLIO'], [5, 'OSTERIA'], [1, 'GELATERIA'], [6, 'ALIMENTARI'], [7, 'FARMACIA']]; for (const h of c.houses.list) { const [shop, name] = goods[i++ % 10]; h.b[3] += shop - h.b[3] % 16; if (Math.hypot(...h.m.elements.slice(8, 11)) > 0.5) for (const [x, y, w] of SIGNS[h.kind]) sign.put(name, h.m.clone().multiply(new THREE.Matrix4().setPosition(x, y, 6.36)), w, 0.62); } } }
+    new Plan(c).shops(sign, 30); }
 
   // ---- Ruins in the grass --------------------------------------------------------
   const TAKEN = [[64, 58, 23], [45, 96, 13], [78, 226, 46]], free = (X, f) => X > 0 ? !TAKEN.some(([x, g, q]) => Math.hypot(X - x, f - g) < q) : !(f > 100 && f < 170 && X < -62); for (const [sd, f0, f1] of [[1, 42, 286], [-1, 38, 218]]) { for (let f = f0; f < f1; f += 13) for (const d of [8, 24, 42]) { const X = sd * (WALL + d + r.range(-4, 4)), g = f + r.range(-4, 4); if (free(X, g)) I.rubble(on(X, g, H(X, g) - 0.14, r() * 6), r, 5, 6); }
@@ -79,7 +83,7 @@ export function build(c) {
   for (let i = 0; i < 54; i++) { const X = r.range(130, 330), f = r.range(20, 560); pine(X, f, r.range(0.8, 1.2)); } for (let i = 0; i < 12; i++) pine(r.range(56, 118), r.range(338, 560), r.range(0.85, 1.15));
   for (let i = 0; i < 26; i++) { const X = r.range(118, 250), f = r.range(60, 330); plant('cyp', 0, at(X, f, H(X, f) - 0.1, r() * 6), r.range(0.7, 1.2)); } for (const [s, x] of [[fin + 14, 58], [fin + 20, 66], [fin + 58, 30], [fin + 104, 30]]) plant('cyp', 0, c.mat(s, x, 0, r() * 6), r.range(0.8, 1.05)); for (let f = 40; f < 220; f += 26) plant('cyp', 0, at(-70 - r() * 20, f, H(-80, f) - 0.1), r.range(0.6, 1));
   for (let f = 14; f < 282; f += 17) for (const sd of [-1, 1]) if (sd > 0 ? f < 232 : f < 216) plant('ole', r() < 0.6 ? 0 : 1, at(sd * (WALL - 1.6), f + 1, 0.1, r() * 6), r.range(0.75, 1.05)); for (let s = 380; s < L; s += 17) plant('ole', r() < 0.6 ? 0 : 1, c.mat(s, -OUTER - 7.8 + r(), 0, r() * 6), r.range(0.7, 1.05));
-  trees.pine.forEach((l, v) => c.fields.push(new Field(c.g, make((b, low) => I.pine(b, seed(v + 3), v ? 17.5 : 19, low), I.needleMat()), l, true, [30, 42, 80][lv]))); c.fields.push(new Field(c.g, make((b, low) => I.cypress(b, seed(9), 13, low), I.needleMat()), trees.cyp[0], true, 50)); trees.ole.forEach((l, v) => c.fields.push(new Field(c.g, make((b, low) => I.oleander(b, seed(v + 20), 2.6, v ? 0xfff4f0 : 0xf0709c, low)), l, true, [12, 17, 28][lv])));
+  trees.pine.forEach((l, v) => c.fields.push(new Field(c.g, make((b, low) => I.pine(b, seed(v + 3), v ? 17.5 : 19, low), I.needleMat()), l, true, [30, 36, 80][lv]))); c.fields.push(new Field(c.g, make((b, low) => I.cypress(b, seed(9), 13, low), I.needleMat()), trees.cyp[0], true, 50)); trees.ole.forEach((l, v) => c.fields.push(new Field(c.g, make((b, low) => I.oleander(b, seed(v + 20), 2.6, v ? 0xfff4f0 : 0xf0709c, low)), l, true, [12, 17, 28][lv])));
 
   // ---- The parade --------------------------------------------------------------------
   // Four abreast on each side. On the square the outer ones close up, so that the race runs through a lane of scooters.

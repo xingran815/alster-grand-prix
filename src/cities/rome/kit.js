@@ -2,7 +2,7 @@
 import * as THREE from '../../../vendor/three.module.min.js';
 import { Batch, buffers } from '../../gfx.js';
 import * as TX from '../../textures.js';
-import { TAU, lerp, smooth } from '../../util.js';
+import { TAU, lerp } from '../../util.js';
 import { PENNANT } from '../../kit.js';
 
 const PI = Math.PI, V = new THREE.Vector3(), W = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), QT = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), MX = new THREE.Matrix4(), TRI = [0x1f8a4c, 0xf8f4ec, 0xd02c38];
@@ -104,10 +104,16 @@ export function arrivo(b, w, r) {
 }
 
 // ---- Signs ---------------------------------------------------------------------------
-const WORDS = [['GELATERIA', '#f4ead2', '#b8433a'], ['TRATTORIA', '#7a2a1c', '#fbe8c0'], ['FORNO', '#2c4a34', '#f8ecc8'], ['CAFFÈ', '#3a2418', '#f4d8a0'], ['PIZZA AL TAGLIO', '#b82c20', '#fff4dc'], ['LIBRERIA', '#1d3a52', '#f4ecd8'], ['FARMACIA', '#f4f4ee', '#1a7a44'], ['FIORAIO', '#2a5a3a', '#ffd8e0'], ['OSTERIA', '#5a1f28', '#f4dcb0'], ['ALIMENTARI', '#e0a83a', '#4a2414'], ['ARRIVO', '#f6f1e6', '#a81e2a']], COLS = 2;
-// One mesh for all signs of a stretch; put() takes one of the words above
+// Paint of the signs: ground and letters. What is not in the list gets one of PAINTS
+const PAINTED = { GELATERIA: ['#f4ead2', '#b8433a'], TRATTORIA: ['#7a2a1c', '#fbe8c0'], FORNO: ['#2c4a34', '#f8ecc8'], 'CAFFÈ': ['#3a2418', '#f4d8a0'], 'PIZZA AL TAGLIO': ['#b82c20', '#fff4dc'], LIBRERIA: ['#1d3a52', '#f4ecd8'], FARMACIA: ['#f4f4ee', '#1a7a44'], FIORAIO: ['#2a5a3a', '#ffd8e0'], OSTERIA: ['#5a1f28', '#f4dcb0'], ALIMENTARI: ['#e0a83a', '#4a2414'], ARRIVO: ['#f6f1e6', '#a81e2a'], TABACCHI: ['#1c2e5a', '#ffffff'], ENOTECA: ['#3c1420', '#e8c878'], PASTICCERIA: ['#f6e4e0', '#8a2c48'], EDICOLA: ['#f0c838', '#22242a'], ERBORISTERIA: ['#dce4c4', '#2f5a34'] }, PAINTS = [['#ece2cc', '#3a2c20'], ['#23423c', '#f2e4bc'], ['#6a2430', '#f8e6cc'], ['#22304a', '#e8d090'], ['#f2ead8', '#7a2a1c'], ['#4a3422', '#f4e0b4']], COLS = 2;
+// One mesh for all signs of a stretch, up to 32 different words; their picture is painted when all are known
 export function boards(c) {
-  const p = [], uv = [], ix = [], at = TX.atlas(WORDS, COLS, 512, 96, (g, [t, bg, fg], w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = fg; g.globalAlpha = 0.5; g.lineWidth = 3; g.strokeRect(7, 7, w - 14, h - 14); g.globalAlpha = 1; g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 60px Georgia, serif'; const m = g.measureText(t).width; if (m > w - 50) g.font = `700 ${60 * (w - 50) / m}px Georgia, serif`; g.fillText(t, w / 2, h / 2 + 3); });
-  return { put(t, m, w, h) { const i = WORDS.findIndex((q) => q[0] === t), o = p.length / 3, u = (i % COLS) / COLS, v = 1 - Math.floor(i / COLS) / at.rows; for (const [x, y, a, b] of [[-0.5, 0, 0, 1], [0.5, 0, 1, 1], [0.5, 1, 1, 0], [-0.5, 1, 0, 0]]) { V.set(x * w, y * h, 0).applyMatrix4(m); p.push(V.x, V.y, V.z); uv.push(u + (0.005 + a * 0.99) / COLS, v - (0.02 + b * 0.96) / at.rows); } ix.push(o, o + 1, o + 2, o, o + 2, o + 3); },
-    done() { const g = buffers({ position: p, uv }, ix); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: at.t, roughness: 0.6 })); m.receiveShadow = true; m.frustumCulled = false; m.name = 'boards'; c.g.add(m); } };
+  const list = [], words = []; return { put(t, m, w, h) { let i = words.indexOf(t); if (i < 0) i = words.push(t) - 1; list.push([i, m.clone(), w, h]); },
+    done() {
+      if (!list.length) return; const p = [], uv = [], ix = [], at = TX.atlas(words, COLS, 512, words.length > 20 ? 64 : 96, (g, t, w, h) => { const [bg, fg] = PAINTED[t] || PAINTS[[...t].reduce((a, q) => a * 7 + q.charCodeAt(0), 0) % PAINTS.length]; g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = fg; g.globalAlpha = 0.5; g.lineWidth = 3; g.strokeRect(7, h * 0.075, w - 14, h * 0.85); g.globalAlpha = 1; g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.translate(w / 2, h / 2); g.scale(1, h / 96); g.font = '700 60px Georgia, serif'; const m = g.measureText(t).width; if (m > w - 50) g.font = `700 ${60 * (w - 50) / m}px Georgia, serif`; g.fillText(t, 0, 3); });
+      for (const [i, m, w, h] of list) { const o = p.length / 3, u = (i % COLS) / COLS, v = 1 - Math.floor(i / COLS) / at.rows; for (const [x, y, a, b] of [[-0.5, 0, 0, 1], [0.5, 0, 1, 1], [0.5, 1, 1, 0], [-0.5, 1, 0, 0]]) { V.set(x * w, y * h, 0).applyMatrix4(m); p.push(V.x, V.y, V.z); uv.push(u + (0.005 + a * 0.99) / COLS, v - (0.02 + b * 0.96) / at.rows); } ix.push(o, o + 1, o + 2, o, o + 2, o + 3); }
+      const g = buffers({ position: p, uv }, ix); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: at.t, roughness: 0.6 })); m.receiveShadow = true; m.frustumCulled = false; m.name = 'boards'; c.g.add(m);
+    } };
 }
+/** Meshes with these names are too small or lie too flat to be missed as a shadow or in the wet road, which saves up to three draws each. */
+export function modest(c, ...names) { let done = false; c.anims.push(() => { if (done) return; done = true; for (const m of c.g.children) if (names.includes(m.name)) { m.castShadow = false; c.unmirrored.push(m); } }); }

@@ -1,13 +1,13 @@
 // April: millions of tulips in the park above the Bosphorus. The calmest part of the year.
 import * as THREE from '../../../vendor/three.module.min.js';
-import { M as PAINT, Q, buffers } from '../../gfx.js';
+import { Batch, M as PAINT, Q, buffers } from '../../gfx.js';
 import { fallsMaterial, gulls, stroll } from '../../kit.js';
 import { TAU, lerp, rng, smooth } from '../../util.js';
 import { Field } from '../../lean.js';
 import { dice, needleMat, pine, shape } from '../rome/kit.js';
 import { many } from './bazaar.js';
-import { haze, judas, kosk, picnic, rivers, rocks, swan, whole, yali } from './emirgan.js';
-import { shore } from './far.js';
+import { haze, judas, kosk, picnic, rivers, rocks, swan, yali } from './emirgan.js';
+import { piece, shore } from './far.js';
 import { bench, lamp, sea } from './land.js';
 import { nearest } from './nearest.js';
 import { planes } from './planes.js';
@@ -21,9 +21,9 @@ export const road = { snow: 0, wet: 0, lines: 0 };
 
 export function lay(L) {
   // the two bends to the left lean less than usual, or the bank would hide the strait
-  const { T, boxes, coins, star, sight, mark, here } = L;
+  const { T, pad, boxes, coins, star, sight, mark, here } = L;
   T.road(110, 0, 4, { w: 8 }); T.road(120, 78, 7); T.road(110, -84, 5, { bank: 0.3 }); T.road(70, 0, 0); mark('kosk', here()); T.road(120, -72, -3, { bank: 0.3 }); T.road(110, 80, -6); T.road(80, 0, -7);
-  coins(60, -4, 4, 8); coins(180, 4, -4, 9, 8); boxes(300); star(388, 5.6); coins(440, -4, 4, 9, 8); coins(560, 4, -4, 8, 8); boxes(640); sight(60, 600, 1);
+  coins(60, -4, 4, 8); coins(180, 4, -4, 9, 8); boxes(300); pad(350, 0, 5); star(388, 5.6); coins(440, -4, 4, 9, 8); coins(560, 4, -4, 8, 8); boxes(640); sight(60, 600, 1);
 }
 
 // The shore below the park and the one across, in metres of the world: [x, z]
@@ -50,11 +50,11 @@ export function build(c) {
   // ---- The strait ------------------------------------------------------------------------
   const flip = (l) => l.map(([x, z]) => [x, -z]), W0 = { F0: new THREE.Matrix4() }; sea(c, W0, SEA + 0.03, flip([...COAST, [-60, -1900], [900, -2100], [1900, -900], [1900, 500], [1000, 300]]), 0x1a5e88); c.mirrorOff = true;
   shore(c, W0.F0, ACROSS.map(([x, z, h]) => [x, -z, h]), 1, { n: 420, deep: 150, tint: [0.15, 0.26, 0.09], wood: [0x3a6a2c, 0x4a7a34, 0x2f5a26, 0x4a7a34, 0xc85a98] });
-  whole(c, (B) => {
+  { const B = new Batch();
     const WALLS = [0x9a2f26, 0xf4f0e6, 0xe8c060, 0xb84a34, 0xd8e4ec, 0xf0d8c8, 0x7a2a22], ROOF = [0xb0603c, 0x9a5638, 0x8a8e90]; for (let i = 0; i + 1 < ACROSS.length; i++) { const [ax, az] = ACROSS[i], [bx, bz] = ACROSS[i + 1], l = Math.hypot(bx - ax, bz - az), a = Math.atan2(-(bz - az), bx - ax); for (let u = 14; u < l - 10; u += r.range(24, 38)) yali(B.at(M.makeRotationY(a + PI).setPosition(ax + (bx - ax) * u / l, 0, az + (bz - az) * u / l).clone()), r.range(14, 22), r.pick(WALLS), r.pick(ROOF), true); }
     for (const [i, u, w, k] of [[2, 20, 17, 0], [2, 52, 20, 1], [3, 24, 16, 2], [3, 60, 21, 0], [3, 92, 15, 4], [4, 30, 18, 1], [4, 66, 16, 3], [5, 40, 19, 2]]) { const [ax, az] = COAST[i], [bx, bz] = COAST[i + 1], l = Math.hypot(bx - ax, bz - az), nX = (bz - az) / l, nZ = -(bx - ax) / l; yali(B.at(M.makeRotationY(Math.atan2(-nX, -nZ)).setPosition(ax + (bx - ax) * u / l + nX * 8, 0.2, az + (bz - az) * u / l + nZ * 8).clone()), w, WALLS[k], ROOF[k % 2], false); }
     for (let i = 0; i + 1 < COAST.length; i++) { const [ax, az] = COAST[i], [bx, bz] = COAST[i + 1], l = Math.hypot(bx - ax, bz - az), b = B.at(M.makeRotationY(Math.atan2(az - bz, bx - ax)).setPosition((ax + bx) / 2, 0, (az + bz) / 2).clone()); b.box('plain', 0, -7, 0, l + 0.5, 7.5, 1, 0xb0a898).box('plain', 0, 0.5, 0, l + 0.5, 0.16, 1.4, 0xd8d0c0); }
-  });
+    piece(c, B); }
   c.land('kopru', M.makeRotationY(Math.atan2(0.6, 0.8)).setPosition(708, SEA, -866).clone());
   { const ways = [[840, -260, 700, -760, 5], [1080, -420, 830, -120, 6], [690, -640, 800, -960, 4]], ships = fleet(c, ways.length, vapur, { glow: 'plain', glass: 'plain', gloss: 'plain' }, false); c.anims.push((t, dt, s) => { const show = s > -120; ships.show(show); if (show) ways.forEach(([ax, az, bx, bz, v], i) => { const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz), k = ((t * v + 90 + i * 130) % l) / l; ships(i, M.makeRotationY(Math.atan2(-dx, -dz)).setPosition(ax + dx * k, SEA + 0.1 + Math.sin(t * 0.8 + i) * 0.1, az + dz * k)); }); }); } gulls(c, Math.round(12 * Q.crowd), 330, 70, 18);
 

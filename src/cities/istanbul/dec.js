@@ -7,6 +7,7 @@ import { F } from '../../track.js';
 import { TAU, clamp, damp, lerp, smooth } from '../../util.js';
 import { SEA, homes, sites } from './halic.js';
 import { GOODS, SIGNS } from './houses.js';
+import { footbridge } from './duvar.js';
 import { ferryHouse } from './iskele.js';
 import * as I from './kit.js';
 import { lamp } from './land.js';
@@ -14,7 +15,7 @@ import { floodlit } from './light.js';
 import { nearest } from './nearest.js';
 import { curtain, pots, present, quarter, tree, wound } from './nisantasi.js';
 import { sheet, tup } from './tup.js';
-import { ground, place } from './yer.js';
+import { ground, place, quiet } from './yer.js';
 import * as K from '../../buildings.js';
 import './haydarpasa.js';
 import './bogaz.js';
@@ -23,17 +24,17 @@ const PI = Math.PI, WARM = 0xffb868;
 
 export const env = { night: 1, top: 0x060c28, mid: 0x1c2858, hor: 0x644460, fog: 0x3c3858, dens: 0.0022, sun: [60, 40], sunC: 0xa8b8f4, sunI: 0.7, hemi: 0.68, hs: 0x7888dc, hg: 0xb07c58, exp: 1.12, cloud: 0.6, stars: 0.3, snow: 0.25, wind: 0.08, win: 2.0, bloom: 1.0 };
 export const lights = { denizalti: { ...env, top: 0x0a1c2c, mid: 0x1c4458, hor: 0x5a8a9c, fog: 0x3c6878, dens: 0.0022, sunI: 0, hemi: 0.95, hs: 0xc0e8ff, hg: 0x6088a0, cloud: 0, stars: 0, snow: 0, wind: 0, bloom: 0.9 } };
-export const gate = { at: 'tunel', light: 'denizalti', before: 4, after: 40, until: 'ray' };
+export const gate = { at: 'tunel', light: 'denizalti', before: 4, after: 40, until: 'acik' };
 export const road = { snow: 0, wet: 0.7, reflect: 0.6 };
 
 export function lay(L) {
   const { T, pad, boxes, coins, toys, star, sight, mark, here } = L;
-  T.road(90, 0, 0, { w: 8 }); T.road(80, 56, 0); T.road(90, 0, 0); T.road(76, -50, -6); T.road(110, 0, -28, { w: 6.4 }); mark('tunel', here()); T.flags = F.INDOOR; T.road(50, 0, -4, { w: 6 }); T.tube(140, 1, 8, -1); T.road(90, 44, 0); T.road(100, 0, 14, { w: 7 }); mark('ray', here()); T.flags = 0; T.road(80, -46, 4, { w: 8.5 }); T.road(80, 0, 0); mark('gar', here()); T.road(50, 0, 0, { w: 9 }); mark('finish', here()); T.road(210, 0, 0, { w: 9 });
+  T.road(90, 0, 0, { w: 8 }); T.road(80, 56, 0); T.road(90, 0, 0); T.road(76, -50, -6); T.road(110, 0, -28, { w: 6.4 }); mark('tunel', here()); T.flags = F.INDOOR; T.road(50, 0, -4, { w: 6 }); T.tube(140, 1, 8, -1); T.road(90, 44, 0); T.road(100, 0, 14, { w: 7 }); mark('acik', here() - 16); mark('ray', here()); T.flags = 0; T.road(80, -46, 4, { w: 8.5 }); T.road(80, 0, 0); mark('gar', here()); T.road(50, 0, 0, { w: 9 }); mark('finish', here()); T.road(210, 0, 0, { w: 9 });
   const q = T.marks.tunel - L.base, r = T.marks.ray - L.base; toys('parcel', 60, [-5.4, -3.8]); coins(80, -4, 4, 7); boxes(170); coins(240, 3, -3, 8, 8); toys('parcel', 310, [4.4, 6]); boxes(340); pad(q - 40, 0, 5); pad(q + 40, 0, 5); coins(q + 80, 0, 0, 7, 12); star(q + 128, 0); boxes(q + 224, [-3.6, -1.2, 1.2, 3.6]); coins(q + 262, 3, -3, 7, 8); pad(r - 60, 0, 5); coins(r + 30, -4, 4, 7); pad(r + 130, 0, 6); sight(20, 330); sight(r + 60, r + 200, -0.6);
 }
 
 export function build(c) {
-  const r = c.r, L = c.len, S = c.mark('tunel'), R = c.mark('ray'), G = c.mark('gar'), MOUTH = S - 28, OUT = R - 30, TOP = [3, 2], QUAY = 16, M = new THREE.Matrix4();
+  quiet(c); const r = c.r, L = c.len, S = c.mark('tunel'), R = c.mark('ray'), G = c.mark('gar'), MOUTH = S - 28, OUT = R - 30, TOP = [3, 2], QUAY = 16, M = new THREE.Matrix4();
   const at = (s, x, y = 0, ry = 0) => c.mat(s, x, y, ry).clone(), out = (s, sd, d) => sd * (c.hw(s) + d), who = (m, o) => c.crowd.add(m, r.pick(COATS), r.pick(HATS), 0, -1, o), cheer = () => ({ calm: r.pick(['clap', 'idle', 'talk', 'wave']), loud: r.pick(['wave', 'cheer', 'clap']) }), face = (s, x, y = 0.15) => at(s, x, y, x > 0 ? -PI / 2 : PI / 2);
   const smoke = [], lampAt = (s, x, y = 0.14) => { lamp(c.at(s, x, y)); c.glow(s, x * 0.8, 5, WARM, 1.7, 11); };
 
@@ -47,8 +48,9 @@ export function build(c) {
     ground(c, [-1560, -860, -1420, -760], 7, (x, z) => { const [D, , , s, hw] = road(x, z); return !own(x, z) || past(x, z) > 12 || (s > END - 16 && D < hw + 5) ? null : low(x, z); }, 'walk', [0.62, 0.6, 0.6], [true, false]);
     for (const sd of [-1, 1]) sheet(c, 'walk', END - 24, MOUTH, (s, hw, y) => [[sd * (hw + 1.6), level(s) + 0.02], [sd * (hw + 17), level(s) + 0.02]], 0xa8a4a4, 0); sheet(c, 'walk', MOUTH - 0.5, S + 12, (s, hw) => [[-hw - 17, TOP[0] + 0.02], [hw + 17, TOP[0] + 0.02]], 0xa8a4a4, 0);
     c.kerb(0, END, 0, 7); const KINDS = ['apartman', 'pera', 'karakoy', 'apartman', 'pasaj'], BOARD = { ...SIGNS, pera: [[-3.15, 4.15, 3.4], [3.15, 4.15, 3.4]] }; c.street(3, 330, -1, 5.6, { kinds: KINDS, xmas: false, jit: 0.15 }); c.street(3, 330, 1, 5.6, { kinds: KINDS, xmas: false, jit: 0.15 });
+    for (const sd of [-1, 1]) for (let s = 338, i = sd > 0 ? 2 : 0; s < MOUTH + 6; i++) { const kind = KINDS[i % 5], w = K.house(kind).width; c.houses.add(kind, c.mat(s + w / 2, out(s + w / 2, sd, 19.4), level(s + w / 2) + 0.06, sd > 0 ? -PI / 2 : PI / 2, true).clone(), { width: w, seed: r(), xmas: false }); s += w + 0.1; } // along the way down they stand further back, on the level of the street
     const row = [...c.houses.list]; row.forEach((h, i) => { b.at(h.m).box('stone', 0, -9, 0, K.house(h.kind).width, 9.1, 12.4, 0xa89c90); const [shop, name] = GOODS[(i * 3 + 1) % GOODS.length]; h.b[3] += shop - h.b[3] % 16; for (const [x, y, w] of BOARD[h.kind] || []) sign.put(name, b.at(h.m.clone().multiply(M.makeTranslation(x, 0, 6.5))).local(0, y - 0.3, -0.14), w, 0.62); if (i % 2) pots(b.at(h.m.clone().multiply(M.makeTranslation(0, 0.1, 7.9))), r); });
-    homes(c, sites(c, [-1540, -880, -1400, -780], 20, (x, z) => { const [D, , , s, hw] = road(x, z); return !own(x, z) || !own(x - 14, z) || !own(x, z + 14) || past(x, z) > -6 || D < hw + 34 && s < 332 || D < hw + 20 ? null : level(s) - 0.4; }), 0.7, true);
+    homes(c, sites(c, [-1540, -880, -1400, -780], 20, (x, z) => { const [D, , , s, hw] = road(x, z); return !own(x, z) || !own(x - 14, z) || !own(x, z + 14) || past(x, z) > -6 || D < hw + 34 ? null : level(s) - 0.4; }), 0.7, true);
     // Light over the road, trees and firs with lamps, snow in the gutter
     for (let s = 16, i = 0; s < END; s += 22, i++) curtain(c.at(s, 0, 0), r, c.hw(s) + 5.4, 11.4, i % 3); for (let s = 12, i = 0; s < END - 4; s += 13, i++) for (const sd of [-1, 1]) if ((i + (sd > 0 ? 1 : 0)) % 2) wound(c.at(s, out(s, sd, 2.1), 0.14), r, r.range(6.5, 8.5)); else lampAt(s, out(s, sd, 1.1));
     for (const sd of [-1, 1]) for (const [a, e] of [[2, 150], [158, 262], [268, END]]) c.strip('snow', a, e, sd, [[0.28, 0.13], [0.45, 0.24], [0.95, 0.22], [1.25, 0.13]], 0xffffff, { step: 2, bump: 0.05 });
@@ -62,7 +64,7 @@ export function build(c) {
   city.name = 'nisantasi';
 
   // ---- Under the sea --------------------------------------------------------------------------------
-  const under = place(c, (s) => s > 250 && s < R + 150, () => tup(c, { down: S - 84, mouth: MOUTH, a: S, sea: [S + 214, S + 292], b: R - 42, out: OUT, up: R + 80 }, TOP)); under.name = 'tunel';
+  const under = place(c, (s) => s > 250 && s < R + 150, () => { tup(c, { down: S - 84, mouth: MOUTH, a: S, sea: [S + 214, S + 292], b: R - 42, out: OUT, up: R + 80 }, TOP); footbridge(c, R - 6, TOP[1], 'HAYDARPAŞA'); }); under.name = 'tunel';
 
   // ---- The station on the water ------------------------------------------------------------------------
   const gar = place(c, (s) => s > R - 180, () => {
@@ -92,9 +94,9 @@ export function build(c) {
 
     // Everybody has come: people behind barriers, trees with lamps, chestnuts, light over the road
     const A0 = R + 92; c.fence(A0, L - 30, -1); c.fence(A0, L - 30, 1); for (let s = A0; s < L - 34; s += r.range(0.45, 0.95) / Q.crowd) for (const sd of [-1, 1]) if (r() < 0.86) who(face(s, out(s, sd, r.range(1, sd > 0 ? 3.6 : 4.4)), 0.15), cheer()); for (let i = 0; i < 90 * Q.crowd; i++) { const t = r() * TAU, d = r.range(20, 30); const m = site.clone().multiply(M.makeRotationY(r() * TAU).setPosition(Math.cos(t) * d, 0.1, 20 + Math.abs(Math.sin(t)) * 9)); if (Math.abs(flat(m.elements[12], m.elements[14])) > 15) who(m, cheer()); }
-    for (let s = R + 86, i = 0; s < L; s += 21, i++) wound(c.at(s, out(s, -1, 6.6), 0.14), r, r.range(6.5, 8)); for (const s of [G - 60, G - 12, G + 150]) curtain(c.at(s, 0, 0), r, c.hw(s) + 3.4, 11, s === G - 12 ? 1 : 0); inflatable(c, G + 50, 'VARIŞ', 0xd8262c, 0xf4f0e8); tree(c, b.at(at(G + 24, -17.5, 0.1)), r, 13); tree(c, b.at(at(L + 26, 0, 0)), r, 17);
+    for (let s = R + 86, i = 0; s < L; s += 21, i++) wound(c.at(s, out(s, -1, 6.6), 0.14), r, r.range(6.5, 8)); for (const s of [G - 60, G - 12, G + 150]) curtain(c.at(s, 0, 0), r, c.hw(s) + 3.4, 11, s === G - 12 ? 1 : 0); inflatable(c, G + 50, 'VARIŞ', 0xf4f0e8, 0xc8141e); tree(c, b.at(at(G + 24, -17.5, 0.1)), r, 13); tree(c, b.at(at(L + 26, 0, 0)), r, 17);
     for (const [s, sd] of [[G - 44, -1], [G + 86, 1]]) { const m = face(s, out(s, sd, 5.4)), t = b.at(m); I.cart(t, 1); smoke.push([m.elements[12], m.elements[13] + 1.5, m.elements[14], 1.1, 0.6]); }
-    fireworks(c, G + 150, 95, 80, (s) => s > R + 60); fireworks(c, G + 210, -150, 105, (s) => s > R + 60); fireworks(c, G + 290, 40, 90, (s) => s > G - 60);
+    fireworks(c, R + 180, 150, 66, (s) => s > OUT - 90 && s < R + 80); fireworks(c, G + 150, 95, 80, (s) => s > R + 60); fireworks(c, G + 210, -150, 105, (s) => s > R + 60); fireworks(c, G + 290, 40, 90, (s) => s > G - 60);
   });
   gar.name = 'gar'; I.steam(c, smoke);
 }

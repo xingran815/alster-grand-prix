@@ -6,7 +6,7 @@ import { gulls, parasol, SUM } from '../../kit.js';
 import { smooth } from '../../util.js';
 import { planes } from './planes.js';
 import { shore } from './far.js';
-import { frame, hem, level, milky, quay, sea, rise, slope, trail, lamp, bench, walkers, thrift, MILK } from './land.js';
+import { frame, hem, level, milky, quay, sea, rise, slope, trail, lamp, bench, walkers, MILK } from './land.js';
 import { strait, UNDER } from './strait.js';
 import { pier, raft, ferryHouse, buoy } from './iskele.js';
 import { SIGNS, GOODS } from './houses.js';
@@ -60,5 +60,6 @@ export function build(c) {
   for (let i = 0; i < 16; i++) c.crowd.add(c.mat(land + 4 + r() * 62, (i % 2 ? 1 : -1) * r.range(10.6, 13.6), SEA + 0.98, (i % 2 ? -1 : 1) * PI / 2, true), 0xf06a20, 0xf4f0e6, 1.4, -1, { calm: 'wave', loud: 'cheer', summer: true });
   { const ways = [[loc(262, -23), loc(314, -23), 0], [[330, 60], [36, 640], 5.5], [[-420, 420], [260, 520], 6.5], [[60, -60], [230, 120], 4]], boats = fleet(c, ways.length, vapur, { glow: 'plain', glass: 'plain', gloss: 'plain' }, false), M = new THREE.Matrix4(), U = new THREE.Matrix4(); c.anims.push((t, dt, s) => { const on = s > -350 && s < c.mark('dive') || s > c.mark('rise'); boats.show(on); if (!on) return; ways.forEach(([a, b, v], i) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), k = i ? ((t * v + i * 120) % l) / l : 0.5, X = a[0] + (b[0] - a[0]) * k, f = a[1] + (b[1] - a[1]) * k; boats(i, M.copy(F0).multiply(U.makeRotationY(-Math.atan2(b[0] - a[0], b[1] - a[1])).setPosition(X, SEA + 0.1 + Math.sin(t * 0.8 + i) * 0.12, -f))); }); }); }
   gulls(c, 16, 60, 34, 13); gulls(c, 14, 262, -20, 12);
-  strait(c, Fr, 488, 850, SEA, water); thrift(c);
+  strait(c, Fr, 488, 850, SEA, water);
+  c.anims.push((t, dt, s) => { c.g.visible = s > -270; }); // before that the kart is inside the stadium
 }

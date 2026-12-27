@@ -8,6 +8,8 @@ import { clamp, lerp, smooth } from '../../util.js';
 import { grove } from './land.js';
 import { Plan, TOWN } from './terra.js';
 import { arrows, ducks, lakeMaterial, pedalo, tape, umbrellas } from './circo.js';
+import { paving } from './paving.js';
+import { veil } from './apart.js';
 import * as I from './kit.js';
 
 const { WET, FLOOD } = F, PI = Math.PI;
@@ -24,6 +26,7 @@ export function lay(L) {
 // The field lies along a line of its own: u metres along it, away from the start, v metres to the right, where the Palatine is
 const OX = 28, OF = 200, SN = Math.sin(24 * PI / 180), CS = Math.cos(24 * PI / 180);
 export function build(c) {
+  paving(c); veil(c, [[40, -190]]); // the river lies too low to look so far
   const P = new Plan(c), r = c.r, lv = Q.level ?? 2, L = c.len, lago = c.mark('lago'), riva = c.mark('riva'), sign = I.boards(c), V = new THREE.Vector3();
   const xy = (u, v) => [OX + u * SN + v * CS, OF + u * CS - v * SN], uv = (X, f) => [(X - OX) * SN + (f - OF) * CS, (X - OX) * CS - (f - OF) * SN], put = (u, v, y, turn = 0) => P.at(...xy(u, v), y, turn - 24 * PI / 180); // turn: 0 looks back to the start, PI / 2 to the Palatine
   // ---- The hollow ------------------------------------------------------------------

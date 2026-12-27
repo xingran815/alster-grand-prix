@@ -2,7 +2,7 @@
 // its gallery. Conventions as in src/buildings.js.
 import * as THREE from '../../../vendor/three.module.min.js';
 import * as K from '../../buildings.js';
-import { U, buffers } from '../../gfx.js';
+import { buffers } from '../../gfx.js';
 import { EGG, PENNANT } from '../../kit.js';
 import * as TX from '../../textures.js';
 import { TAU, lerp } from '../../util.js';
@@ -32,9 +32,10 @@ export function flagLight(group) {
         float u=(fract((a+t)/6.28318*2.)-.5)*26.*1.02+2.6, v=y-24.; vec2 p=vec2(u,v)/G; // it is shown twice round the tower
         float w=fwidth(p.y)*1.2+.002, moon=smoothstep(w,-w,length(p)-.25)*smoothstep(-w,w,length(p-vec2(.0625,0.))-.2);
         vec2 q=p-vec2(.3208,0.); float an=atan(q.y,-q.x), k=1.2566, b=abs(mod(an+k*.5,k)-k*.5), r=length(q); vec2 e=vec2(cos(b),sin(b))*r, A=vec2(.125,0.), B=.0477*vec2(cos(k*.5),sin(k*.5)); float star=((B.x-A.x)*(e.y)-(B.y)*(e.x-A.x))/length(B-A); star=smoothstep(-w,w,star);
-        float sh=.80+.20*sin(a*3.+uTime*.9+y*.16), white=max(moon,star)*step(9.,y)*step(y,36.);
-        vec3 red=vec3(1.,.022,.035)*1.25, wht=vec3(1.,.90,.80)*1.15, c=red*sh; c=mix(c,wht,white);
-        float band=smoothstep(.42,.5,abs(fract(y*.5-uTime*.12)-.5)); if(y<9.) c=mix(vec3(1.,.62,.32)*.9,red,smoothstep(3.,9.,y)); if(y>35.2&&y<42.) c=wht*(.75+.25*sin(a*7.+uTime)); else if(y>=42.&&y<49.8) c=mix(red,wht,.5+.5*sin(a*7.-uTime*1.2)); else if(y>=49.8) c=mix(red,wht*.7,band*.8);
+        // The stone keeps its own warm light. Beams of red climb it from the foot, and only round the flag the wall is red all over
+        float flag=smoothstep(.80,.46,length((p-vec2(.14,0.))*vec2(.82,1.)))*step(9.,y)*step(y,36.), beam=pow(.5+.5*cos(a*9.+sin(y*.05)*.3),2.2)*smoothstep(44.,10.,y), white=max(moon,star)*step(9.,y)*step(y,36.);
+        vec3 red=vec3(1.,.028,.035), wht=vec3(1.,.90,.80)*1.15, warm=vec3(1.,.70,.44)*.62, c=mix(warm,red*(.9+.1*sin(uTime*.9+a*3.)),max(beam*.85,flag*.92)); c=mix(c,wht,white);
+        float band=smoothstep(.42,.5,abs(fract(y*.5-uTime*.12)-.5)); if(y<9.) c=mix(vec3(1.,.66,.38)*.75,c,smoothstep(3.,9.,y)); if(y>35.2&&y<42.) c=wht*(.75+.25*sin(a*7.+uTime)); else if(y>=42.&&y<49.8) c=mix(red,wht*.8,.5+.5*sin(a*7.-uTime*1.2)); else if(y>=49.8) c=mix(red,wht*.7,band*.8);
         totalEmissiveRadiance+=diffuseColor.rgb*c*uNight*(.35+.65*max(0.,dot(normalize(vWN),normalize(vec3(vWN.x,-.3,vWN.z)+1e-4))))*bAo*(1.-bGlass); }`);
     }; m.needsUpdate = true;
   });
@@ -63,13 +64,6 @@ export function arches(c, a, b, O, low, name = 'kemer') {
 }
 
 // ---- In the lanes ----------------------------------------------------------------------
-/** Flags on lines and poles in the right proportions: crescent and star in white on red. put(matrix, width): the upper left corner of the cloth; done() makes one drawing of them. */
-export function bayrak(c) {
-  const H = 256, W = H * 1.5, q = TX.pen(W, H); q.fillStyle = '#d5101e'; q.fillRect(0, 0, W, H); q.fillStyle = '#fff'; q.beginPath(); q.arc(H / 2, H / 2, H / 4, 0, TAU); q.fill(); q.fillStyle = '#d5101e'; q.beginPath(); q.arc(H * 0.5625, H / 2, H * 0.2, 0, TAU); q.fill(); q.fillStyle = '#fff'; q.beginPath(); for (let i = 0; i < 10; i++) { const a = PI + i * PI / 5, R = H * (i % 2 ? 0.0477 : 0.125); q.lineTo(H * 0.8208 + Math.cos(a) * R, H / 2 + Math.sin(a) * R); } q.fill();
-  const list = [], map = TX.canvasTexture(q.canvas), mt = new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide, roughness: 0.8, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.3 });
-  mt.onBeforeCompile = (s) => { s.uniforms.uTime = U.time; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;').replace('#include <begin_vertex>', 'vec3 transformed=position; float ph=uTime*2.4+instanceMatrix[3][0]*1.7+instanceMatrix[3][2]*1.3; transformed.z+=(sin(position.x*5.-ph)*.5+sin(position.y*3.+ph*.7)*.5)*-position.y*.09;'); };
-  return { put: (m, w) => list.push(m.clone().multiply(new THREE.Matrix4().makeScale(w, w / 1.5, w))), done() { const I = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1, 8, 4).translate(0.5, -0.5, 0), mt, list.length); list.forEach((m, i) => I.setMatrixAt(i, m)); I.computeBoundingSphere(); I.name = 'flags'; c.g.add(I); } };
-}
 /** A line of small red and white pennants with lamps between two local points */
 export function bunting(b, A, B, sag, n) { for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, y = (u) => lerp(A[1], B[1], u) - sag * 4 * u * (1 - u), x = lerp(A[0], B[0], t), z = lerp(A[2], B[2], t), u = i / n, v = (i + 1) / n; stick(b, 'plain', [lerp(A[0], B[0], u), y(u), lerp(A[2], B[2], u)], [lerp(A[0], B[0], v), y(v), lerp(A[2], B[2], v)], 0.014, 0xd8d0c8, 0.014, 3); b.geom('two', PENNANT, b.local(x, y(t), z, 0, Math.atan2(A[2] - B[2], B[0] - A[0]), 0, 0.34, 0.42, 1), i % 2 ? 0xf4f0ea : 0xd81420, 1.15); if (i % 3 === 1) b.light(x, y(t), z, 0.4, i % 2 ? 0xffe8d0 : 0xffb060, 1.4, t); } }
 const WOODS = [0xc88a4a, 0x8a4a20, 0xd8a868, 0x6a2c18, 0xb8642a];

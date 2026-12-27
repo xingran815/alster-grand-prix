@@ -3,7 +3,7 @@ import * as THREE from '../../../vendor/three.module.min.js';
 import { Batch, Q, U, buffers } from '../../gfx.js';
 import * as TX from '../../textures.js';
 import { Field } from '../../lean.js';
-import { pm, truss } from '../../kit.js';
+import { pm, tri, truss } from '../../kit.js';
 import { TAU } from '../../util.js';
 import { car } from './cars.js';
 import { dice } from './kit.js';
@@ -60,6 +60,16 @@ const TEAMS = [[0xd8341e, 0xfbf2de], [0x1c4fa8, 0xf2c040], [0xf2ede2, 0xd42a26],
 const lights = (b) => { for (const s of [-1, 1]) { b.light(s * 0.56, 0.7, 2.05, 2.6, 0xfff0cc, 1.5); b.light(s * 0.6, 0.72, -2.12, 1.1, 0xff2a18, 1.4); } b.light(0, 0.85, 2.15, 2.6, 0xfff4da, 1.2); };
 /** A rally car that waits with its lamps on, nose along +z of the matrix */
 export function parked(c, m, i) { const [col, two] = TEAMS[i % 6]; car(c.b.at(m), i % 3 > 0 && !Q.big, { col, two, rally: 1, lamp: 'glow' }); lights(c.b.at(m)); V.set(0, 0.8, 4.5).applyMatrix4(m); c.lampList.push({ p: V.clone(), color: new THREE.Color(0xfff0cc).multiplyScalar(1.3), r: 7 }); }
+const PEAK = tri([[[-1, 0, 1], [1, 0, 1], [0, 1, 0]], [[1, 0, 1], [1, 0, -1], [0, 1, 0]], [[1, 0, -1], [-1, 0, -1], [0, 1, 0]], [[-1, 0, -1], [-1, 0, 1], [0, 1, 0]]].flat());
+/** One place of the service park, +z looks at the road: a tent lit from inside with a car on its mat, tools, spare wheels, and the van of the team behind it */
+export function pit(c, m, i) {
+  const b = c.b.at(m), [col, two] = TEAMS[i % 6], W = 3.7, D = 3.1, H = 2.6, ON = 0xffe2b0; b.box('plain', 0, 0, 0, W * 2, 0.04, D * 2, 0xa8aab0); for (const x of [-1, 1]) for (const z of [-1, 1]) b.box('metal', x * W, 0, z * D, 0.1, H, 0.1, 0xd0d4d8);
+  b.geom('two', PEAK, b.local(0, H + 0.28, 0, 0, 0, 0, W + 0.15, 1.5, D + 0.15), col); for (const [x, z, w, d] of [[0, D + 0.1, W * 2 + 0.3, 0.03], [0, -D - 0.1, W * 2 + 0.3, 0.03], [W + 0.1, 0, 0.03, D * 2 + 0.3], [-W - 0.1, 0, 0.03, D * 2 + 0.3]]) b.box('two', x, H - 0.1, z, w, 0.4, d, two);
+  b.box('two', 0, 0, -D, W * 2, H, 0.03, two, 0, 0.9); for (const z of [-1.4, 1.4]) { b.box('glow', 0, H + 0.02, z, W * 1.7, 0.06, 0.16, ON, 0, 3); b.light(0, H - 0.1, z, 3.4, ON, 0.7); } for (const [x, w] of [[-3, 0.9], [2.9, 1.2]]) { b.box('gloss', x, 0.04, -2.3, w, 0.95, 0.6, 0xc8281e); for (const y of [0.35, 0.65]) b.box('metal', x, y, -1.99, w - 0.1, 0.03, 0.02, 0xd8dce0); } for (let k = 0; k < 3; k++) b.cyl('gloss', 3, 0.04 + k * 0.23, 0.2, 0.33, 0.33, 0.21, 0x17171a, 12);
+  c.lampList.push({ p: V.set(0, 2, 1).applyMatrix4(m).clone(), color: new THREE.Color(ON).multiplyScalar(1.6), r: 9 });
+  if (i % 3 !== 2) car(c.b.at(m.clone().multiply(new THREE.Matrix4().makeRotationY(0.15 - 0.3 * (i % 2)).setPosition(-0.3, 0.05, 0.2))), true, { col, two, rally: 1, lamp: 'glow' });
+  b.at(m.clone().multiply(new THREE.Matrix4().makeRotationY(PI / 2).setPosition(0, 0, -D - 2.6))); b.box('gloss', 0, 0.45, -0.6, 2.1, 2.35, 5, 0xeceef0); b.box('gloss', 0, 0.45, 2.5, 2.0, 1.1, 1.3, 0xeceef0); b.box('gloss', 0, 1.5, 2.05, 1.9, 1.05, 0.9, 0x20262e, 0, 1, -0.35); for (const s of [-1, 1]) { b.box('gloss', s * 1.06, 1.0, -0.6, 0.02, 0.5, 4.96, col); b.box('gloss', s * 1.06, 1.5, -0.6, 0.02, 0.12, 4.96, two); for (const z of [-2.2, 2.2]) b.cyl('gloss', s * 0.95, 0.4, z, 0.4, 0.4, 0.24, 0x141416, 10, 1, 0, -s * PI / 2); }
+}
 /** A car that drifts round m, R: radius, v: metres in a second. It stops far away from s */
 export function drifter(c, m, R, v, s0) {
   const g = new THREE.Group(), b = new Batch(), o = at(m), w = v / R; car(b.at(new THREE.Matrix4()), false, { col: TEAMS[4][0], two: TEAMS[4][1], rally: 1, lamp: 'glow' }); lights(b); b.build(g, false); g.traverse((q) => { q.frustumCulled = false; if (q.isMesh) q.castShadow = true; }); c.g.add(g);

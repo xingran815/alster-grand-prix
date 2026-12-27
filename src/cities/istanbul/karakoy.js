@@ -9,7 +9,8 @@ import { roofTop } from './kule.js';
 import { nearest } from './nearest.js';
 import { ground } from './yer.js';
 
-const PI = Math.PI, EARTH = [0.60, 0.56, 0.46], PARK = [0.86, 0.90, 0.52], V = new THREE.Vector3();
+export const EARTH = [0.60, 0.56, 0.46], PARK = [0.86, 0.90, 0.52];
+const PI = Math.PI, V = new THREE.Vector3();
 // [X, f] in the frame of the first metre of August to [x, z] of the world: for things that both months have to put in the same place
 export const AUG = new THREE.Matrix4().makeBasis(new THREE.Vector3(0.0349, 0, -0.99939), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0.99939, 0, 0.0349)).setPosition(-1304.65, 0, -1606.67);
 export const world = ([X, f]) => [-1304.65 - 0.99939 * f + 0.0349 * X, -1606.67 - 0.0349 * f - 0.99939 * X];

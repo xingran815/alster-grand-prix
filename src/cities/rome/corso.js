@@ -4,6 +4,7 @@ import * as THREE from '../../../vendor/three.module.min.js';
 import { buffers } from '../../gfx.js';
 import * as TX from '../../textures.js';
 import { PENNANT } from '../../kit.js';
+import { flanks } from './houses.js';
 import { dice, stick } from './kit.js';
 
 const { addHouse, STUCCO, ASHLAR, PAINT, CLAY, ORN, WALL, RAIL, BAND, LEDGE, CORN, WOOD, METAL, win, glass, cornice, balcony, door, pairs, SHOP } = K, PI = Math.PI, Z = 6.1, T = [STUCCO, 0xf6ead2];
@@ -11,7 +12,7 @@ const BALL = new THREE.SphereGeometry(1, 8, 6).toNonIndexed();
 export const PINKS = [0xf27ab4, 0xf9b4d4, 0xe8549c, 0xffffff, 0xf48cc0];
 
 // Sides, back and a low hip of old tiles; y: height of the eave
-function hull(g, W, y, wall = [STUCCO, 0xffffff, WALL], z = Z) { const X = W / 2, e = 0.6; for (const s of [1, -1]) g.at(s * X, 0, 0, s * PI / 2, () => { g.mat(...wall); g.wall(-Z, z, 0, y); }); g.at(0, 0, -Z, PI, () => { g.mat(...wall); g.wall(-X, X, 0, y); }); g.mat(CLAY, 0xffd8b4); const a = X + e, b = Z + e, r = y + 2.6, c = [[-a, y, b], [a, y, b], [a, y, -b], [-a, y, -b]], t = [[-X + 5, r, 0], [X - 5, r, 0]]; g.poly([c[0], c[1], t[1], t[0]]); g.poly([c[1], c[2], t[1]]); g.poly([c[2], c[3], t[0], t[1]]); g.poly([c[3], c[0], t[0]]); g.mat(WOOD, 0x8a6a4c); g.poly([...c].reverse()); }
+function hull(g, W, y, wall = [STUCCO, 0xffffff, WALL], z = Z) { const X = W / 2, e = 0.6; flanks(g, X, y, 6.4, 4.5, 0x4a5a4c, wall, z); g.at(0, 0, -Z, PI, () => { g.mat(...wall); g.wall(-X, X, 0, y); }); g.mat(CLAY, 0xffd8b4); const a = X + e, b = Z + e, r = y + 2.6, c = [[-a, y, b], [a, y, b], [a, y, -b], [-a, y, -b]], t = [[-X + 5, r, 0], [X - 5, r, 0]]; g.poly([c[0], c[1], t[1], t[0]]); g.poly([c[1], c[2], t[1]]); g.poly([c[2], c[3], t[0], t[1]]); g.poly([c[3], c[0], t[0]]); g.mat(WOOD, 0x8a6a4c); g.poly([...c].reverse()); }
 const room = (g) => [3, 1, 3, 3, 4, 3, 1][(g.nid || 0) % 7];
 
 // Noble palace of the Corso: shops under a mezzanine, a tall main floor with a long balcony over the gate, columns beside it, a heavy eave

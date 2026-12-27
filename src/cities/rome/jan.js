@@ -9,6 +9,8 @@ import { grove, paved } from './land.js';
 import { Plan, TOWN, curve, inside } from './terra.js';
 import { FABRICIO, drift, river } from './tiber.js';
 import { pinefall } from './pinefall.js';
+import { paving } from './paving.js';
+import { veil } from './apart.js';
 import * as I from './kit.js';
 
 const { WET, FLOOD } = F, PI = Math.PI, FALL = 282; // FALL: where the ramp begins, the fallen pine
@@ -27,6 +29,7 @@ export function lay(L) {
 // Metres of the stretch: where the road goes down to the lower bank, where it is up again, where Ponte Fabricio crosses
 const DOWN = 325, UP = 612, BRIDGE = 500, KERB = 2.4, TRAVE = 0xb8ac98, MUD = 0x8a7458, WALLS = 0xdccdb4;
 export function build(c) {
+  paving(c); veil(c, [[330, 60]]); // from the start one does not see how the road goes down to the river
   const P = new Plan(c), r = c.r, lv = Q.level ?? 2, L = c.len, A0 = -44, sign = I.boards(c), V = new THREE.Vector3(), step = (a, b, s) => smooth((s - a) / (b - a));
   const level = (s) => lerp(-3.4, -5.08, step(230, 400, s)), U = (s) => 3 * step(330, 420, s) * (1 - step(545, 622, s)), low = (s) => step(DOWN, DOWN + 34, s) * (1 - step(554, 560, s)); // height of the river, of the streets on the right, 1: open lower bank without a parapet
   // ---- River ----------------------------------------------------------------
