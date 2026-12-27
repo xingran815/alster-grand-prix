@@ -1,6 +1,7 @@
 // Houses and landmarks. Geometry is grown here from a small facade kit; surfaces, rooms behind the glass,
 // signs and stucco come from the atlases in assets/buildings (see tools/art/buildings).
 // Local convention: +x right, +y up, the front looks towards +z, origin on the ground in the middle of the footprint.
+import { C } from './cities.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { U as GU, List, Q, points, send } from './gfx.js';
 import { image, once, free } from './textures.js';
@@ -441,16 +442,16 @@ export const FRONTS = { c: { value: null }, e: { value: null }, i: { value: null
 export async function loadBuildings(base = 'assets/buildings/') {
   if (MAT) return; const S = Q.big ? 512 : 256, P = Q.big ? 2048 : 1024;
   const sheet = async (f) => { const x = await pixels(base + f, S * 4), o = new Uint8Array(S * S * 4 * 16); for (let i = 0; i < 16; i++) o.set(flip(x.getImageData((i % 4) * S, (i >> 2) * S, S, S).data, S, S), i * S * S * 4); free(x.canvas); return o; };
-  const [c, n, orns, ao, ...ph] = await Promise.all([sheet('tiles_c.webp'), sheet('tiles_n.webp'), pixels(base + 'ornaments.webp', P), bytes(base + 'ao.bin').then((b) => b.buffer).catch(() => null), ...['rooms', 'shops', 'signs', 'fronts'].map((f) => pixels(base + f + '.webp', P))]);
+  const [c, n, orns, ao, ...ph] = await Promise.all([sheet('tiles_c.webp'), sheet('tiles_n.webp'), pixels(base + 'ornaments.webp', P), bytes(base + 'ao.bin').then((b) => b.buffer).catch(() => null), ...['rooms', 'shops', 'signs', 'fronts'].map((f) => pixels(C.SHEETS[f] || base + f + '.webp', P))]);
   TEX.tC.value = array(c, S, 16, true); TEX.tN.value = array(n, S, 16, false); const all = new Uint8Array(P * P * 4 * 4); ph.forEach((x, i) => { all.set(flip(x.getImageData(0, 0, P, P).data, P, P), i * P * P * 4); free(x.canvas); }); TEX.tP.value = array(all, P, 4, true);
-  const o = once(new THREE.CanvasTexture(orns.canvas)); o.colorSpace = THREE.NoColorSpace; o.wrapS = THREE.RepeatWrapping; o.anisotropy = Q.level ? 8 : 2; TEX.tO.value = o; setAO(ao); MAT = material(); DEPTH = depthMat();
+  const o = once(new THREE.CanvasTexture(orns.canvas)); o.colorSpace = THREE.NoColorSpace; o.wrapS = THREE.RepeatWrapping; o.anisotropy = Q.level ? 8 : 2; TEX.tO.value = o; setAO(ao); if (C.AO) setAO(await bytes(C.AO.replace(/\.json$/, '')).then((b) => b.buffer).catch(() => null)); MAT = material(); DEPTH = depthMat();
   for (const k of ['c', 'e', 'i']) { const t = once(new THREE.CanvasTexture((await pixels(`${base}city_${k}.webp`, k === 'i' ? 1024 : P)).canvas)); t.colorSpace = k === 'i' ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = Q.level ? 8 : 2; FRONTS[k].value = t; }
 }
 // ao.bin: header length, JSON { name: [offset, count] }, then one byte per vertex.
-function setAO(buf) { if (!buf) return; const n = new DataView(buf).getUint32(0, true); AO = { dir: JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), data: new Uint8Array(buf, 4 + n) }; }
+function setAO(buf) { if (!buf) return; const n = new DataView(buf).getUint32(0, true), dir = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), data = new Uint8Array(buf, 4 + n); AO ||= {}; for (const k in dir) AO[k] = data.subarray(dir[k][0], dir[k][0] + dir[k][1]); }
 // Grows one model at one level of detail, with its baked occlusion.
 export function model(name, lod) {
-  const key = name + lod; if (GEO.has(key)) return GEO.get(key); const g = new Geo(lod); (HOUSE[name] || LAND[name]).make(g); const geo = g.geometry(), n = g.P.length / 3, a = AO && AO.dir[key]; geo.setAttribute('aO', new THREE.BufferAttribute(a && a[1] === n ? AO.data.subarray(a[0], a[0] + n) : new Uint8Array(n).fill(255), 1, true)); if (AO && !(a && a[1] === n)) console.warn('buildings: no occlusion for', key); geo.computeBoundingSphere(); geo.computeBoundingBox(); const r = { geo, lights: g.lights }; GEO.set(key, r); return r;
+  const key = name + lod; if (GEO.has(key)) return GEO.get(key); const g = new Geo(lod); (HOUSE[name] || LAND[name]).make(g); const geo = g.geometry(), n = g.P.length / 3, a = AO?.[key]; geo.setAttribute('aO', new THREE.BufferAttribute(a?.length === n ? a : new Uint8Array(n).fill(255), 1, true)); if (AO && a?.length !== n) console.warn('buildings: no occlusion for', key); geo.computeBoundingSphere(); geo.computeBoundingBox(); const r = { geo, lights: g.lights }; GEO.set(key, r); return r;
 }
 export const setWindows = (level) => { UU.uWin.value = level; };
 export const setSnow = (level) => { UU.uSnowA.value = level; };

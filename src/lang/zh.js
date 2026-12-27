@@ -5,7 +5,12 @@ export default {
   place: (n) => [n, '名'],
   text: {
     'Loading the race': '赛事加载中',
-    'Hamburg 2026': '汉堡 2026',
+    'Hamburg': '汉堡',
+    'Berlin': '柏林',
+    'Paris': '巴黎',
+    'Rome': '罗马',
+    'Istanbul': '伊斯坦布尔',
+    'City': '城市',
     ', January to December in one race': '，一场比赛，从一月跑到十二月',
     'Driver': '车手',
     'Level': '难度',

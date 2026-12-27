@@ -4,7 +4,12 @@ export default {
   place: (n) => [n, { 1: '-ше', 2: '-ге', 3: '-тє', 7: '-ме', 8: '-ме' }[n] || '-те'],
   text: {
     'Loading the race': 'Завантажуємо перегони',
-    'Hamburg 2026': 'Гамбург 2026',
+    'Hamburg': 'Гамбург',
+    'Berlin': 'Берлін',
+    'Paris': 'Париж',
+    'Rome': 'Рим',
+    'Istanbul': 'Стамбул',
+    'City': 'Місто',
     ', January to December in one race': ', від січня до грудня за одні перегони',
     'Driver': 'Гонщик',
     'Level': 'Складність',

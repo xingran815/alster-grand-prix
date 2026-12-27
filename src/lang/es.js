@@ -3,7 +3,12 @@ export default {
   place: (n) => [n, '.º'],
   text: {
     'Loading the race': 'Cargando la carrera',
-    'Hamburg 2026': 'Hamburgo 2026',
+    'Hamburg': 'Hamburgo',
+    'Berlin': 'Berlín',
+    'Paris': 'París',
+    'Rome': 'Roma',
+    'Istanbul': 'Estambul',
+    'City': 'Ciudad',
     ', January to December in one race': ', de enero a diciembre en una sola carrera',
     'Driver': 'Piloto',
     'Level': 'Dificultad',
