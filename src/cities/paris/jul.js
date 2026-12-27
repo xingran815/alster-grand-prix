@@ -12,11 +12,11 @@ export default {
   month: { id: 'jul', cal: [6], cards: [{ at: 0, date: '13 July', title: '1,600 drones above the Eiffel Tower', text: 'Drones and fireworks drew twelve pictures in the sky, up to 300 metres high, for people on both sides of the tower.', src }] },
   env: ENV, road: { snow: 0, wet: 0.3, cobble: true, tint: 0xf0dcc4 },
   lay({ T, coins, boxes, pad, star, sight, mark, here }) {
-    T.road(LIP - 40, 0, 0, { w: 9 }); T.leap({ ramp: 40, deg: 23, vmin: 48, g: 12, w: 9, land: 90, flat: 40, fall: 0.15, dip: 3.5 }); T.road(150, 0, 0); T.road(120, 24, 0); T.road(120, -24, 0); mark('finish', here()); T.road(220, 0, 0);
+    T.road(LIP - 40, 0, 0, { w: 9 }); T.leap({ ramp: 40, deg: 23, vmin: 48, g: 12, w: 9, land: 90, flat: 40, fall: 0.15, dip: 3.5 }); T.road(150, 0, 0); T.road(120, 24, 0); T.road(120, -24, 0); mark('champ', here()); T.road(220, 0, 0);
     coins(30, -3, 3); boxes(120); coins(170, 3, -3); pad(LIP - 66, 0, 7); star(LIP + 60, 0, 4); boxes(TOWER + 40); coins(TOWER + 80, -3, 3); sight(20, LIP - 60);
   },
   build(c) {
-    const r = c.r, L = c.len, g0 = c.T.gaps[0], end = g0.s1 - c.s0, F = c.mark('finish'), at = c.mat(TOWER, 0, 0).clone(); seine(c); c.mirrorBare = true;
+    const r = c.r, L = c.len, g0 = c.T.gaps[0], end = g0.s1 - c.s0, F = c.mark('champ'), at = c.mat(TOWER, 0, 0).clone(); seine(c); c.mirrorBare = true;
     // ---- Ground: gardens, quays, the square below the tower, the long lawn
     const slab = (mat, s, x, y, w, d, h, col) => c.at(s, x, y - h, 0, true).box(mat, 0, 0, 0, w, h, d, col);
     c.kerb(0, B0, 0, 26); c.both('lawn', 0, B0, [[25.5, 0.2], [30, 0.4], [300, 1.2]], 0x9ac070); c.both('walk', B0 - 2, B1 + 2, [[-0.05, 0.02], [0, 0.15], [9, 0.16]], 0xffffff); c.both('plain', B0 - 2, B1 + 2, [[-0.02, -0.1], [0, 0.15], [0.3, 0.16], [0.31, 0.14]], 0xc8bca4);
