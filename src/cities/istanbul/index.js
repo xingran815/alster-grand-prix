@@ -1,12 +1,15 @@
-// Istanbul 2026, so far with one stretch: the first night of the fast on the Galata Bridge. What each part means stands in src/cities/README.md.
+// Istanbul 2026. What each part means stands in src/cities/README.md. Each month has a file of its own with its light, road and scenery.
 import { stretches } from '../../layout.js';
 import './landmarks.js'; import './houses.js';
-import * as feb from './feb.js';
+import { MONTHS } from './content.js';
+import * as jan from './jan.js'; import * as feb from './feb.js'; import * as mar from './mar.js'; import * as apr from './apr.js';
+import * as may from './may.js'; import * as jun from './jun.js'; import * as jul from './jul.js'; import * as aug from './aug.js';
+import * as sep from './sep.js'; import * as oct from './oct.js'; import * as nov from './nov.js'; import * as dec from './dec.js';
 
-const mahya = { month: { id: 'mahya', cal: [1], cards: [{ at: 0, date: '18 February', title: 'Writing made of light', text: 'On the first night of Ramadan, lines of lamps are strung between the minarets of the big mosques. The Turkish name for this old craft is mahya. In 2026 the Süleymaniye Mosque read “Ramazan Kur\'an Ayıdır” (Ramadan is the month of the Quran), and the Yeni Cami by the Galata Bridge “Ramazan biz olmaktır” (Ramadan means being us).', src: 'https://www.milliyet.com.tr/7540720' }] }, ...feb };
+const YEAR = [jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec].map((q, i) => ({ month: MONTHS[i], ...q }));
 
 export default {
-  ...stretches([mahya]),
+  ...stretches(YEAR),
   AO: 'assets/cities/istanbul/ao.bin.json',
   SOUND: { songs: { mahya: ['jan'] }, places: { mahya: ['harbour'] } }, // borrowed until the city has its own
   TRAITS: { mahya: { xmas: false } },

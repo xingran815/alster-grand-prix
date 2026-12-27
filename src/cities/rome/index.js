@@ -1,12 +1,15 @@
-// Rome 2026, so far with one stretch: a summer morning on the avenue to the Colosseum. What each part means stands in src/cities/README.md.
+// Rome 2026. What each part means stands in src/cities/README.md. Each month has a file of its own with its light, road and scenery.
 import { stretches } from '../../layout.js';
 import './landmarks.js'; import './houses.js';
-import * as jun from './jun.js';
+import { MONTHS } from './content.js';
+import * as jan from './jan.js'; import * as feb from './feb.js'; import * as mar from './mar.js'; import * as apr from './apr.js';
+import * as may from './may.js'; import * as jun from './jun.js'; import * as jul from './jul.js'; import * as aug from './aug.js';
+import * as sep from './sep.js'; import * as oct from './oct.js'; import * as nov from './nov.js'; import * as dec from './dec.js';
 
-const vespa = { month: { id: 'vespa', cal: [5], cards: [{ at: 0, date: '27 June', title: 'Ten thousand scooters', text: 'For the 80th birthday of the most famous scooter in the world, more than 10,000 of them rolled past the Colosseum in one long parade. The clubs came from 67 countries, with machines from every decade since 1946, some of them covered in flowers and stuffed animals.', src: 'https://www.agi.it/cronaca/news/2026-06-27/vespe-centro-roma-37759312/' }] }, ...jun };
+const YEAR = [jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec].map((q, i) => ({ month: MONTHS[i], ...q }));
 
 export default {
-  ...stretches([vespa]),
+  ...stretches(YEAR),
   AO: 'assets/cities/rome/ao.bin.json',
   SOUND: { songs: { vespa: ['may'] }, places: { vespa: ['apr'] } }, // borrowed until the city has its own
   TRAITS: { vespa: { xmas: false, dry: true, dusty: true } },
