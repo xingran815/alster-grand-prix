@@ -53,7 +53,7 @@ const SMALL = /^(gloss|plain|metal|glow|leaf|glass|stone)$/, HERE = new THREE.Ve
 export const thrift = (month, { far = 330, mirror = 170 } = {}) => ({ ...month, build(c) {
   month.build(c); const o = {}; let cells = null, base;
   c.anims.push((t, dt, s) => {
-    if (!cells) { cells = []; c.g.traverse((q) => { if (q.userData.cell && SMALL.test(q.name) && q.parent === c.g) cells.push(q); }); cells = cells.map((q) => { const g = new THREE.Group(); q.geometry.boundingSphere || q.geometry.computeBoundingSphere(); g.userData.b = q.geometry.boundingSphere; g.name = q.name; c.g.add(g); g.add(q); return g; }); base = c.unmirrored; }
+    if (!cells) { cells = []; const flat = []; /* the ground does not show in a wet road */ c.g.traverse((q) => { if (!q.userData.cell || q.parent !== c.g) return; if (SMALL.test(q.name)) cells.push(q); else if (/^(walk|lawn)$/.test(q.name)) flat.push(q); }); cells = cells.map((q) => { const g = new THREE.Group(); q.geometry.boundingSphere || q.geometry.computeBoundingSphere(); g.userData.b = q.geometry.boundingSphere; g.name = q.name; c.g.add(g); g.add(q); return g; }); base = [...c.unmirrored, ...flat]; }
     const p = c.T.at(c.s0 + s, o).p, lim = s < 0 ? far : far + s * 6; HERE.set(p[0], p[1], p[2]); c.unmirrored = [...base]; for (const g of cells) { const d = g.userData.b.center.distanceTo(HERE) - g.userData.b.radius; g.visible = d < lim; if (d > mirror) c.unmirrored.push(g); }
   });
 } });
