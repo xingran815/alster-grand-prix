@@ -8,6 +8,8 @@ export * from '../../buildings.js';
 const orn = (x, y, w, h) => [x / 2048, 1 - (y + h) / 2048, (x + w) / 2048, 1 - y / 2048];
 export const KEY_ = orn(513, 1793, 254, 254), CARTOUCHE_ = orn(1, 1281, 510, 510);
 void K; void CABLE;
+/** The board with the name of the shop, on brackets above its awning (35: the sign sheet in src/buildings.js, 255: the sign that goes with the shop behind the glass). */
+export const enseigne = (g, x, y, w, z = 0.1) => { if (g.lod > 1) return; const h = w / 8; g.mat(K.PAINT, 0x2a2420); g.box(x - w / 2 - 0.06, y - 0.05, 0, x + w / 2 + 0.06, y + h + 0.05, z, g.lod ? '' : 'B'); g.mat(35); g.id = 255; g.rect(x - w / 2, y, x + w / 2, y + h, z + 0.015, [0, 0, 1, 1]); g.id = 0; };
 export const TRI = [0x1d3fa8, 0xf6f4ee, 0xd8232c];
 
 // Tricolours on poles, waving; one draw call. list: [{ s, x, len, w }] or { m }

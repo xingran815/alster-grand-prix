@@ -18,7 +18,7 @@ export default {
   env: ENV, road: { snow: 0, wet: 0.05, tint: 0xf4e8dc },
   lay({ T, coins, boxes, pad, star, sight, mark, here, toys }) {
     T.road(130, 0, 0, { w: 8.5 }); T.road(100, 32, 0); T.road(100, -32, 0); T.road(120, 0, 0, { w: 7.6 }); mark('loopA', here()); T.loop(R, SHIFT, 1); mark('loopB', here()); const b = here(); T.road(90, 0, 0, { w: 8.2 }); T.road(110, -26, 0); T.road(120, 26, 0); T.road(1000 - here(), 0, 0, { w: 8.5 });
-    coins(60, -3, 3); boxes(150); sight(40, 200, -1); coins(236, 3, -3); toys('ball', 312, [-4, 0, 4]); boxes(352); pad(416, 0, 6); coins(456, 0, 0, 10, 9); star(b - 52, 0); pad(b + 20, 0, 5); boxes(b + 70); sight(b + 30, b + 170, 1); coins(b + 130, -3, 3, 7, 7); boxes(b + 300); pad(b + 350, 2);
+    coins(60, -3, 3); boxes(150); sight(40, 200, -1); coins(236, 3, -3); pad(286, 0, 6); toys('ball', 312, [-4, 0, 4]); boxes(352); pad(416, 0, 6); coins(456, 0, 0, 10, 9); star(b - 52, 0); pad(b + 20, 0, 5); boxes(b + 70); sight(b + 30, b + 170, 1); coins(b + 130, -3, 3, 7, 7); boxes(b + 300); pad(b + 350, 2);
   },
   build(c) {
     const r = c.r, L = c.len, A = c.mark('loopA'), B = c.mark('loopB'), frame = (s, x, y, z, ry = 0) => c.mat(s, 0, 0, 0).clone().multiply(new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z)); near(c, 330);

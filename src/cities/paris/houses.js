@@ -1,5 +1,5 @@
 // Houses of the boulevards: cream limestone, tall French windows, iron balconies along the second and the fifth floor, zinc roofs full of dormers and chimney pots.
-import { addHouse, ASHLAR, STUCCO, SHOP, ORN, GLOW, METAL, PAINT, IRON, WOOD, CLAY, RAIL, KEY_, BAND, LEDGE, ROSE, CARTOUCHE_, glass, win, cornice, dormer, door, balcony, pier } from './kit.js';
+import { addHouse, ASHLAR, STUCCO, SHOP, ORN, GLOW, METAL, PAINT, IRON, WOOD, CLAY, RAIL, KEY_, BAND, LEDGE, ROSE, CARTOUCHE_, glass, win, cornice, dormer, door, balcony, pier, enseigne } from './kit.js';
 
 const LIME = [ASHLAR, 0xffffff, 1], TRIM = [STUCCO, 0xffffff, 2], ZINC = 0x7d8b98, X1 = 0.0;
 // o: n axes, floors [height, window height, style], shop colour of the ground floor
@@ -10,6 +10,7 @@ const boulevard = (o) => ({ w: o.w, h: o.h, tints: [0xf4e6c8, 0xeedcba, 0xf6ead2
     const gate = (n - 1) >> 1, hs = xs.map((x, i) => ({ x, y: i === gate ? 0.1 : 0.45, w: i === gate ? 2 : p - 0.95, h: i === gate ? 3.6 : 3.2, arch: o.arch ? 'seg' : null })); g.mat(...LIME); g.wall(-X, X, 0, y, hs);
     hs.forEach((h, i) => { g.mat(...LIME); if (!L) g.reveal(h, 0, 0.4); if (i === gate) door(g, h.x, h.y, h.w, h.h, L ? 0.02 : -0.38, 0x1f3a34); else { glass(g, h.x, h.y, h.w, h.h, L ? 0.02 : -0.38, 7, 1, 0, SHOP); if (!L) { g.mat(WOOD, 0xffffff, 3); g.box(h.x - h.w / 2, h.y + 2.55, -0.36, h.x + h.w / 2, h.y + 2.95, -0.2, 'B'); g.box(h.x - h.w / 2, h.y, -0.36, h.x + h.w / 2, h.y + 0.35, -0.2, 'B'); }
       if (L < 2 && (i + 1) % 3) { const a = h.x - h.w / 2 - 0.15, b = h.x + h.w / 2 + 0.15, t = 3.35, d = 1.5; g.mat(PAINT, 0xffffff, 3); g.poly([[a, t - 0.75, d], [b, t - 0.75, d], [b, t, 0.02], [a, t, 0.02]]); g.poly([[b, t - 0.75, d], [a, t - 0.75, d], [a, t, 0], [b, t, 0]]); g.poly([[a, t - 1, d], [b, t - 1, d], [b, t - 0.75, d], [a, t - 0.75, d]]); g.light(h.x, 2.6, 0.8, 1.6, 0xffc070, 0.5); } } });
+    for (const e of [-1, 1]) enseigne(g, e * p * (n - 1) / 2 * (n > 4 ? 0.75 : 1), 3.44, n > 4 ? 5 : 3.2, 0.16);
     if (!L) { g.mat(...LIME); for (let k = 0; k <= n; k++) { const x = (k - n / 2) * p; for (let q = 0; q < 7; q++) g.box(x - 0.42, 0.1 + q * 0.6, 0, x + 0.42, 0.62 + q * 0.6, 0.07, 'B'); } } g.mat(...TRIM); g.mould(BAND, -X, X, y - 0.2, 0, '');
     o.floors.forEach(([h, wh, st], f) => {
       const noble = st === 'noble', long = st === 'long', wy = noble || long ? 0.08 : 0.55, w = 1.28, l = xs.map((x) => ({ x, y: y + wy, w, h: wh, arch: st === 'arch' ? 'seg' : null })); g.mat(...LIME); g.wall(-X, X, y, y + h, l);

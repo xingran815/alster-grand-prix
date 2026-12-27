@@ -27,4 +27,5 @@ export default {
     aug: { xmas: false }, sep: { xmas: false, dry: true, look: 'dance' }, oct: { xmas: false, dry: true }, nov: { xmas: false },
   },
   WORDS: { hello: 'Salut', chatter: 'Chatter!', all: ['Salut, salut!', 'Salut!'], radar: ['', ''], ranks: ['Touriste', 'Flâneur', 'Titi', 'Montmartrois', 'Vrai Parisien'] },
+  AO: 'assets/cities/paris/ao.bin.json', CREDITS: ['assets/cities/paris/CREDITS.md'], SHEETS: Object.fromEntries(['shops', 'signs', 'fronts', 'rooms'].map((f) => [f, `assets/cities/paris/${f}.webp`])),
 };

@@ -16,7 +16,7 @@ export default {
   env: ENV, road: { snow: 0, wet: 0.85, cobble: true, reflect: 0.7, tint: 0xe0d8d8 },
   lay({ T, coins, boxes, pad, star, sight, kicker, here }) {
     T.road(50, 0, 0, { w: 9 }); T.road(70, -16, 0); T.road(70, 16, 0); T.road(END - 190, 0, 0); T.road(60, 0, 0, { w: 6.8 }); T.road(60, 0, 0, { w: 6.6 }); T.road(60, 0, 0, { w: 9 }); T.road(80, 30, 0); T.road(80, -30, 0); T.road(950 - here(), 0, 0);
-    coins(30, -4, 4, 7, 8); boxes(150); pad(205, 3.5, 5); kicker(232, 3.5, 5, 13, 3, 'stage'); star(262, 3.5, 7.4); coins(240, -4, -4, 7, 8); boxes(350); coins(400, 4, -4, 8, 9); pad(ARC - 60, 0, 5); coins(ARC - 14, 0, 0, 6, 7); boxes(700); coins(740, 3, -3, 6, 9); boxes(890); sight(ARC - 200, ARC + 5);
+    coins(30, -4, 4, 7, 8); boxes(150); pad(205, 3.5, 5); kicker(232, 3.5, 5, 13, 3, 'stage'); star(262, 3.5, 7.4); coins(240, -4, -4, 7, 8); boxes(350); coins(400, 4, -4, 8, 9); pad(ARC - 60, 0, 5); coins(ARC - 14, 0, 0, 6, 7); boxes(700); coins(740, 3, -3, 6, 9); pad(812, 0, 6); boxes(890); sight(ARC - 200, ARC + 5);
   },
   build(c) {
     const r = c.r, L = c.len, V = new THREE.Vector3(), o = {}; c.mirrorBare = true; c.mirrorY = c.T.at(c.s0 + 10, o).p[1] - 0.02;
