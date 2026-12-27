@@ -32,7 +32,7 @@ function fin(lead, trail, N, thick, col, G, n = 7) {
 }
 const pack = (G) => buffers({ position: G.p, normal: G.n, color: G.c });
 // Bottlenose dolphin of three metres: short beak, round forehead, a curved fin on the back, flukes that lie flat; dark above, light flanks, white below
-function dolphin() {
+export function dolphin() {
   const G = { p: [], n: [], c: [] }, R = [[-1.62, 0.012, 0.012, 0.012, -0.08], [-1.58, 0.05, 0.035, 0.045, -0.08], [-1.46, 0.072, 0.045, 0.06, -0.075], [-1.33, 0.085, 0.06, 0.072, -0.07], [-1.27, 0.125, 0.13, 0.095, -0.06], [-1.18, 0.185, 0.215, 0.14, -0.04], [-1.02, 0.245, 0.27, 0.20, -0.02], [-0.78, 0.305, 0.31, 0.27, 0], [-0.45, 0.35, 0.345, 0.335, 0], [-0.1, 0.355, 0.35, 0.34, 0], [0.25, 0.31, 0.32, 0.29, 0.01], [0.6, 0.23, 0.26, 0.21, 0.03], [0.9, 0.15, 0.19, 0.14, 0.05], [1.16, 0.085, 0.125, 0.095, 0.06], [1.36, 0.05, 0.075, 0.06, 0.065], [1.5, 0.02, 0.03, 0.03, 0.065]];
   const mix = (a, b, t) => a.map((x, i) => lerp(x, b[i], t)), BACK = [0.055, 0.085, 0.125], SIDE = [0.34, 0.42, 0.47], BELLY = [0.92, 0.95, 0.94]; body(R, 20, (u, j) => { const z = R[j][0], cape = 0.40 + 0.10 * Math.sin((z + 0.5) * 2.2) - (z > 0.5 ? 0.02 : 0), low = 0.66 + (z > 0.2 ? (z - 0.2) * 0.22 : 0); return mix(mix(BACK, SIDE, smooth((u - cape + 0.09) / 0.18)), BELLY, smooth((u - low + 0.06) / 0.14)); }, G);
   const D = [0.085, 0.125, 0.165]; fin((u) => [0, 0.30 + 0.40 * Math.sin(u * 1.5), -0.20 + 0.46 * u ** 0.9], (u) => [0, 0.28 + 0.415 * Math.sin(u * 1.5), 0.30 + 0.09 * u - 0.16 * Math.sin(u * PI) + 0.0], [1, 0, 0], 0.035, D, G, 8);
@@ -41,7 +41,7 @@ function dolphin() {
     const M = [[-1.57, 0.052, -0.088], [-1.44, 0.078, -0.09], [-1.32, 0.092, -0.088], [-1.24, 0.158, -0.082], [-1.17, 0.2, -0.062]]; for (let i = 0; i + 1 < M.length; i++) { const [z, x, y] = M[i], [z1, x1, y1] = M[i + 1], h = 0.008, e = 0.004; for (const [a, b, c] of [[x, y - h, z], [x1, y1 - h, z1], [x1, y1 + h, z1], [x, y - h, z], [x1, y1 + h, z1], [x, y + h, z]]) { G.p.push(s * (a + e), b, c); G.n.push(s, 0, 0); G.c.push(0.03, 0.045, 0.06); } } }
   return pack(G);
 }
-const fish = () => { const G = { p: [], n: [], c: [] }; body([[-0.3, 0.004, 0.01, 0.01, 0], [-0.2, 0.034, 0.06, 0.06, 0], [-0.02, 0.048, 0.095, 0.095, 0], [0.16, 0.026, 0.055, 0.055, 0], [0.27, 0.007, 0.02, 0.02, 0]], 8, (u) => (u < 0.3 ? [0.10, 0.24, 0.30] : [0.72, 0.86, 0.90]), G); for (const s of [-1, 1]) fin((u) => [0, s * 0.13 * u, 0.24 + 0.16 * u], (u) => [0, s * 0.13 * u, 0.31 + 0.11 * u], [1, 0, 0], 0.004, [0.45, 0.58, 0.6], G, 2); return pack(G); };
+export const fish = () => { const G = { p: [], n: [], c: [] }; body([[-0.3, 0.004, 0.01, 0.01, 0], [-0.2, 0.034, 0.06, 0.06, 0], [-0.02, 0.048, 0.095, 0.095, 0], [0.16, 0.026, 0.055, 0.055, 0], [0.27, 0.007, 0.02, 0.02, 0]], 8, (u) => (u < 0.3 ? [0.10, 0.24, 0.30] : [0.72, 0.86, 0.90]), G); for (const s of [-1, 1]) fin((u) => [0, s * 0.13 * u, 0.24 + 0.16 * u], (u) => [0, s * 0.13 * u, 0.31 + 0.11 * u], [1, 0, 0], 0.004, [0.45, 0.58, 0.6], G, 2); return pack(G); };
 
 /** a..b: metres of the month that dip under the water, Y its level, river: the water seen from above, Fr: frame of the stretch. */
 export function strait(c, Fr, a, b, Y, river) {

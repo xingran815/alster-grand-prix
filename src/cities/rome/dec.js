@@ -1,15 +1,78 @@
-// December: the stalls and the carousel on Piazza Navona, over the Spanish Steps, and home to the tree on Piazza del Popolo.
-import { F } from '../../track.js';
+// December: the toy market on Piazza Navona, up the lanes to Trinità dei Monti, over the Spanish Steps, and home to the tree on Piazza del Popolo.
+import * as THREE from '../../../vendor/three.module.min.js';
+import { Q } from '../../gfx.js';
+import { towers } from '../../focus.js';
+import { confetti, fireworks, stroll } from '../../kit.js';
+import { clamp, lerp, smooth } from '../../util.js';
+import { arrows } from './circo.js';
+import { grove, lane, paved } from './land.js';
+import { lampioni } from './lumi.js';
+import { conca, fiumi, giostra, jets, mercato } from './navona.js';
+import { albero, esedra, flaminio } from './popolo.js';
+import { barcaccia, scalinata, tenda } from './spagna.js';
+import { Plan, TOWN } from './terra.js';
+import './corso.js';
+import './landmarks.js';
+import * as I from './kit.js';
 
-const { ICE, WET, FLOOD, BRIDGE, INDOOR } = F;
+const PI = Math.PI;
 
 export const env = { night: 1, top: 0x050a20, mid: 0x162050, hor: 0x5c3c50, fog: 0x34304c, dens: 0.0020, sun: [75, 42], sunC: 0xa8b4f4, sunI: 0.65, hemi: 0.62, hs: 0x7080dc, hg: 0xb07c4c, exp: 1.12, cloud: 0.2, stars: 0.8, snow: 0, wind: 0.05, win: 1.9, bloom: 1.0 };
 export const road = { snow: 0, wet: 0.35, reflect: 0.4, cobble: true };
 
 export function lay(L) {
-  const { T, add, pad, boxes, coins, kicker, roofs, toys, mover, star, zone, sight, mark, here } = L;
+  const { T, pad, boxes, coins, roofs, star, sight, mark, here } = L;
   T.road(70, 0, 0, { w: 7 }); T.road(60, -42, 0); mark('navona', here()); T.road(220, 0, 0, { w: 8.5 }); T.road(80, 62, 3, { w: 7 }); T.road(120, 0, 14); T.road(95, -88, 5); T.road(60, 0, 0); mark('gradini', here()); T.leap({ ramp: 26, deg: 12, vmin: 44, g: 13, land: 90, drop: -22 }); mark('spagna', here()); T.road(40, 0, 0, { w: 7.5 }); T.road(80, 70, 0); T.road(150, 0, 0); mark('popolo', here()); T.road(60, 0, 0, { w: 9 }); mark('finish', here()); T.road(210, 0, 0, { w: 9 });
   const q = T.marks.navona - L.base, g = T.marks.gradini - L.base, e = T.marks.spagna - L.base; coins(40, 3, -3, 5); boxes(q + 40); coins(q + 96, 5, -5, 9, 8); roofs(q + 70, -5.2, 2.5, 3.6, 13, [q + 82, q + 107, q + 132], 'stall', { kick: 0.3 }); pad(q + 250, 0, 5); coins(q + 320, 3, -3, 7); pad(g - 40, 0, 6); star(g + 60, 0, 4); boxes(e + 20); coins(e + 130, -4, 4, 8, 8); pad(e + 200, 0, 6); pad(e + 246, 0, 6); sight(q + 10, q + 200); sight(e + 220, e + 330);
 }
 
-export function build(c) {}
+const TRAVE = 0xb8ac98, PAVE = 0x9c9184, FLIGHTS = [[0, 27.7], [10, 27.7], [34, 22], [46, 22], [68, 17.4], [82, 17.4], [104, 12.4], [114, 12.4], [138, 8.2], [146, 8.2], [160, 6.1], [170, 6.1]]; // the steps: metres from the upper edge, height
+export function build(c) {
+  const P = new Plan(c), r = c.r, lv = Q.level ?? 2, L = c.len, sign = I.boards(c), V = new THREE.Vector3(), nav = c.mark('navona'), top = c.mark('gradini'), foot = c.mark('spagna'), sq = c.mark('popolo'), fin = sq + 60, EDGE = top + 28, mid = nav + 110;
+  const height = (s) => c.T.p[Math.floor(c.s0 + clamp(s, 0, L - 1))][1], level = (s) => { const d = s - EDGE; if (d <= 0) return FLIGHTS[0][1]; const i = FLIGHTS.findIndex((q) => q[0] >= d); if (i < 0) return 6.1; const [a, b] = [FLIGHTS[i - 1], FLIGHTS[i]]; return lerp(a[1], b[1], (d - a[0]) / (b[0] - a[0])); }, wide = (s) => 15 + 7 * smooth((s - EDGE) / 34) - 5 * smooth((s - EDGE - 40) / 28) + 12 * smooth((s - EDGE - 76) / 60);
+  c.mirrorY = c.T.p[c.s0][1]; c.mirrorBare = true; { const o = {}; c.anims.push((t, dt, s) => { if (s > -200) { c.mirrorY = c.T.at(c.s0 + clamp(s + 10, 0, L - 1), o).p[1]; c.mirrorOff = s > top - 6 && s < foot; } }); } // the mirror lies where the road is; not in the air
+  // ---- Ground: flat, the hill of Trinità dei Monti with the steps down, the Pincio behind the last square
+  const pincio = (X, f, q) => (q.s > foot + 60 ? 26 * smooth((-q.x - 88) / 34) : 0), land = (X, f, q) => { const near = q.d < 34 ? c.mat(q.s, q.x).elements[13] : q.y, y = q.s > EDGE && q.s < foot + 4 ? level(q.s) : q.s > top - 10 && q.s <= EDGE ? FLIGHTS[0][1] + 0.2 : near; return lerp(6, lerp(y, 7, smooth((q.d - 80) / 140)), smooth((-P.over(X, f) - 2) / 40)) + pincio(X, f, q); }, high = (X, f) => land(X, f, P.near(X, f));
+  P.ground((X, f, q) => { const y = land(X, f, q); return q.s > EDGE - 4 && q.s < foot && Math.abs(q.x) < wide(q.s) + 2 ? y - 3 : Math.abs(q.x) < q.hw + 14 ? Math.min(y, q.y) - 1.2 : y - 0.12; }, (X, f, q, y) => (pincio(X, f, q) > 2 ? 0x4c5a38 : 0x8a8074), { st: 9 });
+  const open = [[0, top + 4], [foot - 4, L]]; for (const [a, b] of open) c.both('plain', a, b, [[0, -0.02], [0.02, 0.15], [0.32, 0.16]], TRAVE, { step: 3 });
+  const walk = (a, b, sd, w) => P.band('walk', a, b, (s, h, y, g) => { const l = [0.32, 0.6, 1].map((k) => sd * (h + (k < 0.5 ? 0.32 : w * k))); if (sd < 0) l.reverse(); return l.map((x) => [x, g(x) + 0.17]); }, PAVE, 1, 5);
+  const plaza = (a, b, x0, x1) => lane(c, a, b, x0, x1, { cobble: true, wet: 0.3, reflect: 0 }, 0.16);
+  walk(0, nav + 6, -1, 14); walk(0, nav + 222, 1, 16); plaza(nav - 4, nav + 226, () => -46, (s) => -c.hw(s) - 0.3); walk(nav + 222, top + 28, 1, 14); walk(nav + 222, top + 28, -1, 14); walk(foot + 44, sq, 1, 14); walk(foot + 46, sq, -1, 14); plaza(EDGE + 163, foot + 50, () => -48, (s) => -c.hw(s) - 0.3); plaza(EDGE + 163, foot + 46, (s) => c.hw(s) + 0.3, (s) => lerp(52, 24, smooth((s - foot - 20) / 26))); const far = [-1, 1].map((sd) => plaza(sq - 4, sq + 176, (s) => (sd < 0 ? -72 : c.hw(s) + 0.3), (s) => (sd < 0 ? -c.hw(s) - 0.3 : 72))); for (const sd of [-1, 1]) walk(sq + 176, L + 170, sd, 9);
+  far.push(paved(c, Array.from({ length: 58 }, (_, i) => [[-1, 3 * i], [1, 3 * i], [1, 3 * i + 3], [-1, 3 * i + 3]].map(([x, d]) => { const e = c.mat(L - 1 + d, x * 9).elements; return [e[12], e[13], e[14], x * 9, L + d + c.s0]; })), { wet: road.wet, cobble: true })); // the Corso goes on behind the end of the race
+  // ---- Piazza Navona -----------------------------------------------------------------------------
+  const turn = (s, x, y, ry, k = 1) => c.mat(s, x, y, ry).clone().scale(V.set(k, k, k)), great = [c.land('agnese', turn(mid, -42.5, 0.1, PI / 2)), fiumi(c, turn(mid, -21.5, 0.16, 0.2, 1.08)), conca(c, turn(nav + 28, -21.5, 0.16, 0, 1.1), false), conca(c, turn(nav + 194, -21.5, 0.16, 0, 1.1), true)];
+  const feast = new THREE.Group(); c.g.add(feast); mercato(c, feast, [[nav + 6, nav + 218, -1, 4.2, (s) => [[mid, 17], [nav + 28, 11], [nav + 194, 11]].some(([m, d]) => Math.abs(s - m) < d)], [nav + 4, nav + 220, 1, 4.2]]); giostra(c, feast, turn(nav + 68, -27, 0.16, 0)); c.glow(nav + 68, -27, 5, 0xffc880, 1.6, 11);
+  // ---- Trinità dei Monti, the steps, Piazza di Spagna ------------------------------------------------
+  great.push(c.land('trinita', P.at(-116, 537, 27.9, -1.186)), c.land('sallustio', P.at(-128.6, 531.4, 27.6, -1.186)));
+  scalinata(c, EDGE, EDGE + 164, level, wide, (s) => (s < c.T.gaps.at(-1).s1 - c.s0 ? 99 : height(s))); c.both('stone', top - 4, EDGE - 2, [[0.34, 0.1], [0.36, -4.5]], 0xe0d2bc, { step: 3 }); { const s1 = c.T.gaps.at(-1).s1 - c.s0; c.both('stone', s1, foot, [[0.34, 0.1], [0.36, -8]], 0xe0d2bc, { step: 3 }); c.at(s1 + 0.4, 0, 0).box('stone', 0, -8, 0, c.hw(s1) * 2 + 0.7, 7.9, 0.6, 0xe0d2bc); c.at(top + 26.4, 0, 0).box('stone', 0, -6, 0, c.hw(top + 26) * 2 + 0.7, 5.9, 0.5, 0xe0d2bc); }
+  great.push(barcaccia(c, turn(foot + 14, -19, 0.16, 0, 1.05)), c.land('immacolata', turn(foot + 24, 27, 0.1, -PI / 2)));
+  // ---- Piazza del Popolo ----------------------------------------------------------------------------
+  const F = sq + 176; great.push(c.land('montesanto', turn(F, -28.5, 0.1, 0)), c.land('miracoli', turn(F, 28.5, 0.1, 0)), flaminio(c, turn(fin + 54, -24, 0.16, 0)), c.land('porta', turn(sq + 2, -34, 0.1, PI)), c.land('delpopolo', turn(sq + 2, 34, 0.1, PI)), c.land('vittoriano', turn(L + 215, 0, 0, 0, 0.8))); for (const sd of [-1, 1]) great.push(esedra(c, turn(fin + 34, sd * 66, 0.1, -sd * PI / 2))); far.push(albero(c, turn(fin + 52, 24, 0.16, 0), 27));
+  I.arrivo(c.at(fin, 0, 0), c.hw(fin) + 1.3, r); c.towers = towers({ landmarks: great });
+  sign.put('ARRIVO', c.mat(fin, 0, 7.05).clone().multiply(new THREE.Matrix4().setPosition(0, 0, 0.72)), 9.6, 1.75);
+  // ---- Houses: along the streets, round the squares, on the hill, rows behind them ------------------------------
+  const RICH = ['corso', 'palazzo', 'casa', 'corso', 'palazzo'], street = (a, b, sd, off, kinds = TOWN) => c.street(a, b, sd, off, { kinds, xmas: false }), free = (X, f, d) => great.every((g) => { const e = g.parent.matrix.elements; V.set(e[12], 0, e[14]).applyMatrix4(P.inv); return Math.hypot(V.x - X, -V.z - f) > d; });
+  const row = (a, b, gap = 0.12) => { const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 32)); for (let i = 0; i < n; i++) { const p = [0, 1].map((k) => lerp(a[k], b[k], i / n)), q = [0, 1].map((k) => lerp(a[k], b[k], (i + 1) / n)); if (free((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 34)) P.row(...p, ...q, TOWN, high, gap); } }, along = (a, b, x, st = 40) => { for (let s = a; s < b - 6; s += st) { const e = Math.min(b, s + st), p = P.where(s, x), q = P.where(e, x); if (x > 0) row(p, q); else row(q, p); } }, across = (s, x0, x1) => row(P.where(s, x0), P.where(s, x1), 0); // x0 < x1: they look ahead, x0 > x1: back
+  street(4, nav - 2, 1, 4.6); street(4, nav - 4, -1, 4.6); street(nav + 2, nav + 224, 1, 8.6); street(nav + 2, mid - 26, -1, 34); street(mid + 26, nav + 222, -1, 34); across(nav - 6, -45, -27); across(nav + 232, -14, -46);
+  street(nav + 230, nav + 300, 1, 4.6); street(nav + 244, nav + 418, -1, 4.6); street(nav + 304, nav + 410, 1, 4.6); street(top - 62, top + 18, -1, 8, RICH); street(top - 40, top + 18, 1, 8, RICH);
+  for (const sd of [-1, 1]) for (const d of [8, 36, 68]) along(EDGE + 6, foot - 8, sd * (34 + d), 24); street(foot + 44, foot + 116, -1, 5); street(foot + 126, sq - 3, -1, 5, RICH); street(foot + 118, sq - 3, 1, 5, RICH); along(foot - 26, foot + 44, -55); across(foot + 52, 72, 30); along(foot - 26, foot + 38, 63);
+  across(sq - 6, -90, -54); across(sq - 6, 54, 90); for (const sd of [-1, 1]) { across(F + 6, sd > 0 ? 82 : -44, sd > 0 ? 44 : -82); street(F + 40, L + 160, sd, 4.2, RICH); for (const x of [40, 74]) along(F + 44, L + 40, sd * x); }
+  for (const x of [42, 76]) { along(6, nav + 340, x); along(nav + 240, nav + 400, -x); } for (const x of [-72, -104]) along(6, nav + 226, x); for (const x of [40, 72]) { along(foot + 120, sq - 6, x); along(foot + 60, sq - 6, -x); } along(sq, F, 96, 60); along(sq, F, 126, 60); P.shops(sign, 60); sign.done();
+  // ---- Light ---------------------------------------------------------------------------------------
+  const lamps = [], lamp = (s, x) => { if (Math.abs(x) > c.hw(s) + 0.9) lamps.push(c.mat(s, x, 0.15).clone()); };
+  for (let s = 18; s < nav - 10; s += 30) lamp(s, (s / 30 | 0) % 2 ? 8.6 : -8.6); for (let s = nav + 14; s < nav + 224; s += 40) { lamp(s, -34); lamp(s + 20, c.hw(s) + 7.4); } for (let s = nav + 236; s < top + 16; s += 34) { lamp(s, c.hw(s) + 1.5); lamp(s + 17, -c.hw(s + 17) - 1.5); } for (const s of [foot + 2, foot + 34, foot + 60, foot + 90]) { lamp(s, -c.hw(s) - 1.6); lamp(s + 8, c.hw(s) + 1.6); } for (let s = sq + 14; s < F - 8; s += 34) for (const x of [-52, -36, 36, 52]) lamp(s + Math.abs(x) / 4, x); for (let s = sq + 10; s < F; s += 24) for (const sd of [-1, 1]) c.glow(s, sd * 16, 6, 0xffb870, 0.8, 13); for (let s = F + 36; s < L + 100; s += 44) for (const sd of [-1, 1]) lamp(s, sd * (c.hw(s) + 1.5));
+  for (const [s, x] of [[foot + 4, -31], [foot + 4, 40], [foot - 14, -30], [foot - 14, 30], [foot + 26, -31], [foot + 30, 38], [foot - 2, 16]]) lamp(s, x); lampioni(c, lamps, 1.5);
+  for (let s = 12; s < nav - 12; s += 26) tenda(c, s, 8.6, s % 52 < 26); for (let s = nav + 306; s < nav + 404; s += 24) tenda(c, s, 8.8, false); for (let s = foot + 124; s < sq - 6; s += 15) tenda(c, s, 9.2, (s - foot) % 30 < 15); for (let s = F + 34; s < L + 150; s += 17) tenda(c, s, 9.4, (s - F) % 34 < 17); // curtains of light
+  // The bends: boards on the outer side; over the climb a low wall and pines on the inner side
+  arrows(c, 76, nav - 4, 1, 1.1, -1, 9); arrows(c, nav + 224, nav + 296, -1, 1.1, 1, 9); arrows(c, nav + 424, top - 64, 1, 1.1, -1, 9); arrows(c, foot + 42, foot + 118, -1, 1.1, 1, 9);
+  // ---- Trees ----------------------------------------------------------------------------------------
+  const hill = new THREE.Group(); c.g.add(hill); const G = grove({ r, g: hill, fields: c.fields }), plant = (kind, s, x, k) => { const [X, f] = P.where(s, x); if (free(X, f, 24) && P.near(X, f).d > 13) G.add(kind, P.at(X, f, high(X, f) - 0.2, r() * 6), k); }; for (let i = 0; i < (lv ? 46 : 26); i++) plant('pine', sq + r.range(-50, 220), -104 - r() * 90, r.range(0.8, 1.15)); for (const [s, d] of [[nav + 430, -13], [nav + 444, -20], [nav + 462, -15], [nav + 476, -24], [nav + 492, -14], [nav + 508, -22], [nav + 450, 30], [EDGE + 2, 26], [EDGE + 4, -28], [EDGE + 16, 30], [EDGE + 20, -33]]) plant('pine', s, d, r.range(0.6, 0.85)); for (let i = 0; i < 18; i++) for (const sd of [-1, 1]) plant('cypress', EDGE + 8 + i * 8.6, sd * (wide(EDGE + 8 + i * 8.6) + 5 + r() * 3), r.range(0.45, 0.7)); G.done();
+  // ---- People in winter coats: at the stalls, on the steps, and a great crowd at the finish ------------------
+  const COAT = [0x2a3448, 0x6a2a30, 0x3a4a3c, 0x8a6a42, 0x24262c, 0xb8302a, 0x2a5a78, 0xd0b48c, 0x5a3a6a], HAT = [0xc8322a, 0xf0ece0, 0x2f5a8a, 0x26282c, 0xe0a030, 0x4a8a5a], man = (s, x, y, ry, o, abs) => { const k = r.range(0.88, 1.08); c.crowd.add(c.mat(s, x, y, ry, abs).clone().scale(V.set(k, k, k)), r.pick(COAT), r.pick(HAT), 0, -1, o); }, some = () => ({ kind: r.pick(['idle', 'talk', 'talk', 'mug']) }), n = Math.max(0.3, Q.crowd);
+  for (const sd of [-1, 1]) for (let s = nav + 6; s < nav + 218; s += r.range(1.1, 3.2) / n) if (sd > 0 || [[mid, 14], [nav + 28, 9], [nav + 194, 9]].every(([m, d]) => Math.abs(s - m) > d)) man(s, sd * (c.hw(s) + 1 + r() * 0.8), 0.17, sd * PI / 2 + r.range(-0.6, 0.6), some()); for (let i = 0; i < 90 * n; i++) { const s = r.range(nav + 6, nav + 216), x = -r.range(18, 39); if ([[mid, 13], [nav + 28, 10], [nav + 194, 10], [nav + 68, 10]].every(([m, d]) => Math.abs(s - m) > d)) man(s, x, 0.17, r() * 6, some()); }
+  for (const [a, b] of [[4, 62], [nav + 302, nav + 412], [top - 60, top], [foot + 124, sq - 6]]) for (const sd of [-1, 1]) stroll(c, a, b, sd, 1.4, 0.13, { coats: COAT, w: 2 }); for (const [a, b] of [[66, nav - 6], [nav + 226, nav + 300], [nav + 416, top - 64], [foot + 48, foot + 120]]) for (let s = a; s < b; s += r.range(3, 9) / n) man(s, (r() < 0.5 ? -1 : 1) * (c.hw(s) + 2 + r() * 1.6), 0.17, r() * 6, some()); // in the bends the pavement leans: people stand there for (let i = 0; i < 150 * n; i++) { const s = EDGE + 8 + r() * 148, w = wide(s) - 1.5, x = (r() < 0.5 ? -1 : 1) * lerp(s > EDGE + 70 ? c.hw(s) + 3.5 : 9, w, Math.sqrt(r())); man(s, x, level(s) + 0.02, r.range(-0.6, 0.6) + (x > 0 ? -0.7 : 0.7), some(), true); } for (let i = 0; i < 40 * n; i++) man(r.range(foot, foot + 36), -r.range(9.5, 36), 0.17, r() * 6, some());
+  const cheer = { coats: COAT, hats: HAT, amp: 1.1, y: 0.16, mix: ['', '', '', 'mug'] }; for (const sd of [-1, 1]) { c.people(sq + 6, fin - 3, sd, 1.2, 9, 1.9, cheer); c.people(fin + 4, F - 6, sd, 1.2, 4, 2.4, cheer); c.fence(sq + 4, F - 4, sd); } for (let i = 0; i < 120 * n; i++) { const s = r.range(sq + 8, F - 8), x = (r() < 0.5 ? -1 : 1) * r.range(16, 42); if (Math.hypot(s - fin - 53, Math.abs(x) - 24) > 14) man(s, x, 0.17, r() * 6, some()); }
+  // ---- The end: paper in the air, fireworks behind the domes -------------------------------------------------
+  if (lv) confetti(c, fin - 6, fin + 96, 500 * lv, [0x1f9a55, 0xffffff, 0xd8323e, 0xf6d860]); fireworks(c, L + 60, 0, 104, (s) => s > fin - 100); jets(c);
+  const [first, second, third] = [great.slice(0, 4), great.slice(4, 8), [...great.slice(8), ...far]]; c.anims.push((t, dt, s) => { feast.visible = s > 20 && s < nav + 330; for (const g of first) g.parent.visible = s > (g === great[0] ? -160 : 20) && s < nav + 330; hill.visible = s > nav + 190; for (const g of second) g.parent.visible = s > nav + 190 && s < sq - 40; for (const g of third) (g.isMesh ? g : g.parent).visible = s > EDGE - 60; }); // what hills and houses hide is not drawn
+}

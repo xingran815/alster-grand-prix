@@ -43,7 +43,7 @@ LAND.portuno = { lod: [80, 200], make: (g) => {
 
 // ---- Bridges ------------------------------------------------------------------------
 // Flat arch from the middle at cx, half as wide as a: face with its ring of cut stone, wall above it up to top(x), and the vault. The front is at z, the bridge 2z deep.
-function vault(g, cx, a, yc, R, z, top, wall, stone, ring = 1.1) {
+export function vault(g, cx, a, yc, R, z, top, wall, stone, ring = 1.1) {
   const n = n3(g, 26, 14, 8), t0 = Math.asin(a / R), p = (i, q) => { const t = lerp(-t0, t0, i / n); return [cx + Math.sin(t) * q, yc + Math.cos(t) * q]; }; for (let i = 0; i < n; i++) { const [A, B, C, D] = [p(i, R), p(i + 1, R), p(i + 1, R + ring), p(i, R + ring)]; for (const s of [1, -1]) { const face = (l, d) => g.poly((s > 0 ? l : l.slice().reverse()).map(([x, y]) => [x, y, s * (z + d)])); g.mat(...stone); if (i % 2 && !g.lod) g.c = g.c.map((q, k) => (k < 3 ? q * 0.9 : q)); face([A, B, C, D], 0.12); if (g.lod < 2) { const l = [[...D, s * (z + 0.12)], [...C, s * (z + 0.12)], [...C, s * z], [...D, s * z]]; g.poly(s > 0 ? l : l.reverse()); } g.mat(...wall); const x0 = clamp(D[0], cx - a, cx + a), x1 = clamp(C[0], cx - a, cx + a); face([[x0, D[1]], [x1, C[1]], [x1, Math.max(C[1], top(x1))], [x0, Math.max(D[1], top(x0))]], 0); } const v = verts(g); g.mat(...wall); g.poly([[...A, -z - 0.12], [...B, -z - 0.12], [...B, z + 0.12], [...A, z + 0.12]]); for (let k = v * 4; k < verts(g) * 4; k++) if (k % 4 < 3) g.C.a[k] *= 0.62; }
 }
 const HEAD = [TRAV[0], 0xfff2e2];

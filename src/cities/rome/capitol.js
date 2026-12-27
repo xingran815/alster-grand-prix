@@ -7,7 +7,7 @@ import { BRICKS, CORE, DARK, PALE, TILES, TRAV, arcade, archivolt, beam, campani
 const { LAND, STUCCO, ASHLAR, TUFF, PAINT, WOOD, METAL, CONC, GOLD, win, ridge, pairs } = K, PI = Math.PI, WARM = [STUCCO, 0xf2d8b0], TRIM = [STUCCO, 0xfff2dc];
 const four = (g, fn) => { for (let k = 0; k < 4; k++) g.at(0, 0, 0, k * PI / 2, () => fn(k)); };
 // Statue on a wall, seen from below. k: size
-const figure = (g, x, y, z, k = 1) => { if (g.lod > 1) return; g.lathe(x, y, z, [[0.34, 0], [0.3, 0.6], [0.24, 1.2], [0.33, 1.6], [0.12, 1.86], [0.16, 2.02], [0.13, 2.22], [0, 2.3]].map(([a, b]) => [a * k, b * k]), 7); g.bar([x + 0.26 * k, y + 1.55 * k, z], [x + 0.55 * k, y + 1.2 * k, z + 0.25 * k], 0.15 * k); };
+export const figure = (g, x, y, z, k = 1) => { if (g.lod > 1) return; g.lathe(x, y, z, [[0.34, 0], [0.3, 0.6], [0.24, 1.2], [0.33, 1.6], [0.12, 1.86], [0.16, 2.02], [0.13, 2.22], [0, 2.3]].map(([a, b]) => [a * k, b * k]), 7); g.bar([x + 0.26 * k, y + 1.55 * k, z], [x + 0.55 * k, y + 1.2 * k, z + 0.25 * k], 0.15 * k); };
 const slope = (g, x, w, y0, z0, y1, z1) => g.poly([[x - w, y0, z0], [x + w, y0, z0], [x + w, y1, z1], [x - w, y1, z1]]);
 
 LAND.cosmedin = { lod: [90, 210], make: (g) => {
