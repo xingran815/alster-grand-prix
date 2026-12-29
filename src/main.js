@@ -16,7 +16,7 @@ import { clamp } from './util.js';
 const $ = (id) => document.getElementById(id), KEY = 'karting-city', shell = parent !== self && parent.karting || null, H = shell?.hash ?? new URLSearchParams(location.hash.slice(1)), pick = (v, n) => clamp(Math.floor(+v) || 0, 0, n);
 // One city is loaded at a time. Which one is kept beside the save; another one means a new frame for the game, see shell.js.
 let town = H.get('city'); try { town ||= localStorage.getItem(`${KEY}-town`); } catch { /* storage is off */ } if (!known(town)) town = Object.keys(CITIES)[0];
-await travel(town).catch((e) => { console.error(e); return travel(Object.keys(CITIES)[0]); });
+await travel(town).catch((e) => { console.error(e); return travel(Object.keys(CITIES)[0]); }).catch((e) => { document.body.className = ''; document.body.dataset.screen = 'load'; $('load-text').textContent = 'The game could not be loaded. Check your connection and load the page again.'; shell?.shown(self); throw e; });
 const { MONTHS, DRIVERS } = C, HOME = C.id === Object.keys(CITIES)[0];
 // The save holds the options and what was reached in the first city; every other city has a record of its own beside it, in the same form.
 const read = (key) => { try { const s = JSON.parse(localStorage.getItem(key)); return s?.v === 1 ? s : {}; } catch { return {}; } }; // storage is off or damaged: start fresh
@@ -79,17 +79,16 @@ const MISSING = 'is missing here.';
 const SHEETS = ['settings', 'help', 'facts', 'finds', 'credits', 'check'];
 function sheet(id) { for (const s of ['title', 'pause', 'results']) $(s).inert = !!id; /* no Tab to what lies behind */ for (const s of SHEETS) $(s).classList.toggle('open', s === id); if (id) { $(id).firstElementChild.scrollTop = 0; $(id).querySelector('.close').focus({ preventScroll: true }); } else if (G?.screen === 'results') $('again').focus(); else if (G?.screen === 'pause') $('resume').focus(); }
 
-function best() { const b = book.best[opts.level]; $('best').textContent = b ? t('Best time on this level: {time}', { time: time(b) }) : ''; }
+function best() { const b = !leaving && book.best[opts.level]; $('best').textContent = b ? t('Best time on this level: {time}', { time: time(b) }) : ''; }
 const view = () => { G.start({ month: MONTHS.length - 1, at: (G.T.marks.home ?? G.T.marks.finish + 78) - G.T.sections.at(-1).s0, driver: opts.driver, level: opts.level, seed: 3 }); for (const k of G.race.karts) k.v = 0; G.cam.mode = 'orbit'; };
 function title() {
   screen('title'); if (window.ready) view(); audio.menu(); best();
   [...$('month').querySelectorAll('button')].forEach((e, i) => e.classList.toggle('star', MONTHS[i].cal.some((m) => book.stars.includes(m)))); // an old star of February counts for the winter
 }
 function race(cruise = false) {
-  if (leaving) { shell.want = { cruise }; return; } if (!window.ready) { want = { cruise }; if (input.isTouch) full(); screen('load'); return; } // it begins as soon as the city is there
+  if (input.isTouch) full(); if (leaving) { if (shell) shell.want = { cruise }; return; } if (!window.ready) { want = { cruise }; screen('load'); return; } // it begins as soon as the city is there
   check.clear(); how = { cruise }; const whole = !month && !at; G.start({ month, at: whole ? undefined : at ?? 14, driver: opts.driver, level: opts.level, cruise, seed: +H.get('seed') || (Math.random() * 1e6) | 0 }); if (whole) G.race.clock = -6.6;
   at = undefined; how.full = whole; photo.best = 0; photo.due = null; hud.veteran = [save, book].some((b) => Object.keys(b.best).length); hud.start(G); audio.month(G.sec); screen(whole ? 'intro' : 'race'); wait = 0;
-  if (input.isTouch) full();
 }
 // The whole page, so that it stays when the city changes
 function full() { const d = shell ? parent.document : document; if (d.documentElement.requestFullscreen && !d.fullscreenElement) d.documentElement.requestFullscreen().catch(() => {}); }
@@ -105,6 +104,7 @@ function report() { check.show(MONTHS.map((_, i) => short(i)), pic); sheet('chec
 function choice(id, list, now, set) {
   const box = $(id); box.setAttribute('role', 'radiogroup'); list.forEach(([label, color], i) => { const b = document.createElement('button'); b.textContent = label; b.type = 'button'; b.setAttribute('role', 'radio'); if (color) b.style.setProperty('--c', '#' + color.toString(16).padStart(6, '0')); b.addEventListener('click', () => { mark(i); set(i); audio.ui('move'); }); box.append(b); });
   const all = [...box.querySelectorAll('button')], mark = (n) => all.forEach((b, i) => b.setAttribute('aria-checked', i === n)); mark(now);
+  box.addEventListener('keydown', (e) => { const d = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.code]; if (!d) return; e.preventDefault(); const b = all[(all.indexOf(document.activeElement) + d + all.length) % all.length]; b.focus(); b.click(); });
 }
 function sliders() {
   for (const n in SET) {
@@ -117,7 +117,7 @@ function sliders() {
 // Texts that change while the game runs. The rest of the page changes with speak().
 function words() {
   [...$('city').querySelectorAll('button')].forEach((b, i) => { b.textContent = t(Object.values(CITIES)[i]); }); [...$('level').querySelectorAll('button')].forEach((b, i) => { b.textContent = t(Object.values(LEVELS)[i].name); }); [...$('month').querySelectorAll('button')].forEach((b, i) => { b.textContent = short(i); });
-  $('show-lang').lastChild.data = LANGS[lang()]; hud.spell(); sound(); if (document.body.dataset.screen === 'title') best();
+  poster(leaving ? leaving.id : C.id); $('show-lang').lastChild.data = LANGS[lang()]; hud.spell(); sound(); if (document.body.dataset.screen === 'title') best();
 }
 function languages() {
   const box = $('langs'), all = Object.keys(LANGS); choice('langs', all.map((l) => [LANGS[l]]), all.indexOf(lang()), async (i) => { const l = all[i]; if (await speak(l)) { words(); try { localStorage.setItem(`${KEY}-lang`, l); } catch { /* private window */ } } [...box.querySelectorAll('button')].forEach((b, n) => b.setAttribute('aria-checked', all[n] === lang())); });
@@ -126,17 +126,17 @@ function languages() {
 // Another city: its picture comes at once, the game itself after a moment, in case the player is still choosing.
 const poster = (id) => { $('poster').style.backgroundImage = `url("assets/cities/${id}/poster.webp")`; $('town').textContent = `${t(CITIES[id] ?? SOON[id])} 2026`; };
 function move(id) {
-  if (id === (leaving ? leaving.id : C.id)) return; clearTimeout(leaving?.timer); try { localStorage.setItem(`${KEY}-town`, id); } catch { H.set('city', id); } if (H.get('city')) H.set('city', id);
+  if (id === (leaving ? leaving.id : C.id)) return; clearTimeout(leaving?.timer); try { localStorage.setItem(`${KEY}-town`, id); } catch { H.set('city', id); } if (H.get('city')) { H.set('city', id); (shell ? parent : self).history.replaceState(null, '', `#${H}`); }
   document.body.classList.remove('ready'); $('best').textContent = ''; poster(id); audio.out?.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.08); leaving = { id, timer: setTimeout(anew, 300) };
 }
 /** Loads the game again, in a new frame or as a new page. */
-function anew() { if (!shell) { location.reload(); return; } shell.heard = !!audio.out; shell.open(); }
+function anew() { if (!shell) { location.reload(); return; } shell.heard = !!audio.out; shell.want ||= want; shell.open(); }
 function menus() {
   const all = Object.keys(CITIES); $('city').hidden = all.length < 2; choice('city', all.map((id) => [t(CITIES[id])]), all.indexOf(C.id), (i) => { if (shell) shell.keys = document.activeElement.matches(':focus-visible'); move(all[i]); }); [...$('city').querySelectorAll('button')].forEach((b, i) => { b.style.backgroundImage = `url("assets/cities/${all[i]}/card.webp")`; });
   const lv = Object.keys(LEVELS); choice('driver', DRIVERS.map((d) => [d.name, d.body]), opts.driver, (i) => { opts.driver = i; store(); title(); }); choice('level', lv.map((l) => [t(LEVELS[l].name)]), lv.indexOf(opts.level), (i) => { opts.level = lv[i]; store(); title(); }); choice('month', MONTHS.map((_, i) => [short(i)]), month, (i) => { month = i; at = undefined; });
   const on = (id, fn) => $(id).addEventListener('click', () => { audio.ui('select'); fn(); });
   on('start', () => race()); on('cruise', () => race(true)); on('sound', mute); on('sound2', mute); on('check-on', () => { check.on = !check.on; $('check-on').textContent = `Performance check ${check.on ? 'on' : 'off'}`; $('check-on').setAttribute('aria-pressed', check.on); document.body.classList.toggle('checking', check.on); }); for (const id of ['check-now', 'check-end']) on(id, report); on('show-help', () => sheet('help')); for (const id of ['show-set', 'set2', 'show-lang']) on(id, () => sheet('settings')); sliders(); languages(); for (const id of ['show-finds', 'res-finds']) on(id, () => { hud.finds(); sheet('finds'); }); let taps = [], hold; const h1 = document.querySelector('h1'); h1.addEventListener('pointerdown', () => { clearTimeout(hold); hold = setTimeout(() => { audio.ui('select'); debug(!document.body.classList.contains('debugging')); }, 5000); }); for (const e of ['pointerup', 'pointerleave', 'pointercancel']) h1.addEventListener(e, () => clearTimeout(hold)); h1.addEventListener('click', (e) => { if (!window.ready) return; taps = [...taps.filter((t) => e.timeStamp - t < 4000), e.timeStamp]; if (taps.length < 5) return; taps = []; G.bread = !G.bread; if (G.bread) { hud.found.add('bread'); keep('bread'); } audio.ui('select'); title(); }); for (const id of ['show-year', 'res-year']) on(id, () => sheet('facts')); on('show-credits', credits); on('reload', anew); on('resume', resume); on('restart', () => race(how.cruise)); on('again', () => { if (performance.now() - shown > 700) race(how.cruise); }); on('quit', title); on('menu', title); for (const b of document.querySelectorAll('.close')) b.addEventListener('click', () => sheet(null));
-  addEventListener('keydown', (e) => { if (e.code === 'Enter' && !e.repeat && document.body.dataset.screen === 'title' && (document.activeElement === document.body || document.activeElement.matches('[role=radio]')) && !document.querySelector('.sheet.open')) { audio.ui('select'); e.stopImmediatePropagation(); race(); } });
+  addEventListener('keydown', (e) => { if (e.code === 'Enter' && !e.repeat && document.body.dataset.screen === 'title' && (document.activeElement === document.body || document.activeElement.matches('[aria-checked=true]')) && !document.querySelector('.sheet.open')) { audio.ui('select'); e.stopImmediatePropagation(); race(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 }
 
@@ -181,10 +181,10 @@ function lost() {
 async function start() {
   addEventListener('karting-lost', lost); collect(document.body); let kept = H.get('lang'); try { kept ||= localStorage.getItem(`${KEY}-lang`); } catch { /* storage is off */ } await speak(first(kept));
   hud = new Hud(); hud.found = new Set(book.eggs); try { const k = JSON.parse(localStorage.getItem(`${KEY}-items`)); if (Array.isArray(k)) hud.known = new Set(k.filter((n) => typeof n === 'string')); } catch { /* as with the settings */ } hud.learnt = (k) => { try { localStorage.setItem(`${KEY}-items`, JSON.stringify(k)); } catch { /* private window */ } };
-  document.body.classList.toggle('low', innerHeight < 460); poster(C.id); menus(); words(); title(); document.body.classList.remove('new'); if (shell) { if (shell.want) { const { cruise } = shell.want; shell.want = null; race(cruise); } requestAnimationFrame(() => setTimeout(() => { shell.shown(self); if (shell.keys) $('city').querySelector('[aria-checked=true]').focus(); })); if (shell.heard) audio.unlock(); }
+  document.body.classList.toggle('low', innerHeight < 460); menus(); words(); title(); document.body.classList.remove('new'); if (shell) { requestAnimationFrame(() => setTimeout(() => { shell.shown(self); const w = shell.want; shell.want = null; if (w) race(w.cruise); else if (shell.keys) $('city').querySelector('[aria-checked=true]').focus(); })); if (shell.heard) audio.unlock(); }
   // The next city or page needs the memory at once: hand it back instead of waiting for the browser to tidy up.
   const leave = window.leave = () => { if (leave.done) return pace; leave.done = lost.now = true; note('loading', ''); audio.ctx?.close().catch(() => {}); audio.files.clear(); if (pic) { pic.free(); pic.r.getContext().getExtension('WEBGL_lose_context')?.loseContext(); } return pace; }; // any object of this frame: once it is gone, the frame is
-  addEventListener('pagehide', (e) => { note('loading', ''); if (e.persisted && !Q.phone) return; if (!leave.done) note('left', String(Date.now())); leave(); });
+  addEventListener('pagehide', (e) => { if (leave.done) return; note('loading', ''); if (e.persisted && !Q.phone) return; note('left', String(Date.now())); leave(); });
   addEventListener('pageshow', (e) => { if (e.persisted && lost.now) anew(); });
   if (Q.phone = audio.lean) { const ago = Date.now() - note('left'), hold = (H.has('wait') ? pick(H.get('wait'), 60) : 3) * 1000; Q.tiny = !!note('left'); if (ago >= 0 && ago < hold) await new Promise((r) => setTimeout(r, hold - ago)); if (shell && !(await shell.gone)) Q.tiny = true; if (lost.now) return; } // loaded again: Safari keeps the old page's memory as long as the tab lives, so this time with smaller pictures, and also where the city before can't be shown to have gone
   if (note('loading')) note('light', '1'); note('loading', '1'); const light = note('light');
@@ -194,6 +194,6 @@ async function start() {
   Q.tiny ||= small && !!light; pic = new Picture($('view')); if (small) { pic.scale = pace.first = Q.level ? 0.75 : 1; Q.near = 0.9; } setAniso(small ? 4 : Q.level ? 8 : 2); pace.best = Q.level; initMaterials(); await Game.files((p) => bar(p * 45)); pic.init();
   G = new Game(pic, C.buildCourse()); G.hooks.push((type, d) => { if (type === 'ev') { hud.event(d); if (d.type === 'egg') keep(d.name); if (d.type === 'memory' && d.id === 0 && !book.stars.includes(MONTHS[d.month].cal[0])) { book.stars.push(MONTHS[d.month].cal[0]); log(); } } if (G.screen === 'race') moment(type, d); if (window.ready && G.screen !== 'title') audio.on(type, d); });
   window.G = G; await G.load((p) => bar(45 + p * 55), view); G.render(); expose(); /* the first photo costs a phone a second: not in the race */
-  const resize = () => { document.body.classList.toggle('low', innerHeight < 460); pic.resize(); if (G.screen === 'pause') G.render(); }; addEventListener('resize', resize); resize(); G.screen = document.body.dataset.screen; window.ready = 1; note('loading', ''); document.body.classList.add('ready'); if (H.has('go')) { H.delete('go'); race(H.has('cruise')); } else if (want) race(want.cruise); else view(); if (Q.phone) audio.early(); requestAnimationFrame(loop);
+  const resize = () => { document.body.classList.toggle('low', innerHeight < 460); pic.resize(); if (G.screen === 'pause') G.render(); }; addEventListener('resize', resize); resize(); G.screen = document.body.dataset.screen; window.ready = 1; note('loading', ''); if (leaving) return; document.body.classList.add('ready'); if (H.has('go')) { H.delete('go'); race(H.has('cruise')); } else if (want) race(want.cruise); else view(); if (Q.phone) audio.early(); requestAnimationFrame(loop);
 }
 start().catch((e) => { console.error(e); note('loading', ''); if (lost.now || pic?.r.getContext().isContextLost()) return; screen('load'); $('load-text').textContent = t('The game could not start. It needs a current browser: Chrome, Edge, Firefox, or Safari from iOS 16.4 or macOS 13.3. If yours is current, check your connection and load the page again.'); });

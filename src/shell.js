@@ -11,8 +11,8 @@ const shell = window.karting = {
   async open() {
     const mine = ++turn, html = await page; if (mine !== turn) return; const f = document.createElement('iframe'), old = now; f.title = 'Grand Prix of the Year'; f.allow = 'autoplay; fullscreen; gamepad'; f.srcdoc = html;
     let shown = false; if (old) f.className = 'next'; now = f; document.body.append(f);
-    f.show = () => { if (shown) return; shown = true; f.className = ''; for (const o of [...document.querySelectorAll('iframe')]) if (o !== f) o.remove(); f.contentWindow.focus(); };
-    if (old) { shell.gone = freed(old); if (old.className) old.remove(); setTimeout(f.show, 4000); }
+    f.show = () => { if (shown || now !== f) return; shown = true; f.className = ''; for (const o of [...document.querySelectorAll('iframe')]) if (o !== f) o.remove(); f.contentWindow.focus(); };
+    if (old) { shell.gone = Promise.all([shell.gone, freed(old)]).then((all) => all.every(Boolean)); if (old.className) old.remove(); setTimeout(f.show, 4000); }
   },
   /** The first page of this frame is painted. */
   shown(w) { if (now?.contentWindow === w) now.show(); },
@@ -22,7 +22,7 @@ function freed(frame) {
   let left; try { left = frame.contentWindow.leave?.(); } catch { /* it had not come far */ } if (!left || !globalThis.FinalizationRegistry) return none;
   return new Promise((done) => {
     let tries = 40, gone = false; const eye = new FinalizationRegistry(() => { gone = true; }); eye.register(left, 0); left = null;
-    const look = () => { if (gone || !tries--) { shell.eye = null; done(gone); return; } try { new ArrayBuffer(24e6); } catch { /* no room just now */ } setTimeout(look, 150); }; shell.eye = eye; setTimeout(look, 150);
+    const look = () => { if (gone || !tries--) { done(gone, eye); return; } try { new ArrayBuffer(24e6); } catch { /* no room just now */ } setTimeout(look, 150); }; setTimeout(look, 150);
   });
 }
 addEventListener('focus', () => now?.contentWindow.focus());
