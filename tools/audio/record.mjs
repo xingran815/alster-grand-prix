@@ -23,7 +23,7 @@ await new Promise((ok) => server.once('listening', ok));
 const browser = await chromium.launch(), page = await browser.newPage(), problems = [];
 page.on('pageerror', (e) => problems.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });
-await page.goto(`http://127.0.0.1:${server.address().port}/`);
+await page.goto(`http://127.0.0.1:${server.address().port}/game.html`);
 const { chunks, log } = await page.evaluate(async ([month, secs, seed, city]) => {
   const { travel } = await import('/src/cities.js'), C = await travel(city);
   const { GameAudio } = await import('/src/audio.js'), { Ride } = await import('/dev/ride.js');

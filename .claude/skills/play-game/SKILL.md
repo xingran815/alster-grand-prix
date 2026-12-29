@@ -1,6 +1,6 @@
 ---
 name: play-game
-description: Play Alster Grand Prix (Hamburg 2026) the way a player would, with keyboard or phone touch, and report whether it works and feels right. Use after changing the game, before sharing a build, or when asked to play, test or verify the game.
+description: Play Grand Prix of the Year the way a player would, with keyboard or phone touch, and report whether it works and feels right. Use after changing the game, before sharing a build, or when asked to play, test or verify the game.
 argument-hint: "[what to check, e.g. 'the May jump on a phone'; empty = full check]"
 context: fork
 agent: general-purpose
@@ -11,7 +11,7 @@ Check: $ARGUMENTS
 
 If nothing is named above, do the full check. You are the tester, not the author: play, look at the pictures yourself, and report. Do not edit the game.
 
-`play.mjs` opens the game's `index.html` in a headless browser and presses real keys or touches the real on-screen buttons. Between commands the game's time stands still, so you can look, think, and then act.
+`play.mjs` opens the game's `game.html`, the frame that holds one city, in a headless browser and presses real keys or touches the real on-screen buttons. Between commands the game's time stands still, so you can look, think, and then act.
 
 ```sh
 P=.claude/skills/play-game/play.mjs; S="--session me1"   # set both again in every Bash call; choose your own session name

@@ -69,7 +69,7 @@ async function start() {
   rmSync(sock, { force: true });
   const out = join(home, `${o.session}-${new Date().toISOString().slice(0, 19).replace(/\D/g, '')}`); mkdirSync(out);
   const root = gameRoot();
-  if (!existsSync(join(root, 'index.html'))) fail(`There is no index.html in ${root}`);
+  if (!existsSync(join(root, 'game.html'))) fail(`There is no game.html in ${root}`);
   const log = openSync(join(out, 'session.log'), 'a');
   const child = spawn(process.execPath, [fileURLToPath(import.meta.url), 'serve', JSON.stringify({ root, out, phone: o.phone || o.portrait, portrait: o.portrait, hash: o.hash }), '--session', o.session], { detached: true, stdio: ['ignore', log, log] });
   let dead = false; child.on('exit', () => { dead = true; }); child.unref();

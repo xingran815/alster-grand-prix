@@ -5,7 +5,7 @@ const root = path.join(import.meta.dirname, '..'), read = (f) => fs.readFileSync
 const { CITIES, SOON, travel } = await import(pathToFileURL(path.join(root, 'src/cities.js'))), only = process.argv.slice(2).find((a) => !a.startsWith('--'));
 const { ITEMS, LEVELS } = await import(pathToFileURL(path.join(root, 'src/race.js')));
 // the page: texts and labels, without the performance check
-const page = read('index.html').replace(/<script.*?<\/script>|<title>.*?<\/title>|<button[^>]*(?:class="debug"|id="check[^"]*")[^>]*>.*?<\/button>|<fieldset id="month".*?<\/fieldset>|<div id="check".*?(?=<div id="lost")/gs, '');
+const page = read('game.html').replace(/<script.*?<\/script>|<title>.*?<\/title>|<button[^>]*(?:class="debug"|id="check[^"]*")[^>]*>.*?<\/button>|<fieldset id="month".*?<\/fieldset>|<div id="check".*?(?=<div id="lost")/gs, '');
 for (const [, s] of page.matchAll(/>([^<>]+)</g)) if (/[a-z]{2}/i.test(s) && !/^\s*(km\/h|st|English|Hamburg 2026)\s*$/.test(s)) all.add(s.trim()); for (const [, s] of page.matchAll(/aria-label="([^"]+)"/g)) all.add(s);
 // what stands in t('…'), and the tables of the display
 const hud = read('src/hud.js'), str = /'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"/g, take = (code) => { for (const m of code.matchAll(str)) { const s = (m[1] ?? m[2]).replace(/\\(.)/g, '$1'); if (/[a-zA-Z]{2}/.test(s)) all.add(s); } };

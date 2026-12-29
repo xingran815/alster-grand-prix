@@ -1,6 +1,6 @@
-# Alster Grand Prix: Hamburg 2026
+# Grand Prix of the Year
 
-A 3D winter kart race for the browser, on the keyboard, a gamepad or a phone's touch screen. One race of about four minutes goes through Hamburg from January to December 2026, past the events of each month. Race against seven rivals, or take a quiet drive alone.
+A 3D kart race for the browser, on the keyboard, a gamepad or a phone's touch screen. Choose Hamburg, Berlin, Paris, Rome or Istanbul: one race of about four minutes goes through the city from January to December 2026, past the events of each month. Race against seven rivals, or take a quiet drive alone.
 
 A free fan project, not affiliated with any club, venue, festival, show or company that appears in it.
 
@@ -27,7 +27,9 @@ It needs WebGL 2 and `DecompressionStream`: a current Chrome, Edge or Firefox, o
 
 ## Files
 
-- `index.html`, `css/`: the page and its menus.
+- `index.html`, `src/shell.js`: the page. It stays open for the whole visit and holds one city at a time in a frame. Another city gets a new frame, and the old one goes with all the memory it had.
+- `game.html`, `css/game.css`: the game in that frame, with its menus. It also runs by itself, for tests: `http://localhost:8000/game.html`.
+- `assets/cities/<id>/poster.webp`, `card.webp`: the pictures of a city on the first page, the big one while the city loads.
 - `src/main.js`: menus, saving and the loop. `game.js` joins race, world, camera and effects. `race.js` holds the rules and the rivals, `track.js` and `layout.js` lay the road.
 - `src/cities/`: the cities, one folder for each, with its road, scenery, facts, finds and texts. `src/cities.js` loads one of them. How to make one: `src/cities/README.md`.
 - `src/lang.js` and `src/lang/`: the languages. The English text is the key. For a new one add a line in `LANGS` and a file, then run `node tools/lang.mjs`, which names what is missing. `lesson.js`: how a newcomer learns to drift.
@@ -36,7 +38,7 @@ It needs WebGL 2 and `DecompressionStream`: a current Chrome, Edge or Firefox, o
 - `tools/`: scripts that made the art and the sound, and `node tools/simulate.mjs normal 3`, which runs races without pictures. `dev/`: pages to look at single parts.
 - `.claude/skills/play-game/`: lets a separate agent play and check the game.
 
-For tests, the address takes options, for example `#month=may&go=1&seed=3&q=0`.
+For tests, the address takes options, for example `#city=rome&month=may&go=1&seed=3&q=0`.
 
 ## Saved data
 
