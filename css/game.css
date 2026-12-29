@@ -53,7 +53,7 @@ fieldset { border: 0; padding: 0; min-width: 0; } legend { font-weight: 600; fon
 .opts { display: flex; flex-wrap: wrap; gap: 6px; } .opts button { font-size: 18px; min-height: 44px; padding: 0 12px; } #title .opts { justify-content: end; align-content: start; padding: calc(16px + var(--t)) calc(22px + var(--r)) 0 16px; } #title .opts button { background: #21080ab8; } #title .opts button:hover { background: #21080ae6; }
 .where span { display: block; } .where #best { color: var(--gold); } #best:empty { display: none; }
 @media (max-width: 1000px) and (orientation: landscape) { .tray { grid-template-columns: minmax(0, 1fr) minmax(200px, 29%); column-gap: 14px; } }
-@media (max-height: 460px) and (orientation: landscape) {
+@media (max-height: 600px) and (orientation: landscape) {
   .tray { gap: 8px 12px; padding-top: 12px; padding-bottom: calc(10px + var(--b)); } .tray legend { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); } #city button { min-height: 92px; padding: 0 7px 5px; font-size: 19px; } .tray .go { padding: 0; gap: 6px; } .tray .go button:not(.big) { min-height: 40px; font-size: 19px; }
   #driver { gap: 4px; } #driver button { padding: 3px 1px 2px; min-height: 40px; font-size: 16px; border-bottom-width: 5px; } #level { gap: 4px; } #level button { min-height: 40px; font-size: 17px; }
   h1 { padding: calc(8px + var(--t)) 0 0 calc(18px + var(--l)); } h1 img { width: min(26vw, 200px); } .where { padding-bottom: 8px; font-size: 16px; } .where b { font-size: 36px; } #title .opts { padding-top: calc(10px + var(--t)); gap: 5px; } #title .opts button { font-size: 16px; padding: 0 9px; min-height: 40px; }
