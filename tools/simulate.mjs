@@ -1,7 +1,7 @@
-// Runs races without graphics: node tools/simulate.mjs [level] [seeds]
-import { buildCourse } from '../src/course.js';
+// Runs races without graphics: node tools/simulate.mjs [level] [seeds] [city]
+import { travel } from '../src/cities.js';
 import { Race, DT } from '../src/race.js';
-const level = process.argv[2] || 'normal', seeds = +(process.argv[3] || 3);
+const level = process.argv[2] || 'normal', seeds = +(process.argv[3] || 3), { buildCourse } = await travel(process.argv[4] || 'hamburg');
 for (let seed = 1; seed <= seeds; seed++) {
   const c = buildCourse(), R = new Race(c, { level, seed }), T = c.track; R.me.auto = true;
   const cnt = {}, enter = []; let sec = -1, maxAir = 0, bad = '';

@@ -1,8 +1,9 @@
-// The great leaps. November, in the model world: a flight of the camera round the kart. May over the Elbe and August over the Alster: high and
-// slow, and near the top time stands still. October in the storm: speed and weight. In the last three the camera stays behind the kart.
+// The great leaps. In a model world (T.small): a flight of the camera round the kart. Gaps with `high`, over a river or a lake: high and
+// slow, and near the top time stands still. Gaps with `dip`, in a storm: speed and weight. In the last three the camera stays behind the kart.
 import * as THREE from '../vendor/three.module.min.js';
 import { Batch, Q, U } from './gfx.js';
 import * as TX from './textures.js';
+import { trait } from './cities.js';
 import { TAU, clamp, damp, lerp, smooth } from './util.js';
 
 const V = new THREE.Vector3(), W = new THREE.Vector3(), M4 = new THREE.Matrix4(), FIRE = new THREE.Color(1, 0.8, 0.55);
@@ -24,7 +25,7 @@ export const pace = (u) => lerp(1, 0.25, smooth((u - 0.1) / 0.1) * smooth((0.72 
 export function sights(c) {
   const g = c.T.gaps.find((q) => q.s0 >= c.s0 && q.s0 < c.sec.s1); if (!g) return; const lip = g.s0 - c.s0, g1 = g.s1 - c.s0;
   const only = (o) => { c.anims.push((t, dt, s) => { o.visible = s > lip - 240 && s < g1 + 90; }); return o; };
-  if (c.id === 'nov') plane(c, lip, g1, only); if (g.high) { hanging(c, lip, g1); if (c.id === 'may') celebrate(c, lip, g1); }
+  if (trait(c.id).model) plane(c, lip, g1, only); if (g.high) { hanging(c, lip, g1); if (trait(c.id).party) celebrate(c, lip, g1); }
 }
 function plane(c, lip, g1, only) { // a model airliner on its way to the model airport
   const o = only(new THREE.Group()), b = new Batch(), body = 0xf6f4ee, red = 0xc8322a; c.g.add(o);
@@ -64,7 +65,7 @@ function hanging(c, lip, g1) {
   const m = cloud(c, L, { uK: { value: 0 } }, 'void main(){ vec3 q=position+vec3(sin(uT*1.3+a.y),-uT*a.z*1.4,cos(uT*1.1+a.y))*.5; vec4 e=viewMatrix*vec4(q,1.); float d=-e.z; vC=col*uK*smoothstep(.8,3.,d)*smoothstep(80.,45.,d); gl_Position=projectionMatrix*e; gl_PointSize=clamp(a.x*2.*uPx/max(d,.1),1.5,46.); }'); let t0 = 0;
   c.anims.push((t, dt, s) => { const k = still((s - lip) / len); m.visible = k > 0.01; if (!m.visible) { t0 = t; return; } m.material.uniforms.uK.value = k; m.material.uniforms.uT.value = t - t0; });
 }
-// Hamburg celebrates: fountains of gold along both quays, fireworks on either side of the flight, more and more of them, and a finale when time
+// The city celebrates (trait `party`): fountains of gold along both quays, fireworks on either side of the flight, more and more of them, and a finale when time
 // runs again. Everything follows the clock from the lip on, so that it hangs in the air together with the kart. c.shine: how much it lights the city.
 function celebrate(c, lip, g1) {
   const r = c.r, O = c.mat(g1, 0, 0, 0, true).clone(), low = Q.level ? 1 : 0.5, C = new THREE.Color(), put = (x, y, f) => { V.set(x, 0, -f).applyMatrix4(O); return [V.x, y, V.z]; }, only = (m, t) => { m.visible = t > 0 && t < 9; m.material.uniforms.uT.value = t; };
@@ -96,8 +97,8 @@ const nearby = (G) => { const s = G.race.me.s; return G.T.gaps.find((g) => g.dip
 /** Once for every picture, before the camera. G.leap: what a leap remembers from one picture to the next; every race starts with an empty one. */
 export function ride(G, dt) {
   const S = G.leap, cam = G.pic.cam, g = nearby(G); if (S.fov) cam.fov = S.fov; S.fov = 0; if (!g || g.high) return;
-  const T = G.T, me = G.race.me, P = G.parts, r = Math.random, kart = G.karts[0].g.position, f = T.at(clamp(me.s, 0, T.len - 2), {}), air = me.big && me.air; // the storm: rain that flies past, and a heavy landing
-  if (air || (me.s > g.s0 - 60 && me.s < g.s0)) for (S.rain = (S.rain || 0) + dt * 190; S.rain > 1; S.rain--) { const a = r() * TAU, R = 5 + r() * 9, d = 30 + r() * 30; V.copy(kart).add(W.set(f.r[0] * Math.cos(a) * R + f.t[0] * d, Math.sin(a) * R + 1, f.r[2] * Math.cos(a) * R + f.t[2] * d)); P.add(V, W.set(-f.t[0] * 60, 0, -f.t[2] * 60), 0.5, 0xdfe8ff, 1, 0.09, 0.05, 0, 0); }
+  const T = G.T, me = G.race.me, P = G.parts, r = Math.random, kart = G.karts[0].g.position, f = T.at(clamp(me.s, 0, T.len - 2), {}), air = me.big && me.air, dry = trait(T.sections[T.sectionAt(g.s0)].id).dry; // the storm: rain that flies past, and a heavy landing
+  if (!dry && (air || (me.s > g.s0 - 60 && me.s < g.s0))) for (S.rain = (S.rain || 0) + dt * 190; S.rain > 1; S.rain--) { const a = r() * TAU, R = 5 + r() * 9, d = 30 + r() * 30; V.copy(kart).add(W.set(f.r[0] * Math.cos(a) * R + f.t[0] * d, Math.sin(a) * R + 1, f.r[2] * Math.cos(a) * R + f.t[2] * d)); P.add(V, W.set(-f.t[0] * 60, 0, -f.t[2] * 60), 0.5, 0xdfe8ff, 1, 0.09, 0.05, 0, 0); }
   if (S.air && !me.air) { S.land = 0; for (let k = 0; k < 2; k++) for (let i = 0; i < 90; i++) { const a = (i / 90) * TAU, v = k ? 30 : 17; P.add(V.copy(kart).add(W.set(Math.cos(a), 0.15, Math.sin(a))), W.set(Math.cos(a) * v, 0.6 + k, Math.sin(a) * v), 0.8, k ? 0xffd9a0 : 0xe8ecf4, k, k ? 0.08 : 0.8, k ? 0.02 : 3, 0, 1.4); } G.cam.shake = 2.2; }
   S.air = air; if (S.land !== undefined) S.land += dt;
 }
@@ -106,7 +107,7 @@ export function lens(G, real) {
   const S = G.leap, cam = G.pic.cam, g = nearby(G); if (!g) { S.k = 0; return; }
   const T = G.T, me = G.race.me, p = G.karts[0].g.position, f = T.at(clamp(me.s, 0, T.len - 2), {}), u = (me.s - g.s0) / (g.s1 - g.s0), fov = S.fov = cam.fov, h = Math.hypot(f.t[0], f.t[2]), fx = f.t[0] / h, fz = f.t[2] / h, wide = cam.aspect > 1, q0 = cam.quaternion.clone();
   if (g.high) {
-    S.k = clamp((S.k || 0) + (me.big && me.air && u > 0 && !G.lookBack ? real / 0.7 : -real / 0.9)); const k = smooth(S.k), z = still(u); if (z > 0.5) S.held = true; else if (S.held && u > 0.46) { S.held = false; S.rush = 1; G.cam.shake = Math.max(G.cam.shake, 0.9); G.emit('ev', { type: 'rush', id: 0, s: me.s, x: me.x }); rush(G, p, f); }
+    S.k = clamp((S.k || 0) + (me.big && me.air && u > 0 && !G.lookBack ? real / 0.7 : -real / (G.lookBack ? 0.12 : 0.9))); const k = smooth(S.k), z = still(u); if (z > 0.5) S.held = true; else if (S.held && u > 0.46) { S.held = false; S.rush = 1; G.cam.shake = Math.max(G.cam.shake, 0.9); G.emit('ev', { type: 'rush', id: 0, s: me.s, x: me.x }); rush(G, p, f); }
     S.rush = Math.max(0, (S.rush || 0) - real * 1.1); S.push = damp(S.push || 0, G.calm ? 0 : S.rush ** 2, 13, real); if (!k) return; let i = 0; while (i < HIGH.length - 2 && u > HIGH[i + 1][0]) i++; const a = HIGH[i], b = HIGH[i + 1], t = clamp((u - a[0]) / (b[0] - a[0])), [back, up, down, right, view] = [1, 2, 3, 4, 5].map((n) => bend(HIGH[Math.max(0, i - 1)][n], a[n], b[n], HIGH[Math.min(HIGH.length - 1, i + 2)][n], t));
     const side = right * g.side * G.shake, D = back * (wide ? 1 : 1.2) + S.push * 2.8; cam.position.lerp(V.set(p.x - fx * D, p.y + up, p.z - fz * D), k); cam.up.set(0, 1, 0); W.copy(cam.position).add(V.set(fx + f.r[0] * side, -down, fz + f.r[2] * side)); cam.lookAt(W); cam.quaternion.copy(q0.slerp(cam.quaternion, k)); cam.fov = lerp(fov, view + (wide ? 0 : 14) + S.push * 18, k);
   } else {

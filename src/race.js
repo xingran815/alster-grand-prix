@@ -271,7 +271,7 @@ export class Race {
         if (dropped > fy + 0.045 && k.v > 8) {
           k.air = true; k.airT = 0; k.hop = false; k.big = 0; k.lsl = o.sl; k.vy = k.vyG || 0; k.trickOk = k.vy > 4.6;
           if (k.vy > 3) this.emit('jump', k);
-        } else { k.vyG = (fy - k.y) / dt; if (Math.abs(k.vyG) > 40) k.vyG = 0; k.y = fy; k.h = g ? g.h : 0; this.onDeck(k, g); }
+        } else { k.vyG = Math.min((fy - k.y) / dt, (o.sl + (g ? g.sl : 0)) * k.v + 3); if (k.vyG < -40) k.vyG = 0; /* a step onto a ramp from the side is no climb */ k.y = fy; k.h = g ? g.h : 0; this.onDeck(k, g); }
       }
     }
     if (gap && k.air && !k.big) { // rolled or hopped over the lip: still a full leap
@@ -500,7 +500,7 @@ export class Race {
       for (let j = 0; j < K.length; j++) {
         if (i === j) continue; const b = K[j], ds = b.s - a.s; if (!i && !a.done) near(this, a, b, j);
         if (ds > 3 && ds < 17 && Math.abs(b.x - a.x) < 1.5 && a.v > 26 && b.v > 22 && !a.air) a.drafting = true;
-        if (j <= i || Math.abs(ds) > (a.s > this.track.marks.shrink && a.s < this.track.sections.at(-1).s0 ? 3.4 : 2.1) || /* racing cars are longer */ Math.abs(a.h - b.h) > 1.4) continue;
+        if (j <= i || Math.abs(ds) > (a.s > this.track.small[0] && a.s < this.track.small[1] ? 3.4 : 2.1) || /* racing cars are longer */ Math.abs(a.h - b.h) > 1.4) continue;
         const dx = b.x - a.x; if (Math.abs(dx) > KART_W * 2 - 0.25) continue;
         if (a.star > 0 && b.star <= 0) { this.hit(b, 'star', a.id); continue; }
         if (b.star > 0 && a.star <= 0) { this.hit(a, 'star', b.id); continue; }

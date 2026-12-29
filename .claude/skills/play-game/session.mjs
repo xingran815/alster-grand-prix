@@ -30,7 +30,7 @@ export class Session {
       const url = new URL(route.request().url());
       if (url.origin !== ORIGIN) { this.problem(`outside request: ${url.origin}${url.pathname}`); return route.abort(); }
       let file;
-      try { file = realpathSync(resolve(base, '.' + decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname))); } catch { /* reported below */ }
+      try { file = realpathSync(resolve(base, '.' + decodeURIComponent(url.pathname === '/' ? '/game.html' : url.pathname))); } catch { /* reported below */ }
       const hidden = file?.slice(base.length).split(sep).some((part) => part.startsWith('.')); // .git and friends
       if (file?.startsWith(base + sep) && !hidden && statSync(file).isFile()) return route.fulfill({ path: file });
       if (url.pathname !== '/favicon.ico') this.problem(`missing file: ${url.pathname}`);

@@ -1,6 +1,6 @@
 ---
 name: play-game
-description: Play Alster Grand Prix (Hamburg 2026) the way a player would, with keyboard or phone touch, and report whether it works and feels right. Use after changing the game, before sharing a build, or when asked to play, test or verify the game.
+description: Play Grand Prix of the Year the way a player would, with keyboard or phone touch, and report whether it works and feels right. Use after changing the game, before sharing a build, or when asked to play, test or verify the game.
 argument-hint: "[what to check, e.g. 'the May jump on a phone'; empty = full check]"
 context: fork
 agent: general-purpose
@@ -11,7 +11,7 @@ Check: $ARGUMENTS
 
 If nothing is named above, do the full check. You are the tester, not the author: play, look at the pictures yourself, and report. Do not edit the game.
 
-`play.mjs` opens the game's `index.html` in a headless browser and presses real keys or touches the real on-screen buttons. Between commands the game's time stands still, so you can look, think, and then act.
+`play.mjs` opens the game's `game.html`, the frame that holds one city, in a headless browser and presses real keys or touches the real on-screen buttons. Between commands the game's time stands still, so you can look, think, and then act.
 
 ```sh
 P=.claude/skills/play-game/play.mjs; S="--session me1"   # set both again in every Bash call; choose your own session name
@@ -29,7 +29,7 @@ node $P stop $S
 - A trick needs a fresh press: let go of drift before the ramp, wait until `doing` says `air`, then `drive gas,drift 0.1`.
 - `doing` in `state`: `off` = on the edge of the road, `ice` = frozen by an item, `santa` = pulled by the sleigh, `spin` = hit. Wall hits only show in `report`. The game slows down during big leaps, so the race clock then runs slower than `drive` seconds.
 - `auto` takes seconds, a month id (`jan`, `mar` … `dec`; `jan` is January and February in one) to drive up to, or `finish`, and needs a started race. A whole race takes about half a minute, or a minute with `--shots`, which saves pictures at each month, leap, trick, item, hit and at the finish. Give long commands a 10-minute Bash timeout. `--skill novice` steers late and never drifts, like a first-time player. `--skill curious` looks for the hidden finds with key presses alone: late at the start, slow and polite where the hints say so.
-- `start --hash "month=may&at=300&seed=3&q=0&go=1"` begins at a point on the course. Other options: `driver`, `level=easy|normal|hard`, `cruise=1`, `q=0|1|2` (picture quality; `q=0` while driving, `q=2` to judge the look). The same options, `seed` and commands give the same race again.
+- `start --hash "month=may&at=300&seed=3&q=0&go=1"` begins at a point on the course. Other options: `city` (an id from `src/cities.js`), `driver`, `level=easy|normal|hard`, `cruise=1`, `q=0|1|2` (picture quality; `q=0` while driving, `q=2` to judge the look). The same options, `seed` and commands give the same race again.
 - `listen 10` also drives, in real time, and measures the sound of each second. You cannot hear it: say what was measured, never that it sounds good.
 - Two sessions at once is the limit without a GPU. `start` replaces a running game of the same name but keeps its pictures. `--root <dir>` plays another copy of the game.
 - Needs Node 20+ and Playwright with Chromium. If it cannot find `playwright`, install it outside the repository and set `NODE_PATH`.

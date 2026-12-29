@@ -1,19 +1,13 @@
 // All sound: adaptive music, places, engines, tyres and effects. Files are made by tools/audio.
 import { clamp, damp, lerp, step01 } from './util.js';
 import { F } from './track.js';
-import { MONTHS } from './content.js';
+import { C, trait } from './cities.js';
 
 const PAD = 0.15; // loops carry this much of themselves on both sides, see tools/audio/score.py
-// Songs a month can need, the opening one first, and its background sounds by info card; anything not listed has the name of the month
-const SONGS = { jan: ['jan', 'feb'], nov: ['nov', 'wunder'], dec: ['demo', 'market', 'win', 'lose', 'results'] };
-const PLACES = { jan: ['jan', 'feb'], may: ['may', 'harbour', 'pauli', 'vote'], jun: ['jun', 'tunnel'], oct: ['oct', 'under'], nov: ['nov', 'wunder'], dec: ['demo', 'market'] };
-const songs = (id) => SONGS[id] ?? [id], places = (id) => PLACES[id] ?? [id];
-// Which crowd answers in a rolling cheer
-const WAVES = { may: 'wave-stadium', apr: 'wave-run' };
-// How much a place wants quiet, 0..1: there the music accompanies from further back and the place itself is heard
-const CALM = { feb: 0.7, apr: 0.4, harbour: 0.5, pauli: 0.8, vote: 0.8, jun: 0.4, tunnel: 0.9, nov: 0.3, wunder: 0.6, demo: 0.9 };
-// Semitones that bring effects written in D into the key of each song
-const KEY = { jan: 3, feb: 1, mar: -2, apr: -2, jun: 3, jul: 5, aug: 1, sep: 5, oct: 1, nov: 3, wunder: 5, demo: -7 };
+// Songs a month can need, the opening one first, and its background sounds by info card, from SOUND of the city; anything not listed has the name of the month
+const songs = (id) => [...(C.SOUND.songs[id] ?? [id]), ...(id === C.MONTHS.at(-1).id ? ['win', 'lose', 'results'] : [])], places = (id) => C.SOUND.places[id] ?? [id];
+// Semitones that bring effects written in D into the key of each song. A city adds its own in SOUND.key
+const KEY = { jan: 3, feb: 1, mar: -2, apr: -2, jun: 3, jul: 5, aug: 1, sep: 5, oct: 1, nov: 3, wunder: 5, demo: -7 }, keyOf = (song) => C.SOUND.key[song] ?? KEY[song] ?? 0;
 const TONAL = /^(ui|coin|memory|box|ready|roll|trick|drift|swing|note|melody|egg|trumpet|fahrt$|use-(star|globe)|rescue)/;
 const DRY = F.INDOOR | F.STICK | F.RAINBOW;
 const SLOTS = 14; // loops at once from packed files, see flow.js
@@ -49,7 +43,7 @@ export class GameAudio {
     this.song = null; this.want = null; this.under = this.racer = this.slip = this.surge = false; this.crossed = -9; this.raw = new Map(); this.beds = new Map(); this.mix = {}; this.at = null; this.special = null;
     this.heat = 0; this.lead = 1; this.push = 1; this.rev = 34; this.v = 0; this.paused = false; this.sec = 0;
     this.info = Promise.all(['music', 'sfx', 'place'].map((n) => fetch(`${base}${n}.json`).then((r) => r.json()).catch(() => ({}))))
-      .then(([music, sfx, place]) => { this.songs = music; this.sfx = sfx; this.places = place; });
+      .then(([music, sfx, place]) => { this.songs = { ...music, ...C.SOUND.music }; this.sfx = sfx; this.places = { ...place, ...C.SOUND.place }; });
     this.now = new Map(); // last value sent to each continuously updated parameter
   }
 
@@ -156,7 +150,7 @@ export class GameAudio {
   }
   // Which songs and places a month can need, or only those it opens with
   needs(i, opening = false) {
-    const id = MONTHS[i]?.id; if (!id) return [];
+    const id = C.MONTHS[i]?.id; if (!id) return [];
     const play = songs(id).slice(0, opening ? 1 : 9), around = places(id).slice(0, opening ? 1 : 9);
     return [...play.flatMap((s) => [`music/${s}`, ...(this.songs[s]?.hot ? [`music/${s}-hot`] : [])]), ...around.map((p) => `place/${p}`)];
   }
@@ -164,7 +158,7 @@ export class GameAudio {
   // Phones have little memory: keep this month and the start of the next, drop the rest. On a phone the next one, and the later songs of this one, wait packed.
   tidy(i, next = false) {
     this.ahead = next;
-    const all = this.lean && i >= 0 ? songs(MONTHS[i]?.id) : [], at = Math.max(0, all.indexOf(this.want)), both = (l) => l.flatMap((n) => [`music/${n}`, `music/${n}-hot`]), wait = new Set(both(all.filter((n, k) => k !== at))), over = new Set(both(all.slice(0, at))); // a phone unpacks only the song that plays
+    const all = this.lean && i >= 0 ? songs(C.MONTHS[i]?.id) : [], at = Math.max(0, all.indexOf(this.want)), both = (l) => l.flatMap((n) => [`music/${n}`, `music/${n}-hot`]), wait = new Set(both(all.filter((n, k) => k !== at))), over = new Set(both(all.slice(0, at))); // a phone unpacks only the song that plays
     const keep = new Set(['sfx', ...(i < 0 ? ['music/menu', 'place/menu', ...this.needs(0, true)] : [...this.needs(i).filter((n) => !wait.has(n)), ...(this.lean && !next ? [] : this.needs(i + 1, true))]), 'music/star', 'music/santa', 'music/slip']);
     for (const n of this.files.keys()) if (!keep.has(n)) { this.files.get(n).then((b) => this.sweep(b)); this.files.delete(n); }
     for (const n of keep) this.fetch(n);
@@ -180,8 +174,8 @@ export class GameAudio {
      this.setPlace('menu'); this.setSong('menu', 1.2); if (this.songs && this.out) this.tidy(-1);
   }
   month(i) {
-    const id = MONTHS[i]?.id; if (!id) return;
-    const jump = !this.race || i !== this.sec + 1; if (jump) this.old = null; this.race = true; this.sec = i; this.id = id; this.ice = false; this.at = places(id)[0]; this.hush(jump); if (this.paused) this.pause(false);
+    const id = C.MONTHS[i]?.id; if (!id) return;
+    const jump = !this.race || i !== this.sec + 1; if (jump) this.old = null; this.race = true; this.sec = i; this.id = id; this.past = false; this.at = places(id)[0]; this.hush(jump); if (this.paused) this.pause(false);
     this.setSong(songs(id)[0], jump ? 0.3 : 2.4, !jump); if (jump) { this.setPlace(this.at); this.began = this.ctx?.currentTime; }
     if (this.songs && this.out) this.tidy(i);
   }
@@ -248,10 +242,10 @@ export class GameAudio {
   // What to hear at this point of the track: the place itself, blended with the neighbouring month near a boundary
   places_(T, s) {
     const i = this.sec, near = T.blend, next = T.sections[i + 1]?.s0; if (this.lean && !this.ahead && s > next - 480) this.tidy(i, true);
-    const start = T.sections[i].s0, here = this.tunnel ? 'tunnel' : this.at, ice = this.id === 'jan' && T.marks.alster;
+    const start = T.sections[i].s0, here = this.tunnel || this.at, turn = T.marks[C.SOUND.turn[this.id]];
     const rise = (at) => step01(at - near.before, at + near.after, s);
-    if (s > next - near.before) { const w = rise(next); this.old = here; return { [here]: 1 - w, [places(MONTHS[i + 1].id)[0]]: w }; }
-    if (ice) { const w = rise(ice); return { jan: 1 - w, feb: w }; }
+    if (s > next - near.before) { const w = rise(next); this.old = here; return { [here]: 1 - w, [places(C.MONTHS[i + 1].id)[0]]: w }; }
+    if (turn) { const w = rise(turn), [a, b] = places(this.id); return { [a]: 1 - w, [b]: w }; }
     if (this.old && this.old !== here && s < start + near.after) { const w = rise(start); return { [this.old]: 1 - w, [here]: w }; }
     this.old = here; return { [here]: 1 };
   }
@@ -291,7 +285,7 @@ export class GameAudio {
     this.done = this.under = this.racer = false; clearTimeout(this.after); try { this.fanfare?.stop(); } catch { /* already over */ } this.fanfare = null;
   }
   // How much longer a tune in D lasts once it is moved to the key of the song
-  stretch() { return this.special ? 1 : 2 ** (-(KEY[this.want] || 0) / 12); }
+  stretch() { return this.special ? 1 : 2 ** (-keyOf(this.want) / 12); }
   dip(depth, hold) { // make room in the music for a big moment
     const g = this.duck.gain, t = this.ctx.currentTime; if (t + hold < this.dipEnd) return; this.dipEnd = t + hold; // a longer one is still on
     g.cancelScheduledValues(t); g.setTargetAtTime(depth, t, 0.03); g.setTargetAtTime(1, t + hold, 0.35);
@@ -305,10 +299,12 @@ export class GameAudio {
     const c = this.ctx, t = c.currentTime + delay, key = own ? name : `${name} of a rival`, since = t - (this.last[key] ?? -99); if (since < (GAP[name] ?? 0.035)) return false; this.last[key] = t;
     if (!/^(roll|coin|five|ui|count|go)/.test(name)) vol *= 1 - 0.5 * Math.exp(-since / 5); // what was just heard need not be as loud again
     const src = c.createBufferSource(), g = c.createGain(); src.buffer = buffer || this.bank; g.gain.value = vol;
-    src.playbackRate.value = rate * (TONAL.test(name) ? 2 ** ((KEY[song] || 0) / 12) : 1);
+    src.playbackRate.value = rate * (TONAL.test(name) ? 2 ** (keyOf(song) / 12) : 1);
     const p = pan ? c.createStereoPanner() : null; if (p) { p.pan.value = clamp(pan, -1, 1); src.connect(g).connect(p).connect(to); } else src.connect(g).connect(to);
     this.voices++; src.onended = () => { this.voices--; this.drop(src, g, ...(p ? [p] : [])); }; if (buffer) { src.start(t); if (buffer.duration > 5) this.solo = { base: { src, gain: g } }; } else src.start(t, s[0] + this.offset, s[1]); return true;
   }
+  // What people say in this city, from SOUND.voices; a short horn where no greeting has been recorded.
+  say(what, vol = 1, o = {}) { const n = C.SOUND.voices[what]; if (n) this.shot(n, vol, o); else if (what === 'hello') this.shot('use-horn', vol * 0.35, { ...o, rate: 1.5 }); }
   // A crowd nearby cheers: the one of this place, or the two party crowds in turn
   crowd(vol, delay = 0, name = `wave-party-${this.take}`) {
     const t = this.ctx.currentTime; if (t - (this.cheered ?? -9) < 3 && vol < this.loud + 0.2) return; // let one cheer end before the next, unless that one is bigger
@@ -321,10 +317,10 @@ export class GameAudio {
   on(type, d = {}) {
     if (type === 'month') { this.month(d.i); return; }
     if (!this.out) return;
-    if (type === 'card') { this.at = places(this.id)[d.k] ?? this.at; if (this.id === 'dec') this.setSong(d.k ? 'market' : 'demo', 2.4, true); }
+    if (type === 'card') { this.at = places(this.id)[d.k] ?? this.at; const own = C.SOUND.cards[this.id]; if (own) this.setSong(own[Math.min(d.k, own.length - 1)], 2.4, true); }
     else if (type === 'dive' || type === 'surface') this.water(type === 'dive');
-    else if (type === 'shrink') { this.racer = true; this.shot('shrink'); this.setSong('wunder', 1.6, true); }
-    else if (type === 'grow') { this.racer = false; this.shot('grow', 0.8); this.setSong('nov', 1.6, true); }
+    else if (type === 'shrink') { this.racer = true; this.shot('shrink'); this.setSong(songs(this.id)[1] ?? this.want, 1.6, true); }
+    else if (type === 'grow') { this.racer = false; this.shot('grow', 0.8); this.setSong(songs(this.id)[0], 1.6, true); }
     else if (type === 'thunder') this.shot(Math.random() < 0.5 ? 'thunder-1' : 'thunder-2', 0.9, { delay: 0.25 + Math.random() * 0.6, pan: Math.random() - 0.5, rate: 0.85 + Math.random() * 0.3 });
     else if (type === 'ev') this.event(d);
   }
@@ -348,7 +344,7 @@ export class GameAudio {
       case 'memory': if (me) this.dip(0.6, 0.8); break;
       // people who play along; `strength` says how big the moment is
       case 'highfive': if (!me) break; play(`five-${1 + (e.n % 3)}`, 0.6 + 0.4 * e.strength, { pan: e.side * 0.6, rate: 0.97 + Math.min(e.n, 12) * 0.02 }); if (e.n % 5 === 0) this.crowd(0.6); break;
-      case 'cheerwave': this.crowd(0.4 + 0.6 * e.strength, 0, e.quiet ? 'wave-quiet' : WAVES[this.id]); break;
+      case 'cheerwave': this.crowd(0.4 + 0.6 * e.strength, 0, e.quiet ? 'wave-quiet' : C.SOUND.waves[this.id]); break;
       case 'kick': play('kick', 0.6 + 0.4 * e.strength); break;
       case 'goal': this.shot('goal'); this.dip(0.5, 2); break;
       case 'confetti': this.shot('confetti', 0.8); this.crowd(0.7, 0.15); break;
@@ -367,10 +363,10 @@ export class GameAudio {
       case 'near': if (me) play('near', 0.9, { pan: (e.side || 0) * 0.7 }); break;
       case 'smash': play(CRASH[e.kind] ?? (e.kind ? `smash-${e.kind}` : 'smash'), me ? 0.9 : 0.5); break;
       // greeting, and being greeted
-      case 'moin': if (!me) break; if (e.to === 'march') { this.crowd(0.4, 0.3, 'wave-quiet'); break; } this.shot('moin-1', 0.9, { rate: 0.97 + Math.random() * 0.06 }); // nobody shouts at the protest
-        if (e.to === 'kart') this.shot(`moin-${2 + ((e.who || 0) % 2)}`, 0.8, { delay: 0.6, pan: 0.4, rate: 0.92 + ((e.who || 0) % 5) * 0.04 }); else if (e.to === 'crowd') { this.shot('moin-crowd', 0.9, { delay: 0.6 }); this.crowd(0.35, 0.7); } break;
-      case 'gesabbel': if (me) this.shot('grumble', 0.8, { delay: 0.45 }); break;
-      case 'moinAll': this.shot('moin-1'); this.shot('moin-all', 1, { delay: 0.75 }); this.crowd(0.6, 1); this.dip(0.3, 2.2); break;
+      case 'moin': if (!me) break; if (e.to === 'march') { this.crowd(0.4, 0.3, 'wave-quiet'); break; } this.say('hello', 0.9, { rate: 0.97 + Math.random() * 0.06 }); // nobody shouts at the protest
+        if (e.to === 'kart') this.say((e.who || 0) % 2 ? 'reply2' : 'reply', 0.8, { delay: 0.6, pan: 0.4, rate: 0.92 + ((e.who || 0) % 5) * 0.04 }); else if (e.to === 'crowd') { this.say('crowd', 0.9, { delay: 0.6 }); this.crowd(0.35, 0.7); } break;
+      case 'gesabbel': if (me) this.say('grumble', 0.8, { delay: 0.45 }); break;
+      case 'moinAll': this.say('hello'); this.say('all', 1, { delay: 0.75 }); this.crowd(0.6, 1); this.dip(0.3, 2.2); break;
       case 'note': { const n = clamp(e.n || 0, 0, 7); if (me) this.shot(n < 4 ? 'note-0' : 'note-1', 0.9, { rate: 2 ** ((KEYS[n] - (n < 4 ? 0 : 9)) / 12) }); } break;
       case 'melody': this.shot('melody'); this.dip(0.06, 6 * this.stretch()); break;
       case 'slip': if (me) this.slip = true; break;
@@ -427,7 +423,7 @@ export class GameAudio {
     this.glide('motor', this.motor.frequency, lerp(20000, 1000, slow) * lerp(0.12, 1, this.load ** 2), 0.06);
 
     // tyres and surface
-    const sp = clamp(v / 36), dry = this.id === 'jun' || fl & DRY, water = fl & F.FLOOD, wet = fl & F.WET, on = down && !this.under ? sp : 0, sl = clamp(Math.abs(k.slip) * 1.6 + (k.spin > 0 ? 0.8 : 0)) * on * (k.drift || k.spin > 0 ? 1 : 0.35);
+    const sp = clamp(v / 36), dry = trait(this.id).dry || fl & DRY, water = fl & F.FLOOD, wet = fl & F.WET, on = down && !this.under ? sp : 0, sl = clamp(Math.abs(k.slip) * 1.6 + (k.spin > 0 ? 0.8 : 0)) * on * (k.drift || k.spin > 0 ? 1 : 0.35);
     const roll = water ? 'flood' : wet ? 'wet' : dry ? 'road' : 'snow';
     for (const n of ['road', 'snow', 'wet', 'flood']) this.set_(n, (n === roll ? on * 0.38 : 0) + (n === 'snow' && k.off && !dry ? on * 0.35 : 0), 0.75 + sp * 0.5);
     this.set_('tyre', dry ? sl * 0.6 : 0, 0.9 + sp * 0.2); this.set_('slide', dry ? 0 : sl * 0.75, 0.8 + sp * 0.35);
@@ -453,14 +449,14 @@ export class GameAudio {
     const heat = this.surge || k.big || k.boost > 0 ? 1 : v > 41 || fl & F.STICK ? 0.8 : this.want === 'market' ? 0.65 : k.draft > 0.5 || (near[0] && near[0][1].dist < 11) ? 0.25 : 0;
     this.heat = damp(this.heat, heat, heat > this.heat ? 7 : 0.55, dt); if (this.song?.hot) this.glide('hot', this.song.hot.gain.gain, this.heat, 0.05);
     // a new song arrives in front, then steps back and leaves room; stunts bring it all the way forward again, a boost halfway
-    const calm = CALM[this.tunnel ? 'tunnel' : this.at] || 0, now = this.ctx.currentTime, came = this.song && Math.max(this.song.at, this.began || 0), fresh = this.song && now >= came ? clamp(2 - (now - came) / 5) * (1 - calm * 0.4) : 0;
+    const calm = C.SOUND.calm[this.tunnel || this.at] || 0, now = this.ctx.currentTime, came = this.song && Math.max(this.song.at, this.began || 0), fresh = this.song && now >= came ? clamp(2 - (now - came) / 5) * (1 - calm * 0.4) : 0;
     const lead = Math.max(this.special || this.surge || k.big || fl & F.STICK ? 1 : k.boost > 0 ? 0.4 : 0, fresh); this.lead = damp(this.lead, lead, lead > this.lead ? 2.5 : 0.6, dt);
     this.glide('stage', this.stage.gain, this.done ? 1 : lerp(lerp(0.6, 0.38, calm), 1, this.lead) * (this.under ? 0.7 : 1), 0.2); this.glide('place', this.placeBus.gain, 0.75 * lerp(lerp(1.15, 1.7, calm), 0.7, this.lead), 0.2);
     const cut = this.paused ? 700 : lerp(20000, 750, Math.sqrt(slow)); this.glide('musicCut', this.musicCut.frequency, this.under ? Math.min(cut, 420) : cut); this.glide('air', this.air.frequency, this.under ? 480 : 20000, this.under ? 0.05 : 0.12); this.glide('placeCut', this.placeCut.frequency, cut);
 
     // tunnels and halls ring
-    const m = G.T.marks, bore = k.s > m.gp0 && k.s < m.gp1, inside = !!(fl & F.INDOOR) || (this.id === 'jun' && !!(fl & F.STICK)); this.glide('echo', this.echo.gain, inside ? (this.want === 'wunder' && !bore ? 0.12 : 0.4) : 0, 0.15);
-    this.tunnel = this.id === 'jun' && inside; const ice = this.id === 'jan' && k.s > G.T.marks.alster - (this.ice ? 30 : 0); if (ice !== this.ice) { this.ice = ice; this.at = ice ? 'feb' : 'jan'; if (!this.done) this.setSong(ice ? 'feb' : 'jan', 2.4, true); } if (!this.done) this.setMix(this.under ? { under: 1 } : this.places_(G.T, k.s));
+    const m = G.T.marks, bore = k.s > m.gp0 && k.s < m.gp1, inside = !!(fl & F.INDOOR) || (!!C.SOUND.tunnel[this.id] && !!(fl & F.STICK)); this.glide('echo', this.echo.gain, inside ? (this.racer && !bore ? 0.12 : 0.4) : 0, 0.15);
+    this.tunnel = inside ? C.SOUND.tunnel[this.id] : ''; const turn = m[C.SOUND.turn[this.id]], past = k.s > turn - (this.past ? 30 : 0); if (past !== this.past) { this.past = past; if (turn) { this.at = places(this.id)[+past]; if (!this.done) this.setSong(songs(this.id)[+past], 2.4, true); } } if (!this.done) this.setMix(this.under ? { under: 1 } : this.places_(G.T, k.s));
   }
   pause(on) {
     this.paused = !!on; if (!this.out) return; const t = this.ctx.currentTime;

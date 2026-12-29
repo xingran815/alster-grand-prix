@@ -13,8 +13,9 @@ export const once = (t) => {
   t.onUpdate = () => { free(t.image); t.onUpdate = null; }; return t; };
 let ANISO = 4;
 export const setAniso = (n) => { ANISO = n; };
-function tex(c, { srgb = true, repeat = true } = {}) {
-  const t = once(new THREE.CanvasTexture(c));
+// live: painted again later, so its canvas stays
+function tex(c, { srgb = true, repeat = true, live = false } = {}) {
+  const t = new THREE.CanvasTexture(c); if (!live) once(t);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = ANISO; return t;
@@ -158,19 +159,14 @@ export function puffSprite() {
   const n = 128, a = noiseField(n, 4, 4, 44);
   return tex(paint(n, (x, y, i) => { const d = Math.hypot(x - 64, y - 64) / 64, v = clamp((1 - d) * 1.6 - (1 - a[i]) * 0.9); return [255, 255, 255, v * 255]; }), { srgb: false, repeat: false });
 }
-// The city's silhouette, for far horizons: churches, television tower, Elbphilharmonie, cranes.
-export function skyline() {
+// The city's silhouette, for far horizons. own(g, gy, spire) draws its landmarks in white on the houses: g is a 2D canvas 2048 wide, gy the
+// ground, spire(x, width, height, tip) a pointed tower.
+export function skyline(own) {
   const w = 2048, h = 256, c = canvas(w, h), g = c.getContext('2d'), r = rng(5); g.fillStyle = '#fff';
   const gy = h - 10;
   let x = 0; while (x < w) { const bw = 18 + r() * 44, bh = 26 + r() * 42; g.fillRect(x, gy - bh, bw + 1, bh + 12); if (r() < 0.35) { g.beginPath(); g.moveTo(x, gy - bh); g.lineTo(x + bw / 2, gy - bh - 14); g.lineTo(x + bw, gy - bh); g.fill(); } x += bw; }
   const spire = (sx, tw, th, sh) => { g.fillRect(sx - tw / 2, gy - th, tw, th); g.beginPath(); g.moveTo(sx - tw / 2 - 2, gy - th); g.lineTo(sx, gy - th - sh); g.lineTo(sx + tw / 2 + 2, gy - th); g.fill(); };
-  spire(250, 18, 70, 105); spire(420, 16, 74, 88); spire(660, 15, 66, 110); spire(905, 14, 78, 130); spire(1130, 20, 88, 60);
-  g.fillRect(1124, gy - 176, 12, 90); // St. Michaelis lantern
-  g.beginPath(); g.ellipse(1130, gy - 128, 18, 9, 0, 0, 7); g.fill();
-  spire(1000, 22, 84, 66); g.fillRect(940, gy - 70, 120, 70); // Rathaus
-  g.fillRect(1445, gy - 205, 6, 205); g.beginPath(); g.ellipse(1448, gy - 138, 21, 8, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(1448, gy - 122, 13, 5, 0, 0, 7); g.fill(); // television tower
-  g.beginPath(); g.moveTo(1640, gy); g.lineTo(1640, gy - 104); g.quadraticCurveTo(1662, gy - 72, 1684, gy - 92); g.quadraticCurveTo(1712, gy - 66, 1738, gy - 86); g.quadraticCurveTo(1754, gy - 70, 1768, gy - 78); g.lineTo(1768, gy); g.fill(); // Elbphilharmonie
-  g.strokeStyle = '#fff'; g.lineWidth = 4; for (const cx of [1850, 1910, 1975]) { g.beginPath(); g.moveTo(cx - 12, gy); g.lineTo(cx - 8, gy - 92); g.moveTo(cx + 12, gy); g.lineTo(cx + 8, gy - 92); g.moveTo(cx - 52, gy - 88); g.lineTo(cx + 28, gy - 88); g.moveTo(cx, gy - 122); g.lineTo(cx - 48, gy - 88); g.moveTo(cx, gy - 122); g.lineTo(cx, gy - 88); g.stroke(); }
+  own?.(g, gy, spire);
   // windows, cut into the alpha as small lights read by the shader from the green channel
   const im = g.getImageData(0, 0, w, h), d = im.data;
   for (let y = 0; y < h; y++) for (let q = 0; q < w; q++) { const i = (y * w + q) * 4; if (d[i + 3] > 100) { const cell = ((q >> 2) * 73856093) ^ ((y >> 2) * 19349663), on = q % 4 < 2 && y % 4 < 2 && ((cell >>> 3) % 100) < 13; d[i] = on ? 255 : 0; d[i + 1] = 255; } }

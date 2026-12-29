@@ -1,5 +1,5 @@
 // Records the sound of an autopilot race, faster than real time, to check the mix by ear or by numbers.
-//   node tools/audio/record.mjs [first stretch 0-10] [seconds] [out.mp3] [seed]
+//   node tools/audio/record.mjs [first stretch 0-10] [seconds] [out.mp3] [seed] [city]
 // Needs Playwright with Chromium, and ffmpeg.
 import { spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const root = fileURLToPath(new URL('../..', import.meta.url));
-const [month = 0, secs = 60, out = 'race.mp3', seed = 3] = process.argv.slice(2);
+const [month = 0, secs = 60, out = 'race.mp3', seed = 3, city = 'hamburg'] = process.argv.slice(2);
 const TYPES = { '.js': 'text/javascript', '.json': 'application/json', '.mp3': 'audio/mpeg' };
 const server = createServer(async (q, r) => {
   try {
@@ -23,12 +23,13 @@ await new Promise((ok) => server.once('listening', ok));
 const browser = await chromium.launch(), page = await browser.newPage(), problems = [];
 page.on('pageerror', (e) => problems.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });
-await page.goto(`http://127.0.0.1:${server.address().port}/`);
-const { chunks, log } = await page.evaluate(async ([month, secs, seed]) => {
+await page.goto(`http://127.0.0.1:${server.address().port}/game.html`);
+const { chunks, log } = await page.evaluate(async ([month, secs, seed, city]) => {
+  const { travel } = await import('/src/cities.js'), C = await travel(city);
   const { GameAudio } = await import('/src/audio.js'), { Ride } = await import('/dev/ride.js');
   const ctx = new OfflineAudioContext(2, 44100 * secs, 44100), A = new GameAudio('/audio/', ctx), log = [], FPS = 30;
   await A.unlock();
-  for (let i = month; i < 11; i++) await A.preload(i);
+  for (let i = month; i < C.MONTHS.length; i++) await A.preload(i);
   await Promise.all(['music/star', 'music/santa'].map((n) => A.fetch(n)));
   A.tidy = () => {}; // rendering outruns downloads, so keep everything in memory
   for (const n of ['setSong', 'setMix', 'setSpecial']) { const f = A[n].bind(A); A[n] = (x, ...o) => { const l = `${n.slice(3)} ${n === 'setMix' ? Object.keys(x).join(' and ') : x}`; if (log.at(-1)?.[1] !== l) log.push([+ctx.currentTime.toFixed(1), l]); return f(x, ...o); }; }
@@ -44,7 +45,7 @@ const { chunks, log } = await page.evaluate(async ([month, secs, seed]) => {
   const chunks = [];
   for (let i = 0; i < pcm.length; i += 750000) chunks.push(await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result.split(',')[1]); f.readAsDataURL(new Blob([pcm.slice(i, i + 750000)])); }));
   return { chunks, log };
-}, [+month, +secs, +seed]);
+}, [+month, +secs, +seed, city]);
 await browser.close(); server.close();
 const { status, stderr } = spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'f32le', '-ar', '44100', '-ac', '2', '-i', '-', '-q:a', '4', out], { input: Buffer.concat(chunks.map((c) => Buffer.from(c, 'base64'))) });
 for (const [t, what] of log) console.log(String(t).padStart(6), what);

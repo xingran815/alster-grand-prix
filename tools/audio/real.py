@@ -30,6 +30,7 @@ WAV = {  # full-length recordings: pack, folder, {layer in the file name: loudne
     'trombone': ('vsco1', 'Tenor Trombone/sus/*.wav', {'v1': 0.35, 'v2': 0.7, 'v3': 1}),
     'tuba': ('vsco1', 'Tuba/sus/*.wav', {'v1': 0.35, 'v2': 0.7, 'v3': 1}),
 }
+MORE = {}  # instruments another file adds: name: function that gives their takes, as in south.py
 STRUCK = {'piano', 'harp', 'violinsPizz', 'celliPizz', 'spiccato', 'glockenspiel', 'marimba', 'timpani'}
 RELEASE = {'piano': 0.25, 'harp': 1.2, 'timpani': 1.0, 'glockenspiel': 1.5, 'spiccato': 0.3, 'marimba': 0.6}
 
@@ -56,6 +57,8 @@ def pack(name):
 @lru_cache(None)
 def takes(inst):
     """[(midi, loudness, file, loop or None, cents)] of every recording of an instrument."""
+    if inst in MORE:
+        return MORE[inst](inst)
     if inst == 'piano':
         return [(_midi(m), v, f, None, 0) for p, v in (('piano5', 0.35), ('piano8', 0.65), ('piano12', 1))
                 for f in sorted(glob.glob(pack(p) + '/audio/*.ogg')) for m in [re.match(r'(.+)v\d+\.ogg', os.path.basename(f))[1]]]
@@ -125,10 +128,10 @@ def note(inst, midi, sec, vel, turn=0, tied=False, lead=0.18):
     """One played note and the samples before it is heard. vel 0..1; `turn` picks between equal takes."""
     ts = takes(inst)
     near = min(abs(t[0] - midi) for t in ts)
-    if near > 4:
+    if near > (6 if inst in MORE else 4):
         raise ValueError(f'{inst} was never recorded near note {midi}')
     ts = [t for t in ts if abs(t[0] - midi) <= near + 0.5]
-    like = max(vel, 0.8) if sec < 0.5 else vel  # softly bowed takes bloom too slowly for quick notes
+    like = max(vel, 0.8) if sec < 0.5 and inst not in MORE else vel  # softly bowed takes bloom too slowly for quick notes
     want = min(abs(t[1] - like) for t in ts)
     ts = [t for t in ts if abs(t[1] - like) <= want + 1e-6]
     m, _, path, loop, cents = ts[turn % len(ts)]
@@ -172,7 +175,9 @@ def stroke(name, vel, g):
     if name in DRUMS:
         files = [KIT + f + '.flac' for f in DRUMS[name]]
     else:
-        files = [t[2] for t in takes(name)]
+        ts = takes(name)
+        near = min(abs(t[1] - vel) for t in ts) if name in MORE else 1
+        files = [t[2] for t in ts if abs(t[1] - vel) <= near + 1e-6]
     x, on, first = recording(files[g.integers(len(files))])
     pre = min(on - first, n_(0.02))
     y = _read(x, float(on - pre), 2 ** (g.normal(0, 0.25) / 12), n_(4.5), 0.0, 0.0, 1.0)

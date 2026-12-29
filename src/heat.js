@@ -3,7 +3,8 @@ import * as THREE from '../vendor/three.module.min.js';
 import { U, Q, buffers, sign } from './gfx.js';
 import * as TX from './textures.js';
 import { TAU, clamp, lerp } from './util.js';
-import { ENV, OLD, SUM, fountainAt, parasol, tuft } from './scenes.js';
+import { OLD, SUM, fountainAt, parasol, tuft } from './kit.js';
+import { C } from './cities.js';
 
 const PI = Math.PI, BRIGHT = [0xe8352a, 0x2a86d8, 0xf6c020, 0x28a860, 0xff7aa0, 0xffffff], STRAW = [0xf0e0b0, 0xffffff, 0xe8d088], X = new THREE.Matrix4(), V = new THREE.Vector3();
 
@@ -131,7 +132,7 @@ function floor(c, E, a) {
 // Hot air over the asphalt bends the sky down onto the road: puddles that lie ahead and are gone when you get there.
 function mirage(c, a) {
   const p = [], uv = [], ix = []; let n = 0; const end = a - 8; for (let s = 0; s <= end; s += 3, n++) for (const x of [-1, 1]) { const e = c.mat(s, x * c.hw(s), 0.05).elements; p.push(e[12], e[13], e[14]); uv.push(x, s); if (x > 0 && n) { const k = n * 2; ix.push(k - 2, k - 1, k + 1, k - 2, k + 1, k); } }
-  const sky = { value: new THREE.Color(ENV.jun.hor) }, m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, uniforms: { uT: U.time, uN: U.noise, uMir: U.mirror, uMM: U.mirrorMat, uH: U.hasMirror, sky, up: { value: new THREE.Color(ENV.jun.mid) } },
+  const sky = { value: new THREE.Color(C.ENV[c.id].hor) }, m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, uniforms: { uT: U.time, uN: U.noise, uMir: U.mirror, uMM: U.mirrorMat, uH: U.hasMirror, sky, up: { value: new THREE.Color(C.ENV[c.id].mid) } },
     vertexShader: 'varying vec2 v; varying vec3 vW; varying vec4 vM; varying float vD; uniform mat4 uMM; void main(){ v=uv; vW=position; vM=uMM*vec4(position,1.); vec4 e=viewMatrix*vec4(position,1.); vD=length(e.xyz); gl_Position=projectionMatrix*e; }',
     fragmentShader: 'uniform sampler2D uN,uMir; uniform float uT,uH; uniform vec3 sky,up; varying vec2 v; varying vec3 vW; varying vec4 vM; varying float vD; void main(){ float a=texture2D(uN,vec2(v.x*.10,v.y*.021+uT*.006)).r*.65+texture2D(uN,vec2(v.x*.3,v.y*.07-uT*.02)).g*.35; a=(a-.45)*1.8+.5; float f=smoothstep(13.,36.,vD), k=smoothstep(.93-.74*f,.98-.74*f,a)*(1.-smoothstep(.86,1.05,abs(v.x)+a*.2)); if(k<.01) discard; vec2 w=vec2(texture2D(uN,vec2(v.y*.9,uT*.55)).r-.5,texture2D(uN,vec2(v.y*.5+.3,uT*.4)).g-.5); vec3 c=mix(sky,up*up,.8)*1.1; if(uH>0.){ vec3 q=min(texture2D(uMir,vM.xy/vM.w+w*vec2(.030,.07)).rgb,vec3(5.)); c=mix(c,q,.85*uH); } gl_FragColor=vec4(c,k*mix(.55,.88,uH)); }' });
   const me = new THREE.Mesh(buffers({ position: p, uv }, ix), m); me.frustumCulled = false; me.renderOrder = 2; me.name = 'mirage'; c.g.add(me); c.waterMesh = me; c.mirrorAlone = c.mirrorBare = true; c.mirrorY = c.T.p[c.s0 + 10][1]; const dip = 322; c.anims.push((t, dt, s) => { c.mirrorOff = s > dip - 30; me.visible = s < end; });
@@ -139,7 +140,7 @@ function mirage(c, a) {
 
 // The sun: a disc four times its size, a star of rays, and ghosts of light on the lens.
 function glare(c, a) {
-  const o = c.T.t[c.s0 + 20], q = Math.atan2(o[0], o[2]) - ENV.jun.sun[0] * PI / 180, l = ENV.jun.sun[1] * PI / 180, dir = new THREE.Vector3(Math.sin(q) * Math.cos(l), Math.sin(l), Math.cos(q) * Math.cos(l)), k = { value: 1 };
+  const o = c.T.t[c.s0 + 20], q = Math.atan2(o[0], o[2]) - C.ENV[c.id].sun[0] * PI / 180, l = C.ENV[c.id].sun[1] * PI / 180, dir = new THREE.Vector3(Math.sin(q) * Math.cos(l), Math.sin(l), Math.cos(q) * Math.cos(l)), k = { value: 1 };
   const G = [[0, 0.40, 1, 1, 0.94, 0.8, 1.0, 1], [0, 1.5, 0, 1, 0.82, 0.52, 0.42, 0], [0.42, 0.05, 2, 1, 0.75, 0.4, 0.16, 0], [0.75, 0.10, 2, 0.6, 1, 0.7, 0.08, 0], [1.18, 0.16, 2, 1, 0.7, 0.45, 0.09, 0], [1.42, 0.07, 2, 0.5, 0.8, 1, 0.14, 0], [1.75, 0.26, 3, 1, 0.6, 0.35, 0.10, 0]], n = G.length, p = [], d = [], col = [], ix = [];
   G.forEach((e, i) => { for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { p.push(x, y, 0); d.push(e[0], e[1], e[2], e[7]); col.push(e[3] * e[6], e[4] * e[6], e[5] * e[6]); } ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); });
   const g = buffers({ position: p, color: col }, ix); g.setAttribute('d', new THREE.Float32BufferAttribute(d, 4));

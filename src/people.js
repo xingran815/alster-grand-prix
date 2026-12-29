@@ -153,7 +153,7 @@ function farMat(u) {
         else if(ps<.5&&ey.y>.5) ps=F.x>2.5&&F.x<3.5?3.:1.+step(0.,sin(uTime*2.4+vCo.w*70.)); vec3 objectNormal=vec3(0.,1.,0.);`)
       .replace('#include <begin_vertex>', 'vec3 transformed=pos+(rt*position.x*1.2+vec3(0.,position.y*2.4-.05+hop,0.))*B.y; float cl=A.w*32.+ps*8.+dir; vU=(vec2(mod(cl,32.),15.-floor(cl/32.))+vec2(position.x+.5,position.y))/vec2(32.,16.); vM=vec3(1.,1.,position.y*2.4);');
     s.fragmentShader = light(s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vU; flat varying vec4 vCo,vHa; flat varying vec3 vFw,vR,vT; varying vec3 vM; uniform sampler2D pFar,pFarN; uniform float uNight; float pSkin,pSheen;')
-      .replace('#include <map_fragment>', 'vec4 c=texture2D(pFar,vU); if(c.a<.4) discard; vec4 n=texture2D(pFarN,vU); float cm=clamp(n.b*2.-1.,0.,1.), hm=clamp(1.-n.b*2.,0.,1.), ao=1.; pSkin=0.; pSheen=.3; float seed=vHa.w; vec3 al=c.rgb; al=mix(al,vCo.rgb*(.82+.36*fract(seed*23.))*(fract(seed*61.)<.35?.5:1.)*c.g*2.,cm); al=mix(al,vHa.rgb*c.g*2.,hm); diffuseColor.rgb=al;')
+      .replace('#include <map_fragment>', 'vec4 c=texture2D(pFar,vU); if(c.a<.4) discard; c.rgb/=c.a; vec4 n=texture2D(pFarN,vU); float cm=clamp(n.b*2.-1.,0.,1.), hm=clamp(1.-n.b*2.,0.,1.), ao=1.; pSkin=0.; pSheen=.3; float seed=vHa.w; vec3 al=c.rgb; al=mix(al,vCo.rgb*(.82+.36*fract(seed*23.))*(fract(seed*61.)<.35?.5:1.)*c.g*2.,cm); al=mix(al,vHa.rgb*c.g*2.,hm); diffuseColor.rgb=al;')
       .replace('#include <normal_fragment_maps>', 'vec2 q=n.xy*2.-1.; normal=normalize((viewMatrix*vec4(vR*q.x+vec3(0.,1.,0.)*q.y+vT*sqrt(max(.03,1.-dot(q,q))),0.)).xyz);'), '');
   }; m.customProgramCacheKey = () => 'personfar'; return m;
 }
@@ -227,5 +227,13 @@ export function makeRunner(seed = 1) {
     const n = clips[speed > 2 ? 'runf' : 'run']; r.calm = speed > 2 ? 'runf' : 'run'; r.loud = speed > 2 ? side > 0 ? 'fiveL' : 'fiveR' : 'run'; t += dt * clamp(speed / (n[3] * r.scale), 0.7, 1.4); setRow(a, o, r); a[o + 7] = -3 - ((t * n[2]) % n[1]); a[o + 18] = a[o + 19] = 1; a[o + 23] = 0; pool.T.needsUpdate = true;
   };
   update(0); return { g, update };
+}
+// Movements of a city's own, for example riders on a scooter. rig(): what the crowd's bodies are made of; clips[sex][name] = [first
+// row, rows, rows per second, metres per second]. addRows(rows): puts new rows (bones * 8 numbers each) behind the others and returns
+// the number of the first; then name them in clips. Call it while a city is being built, once per name.
+export const rig = () => ({ rows: S.u.pAnim.value.image.data, bones: S.J.bones, pivots: PIVOTS, clips: S.J.anims, cast: S.cast });
+export function addRows(rows) {
+  const old = S.u.pAnim.value, im = old.image, all = new Int16Array(im.data.length + rows.length); all.set(im.data); all.set(rows, im.data.length);
+  const t = old.clone(); t.source = new THREE.Source({ data: all, width: im.width, height: all.length / im.width / 4 }); t.needsUpdate = true; S.u.pAnim.value = t; old.dispose(); return im.height;
 }
 export const _build = { S, person, setRow, dataTex, listGeo }; // for the tool that draws the far pictures (dev/people.html?bake=1)

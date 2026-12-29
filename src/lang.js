@@ -1,5 +1,7 @@
 // The language of the game. English texts are the keys: t('Settings') gives the word in the player's language, or the English one if it is missing.
-// A new language needs one line in LANGS and one file in src/lang/. tools/lang.mjs says what is missing in it.
+// A new language needs one line in LANGS and one file in src/lang/; what only one city says stands in src/cities/<id>/lang/. tools/lang.mjs says what is missing in it.
+import { C } from './cities.js';
+
 export const LANGS = { en: 'English', de: 'Deutsch', es: 'Español', fr: 'Français', pl: 'Polski', tr: 'Türkçe', ru: 'Русский', uk: 'Українська', zh: '简体中文' };
 const EN = { place: (n) => [n, ['', 'st', 'nd', 'rd'][n] || 'th'], text: {} };
 let now = EN, code = 'en', asked = 0; const nodes = [];
@@ -21,6 +23,6 @@ export function collect(root) {
 }
 /** Change to language c. Resolves to false if a later choice has overtaken it or it could not be loaded. */
 export async function speak(c) {
-  const mine = ++asked; let next = EN; if (c !== 'en') try { next = (await import(`./lang/${c}.js`)).default; } catch { return false; } if (mine !== asked) return false;
+  const mine = ++asked; let next = EN; if (c !== 'en') try { const [all, city] = await Promise.all([import(`./lang/${c}.js`), import(`./cities/${C.id}/lang/${c}.js`).catch(() => null)]); next = { ...all.default, text: { ...all.default.text, ...city?.default } }; } catch { return false; } if (mine !== asked) return false;
   now = next; code = c; document.documentElement.lang = c === 'zh' ? 'zh-CN' : c; for (const [s, put] of nodes) put(t(s)); return true;
 }

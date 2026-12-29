@@ -1,6 +1,7 @@
-// Hamburg houses and landmarks. Geometry is grown here from a small facade kit; surfaces, rooms behind the glass,
+// Houses and landmarks. Geometry is grown here from a small facade kit; surfaces, rooms behind the glass,
 // signs and stucco come from the atlases in assets/buildings (see tools/art/buildings).
 // Local convention: +x right, +y up, the front looks towards +z, origin on the ground in the middle of the footprint.
+import { C } from './cities.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { U as GU, List, Q, points, send } from './gfx.js';
 import { image, once, free } from './textures.js';
@@ -315,7 +316,12 @@ HOUSE.sandstein = { w: 20, h: 26, tints: [0xe6d8bc, 0xd8ccb8, 0xe0d0c0], make: (
     mansard(g, W, z0 + ZF, y + 0.74, { h1: 3.4, in1: 1.5, h2: 1.2, m: [COPPER], dormers: 4, dw: 1.7, dh: 2.0, dstyle: 'arch', wall: [ASHLAR, 0xd8ccb8] });
   }); shell(g, W, D - 1.3, y + 0.7, wl); return y; } };
 
-export const KINDS = Object.entries(HOUSE).map(([name, k]) => ({ name, width: k.w, depth: D, free: !!k.free }));
+const kind = (name) => ({ name, width: HOUSE[name].w, depth: D, free: !!HOUSE[name].free });
+export const KINDS = Object.keys(HOUSE).map(kind);
+/** Width and depth of a kind of house. */
+export const house = (name) => KINDS.find((k) => k.name === name);
+/** A kind of house that only one city has, built like those above: { w, h, tints, make(g) }. Call it when the city's file is loaded. */
+export function addHouse(name, def) { HOUSE[name] = def; KINDS.push(kind(name)); }
 
 // ---- Material: one shader for everything ------------------------------------
 const TEX = { tC: { value: null }, tN: { value: null }, tP: { value: null }, tO: { value: null } };
@@ -436,16 +442,16 @@ export const FRONTS = { c: { value: null }, e: { value: null }, i: { value: null
 export async function loadBuildings(base = 'assets/buildings/') {
   if (MAT) return; const S = Q.big ? 512 : 256, P = Q.big ? 2048 : 1024;
   const sheet = async (f) => { const x = await pixels(base + f, S * 4), o = new Uint8Array(S * S * 4 * 16); for (let i = 0; i < 16; i++) o.set(flip(x.getImageData((i % 4) * S, (i >> 2) * S, S, S).data, S, S), i * S * S * 4); free(x.canvas); return o; };
-  const [c, n, orns, ao, ...ph] = await Promise.all([sheet('tiles_c.webp'), sheet('tiles_n.webp'), pixels(base + 'ornaments.webp', P), bytes(base + 'ao.bin').then((b) => b.buffer).catch(() => null), ...['rooms', 'shops', 'signs', 'fronts'].map((f) => pixels(base + f + '.webp', P))]);
+  const [c, n, orns, ao, ...ph] = await Promise.all([sheet('tiles_c.webp'), sheet('tiles_n.webp'), pixels(base + 'ornaments.webp', P), bytes(base + 'ao.bin').then((b) => b.buffer).catch(() => null), ...['rooms', 'shops', 'signs', 'fronts'].map((f) => pixels(C.SHEETS[f] || base + f + '.webp', P))]);
   TEX.tC.value = array(c, S, 16, true); TEX.tN.value = array(n, S, 16, false); const all = new Uint8Array(P * P * 4 * 4); ph.forEach((x, i) => { all.set(flip(x.getImageData(0, 0, P, P).data, P, P), i * P * P * 4); free(x.canvas); }); TEX.tP.value = array(all, P, 4, true);
-  const o = once(new THREE.CanvasTexture(orns.canvas)); o.colorSpace = THREE.NoColorSpace; o.wrapS = THREE.RepeatWrapping; o.anisotropy = Q.level ? 8 : 2; TEX.tO.value = o; setAO(ao); MAT = material(); DEPTH = depthMat();
+  const o = once(new THREE.CanvasTexture(orns.canvas)); o.colorSpace = THREE.NoColorSpace; o.wrapS = THREE.RepeatWrapping; o.anisotropy = Q.level ? 8 : 2; TEX.tO.value = o; setAO(ao); if (C.AO) setAO(await bytes(C.AO.replace(/\.json$/, '')).then((b) => b.buffer).catch(() => null)); MAT = material(); DEPTH = depthMat();
   for (const k of ['c', 'e', 'i']) { const t = once(new THREE.CanvasTexture((await pixels(`${base}city_${k}.webp`, k === 'i' ? 1024 : P)).canvas)); t.colorSpace = k === 'i' ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = Q.level ? 8 : 2; FRONTS[k].value = t; }
 }
 // ao.bin: header length, JSON { name: [offset, count] }, then one byte per vertex.
-function setAO(buf) { if (!buf) return; const n = new DataView(buf).getUint32(0, true); AO = { dir: JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), data: new Uint8Array(buf, 4 + n) }; }
+function setAO(buf) { if (!buf) return; const n = new DataView(buf).getUint32(0, true), dir = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), data = new Uint8Array(buf, 4 + n); AO ||= {}; for (const k in dir) AO[k] = data.subarray(dir[k][0], dir[k][0] + dir[k][1]); }
 // Grows one model at one level of detail, with its baked occlusion.
 export function model(name, lod) {
-  const key = name + lod; if (GEO.has(key)) return GEO.get(key); const g = new Geo(lod); (HOUSE[name] || LAND[name]).make(g); const geo = g.geometry(), n = g.P.length / 3, a = AO && AO.dir[key]; geo.setAttribute('aO', new THREE.BufferAttribute(a && a[1] === n ? AO.data.subarray(a[0], a[0] + n) : new Uint8Array(n).fill(255), 1, true)); if (AO && !(a && a[1] === n)) console.warn('buildings: no occlusion for', key); geo.computeBoundingSphere(); geo.computeBoundingBox(); const r = { geo, lights: g.lights }; GEO.set(key, r); return r;
+  const key = name + lod; if (GEO.has(key)) return GEO.get(key); const g = new Geo(lod); (HOUSE[name] || LAND[name]).make(g); const geo = g.geometry(), n = g.P.length / 3, a = AO?.[key]; geo.setAttribute('aO', new THREE.BufferAttribute(a?.length === n ? a : new Uint8Array(n).fill(255), 1, true)); if (AO && a?.length !== n) console.warn('buildings: no occlusion for', key); geo.computeBoundingSphere(); geo.computeBoundingBox(); const r = { geo, lights: g.lights }; GEO.set(key, r); return r;
 }
 export const setWindows = (level) => { UU.uWin.value = level; };
 export const setSnow = (level) => { UU.uSnowA.value = level; };
@@ -477,7 +483,7 @@ export class Houses {
 }
 
 // ---- Landmarks --------------------------------------------------------------
-const LAND = {}; // more of them in landmarks.js
+const LAND = {}; // a city adds its own, see src/cities/hamburg/landmarks.js
 export const NAMES = () => [...Object.keys(HOUSE), ...Object.keys(LAND)], LEVELS = (name) => [0, 1, 2].filter((l) => l >= (LAND[name]?.from ?? 0));
 // Landmark as a group with its own levels of detail. size: landungsbruecken(len), speicher(len, height, { tower }), fischhalle(len, place), michel(scale); others take none. c.from: the finest level that is needed.
 export function landmark(name, a, b, c) {
@@ -675,5 +681,5 @@ LAND.davidwache = { lod: [70, 180], flood: [0.5, 0.36, 0.26, 14], make: (g) => {
   shell(g, 18, 17, H + 0.7, B, {}); g.at(X, 0, 0, Math.PI / 2, () => { for (const y of [1.4, 5.4, 9]) for (const x of pairs(4, 3.4)) { g.mat(...B); win(g, { x, y, w: 1.4, h: 2 }, { z: 0.02, d: 0.02, pat: 2, fr: 5, sur: 0.14, trim: T, kind: 1 }); } }); g.at(-X, 0, 0, -Math.PI / 2, () => { for (const y of [1.4, 5.4, 9]) for (const x of pairs(4, 3.4)) { g.mat(...B); win(g, { x, y, w: 1.4, h: 2 }, { z: 0.02, d: 0.02, pat: 2, fr: 5, sur: 0.14, trim: T, kind: 1 }); } });
 } };
 
-// The kit for landmarks.js
+// The kit for the landmarks and houses of a city
 export { LAND, STUCCO, BRICK, CLINKER, ASHLAR, TUFF, SLATE, CLAY, COPPER, PAINT, CONC, SNOW, WOOD, OLD, WIN, SHOP, ORN, GLOW, METAL, SKIN, IRON, DISCS, GLAZE, WALL, RAIL, ROSE, CORBEL, GUILL, ARAB, CLOCK_W, CLOCK_B, CLOCK_R, STONE2, GRANITE, GOLD, VERD, BAND, LEDGE, CORN, arcPts, rise, glass, win, cornice, dormer, door, balcony, ridge, renGable, pier, statue, clockFace, finial, pinnacle, four, pairs };

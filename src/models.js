@@ -36,11 +36,27 @@ async function loadPack(url) {
   }
 }
 
+// ---- Christmas on the karts: fir garland, wreaths, fairy lights, snow in the corners, the fur on Ole's cap, the bow on
+// the boxes. Their triangles stand last in the list, so a month without Christmas simply draws fewer.
+const FESTIVE = { // model: [group, does the triangle belong to Christmas? (colour, roughness, layer, coat or light, height)]
+  kart: ['body', ([r, g], rough, layer, last) => layer === 13 || last === 223 || (layer === 0 && rough === 153 && !last && g > r) || (layer === 14 && g > r) || (layer === 5 && rough === 89 && !last && r > 2 * g) || (layer === 0 && rough === 31 && last === 80)],
+  d_Ole: ['d', (c, rough, layer, last, y) => rough === 242 && layer !== 4 && y > 0.6],
+  box: ['body', (c, rough, layer, last, y) => layer === 5 && y > 0.599],
+};
+const festiveShapes = () => Object.entries(FESTIVE).flatMap(([n, [g, is]]) => (lib[n]?.groups[g] || []).map((b) => [b, is]));
+function sortFestive([b, is]) {
+  const ix = b.index.array, C = b.attributes.aCol.array, M = b.attributes.aMat.array, P = b.attributes.position.array, plain = [], fest = [];
+  for (let i = 0; i < ix.length; i += 3) { const v = ix[i], m = v * 4; (is(C.subarray(m, m + 3), M[m], M[m + 2] % 32, M[m + 3], P[v * 3 + 1]) ? fest : plain).push(v, ix[i + 1], ix[i + 2]); }
+  ix.set(plain); ix.set(fest, plain.length); b.userData.plain = plain.length;
+}
+export function festive(on) { S.salt.value = on ? 1 : 0.2; for (const [b] of festiveShapes()) b.setDrawRange(0, on ? Infinity : b.userData.plain); }
+const whole = (b) => { const q = new THREE.BufferGeometry(); q.index = b.index; Object.assign(q.attributes, b.attributes); return q; }; // the same shape, whatever the month
+
 // ---- The material -------------------------------------------------------------
-export const S = { snow: { value: 0.0 }, glow: { value: 1 } }; // loose snow on upward faces, brightness of lamps
+export const S = { snow: { value: 0.0 }, glow: { value: 1 }, salt: { value: 1 } }; // loose snow on upward faces, brightness of lamps, winter dirt
 function propMaterial({ tint = [0xffffff, 0xffffff, 0xffffff], dirt = 0, snow = S.snow, skin = null, two = false } = {}) {
   const full = (Q.level ?? 1) > 0, m = new (full ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial)({ roughness: 0.5, metalness: 0, side: two ? THREE.DoubleSide : THREE.FrontSide }); if (full) { m.clearcoat = 1; m.clearcoatRoughness = 0.06; }
-  const u = m.userData.u = { uDet: { value: tex.detail }, uTint: { value: tint.map((c) => new THREE.Color(c)) }, uDirt: { value: dirt }, uSnowT: snow, uGlow: S.glow, uNoise: U.noise, uTime: U.time };
+  const u = m.userData.u = { uDet: { value: tex.detail }, uTint: { value: tint.map((c) => new THREE.Color(c)) }, uDirt: { value: dirt }, uSnowT: snow, uGlow: S.glow, uSalt: S.salt, uNoise: U.noise, uTime: U.time };
   if (skin) u.uSkin = { value: skin };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
@@ -49,7 +65,7 @@ function propMaterial({ tint = [0xffffff, 0xffffff, 0xffffff], dirt = 0, snow = 
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n vOb=position;')
       .replace('#include <project_vertex>', '#include <project_vertex>\n { vec4 q=vec4(transformed,1.); vec3 nn=objectNormal;\n#ifdef USE_INSTANCING\n q=instanceMatrix*q; nn=mat3(instanceMatrix)*nn;\n#endif\n vWp=(modelMatrix*q).xyz; vWn=normalize(mat3(modelMatrix)*nn); }');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      precision highp sampler2DArray; uniform sampler2DArray uDet; uniform sampler2D uNoise; uniform vec3 uTint[3]; uniform float uDirt,uSnowT,uGlow; ${skin ? 'uniform sampler2D uSkin;' : ''}
+      precision highp sampler2DArray; uniform sampler2DArray uDet; uniform sampler2D uNoise; uniform vec3 uTint[3]; uniform float uDirt,uSnowT,uGlow,uSalt; ${skin ? 'uniform sampler2D uSkin;' : ''}
       varying vec4 vCol; varying vec2 vDuv; varying vec3 vOb,vWn,vWp; flat varying vec4 vMat; float gCoat,gSn,gEm,gR; vec3 gD;
       float h31(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
       float vn3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); vec2 e=vec2(0.,1.); return mix(mix(mix(h31(i),h31(i+e.yxx),f.x),mix(h31(i+e.xyx),h31(i+e.yyx),f.x),f.y),mix(mix(h31(i+e.xxy),h31(i+e.yxy),f.x),mix(h31(i+e.xyy),h31(i+e.yyy),f.x),f.y),f.z); }`)
@@ -65,7 +81,7 @@ function propMaterial({ tint = [0xffffff, 0xffffff, 0xffffff], dirt = 0, snow = 
         base*=tc; }
       gCoat=vMat.w<=100.?vMat.w/100.:0.; gEm=vMat.w>=128.?(vMat.w-128.)/127.*8.:0.;
       gSn=0.; { vec4 nz=texture2D(uNoise,vWp.xz*.31+vWp.y*.13); float up=vWn.y; gSn=smoothstep(.62,.9,up+(nz.r-.5)*.5)*uSnowT*smoothstep(.25,.6,nz.g+uSnowT*.45)*step(gEm,.01)*step(abs(lay-13.),12.99); }
-      if(uDirt>0.){ vec3 o=vOb*vec3(1.,1.,.75)+50.; float n=vn3(o*9.)*.55+vn3(o*31.)*.3+vn3(o*90.)*.15; float lo=smoothstep(.46,.06,vOb.y*(vMat.x>200.?.55:1.)+(n-.5)*.5); float salt=lo*smoothstep(.3,.7,n)*uDirt; base=mix(base,vec3(.40,.42,.44),salt*.6); gR=mix(gR,.8,salt*.8); gCoat*=1.-salt*.85; float fl=smoothstep(.74,.82,vn3(o*190.)*.7+vn3(o*23.)*.36)*lo; gSn=max(gSn,fl*uDirt); }
+      float dirt=uDirt*uSalt; if(dirt>0.){ vec3 o=vOb*vec3(1.,1.,.75)+50.; float n=vn3(o*9.)*.55+vn3(o*31.)*.3+vn3(o*90.)*.15; float lo=smoothstep(.46,.06,vOb.y*(vMat.x>200.?.55:1.)+(n-.5)*.5); float salt=lo*smoothstep(.3,.7,n)*dirt; base=mix(base,vec3(.40,.42,.44),salt*.6); gR=mix(gR,.8,salt*.8); gCoat*=1.-salt*.85; float fl=smoothstep(.74,.82,vn3(o*190.)*.7+vn3(o*23.)*.36)*lo; gSn=max(gSn,fl*dirt); }
       base=mix(base,vec3(.86,.9,.96),gSn);
       diffuseColor.rgb=base;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(gR*(1.3-gD.r*.3),.04,1.); roughnessFactor=mix(roughnessFactor,.85,gSn);')
@@ -209,13 +225,13 @@ export function model(name, { lod = 0, snow = true, lights = true } = {}) {
   for (const k in L.groups) { if (k === 'snow' && !snow) continue; const m = new THREE.Mesh(geoOf(n, k, lod), mt), pv = (L.pivot || {})[k]; m.name = k; m.castShadow = m.receiveShadow = true; m.customDepthMaterial = depthMat(); if (pv) m.position.set(...pv);
     const at = (L.at || {})[k]; if (!at) { g.add(m); g[k] = m; continue; } g[k] = at.map((p) => { const c = m.clone(); c.customDepthMaterial = m.customDepthMaterial; c.position.set(...p); g.add(c); return c; }); } // one mesh, several places
   if (g.wingL) g.wings = [g.wingL, g.wingR];
-  if (L.santa) { const def = { name: 'Ole', body: 0xa81c18, trim: 0xffffff, coat: 0xa81814 }, D = makeDriver(def, propMaterial({ tint: [def.body, def.trim, def.coat], snow: { value: 0 } }), lod, []); D.dr.position.set(...L.santa); D.dr.scale.setScalar(1.25); g.add(D.dr); D.pose({ cheer: 0.15, yaw: 0.25 }); }
+  if (L.santa) { const def = { name: 'Ole', body: 0xa81c18, trim: 0xffffff, coat: 0xa81814 }, D = makeDriver(def, propMaterial({ tint: [def.body, def.trim, def.coat], snow: { value: 0 } }), lod, []); D.dr.traverse((o) => { if (o.isSkinnedMesh) o.geometry = whole(o.geometry); }); D.dr.position.set(...L.santa); D.dr.scale.setScalar(1.25); g.add(D.dr); D.pose({ cheer: 0.15, yaw: 0.25 }); }
   if (lights && L.lights && L.lights.length) { const P = [], C = [], A = []; for (const q of L.lights) { P.push(q[0], q[1], q[2]); LC.setRGB(q[4], q[5], q[6], THREE.SRGBColorSpace); C.push(LC.r * q[7], LC.g * q[7], LC.b * q[7]); A.push(q[3], q[3] < 0.4 ? Math.random() : -1); } g.add(points(P, C, A)); }
   return g;
 }
 
 let _p; export function loadModels(base = 'assets/props/') {
-  return _p || (_p = (async () => { const [det, hd, cd] = await Promise.all([image(base + 'detail.webp'), image(base + 'heads.webp'), image(base + 'cards.webp'), ...['kart.bin', 'drivers.bin', 'street.bin'].map((f) => loadPack(base + f))]); lib.racer = racer(); tex.detail = detailArray(det, Q.big ? 512 : 256); det.close();
+  return _p || (_p = (async () => { const [det, hd, cd] = await Promise.all([image(base + 'detail.webp'), image(base + 'heads.webp'), image(base + 'cards.webp'), ...['kart.bin', 'drivers.bin', 'street.bin'].map((f) => loadPack(base + f))]); lib.racer = racer(); festiveShapes().forEach(sortFestive); tex.detail = detailArray(det, Q.big ? 512 : 256); det.close();
     const pic = (im) => { const h = once(new THREE.Texture(im)); h.flipY = false; h.anisotropy = 4; h.generateMipmaps = true; h.minFilter = THREE.LinearMipmapLinearFilter; h.needsUpdate = true; return h; }; if (Q.phone && !Q.tiny) { const s = await createImageBitmap(hd, { premultiplyAlpha: 'none', resizeWidth: hd.width / 2, resizeHeight: hd.height / 2, resizeQuality: 'high' }); hd.close(); tex.heads = pic(s); } else tex.heads = pic(hd); tex.cards = pic(cd);
   })());
 }

@@ -2,6 +2,7 @@
 // and the hidden finds, which ask for the opposite: slow down, look around, be polite. Pure logic, called by race.js.
 import { clamp, sign } from './util.js';
 import { F } from './track.js';
+import { C } from './cities.js';
 
 const FAHRT = 4;
 export const KEYS = 8, SLIP_V = 142 / 3.6;
@@ -22,7 +23,7 @@ export function surge(R, k, why) {
   if (!k.full || !(why === 'drift' || why === 'trick' || why === 'pad' || why === 'goal')) return;
   k.full = false; k.fahrt = FAHRT; k.fahrten++; R.emit('fahrt', k, { t: FAHRT });
 }
-export function egg(R, name, d = {}) { const k = R.me; if (k.eggs.has(name)) return; k.eggs.add(name); R.emit('egg', k, { name, ...d }); }
+export function egg(R, name, d = {}) { const k = R.me; if (k.eggs.has(name) || !C.FINDS.some((f) => f.id === name)) return; k.eggs.add(name); R.emit('egg', k, { name, ...d }); }
 
 export function stepStyle(R, dt) {
   const k = R.me, T = R.track; if (R.state !== 'race') return; const o = k.f, at = Math.floor(clamp(k.s, 0, T.len - 1));
